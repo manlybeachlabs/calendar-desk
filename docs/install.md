@@ -1,21 +1,21 @@
-# Install Manly Calendar
+# Install Calendar Desk
 
-Manly Calendar is a normal Mac app. You download one file, drag the app into Applications and open it. You do not need Python, Xcode or a copy of this repo. Live mode needs a few free tools; the welcome window installs them for you in a Terminal window that you click open (see [Requirements](#requirements-and-how-to-remove-them)).
+Calendar Desk is a normal Mac app. You download one file, drag the app into Applications and open it. You do not need Python, Xcode or a copy of this repo. Live mode needs a few free tools; the welcome window installs them for you in a Terminal window that you click open (see [Requirements](#requirements-and-how-to-remove-them)).
 
 Needs macOS 13 (Ventura) or later. Works on Apple silicon and Intel Macs.
 
-**Read this first.** Manly Calendar's live mode is unofficial: it uses Google's web endpoint with your own sign-in, may conflict with Google's API terms, may stop working at any time, and you use it at your own risk. The private iCal address is the alternative Google offers, and **Live updates (unofficial)** in Settings & About switches live mode off. Details: [README](../README.md#read-this-first).
+**Read this first.** Calendar Desk's live mode is unofficial: it uses Google's web endpoint with your own sign-in, may conflict with Google's API terms, may stop working at any time, and you use it at your own risk. The private iCal address is the alternative Google offers, and **Live updates (unofficial)** in Settings & About switches live mode off. Details: [README](../README.md#read-this-first).
 
 ## Install
 
-1. Go to the [newest release](https://github.com/manlybeachlabs/manly-calendar/releases) and download `ManlyCalendar-<version>.dmg` from "Assets".
-2. Open the downloaded file. A window shows **Manly Calendar** and an **Applications** folder.
+1. Go to the [newest release](https://github.com/manlybeachlabs/manly-calendar/releases) and download `CalendarDesk-<version>.dmg` from "Assets".
+2. Open the downloaded file. A window shows **Calendar Desk** and an **Applications** folder.
 
-   ![The Manly Calendar disk image window](images/dmg.png)
+   ![The Calendar Desk disk image window](images/dmg.png)
 
-3. Drag **Manly Calendar** onto **Applications**.
+3. Drag **Calendar Desk** onto **Applications**.
 4. Eject the disk image (right-click it in Finder, **Eject**) and delete the download if you like.
-5. Open **Applications** and double-click **Manly Calendar**. A welcome window opens and a small icon appears in the menu bar. Manly Calendar has no Dock icon: it lives in the menu bar.
+5. Open **Applications** and double-click **Calendar Desk**. A welcome window opens and a small icon appears in the menu bar. Calendar Desk has no Dock icon: it lives in the menu bar.
 
 Next: the welcome window, below.
 
@@ -23,20 +23,20 @@ Next: the welcome window, below.
 
 One window, one button. The button changes by itself:
 
-1. **Welcome and tiles.** Shown only when something is missing. The window says "Let's get your meetings into your menu bar." and shows one tile for each missing tool, built from the check, so the tiles are exactly what will be installed: **Homebrew** ("Installs Mac tools"), **Apple Developer Tools** ("From Apple"; these are Apple's Command Line Tools), **Firefox PWA** ("Calendar as an app") and **Firefox** ("From Mozilla"; the Firefox engine). The tiles are our own drawings, not the tools' logos. Under them the window says "All free and well known." and "A few minutes. Terminal may ask for your password." (when only Firefox PWA and Firefox are missing it says "All free, open source and well known.", which is true for those two). The window shows no sizes; the sizes are in the table below, and the Terminal window prints what it downloads. Click **Install in Terminal** and a new Terminal window opens and runs the install script (below). When it says "All set. Returning to Manly Calendar…", Manly Calendar comes to the front by itself and the button becomes the next one. If you close Terminal early, the button is available again. If your Mac has very little free disk space, the window says "Please free up some space and try again." and shows **Check again** instead of the button; free some space and press it.
-2. **Sign in to Google Calendar.** Manly Calendar sets up the Calendar app, opens its window on Google's sign-in page and watches for your sign-in. When it sees it, it says "You're all set. Your next meeting is in the menu bar. Enjoy!" and closes the window.
+1. **Welcome and tiles.** Shown only when something is missing. The window says "Let's get your meetings into your menu bar." and shows one tile for each missing tool, built from the check, so the tiles are exactly what will be installed: **Homebrew** ("Installs Mac tools"), **Apple Developer Tools** ("From Apple"; these are Apple's Command Line Tools), **Firefox PWA** ("Calendar as an app") and **Firefox** ("From Mozilla"; the Firefox engine). The tiles are our own drawings, not the tools' logos. Under them the window says "All free and well known." and "A few minutes. Terminal may ask for your password." (when only Firefox PWA and Firefox are missing it says "All free, open source and well known.", which is true for those two). The window shows no sizes; the sizes are in the table below, and the Terminal window prints what it downloads. Click **Install in Terminal** and a new Terminal window opens and runs the install script (below). When it says "All set. Returning to Calendar Desk…", Calendar Desk comes to the front by itself and the button becomes the next one. If you close Terminal early, the button is available again. If your Mac has very little free disk space, the window says "Please free up some space and try again." and shows **Check again** instead of the button; free some space and press it.
+2. **Sign in to Google Calendar.** Calendar Desk sets up the Calendar app, opens its window on Google's sign-in page and watches for your sign-in. When it sees it, it says "You're all set. Your next meeting is in the menu bar. Enjoy!" and closes the window.
 3. **You're set.**
 
-Reopen the window any time: choose **Settings & About…** in the Manly Calendar menu, then **Set up Google Calendar…**.
+Reopen the window any time: choose **Settings & About…** in the Calendar Desk menu, then **Set up Google Calendar…**.
 
-If you do not want any of this, skip the window and use the private address: copy the **Secret address in iCal format** from Google Calendar settings (your calendar > Integrate calendar), then choose **Settings & About…** in the Manly Calendar menu and **Use a private calendar address…**. This needs no installs and no sign-in. Google updates that address with a delay of up to a few hours.
+If you do not want any of this, skip the window and use the private address: copy the **Secret address in iCal format** from Google Calendar settings (your calendar > Integrate calendar), then choose **Settings & About…** in the Calendar Desk menu and **Use a private calendar address…**. This needs no installs and no sign-in. Google updates that address with a delay of up to a few hours.
 
 ## Why Terminal?
 
-Manly Calendar opens Terminal for the install on purpose:
+Calendar Desk opens Terminal for the install on purpose:
 
 - You see exactly what runs, step by step, and you can read the script first (below).
-- The installers ask for your Mac password in Terminal, as they normally do. Manly Calendar never asks for it, never sees it, and never runs the install in the background.
+- The installers ask for your Mac password in Terminal, as they normally do. Calendar Desk never asks for it, never sees it, and never runs the install in the background.
 
 ## Requirements and how to remove them
 
@@ -50,17 +50,17 @@ Per feature (the first-run window shows these as tiles, without sizes):
 | | **Firefox PWA** (`firefoxpwa`), free and open source: runs Google Calendar as its own Mac app | small | `brew uninstall firefoxpwa` |
 | | **Firefox engine**, downloaded from Mozilla by Firefox PWA | about 530 MB | delete the folder `~/Library/Application Support/firefoxpwa` (this also removes the Calendar app's profile, your Google sign-in in it, and its settings) |
 
-Nothing else is installed. Manly Calendar itself never runs these steps in the background and never sees your password: the steps run in the Terminal window that you open with the button.
+Nothing else is installed. Calendar Desk itself never runs these steps in the background and never sees your password: the steps run in the Terminal window that you open with the button.
 
 To remove the Calendar app but keep the tools: `firefoxpwa site list` shows its id, then `firefoxpwa site uninstall <id>`.
 
 ## What the install script does
 
-When you click **Install in Terminal**, Manly Calendar writes `ManlyCalendar-install.command` into its settings folder (`~/.config/manly-calendar/`, mode 755) and opens it with Terminal. It is plain bash. This is the version for a Mac that has none of the tools; on yours, only the missing steps are listed in the header, and each step is skipped when it is already done, so running it twice is safe. The real file has your full folder path where this copy has `$HOME`. `ManlyCalendar --print-install-script` prints the current version.
+When you click **Install in Terminal**, Calendar Desk writes `CalendarDesk-install.command` into its settings folder (`~/.config/manly-calendar/`, mode 755) and opens it with Terminal. It is plain bash. This is the version for a Mac that has none of the tools; on yours, only the missing steps are listed in the header, and each step is skipped when it is already done, so running it twice is safe. The real file has your full folder path where this copy has `$HOME`. `CalendarDesk --print-install-script` prints the current version.
 
 ```bash
 #!/bin/bash
-# Manly Calendar: installs what the Calendar window needs. Written by Manly Calendar and opened in a new Terminal window.
+# Calendar Desk: installs what the Calendar window needs. Written by Calendar Desk and opened in a new Terminal window.
 # It installs only this:
 #   - Homebrew: Installs Mac tools
 #   - Apple Developer Tools: From Apple
@@ -68,20 +68,20 @@ When you click **Install in Terminal**, Manly Calendar writes `ManlyCalendar-ins
 #   - Firefox: From Mozilla
 # Nothing else is installed. Terminal may ask for your password.
 # Safe to run again: steps that are already done are skipped.
-MARKER='$HOME/.config/manly-calendar/ManlyCalendar-install.running'
+MARKER='$HOME/.config/manly-calendar/CalendarDesk-install.running'
 trap 'rm -f "$MARKER"' EXIT
-touch "$MARKER" '$HOME/.config/manly-calendar/ManlyCalendar-install.started'
+touch "$MARKER" '$HOME/.config/manly-calendar/CalendarDesk-install.started'
 export PATH="$PATH:/opt/homebrew/bin:/usr/local/bin"
 
 stop() {
   echo
   echo "$1"
-  echo "To try again: bash '$HOME/.config/manly-calendar/ManlyCalendar-install.command'"
+  echo "To try again: bash '$HOME/.config/manly-calendar/CalendarDesk-install.command'"
   echo "Close this window and press Install in Terminal again."
   exit 1
 }
 
-echo 'Setting up Manly Calendar. This takes a few minutes, you can leave it running.'
+echo 'Setting up Calendar Desk. This takes a few minutes, you can leave it running.'
 echo
 
 if xcode-select -p >/dev/null 2>&1; then
@@ -125,72 +125,72 @@ else
 fi
 
 echo
-echo "All set. Returning to Manly Calendar…"
+echo "All set. Returning to Calendar Desk…"
 open -b com.manlybeachlabs.calendar
 ```
 
-You can read it, run it yourself (`bash ~/.config/manly-calendar/ManlyCalendar-install.command`) or install the same things by hand: `brew install firefoxpwa` and `firefoxpwa runtime install`.
+You can read it, run it yourself (`bash ~/.config/manly-calendar/CalendarDesk-install.command`) or install the same things by hand: `brew install firefoxpwa` and `firefoxpwa runtime install`.
 
 ## First time you open it (macOS warnings)
 
-macOS checks apps that came from the internet before it opens them. A build that Apple has notarized opens after one "Are you sure?" click. Until a release is notarized, macOS asks you to approve Manly Calendar in System Settings, which takes a few more clicks and needs an administrator password. Each release's notes say whether that build is notarized. It does not mean the file is damaged.
+macOS checks apps that came from the internet before it opens them. A build that Apple has notarized opens after one "Are you sure?" click. Until a release is notarized, macOS asks you to approve Calendar Desk in System Settings, which takes a few more clicks and needs an administrator password. Each release's notes say whether that build is notarized. It does not mean the file is damaged.
 
 **macOS 15 (Sequoia) and later**
 
-1. Double-click **Manly Calendar**. macOS says "Apple could not verify Manly Calendar is free of malware" and offers **Move to Trash** (the default button) and **Done**. Click **Done**.
+1. Double-click **Calendar Desk**. macOS says "Apple could not verify Calendar Desk is free of malware" and offers **Move to Trash** (the default button) and **Done**. Click **Done**.
 2. Open **System Settings > Privacy & Security** and scroll down to the **Security** section.
-3. Next to "Manly Calendar was blocked", click **Open Anyway**. Confirm in the next dialog, then enter your Mac password (an administrator account). A standard (non-admin) user cannot continue: ask an administrator to do this step.
-4. Open **Manly Calendar** again.
+3. Next to "Calendar Desk was blocked", click **Open Anyway**. Confirm in the next dialog, then enter your Mac password (an administrator account). A standard (non-admin) user cannot continue: ask an administrator to do this step.
+4. Open **Calendar Desk** again.
 
 Right-clicking the app and choosing Open no longer works on macOS 15 and later.
 
 **macOS 13 and 14**
 
-Control-click **Manly Calendar** in **Applications**, choose **Open**, then click **Open** in the dialog. macOS remembers your choice, and next time a double-click works. (We have tested the macOS 15 and later steps; this older route we have not.)
+Control-click **Calendar Desk** in **Applications**, choose **Open**, then click **Open** in the dialog. macOS remembers your choice, and next time a double-click works. (We have tested the macOS 15 and later steps; this older route we have not.)
 
 If you prefer Terminal and trust the download, this removes the "from the internet" flag, so macOS does not ask:
 
 ```bash
-xattr -dr com.apple.quarantine /Applications/Manly Calendar.app
+xattr -dr com.apple.quarantine /Applications/Calendar Desk.app
 ```
 
 ## Check your download (optional)
 
-Each release has a `ManlyCalendar-<version>.dmg.sha256` file next to the DMG. Put both in the same folder and run:
+Each release has a `CalendarDesk-<version>.dmg.sha256` file next to the DMG. Put both in the same folder and run:
 
 ```bash
-shasum -a 256 -c ManlyCalendar-<version>.dmg.sha256
+shasum -a 256 -c CalendarDesk-<version>.dmg.sha256
 ```
 
-It should print `ManlyCalendar-<version>.dmg: OK`. This proves the file is the one that was published. The source code is in this repo, and you can build the app yourself: see [For developers](../README.md#for-developers).
+It should print `CalendarDesk-<version>.dmg: OK`. This proves the file is the one that was published. The source code is in this repo, and you can build the app yourself: see [For developers](../README.md#for-developers).
 
 ## Settings & About
 
-Choose **Settings & About…** in the Manly Calendar menu (`⌘,`). One page, no tabs:
+Choose **Settings & About…** in the Calendar Desk menu (`⌘,`). One page, no tabs:
 
 - **Open at login** (off by default) and **Live updates (unofficial)** (on by default; help line: "Asks Google's web service with your sign-in. May stop working.").
 - **Use a private calendar address…** and **Set up Google Calendar…**.
 - **Made by Manly Beach Labs**: Website, Follow on X, GitHub and AI Limiter.
-- **Uninstall Manly Calendar…**, and "Not affiliated with Google."
+- **Uninstall Calendar Desk…**, and "Not affiliated with Google."
 
 The menu itself has only **Refresh now**, **Open Google Calendar**, **Settings & About…** and **Quit**.
 
 ## Start at login
 
-Manly Calendar does not start at login by default, and nothing switches it on for you. To turn it on, choose **Settings & About…** in the Manly Calendar menu and switch on **Open at login**. If macOS refuses, Manly Calendar says so; you can also add it in **System Settings > General > Login Items**.
+Calendar Desk does not start at login by default, and nothing switches it on for you. To turn it on, choose **Settings & About…** in the Calendar Desk menu and switch on **Open at login**. If macOS refuses, Calendar Desk says so; you can also add it in **System Settings > General > Login Items**.
 
 ## Update
 
-Download the new DMG and drag **Manly Calendar** onto **Applications** again (choose **Replace**). Your settings stay. Manly Calendar does not check for updates by itself, so watch the [releases page](https://github.com/manlybeachlabs/manly-calendar/releases).
+Download the new DMG and drag **Calendar Desk** onto **Applications** again (choose **Replace**). Your settings stay. Calendar Desk does not check for updates by itself, so watch the [releases page](https://github.com/manlybeachlabs/manly-calendar/releases).
 
 ## Uninstall
 
-Choose **Settings & About…** in the Manly Calendar menu, then **Uninstall Manly Calendar…** at the bottom of the page. Manly Calendar lists what it will remove and asks first:
+Choose **Settings & About…** in the Calendar Desk menu, then **Uninstall Calendar Desk…** at the bottom of the page. Calendar Desk lists what it will remove and asks first:
 
 - the login item (the "Open at login" setting),
-- your Manly Calendar settings folder (`~/.config/manly-calendar`), only if you tick "also delete my settings",
-- the Manly Calendar app itself, moved to the Trash.
+- your Calendar Desk settings folder (`~/.config/manly-calendar`), only if you tick "also delete my settings",
+- the Calendar Desk app itself, moved to the Trash.
 
 The Calendar app (the separate Google Calendar window) and the tools from the table above are kept. To remove them too, see [Requirements and how to remove them](#requirements-and-how-to-remove-them).
 
-If Manly Calendar does not open, you can remove it by hand: quit it from its menu, drag `Manly Calendar` from Applications to the Trash, and delete the folder `~/.config/manly-calendar` if you want your settings gone.
+If Calendar Desk does not open, you can remove it by hand: quit it from its menu, drag `Calendar Desk` from Applications to the Trash, and delete the folder `~/.config/manly-calendar` if you want your settings gone.

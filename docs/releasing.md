@@ -1,4 +1,4 @@
-# Releasing Manly Calendar
+# Releasing Calendar Desk
 
 For maintainers. A release is a version bump, a changelog entry, one build script run, a check of the result and a GitHub release with the DMG and its checksum.
 Steps that publish anything, sign with a company certificate or talk to Apple are done by the owner on purpose and are marked **owner**.
@@ -33,7 +33,7 @@ Steps that publish anything, sign with a company certificate or talk to Apple ar
 scripts/build-release.sh
 ```
 
-This makes a universal binary (arm64 and x86_64), `dist/Manly Calendar.app`, `dist/ManlyCalendar-<version>.dmg` with an Applications shortcut, and `dist/ManlyCalendar-<version>.dmg.sha256`. It prints the path, size, checksum, signature kind and whether the build is notarized.
+This makes a universal binary (arm64 and x86_64), `dist/Calendar Desk.app`, `dist/CalendarDesk-<version>.dmg` with an Applications shortcut, and `dist/CalendarDesk-<version>.dmg.sha256`. It prints the path, size, checksum, signature kind and whether the build is notarized.
 
 With no variables set the app is **ad-hoc signed**. That is fine for testing and for an early release, but macOS shows a warning at first open (see [install.md](install.md#first-time-you-open-it-macos-warnings)). The script never picks a signing identity by itself, and there is no default notary profile: you must name both.
 
@@ -64,35 +64,35 @@ Only say "notarized" in the release notes when the build summary says `yes` and 
 ## 3. Verify
 
 ```bash
-lipo -archs "dist/Manly Calendar.app/Contents/MacOS/ManlyCalendar"       # arm64 x86_64
-codesign --verify --deep --strict --verbose=2 "dist/Manly Calendar.app"
-hdiutil verify dist/ManlyCalendar-<version>.dmg
-(cd dist && shasum -a 256 -c ManlyCalendar-<version>.dmg.sha256)   # ManlyCalendar-<version>.dmg: OK
+lipo -archs "dist/Calendar Desk.app/Contents/MacOS/CalendarDesk"       # arm64 x86_64
+codesign --verify --deep --strict --verbose=2 "dist/Calendar Desk.app"
+hdiutil verify dist/CalendarDesk-<version>.dmg
+(cd dist && shasum -a 256 -c CalendarDesk-<version>.dmg.sha256)   # CalendarDesk-<version>.dmg: OK
 ```
 
 For a Developer ID build also:
 
 ```bash
-spctl -a -t exec -vv "dist/Manly Calendar.app"            # should say: accepted
-xcrun stapler validate dist/ManlyCalendar-<version>.dmg
+spctl -a -t exec -vv "dist/Calendar Desk.app"            # should say: accepted
+xcrun stapler validate dist/CalendarDesk-<version>.dmg
 ```
 
 For a notarized build `spctl` should show `source=Notarized Developer ID`. For an ad-hoc build `spctl` rejects the app; that is expected, and the notes must say the build is not notarized.
 
-Then open the DMG once like a user: drag Manly Calendar to Applications (on a Mac or VM that is not your daily one), open it, and check that the welcome window appears.
+Then open the DMG once like a user: drag Calendar Desk to Applications (on a Mac or VM that is not your daily one), open it, and check that the welcome window appears.
 
 ## 4. Publish the pre-release (owner)
 
 Do this only when you are ready for the world to see it. These commands create things on GitHub.
 
 ```bash
-git tag -a v<version> -m "Manly Calendar <version>"
+git tag -a v<version> -m "Calendar Desk <version>"
 git push origin main --tags
 
 gh release create v<version> \
-  dist/ManlyCalendar-<version>.dmg dist/ManlyCalendar-<version>.dmg.sha256 \
+  dist/CalendarDesk-<version>.dmg dist/CalendarDesk-<version>.dmg.sha256 \
   --repo manlybeachlabs/manly-calendar \
-  --title "Manly Calendar <version> (early release)" \
+  --title "Calendar Desk <version> (early release)" \
   --notes-file <path-to-release-notes.md> \
   --prerelease
 ```

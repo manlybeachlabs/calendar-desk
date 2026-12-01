@@ -8,7 +8,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 swift build -c release >/dev/null
-BIN=.build/release/ManlyCalendar
+BIN=.build/release/CalendarDesk
 # From here on HOME and NEXTCAL_HOME are scratch folders (after the build, which needs the real HOME for its caches).
 SCRATCH=$(mktemp -d); trap 'rm -rf "$SCRATCH"' EXIT
 REAL_HOME_BEFORE_SCRATCH=$HOME
@@ -100,7 +100,7 @@ install_script_run() {
   for run in 1 2; do
     echo "== run $run"
     PATH="$t/bin:/usr/bin:/bin" bash "$t/install.command" 2>&1 | grep -E '^(Setting up|Step|All set|That did)'
-    echo "marker removed at the end: $([ -e "$t/home/ManlyCalendar-install.running" ] && echo no || echo yes)"
+    echo "marker removed at the end: $([ -e "$t/home/CalendarDesk-install.running" ] && echo no || echo yes)"
   done
   echo "returned to the app: $(cat "$t/open.log")"
   rm -rf "$t"
@@ -335,14 +335,14 @@ clt_dialog_lines() {
 }
 check install-script-clt-dialog clt_dialog_lines
 
-# Uninstall: ticking "Also delete my settings" removes Manly Calendar's folder and leaves the early NextCal folder byte for byte as it was.
+# Uninstall: ticking "Also delete my settings" removes Calendar Desk's folder and leaves the early NextCal folder byte for byte as it was.
 uninstall_settings() {
   local S="$SCRATCH/un"; rm -rf "$S"; mkdir -p "$S/home/.config/nextcal/sub" "$S/home/.config/manly-calendar"
   echo "https://example.invalid/a.ics" > "$S/home/.config/nextcal/ics-url.txt"; echo key > "$S/home/.config/nextcal/web-api-key.txt"; echo x > "$S/home/.config/nextcal/sub/y"
   echo "mine" > "$S/home/.config/manly-calendar/ics-url.txt"
   local before; before=$(cd "$S/home/.config/nextcal" && find . | sort | xargs shasum 2>/dev/null | shasum)
   echo "tick: $(env -u NEXTCAL_HOME HOME="$S/home" "$BIN" --uninstall-settings-sim)"
-  echo "Manly Calendar settings folder: $([ -e "$S/home/.config/manly-calendar" ] && echo still there || echo gone)"
+  echo "Calendar Desk settings folder: $([ -e "$S/home/.config/manly-calendar" ] && echo still there || echo gone)"
   echo "early NextCal folder identical: $([ "$before" = "$(cd "$S/home/.config/nextcal" && find . | sort | xargs shasum 2>/dev/null | shasum)" ] && echo yes || echo NO)"
   echo "tick again (folder already gone): $(env -u NEXTCAL_HOME HOME="$S/home" "$BIN" --uninstall-settings-sim)"
   echo "early NextCal folder still identical: $([ "$before" = "$(cd "$S/home/.config/nextcal" && find . | sort | xargs shasum 2>/dev/null | shasum)" ] && echo yes || echo NO)"
@@ -379,10 +379,10 @@ check gate-file-cleanup     gate_file_cleanup
 
 # The launch path: the one-time copy runs right before the app starts. A grep is enough: the command-line modes exit earlier.
 launch_call() {   # 1 when Config.prepareForLaunch() is called within the 3 lines before app.run()
-  grep -B3 -x 'app.run()' Sources/ManlyCalendar/main.swift | grep -c '^Config.prepareForLaunch()' || true
+  grep -B3 -x 'app.run()' Sources/CalendarDesk/main.swift | grep -c '^Config.prepareForLaunch()' || true
 }
 check launch-path-call      launch_call
-quit_call() { grep -c 'func applicationWillTerminate.*gateCleanup()' Sources/ManlyCalendar/MenuBar.swift || true; }   # the quit hook deletes the gate file
+quit_call() { grep -c 'func applicationWillTerminate.*gateCleanup()' Sources/CalendarDesk/MenuBar.swift || true; }   # the quit hook deletes the gate file
 check quit-cleanup-call     quit_call
 
 # Nothing in the suite touched the scratch HOME (every command ran with NEXTCAL_HOME set or its own home)

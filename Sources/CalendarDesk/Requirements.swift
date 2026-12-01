@@ -2,9 +2,9 @@ import Cocoa
 
 // MARK: - Requirements of the Calendar app
 // The Calendar app needs four things on the Mac: Apple's Command Line Tools and Homebrew (to install the next one), the
-// `firefoxpwa` program, and the Firefox engine that `firefoxpwa runtime install` downloads. Manly Calendar only LOOKS for them
+// `firefoxpwa` program, and the Firefox engine that `firefoxpwa runtime install` downloads. Calendar Desk only LOOKS for them
 // (files that exist; nothing is run or installed by the app). To install what is missing it writes a small script,
-// ManlyCalendar-install.command, and opens it: macOS then opens a NEW Terminal window that runs it in plain sight. The app
+// CalendarDesk-install.command, and opens it: macOS then opens a NEW Terminal window that runs it in plain sight. The app
 // never sees a password and never installs anything in the background.
 //
 // The window shows exactly what is missing as a row of tiles, and the script's header lists the same items, both built
@@ -68,15 +68,15 @@ enum FreeSpace {
 }
 
 enum Requirements {
-    static let scriptName = "ManlyCalendar-install.command"
+    static let scriptName = "CalendarDesk-install.command"
     static let bundleID = "com.manlybeachlabs.calendar"
 
     static var scriptURL: URL { Config.dir.appendingPathComponent(scriptName) }
     /// Exists while the script runs in Terminal (the script removes it when it ends, however it ends).
-    static var runningMarker: URL { Config.dir.appendingPathComponent("ManlyCalendar-install.running") }
+    static var runningMarker: URL { Config.dir.appendingPathComponent("CalendarDesk-install.running") }
     /// Created when the script starts and kept after it ends (the window removes it at each click), so even a script that finishes
     /// between two checks of the window is known to have run.
-    static var startedMarker: URL { Config.dir.appendingPathComponent("ManlyCalendar-install.started") }
+    static var startedMarker: URL { Config.dir.appendingPathComponent("CalendarDesk-install.started") }
     static var runtimeApp: URL { Config.pwaBase.appendingPathComponent("runtime/Firefox.app") }
 
     static func commandLineToolsInstalled() -> Bool {
@@ -108,7 +108,7 @@ enum Requirements {
     static func shellQuote(_ s: String) -> String { "'" + s.replacingOccurrences(of: "'", with: "'\\''") + "'" }
 
     /// The script. Its header lists the same items as the window; every step first checks whether it is already done
-    /// and skips itself then, so it can be run again. Its last line brings Manly Calendar back to the front.
+    /// and skips itself then, so it can be run again. Its last line brings Calendar Desk back to the front.
     static func installScript(items: [Requirement]) -> String {
         let runtime = shellQuote(runtimeApp.path)
         let marker = shellQuote(runningMarker.path)
@@ -117,7 +117,7 @@ enum Requirements {
         let list = items.map { "#   - " + $0.sentence }.joined(separator: "\n")
         return """
         #!/bin/bash
-        # Manly Calendar: installs what the Calendar window needs. Written by Manly Calendar and opened in a new Terminal window.
+        # Calendar Desk: installs what the Calendar window needs. Written by Calendar Desk and opened in a new Terminal window.
         # It installs only this:
         \(list.isEmpty ? "#   (nothing: everything is already there)" : list)
         # Nothing else is installed. Terminal may ask for your password.
@@ -179,7 +179,7 @@ enum Requirements {
         fi
 
         echo
-        echo "All set. Returning to Manly Calendar…"
+        echo "All set. Returning to Calendar Desk…"
         open -b \(bundleID)
 
         """

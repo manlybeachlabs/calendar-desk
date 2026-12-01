@@ -2,7 +2,7 @@ import Cocoa
 
 // MARK: - Small AppKit helpers shared by the Settings and Welcome windows
 
-/// Brings the app to the front. Manly Calendar is an accessory app (menu bar only, no Dock icon, no main menu): macOS 14 and later
+/// Brings the app to the front. Calendar Desk is an accessory app (menu bar only, no Dock icon, no main menu): macOS 14 and later
 /// ignores `activate(ignoringOtherApps:)`, so the cooperative `activate()` is used there.
 func activateApp() {
     if #available(macOS 14.0, *) { NSApp.activate() } else { NSApp.activate(ignoringOtherApps: true) }
@@ -185,7 +185,7 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
         let icon = NSImageView(image: appIconImage(points: 64)); icon.imageScaling = .scaleProportionallyUpOrDown
         icon.widthAnchor.constraint(equalToConstant: 64).isActive = true
         icon.heightAnchor.constraint(equalToConstant: 64).isActive = true
-        icon.setAccessibilityLabel("Manly Calendar icon")
+        icon.setAccessibilityLabel("Calendar Desk icon")
         let name = label(SettingsText.name, size: 20, weight: .bold); name.alignment = .left
         let version = label(SettingsText.versionLine(versionLine()), size: 12, color: .secondaryLabelColor); version.alignment = .left
         version.toolTip = buildNumber().map { "Build \($0)" }

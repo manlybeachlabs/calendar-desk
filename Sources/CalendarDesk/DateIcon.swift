@@ -2,7 +2,7 @@ import Cocoa
 
 // MARK: - The date icon of the Calendar app
 // Draws today's weekday and day number as the icon of the Calendar app, the way Apple's Calendar does. Pure AppKit and
-// CoreGraphics: no qlmanage, no Python, no developer tools. Manly Calendar refreshes it at midnight and when the Mac wakes up.
+// CoreGraphics: no qlmanage, no Python, no developer tools. Calendar Desk refreshes it at midnight and when the Mac wakes up.
 // ACCENT=<hex colour> changes the weekday colour (default a calm blue, try ACCENT=ff3b30 for red).
 
 enum DateIcon {
@@ -83,7 +83,7 @@ enum DateIcon {
     /// Writes today's icon into the Calendar app and touches the app so Finder and the Dock notice. Returns a short message.
     @discardableResult
     static func updateCalendarAppIcon(date: Date = now()) throws -> String {
-        guard let site = calendarSite() else { throw fail("No Calendar app found. Open Manly Calendar, Settings & About, Set up Google Calendar.") }
+        guard let site = calendarSite() else { throw fail("No Calendar app found. Open Calendar Desk, Settings & About, Set up Google Calendar.") }
         let app = Config.appsDir.appendingPathComponent("\(site.name).app")
         let resources = app.appendingPathComponent("Contents/Resources")
         guard FileManager.default.fileExists(atPath: resources.path) else { throw fail("\(app.path) not found.") }
@@ -95,7 +95,7 @@ enum DateIcon {
     }
 }
 
-/// Keeps the Calendar app's icon on today's date while Manly Calendar runs: at start, at midnight and when the Mac wakes up.
+/// Keeps the Calendar app's icon on today's date while Calendar Desk runs: at start, at midnight and when the Mac wakes up.
 final class DateIconKeeper {
     private var lastDay = ""
     private var timer: Timer?
@@ -115,7 +115,7 @@ final class DateIconKeeper {
     }
 
     /// True when the icon file was already written today: drawing it again would only cost memory.
-    private static func iconIsCurrent() -> Bool {
+    static func iconIsCurrent() -> Bool {
         guard let site = calendarSite() else { return false }
         let f = Config.appsDir.appendingPathComponent("\(site.name).app/Contents/Resources/app.icns")
         guard let m = (try? FileManager.default.attributesOfItem(atPath: f.path))?[.modificationDate] as? Date else { return false }

@@ -4,7 +4,7 @@ import Cocoa
 // Everything here is read-only: nothing is opened, started or stopped.
 
 enum BrowseTables {
-    /// `ManlyCalendar --week-view-table`: the page a row opens, for event ids and start times that are easy to get wrong.
+    /// `CalendarDesk --week-view-table`: the page a row opens, for event ids and start times that are easy to get wrong.
     static func weekViews() -> [String] {
         let cal = Calendar.current
         func iso(_ s: String) -> Date { ISO8601DateFormatter().date(from: s)! }
@@ -31,7 +31,7 @@ enum BrowseTables {
         }
     }
 
-    /// `ManlyCalendar --link-routes`: where each kind of link goes, and which links get a Join button.
+    /// `CalendarDesk --link-routes`: where each kind of link goes, and which links get a Join button.
     static func linkRoutes() -> [String] {
         var out = ["# links of an event (documents, pages): where a click goes"]
         let links = [
@@ -66,7 +66,7 @@ enum BrowseTables {
         return out
     }
 
-    /// `ManlyCalendar --open-table`: what "open in the Calendar app" does for every state of the machine.
+    /// `CalendarDesk --open-table`: what "open in the Calendar app" does for every state of the machine.
     static func openTable() -> [String] {
         func win(_ w: Double, _ h: Double, onscreen: Bool?, pid: Int = 7) -> [String: Any] {
             var d: [String: Any] = [kCGWindowOwnerPID as String: pid, kCGWindowLayer as String: 0, kCGWindowAlpha as String: 1.0,

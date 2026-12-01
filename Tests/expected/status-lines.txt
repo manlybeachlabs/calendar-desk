@@ -3,7 +3,7 @@
 38  Live updates down. Using your address.
 38  Sign-in expired. Please sign in again.
 29  Can't reach Google right now.
-41  Google asked Manly Calendar to slow down.
+40  Google asked Calendar Desk to slow down.
 40  Couldn't read Google Calendar right now.
 36  Couldn't read your calendar address.
 34  Can't reach your calendar address.

@@ -1,8 +1,8 @@
 #!/bin/bash
-# Builds Manly Calendar.app (universal: Apple silicon + Intel) and the download for GitHub Releases.
+# Builds Calendar Desk.app (universal: Apple silicon + Intel) and the download for GitHub Releases.
 #
-#   scripts/build-release.sh               dist/Manly Calendar.app, dist/ManlyCalendar-<version>.dmg and dist/ManlyCalendar-<version>.dmg.sha256
-#   scripts/build-release.sh --app-only    only dist/Manly Calendar.app (no disk image)
+#   scripts/build-release.sh               dist/Calendar Desk.app, dist/CalendarDesk-<version>.dmg and dist/CalendarDesk-<version>.dmg.sha256
+#   scripts/build-release.sh --app-only    only dist/Calendar Desk.app (no disk image)
 #   scripts/build-release.sh --native      build only for this Mac's chip (faster; scripts/install.sh uses it)
 #
 # Signing is ad-hoc by default: it runs on any Mac, but macOS asks the user to confirm the first open.
@@ -30,13 +30,13 @@ command -v swift >/dev/null || { echo "Swift is missing. Install the Xcode comma
 VERSION="$(tr -d '[:space:]' < VERSION)"
 BUILD="$(git rev-list --count HEAD 2>/dev/null || echo 1)"
 BUNDLE_ID="com.manlybeachlabs.calendar"
-APP_NAME="Manly Calendar"
-EXE_NAME="ManlyCalendar"        # the program inside the app: no space, so scripts and process lists need no quoting
+APP_NAME="Calendar Desk"
+EXE_NAME="CalendarDesk"        # the program inside the app: no space, so scripts and process lists need no quoting
 SIGN_IDENTITY="${SIGN_IDENTITY:-}"
 NOTARY_PROFILE="${NOTARY_PROFILE:-}"
 DIST="dist"
 APP="$DIST/$APP_NAME.app"
-DMG="$DIST/ManlyCalendar-$VERSION.dmg"   # no spaces: easy download URLs
+DMG="$DIST/CalendarDesk-$VERSION.dmg"   # no spaces: easy download URLs
 
 [ -f assets/AppIcon.icns ] || scripts/make-icon.sh
 

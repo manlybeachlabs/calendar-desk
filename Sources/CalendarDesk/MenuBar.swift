@@ -48,7 +48,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         menu.delegate = self
         item.menu = menu
         if let b = item.button {
-            let img = NSImage(systemSymbolName: defaultSymbol, accessibilityDescription: "Manly Calendar")
+            let img = NSImage(systemSymbolName: defaultSymbol, accessibilityDescription: "Calendar Desk")
             img?.isTemplate = true
             b.image = img
             b.imagePosition = .imageLeading
@@ -64,7 +64,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         FirstRunWindow.shared = welcome
         SettingsWindow.shared.onChanged = { [weak self] in self?.poll(.setup) }
         if !FirstRun.isDone { FirstRun.markDone(); FirstRunWindow.show() }   // the first time only; Settings & About… opens it again
-        else if FirstRun.installRequested, !ConnectFlow.isConnected() { FirstRunWindow.show() }   // the Terminal install ended and started Manly Calendar again
+        else if FirstRun.installRequested, !ConnectFlow.isConnected() { FirstRunWindow.show() }   // the Terminal install ended and started Calendar Desk again
         if ProcessInfo.processInfo.environment["NEXTCAL_DEBUG"] != nil {
             for t in [1.0, 4.0, 8.0] { DispatchQueue.main.asyncAfter(deadline: .now() + t) {
                 let w = self.item.button?.window
@@ -113,7 +113,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         guard let b = item.button else { return }
         // the symbol is a template image, so it follows light, dark and tinted menu bars
         if b.image == nil || shownSymbol != look.symbol {
-            let img = NSImage(systemSymbolName: look.symbol, accessibilityDescription: look.tooltip ?? "Manly Calendar")
+            let img = NSImage(systemSymbolName: look.symbol, accessibilityDescription: look.tooltip ?? "Calendar Desk")
             img?.isTemplate = true
             b.image = img
             shownSymbol = look.symbol

@@ -1,17 +1,17 @@
 # Troubleshooting
 
-## I cannot see Manly Calendar in the menu bar
+## I cannot see Calendar Desk in the menu bar
 
-macOS hides menu bar items that do not fit. If your menu bar is crowded (a notch makes this common), Manly Calendar can sit behind the **«** chevron or not show at all.
+macOS hides menu bar items that do not fit. If your menu bar is crowded (a notch makes this common), Calendar Desk can sit behind the **«** chevron or not show at all.
 
 - Hold **⌘** and drag icons you do not need out of the menu bar to make room. Menu bar manager apps can also hide icons for you.
-- When nothing is left today, Manly Calendar shows only a small icon (an umbrella from 05:00 to 18:59, a moon otherwise), which takes very little room.
+- When nothing is left today, Calendar Desk shows only a small icon (an umbrella from 05:00 to 18:59, a moon otherwise), which takes very little room.
 
 ## The menu says "Not connected"
 
-Manly Calendar has no calendar to read yet.
+Calendar Desk has no calendar to read yet.
 
-- Choose **Settings & About…** in the Manly Calendar menu, then **Set up Google Calendar…**. The welcome window shows the next step: **Install in Terminal** (if tools are missing) or **Sign in to Google Calendar**.
+- Choose **Settings & About…** in the Calendar Desk menu, then **Set up Google Calendar…**. The welcome window shows the next step: **Install in Terminal** (if tools are missing) or **Sign in to Google Calendar**.
 - Or choose **Use a private calendar address…** on the same page (no install, no sign-in). Google only shows the address in **Settings > your calendar > Integrate calendar > Secret address in iCal format**. If you reset the address in Google, copy the new one and choose the button again.
 - If the menu says "Live updates are off. Add an address.", switch **Live updates (unofficial)** back on in Settings & About, or add a private address.
 
@@ -20,7 +20,7 @@ Manly Calendar has no calendar to read yet.
 - The button in the welcome window is available again if you close the Terminal window early. Press **Install in Terminal** again: steps that are already done are skipped.
 - If the script stops, it prints one line saying what failed and the command to try again. Close that window and press the button again.
 - If the script ended and something is still missing, the welcome window says **That did not finish. Press Install in Terminal to try again.** Press the button again.
-- **Command Line Tools:** macOS opens its own installer window. Click **Install** there and wait; the script continues when it is done. This download can take a while. The window can open behind Terminal: Manly Calendar's script asks it to come forward; if you still do not see it, click its icon in the Dock.
+- **Command Line Tools:** macOS opens its own installer window. Click **Install** there and wait; the script continues when it is done. This download can take a while. The window can open behind Terminal: Calendar Desk's script asks it to come forward; if you still do not see it, click its icon in the Dock.
 - **"Please free up some space and try again."** The welcome window shows this instead of the button when the Mac is very low on free disk space. Free some space (empty the Trash, remove large files) and press **Check again**.
 - **Homebrew** asks for your Mac password in Terminal (nothing shows while you type; that is normal). You need an administrator account.
 - No internet or a firewall that blocks `raw.githubusercontent.com`, GitHub or Mozilla's download servers stops the install. Try another network.
@@ -28,66 +28,66 @@ Manly Calendar has no calendar to read yet.
 
 ## "Sign-in expired" or "Not signed in"
 
-Live mode reads the sign-in of the Calendar app. When Google signs you out there, Manly Calendar cannot read your calendar.
+Live mode reads the sign-in of the Calendar app. When Google signs you out there, Calendar Desk cannot read your calendar.
 
 1. Choose **Settings & About…**, then **Set up Google Calendar…** and **Sign in to Google Calendar** (or **Open Google Calendar** in the menu, then sign in).
-2. Choose **Refresh now** in the Manly Calendar menu.
+2. Choose **Refresh now** in the Calendar Desk menu.
 
-Until then Manly Calendar uses your private calendar address if you set one, which can be a few hours behind.
+Until then Calendar Desk uses your private calendar address if you set one, which can be a few hours behind.
 
-## Manly Calendar says live mode is paused
+## Calendar Desk says live mode is paused
 
-Live mode is unofficial. If Google refuses three requests in a row (HTTP 401, 403 or 429), Manly Calendar pauses live mode for an hour so it does not keep knocking, uses your private calendar address if you set one, and says so in one line in the menu. Nothing is wrong with your Mac. Try again after the hour, sign in again in the Calendar app, or use the private address. If it keeps happening, Google may have changed or blocked the endpoint: check the [releases page](https://github.com/manlybeachlabs/manly-calendar/releases) and open an [issue](https://github.com/manlybeachlabs/manly-calendar/issues).
+Live mode is unofficial. If Google refuses three requests in a row (HTTP 401, 403 or 429), Calendar Desk pauses live mode for an hour so it does not keep knocking, uses your private calendar address if you set one, and says so in one line in the menu. Nothing is wrong with your Mac. Try again after the hour, sign in again in the Calendar app, or use the private address. If it keeps happening, Google may have changed or blocked the endpoint: check the [releases page](https://github.com/manlybeachlabs/manly-calendar/releases) and open an [issue](https://github.com/manlybeachlabs/manly-calendar/issues).
 
-## Manly Calendar says Google changed something
+## Calendar Desk says Google changed something
 
-Manly Calendar uses Google's web endpoint, not the official Calendar API. It is unofficial and Google can change it without notice. Manly Calendar then falls back to your private calendar address. Check the releases page for an update, and open an issue if there is none yet.
+Calendar Desk uses Google's web endpoint, not the official Calendar API. It is unofficial and Google can change it without notice. Calendar Desk then falls back to your private calendar address. Check the releases page for an update, and open an issue if there is none yet.
 
 ## The Join button does nothing
 
 - With the Calendar app set up, Google Meet calls and Google documents open in its window (as a new tab). Zoom, Teams, Webex, Whereby calls and pages on other sites open in your default browser. Use **Settings & About…**, then **Set up Google Calendar…**, if you have not done that yet.
 - With no Calendar app (not set up, or Firefox PWA missing), every click opens your default browser: Join, documents, the event page and **Open Google Calendar**.
-- If the Calendar app is open but has no window at all, Manly Calendar restarts it. If you only minimised its window or moved it to another desktop, Manly Calendar brings that window back and does not restart anything. Give it a few seconds.
+- If the Calendar app is open but has no window at all, Calendar Desk restarts it. If you only minimised its window or moved it to another desktop, Calendar Desk brings that window back and does not restart anything. Give it a few seconds.
 - The call may not be a Meet, Zoom, Teams, Webex or Whereby link. Other links are listed as normal links under the event.
 - If your browser or the meeting app asks for permission, allow it once.
 
 ## The Calendar app has no window
 
-Closing the last window of the Calendar app can leave it running without a window. Click **Open Google Calendar** in the Manly Calendar menu: Manly Calendar restarts the app and a window opens. If that does not help, quit the app from the Dock and try again.
+Closing the last window of the Calendar app can leave it running without a window. Click **Open Google Calendar** in the Calendar Desk menu: Calendar Desk restarts the app and a window opens. If that does not help, quit the app from the Dock and try again.
 
 ## ⌘Q in the Calendar app asks "Quit Firefox or close current tab?"
 
-That question comes from Firefox, which runs the Calendar app. It is not a Manly Calendar message and nothing is wrong. Choose **Quit Firefox** to quit the Calendar app (or **Close current tab** to keep it). Manly Calendar cannot change this.
+That question comes from Firefox, which runs the Calendar app. It is not a Calendar Desk message and nothing is wrong. Choose **Quit Firefox** to quit the Calendar app (or **Close current tab** to keep it). Calendar Desk cannot change this.
 
 ## Events are missing or late
 
-- Manly Calendar shows today and tomorrow, and hides events you declined and cancelled events.
+- Calendar Desk shows today and tomorrow, and hides events you declined and cancelled events.
 - Calendars you switched off in Google Calendar are not shown.
 - With a private address (not the live sign-in), Google can take up to a few hours to update the feed.
 - Live mode asks Google at most every 5 minutes. **Refresh now** reloads sooner.
 
-## macOS will not open Manly Calendar
+## macOS will not open Calendar Desk
 
-Until a release is notarized by Apple, macOS asks you to approve Manly Calendar in System Settings:
+Until a release is notarized by Apple, macOS asks you to approve Calendar Desk in System Settings:
 
-1. Double-click **Manly Calendar** and click **Done** (not Move to Trash).
-2. Open **System Settings > Privacy & Security**, scroll to **Security**, and click **Open Anyway** next to "Manly Calendar was blocked".
-3. Enter your Mac password (an administrator account; a standard user needs an administrator). Open Manly Calendar again.
+1. Double-click **Calendar Desk** and click **Done** (not Move to Trash).
+2. Open **System Settings > Privacy & Security**, scroll to **Security**, and click **Open Anyway** next to "Calendar Desk was blocked".
+3. Enter your Mac password (an administrator account; a standard user needs an administrator). Open Calendar Desk again.
 
 On macOS 13 and 14, Control-click the app and choose **Open** instead. More in [First time you open it](install.md#first-time-you-open-it-macos-warnings).
 
 ## Open at login does not stay on
 
-**Open at login** is off by default and Manly Calendar never switches it on by itself. Switch it on in **Settings & About…** and read the message Manly Calendar shows if macOS refuses. You can check and change it in **System Settings > General > Login Items**.
+**Open at login** is off by default and Calendar Desk never switches it on by itself. Switch it on in **Settings & About…** and read the message Calendar Desk shows if macOS refuses. You can check and change it in **System Settings > General > Login Items**.
 
-## I want to remove the tools Manly Calendar installed
+## I want to remove the tools Calendar Desk installed
 
 See [Requirements and how to remove them](install.md#requirements-and-how-to-remove-them).
 
 ## I used the early NextCal build
 
-Manly Calendar copies your settings once from the early build's folder `~/.config/nextcal` into `~/.config/manly-calendar` and never changes or deletes the early folder, and "Uninstall Manly Calendar…" with "Also delete my settings" ticked does not touch it either. The early build may still be installed, so it is yours to remove: quit it, drag NextCal.app to the Trash, switch it off in System Settings, General, Login Items, and delete that folder by hand if you want it gone. If you ticked "Also delete my settings" and the early folder still exists, installing Manly Calendar again copies the early settings again (including your private calendar address). To avoid it, remove the early folder by hand first.
+Calendar Desk copies your settings once from the early build's folder `~/.config/nextcal` into `~/.config/manly-calendar` and never changes or deletes the early folder, and "Uninstall Calendar Desk…" with "Also delete my settings" ticked does not touch it either. The early build may still be installed, so it is yours to remove: quit it, drag NextCal.app to the Trash, switch it off in System Settings, General, Login Items, and delete that folder by hand if you want it gone. If you ticked "Also delete my settings" and the early folder still exists, installing Calendar Desk again copies the early settings again (including your private calendar address). To avoid it, remove the early folder by hand first.
 
 ## Report a problem
 
-Open an [issue](https://github.com/manlybeachlabs/manly-calendar/issues) and say which macOS version you use, which Manly Calendar version (Settings & About… shows it) and what you did. Never paste cookies, API keys or your private calendar address.
+Open an [issue](https://github.com/manlybeachlabs/manly-calendar/issues) and say which macOS version you use, which Calendar Desk version (Settings & About… shows it) and what you did. Never paste cookies, API keys or your private calendar address.

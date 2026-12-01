@@ -1,16 +1,16 @@
 # Messaging
 
-How we talk about Manly Calendar: who it is for, what we say to users, what we say to developers, and where each message is used. Positioning, voice, taglines and search phrases are in [marketing.md](marketing.md). Posts for each channel (drafts, not posted) are in [launch-drafts.md](launch-drafts.md).
+How we talk about Calendar Desk: who it is for, what we say to users, what we say to developers, and where each message is used. Positioning, voice, taglines and search phrases are in [marketing.md](marketing.md). Posts for each channel (drafts, not posted) are in [launch-drafts.md](launch-drafts.md).
 
 Voice: relaxed, beach-side, warm. Short sentences, a little humour, never salesy. Benefit first, limit always. No hype words, no number we have not measured.
 
 ## Positioning
 
-Manly Calendar is a free, open source Mac menu bar app that shows your next Google Calendar meeting with a countdown, a Join button and the documents of the event. It needs no Google Cloud project and no extra account. It is an app from Manly Beach Labs: independent Mac apps, good software, better living.
+Calendar Desk is a free, open source Mac menu bar app that shows your next Google Calendar meeting with a countdown, a Join button and the documents of the event. It needs no Google Cloud project and no extra account. It is an app from Manly Beach Labs: independent Mac apps, good software, better living.
 
 **Status: early release.** Say so wherever the app is announced.
 
-**Disclosure (use it, in one line, with every message that describes how Manly Calendar gets your calendar):** Live mode is unofficial: it uses Google's web endpoint with your own sign-in, may conflict with Google's API terms, may stop working at any time, and is used at your own risk. The private iCal address is the alternative Google offers. Manly Calendar is not affiliated with Google.
+**Disclosure (use it, in one line, with every message that describes how Calendar Desk gets your calendar):** Live mode is unofficial: it uses Google's web endpoint with your own sign-in, may conflict with Google's API terms, may stop working at any time, and is used at your own risk. The private iCal address is the alternative Google offers. Calendar Desk is not affiliated with Google.
 
 **Audience**
 
@@ -23,24 +23,24 @@ Manly Calendar is a free, open source Mac menu bar app that shows your next Goog
 ## Copy blocks
 
 **Headline:** Your next meeting, in your menu bar.
-**Sub-line:** Manly Calendar shows what is next in your Google Calendar, with a countdown and a one-click Join. Free and open source.
+**Sub-line:** Calendar Desk shows what is next in your Google Calendar, with a countdown and a one-click Join. Free and open source.
 
 **30 words**
 
-Manly Calendar puts your next Google Calendar meeting in your Mac menu bar, with a countdown and a Join button. Free and open source. Early release; live mode is unofficial.
+Calendar Desk puts your next Google Calendar meeting in your Mac menu bar, with a countdown and a Join button. Free and open source. Early release; live mode is unofficial.
 
 **60 words**
 
-Manly Calendar is a free Mac app for Google Calendar users. Your next meeting sits in the menu bar with the minutes left. One click on Join opens the call, and the documents of the meeting are one click away. No subscription, no extra account, and open source (MIT). Early release: live mode is unofficial and can stop working.
+Calendar Desk is a free Mac app for Google Calendar users. Your next meeting sits in the menu bar with the minutes left. One click on Join opens the call, and the documents of the meeting are one click away. No subscription, no extra account, and open source (MIT). Early release: live mode is unofficial and can stop working.
 
 **120 words**
 
-Manly Calendar is a small, free app for people who live in Google Calendar on a Mac. Your next meeting sits in the menu bar with a countdown. When it has a call link, Join opens the call in one click. The documents and links of the meeting are listed under it. Meetings open in a Calendar window of their own, not a browser tab. When your day is done, a small beach umbrella (a moon at night) replaces the text. It is open source (MIT), with no subscription, no server of ours and no analytics. Tests run without a network. Early release, Mac only. Live mode uses Google's web endpoint, which is unofficial and may break.
+Calendar Desk is a small, free app for people who live in Google Calendar on a Mac. Your next meeting sits in the menu bar with a countdown. When it has a call link, Join opens the call in one click. The documents and links of the meeting are listed under it. Meetings open in a Calendar window of their own, not a browser tab. When your day is done, a small beach umbrella (a moon at night) replaces the text. It is open source (MIT), with no subscription, no server of ours and no analytics. Tests run without a network. Early release, Mac only. Live mode uses Google's web endpoint, which is unofficial and may break.
 
 **README hero** (the top of the README uses exactly this)
 
 - Headline: Your next meeting, in your menu bar.
-- Sub-line: Manly Calendar shows what is next in your Google Calendar, with a countdown and a one-click Join. Free and open source.
+- Sub-line: Calendar Desk shows what is next in your Google Calendar, with a countdown and a one-click Join. Free and open source.
 - Benefit 1 (screenshot `hero.png`): **Always in view.** Your next meeting and the minutes left, in the menu bar. Join in one click.
 - Benefit 2 (screenshot `menu-docs.png`): **Everything for the call.** The agenda, documents and links of a meeting are one click away.
 - Benefit 3 (screenshot `idle-beach.png`): **Quiet when you are done.** No more meetings today? A little beach umbrella replaces the text (a moon at night).
@@ -57,13 +57,13 @@ Manly Calendar is a small, free app for people who live in Google Calendar on a 
 
 **FAQ (short)**
 
-- **Is it official?** No. Manly Calendar is an independent app from Manly Beach Labs and is not affiliated with Google. Live mode is unofficial. The private calendar address is the route Google provides.
-- **How does it read my calendar?** Live mode uses the sign-in of the Calendar app on your Mac and asks the web endpoint that calendar.google.com uses, from your Mac. Or you give it your calendar's private iCal address. There is no Manly Calendar server.
+- **Is it official?** No. Calendar Desk is an independent app from Manly Beach Labs and is not affiliated with Google. Live mode is unofficial. The private calendar address is the route Google provides.
+- **How does it read my calendar?** Live mode uses the sign-in of the Calendar app on your Mac and asks the web endpoint that calendar.google.com uses, from your Mac. Or you give it your calendar's private iCal address. There is no Calendar Desk server.
 - **Is it free?** Yes: free, open source (MIT), no subscription. Live mode installs free tools; the install guide lists them.
 - **What does it install?** The app is a drag-and-drop DMG. For live mode, a welcome window shows what is missing (Homebrew, Apple's developer tools, Firefox PWA, the Firefox engine) and installs it in a Terminal window you can watch, after you click. With a private calendar address it installs nothing else.
 - **Does it work with other calendars?** It is built for Google Calendar. An iCal address from another calendar may work as a private address, but we have not promised it.
 - **What happens if Google changes something?** Live mode may stop working. The menu then says so and uses your private address if you set one, until an update. There is no auto-update: you download the new version.
-- **How do I remove it?** Settings & About…, then Uninstall Manly Calendar…. It lists what it removes before it does anything. The install guide shows how to remove the tools too.
+- **How do I remove it?** Settings & About…, then Uninstall Calendar Desk…. It lists what it removes before it does anything. The install guide shows how to remove the tools too.
 
 **What's coming** (plans, never promises): a Homebrew cask and a reminder shortly before a meeting are ideas. An extension mode that needs no private API requests is a plan we would like to look at if this early release works out; it is not started and has no date.
 
@@ -129,15 +129,15 @@ Always include the limit: Google's web endpoint is unofficial and may change.
 Copy this into the GitHub release. Edit the signing line to match what really happened (see [releasing.md](releasing.md)).
 
 ```markdown
-## Manly Calendar 0.2.0: the first public release (early release)
+## Calendar Desk 0.2.0: the first public release (early release)
 
-Your next meeting, in your menu bar. Manly Calendar shows what is next in your Google Calendar, with a countdown, a one-click Join button and the documents of the event. Free and open source (MIT), for Mac.
+Your next meeting, in your menu bar. Calendar Desk shows what is next in your Google Calendar, with a countdown, a one-click Join button and the documents of the event. Free and open source (MIT), for Mac.
 
-**Read this first:** this is an early release. Live mode is unofficial: it uses Google's web endpoint with your own sign-in, may conflict with Google's API terms, may stop working at any time, and you use it at your own risk. The private iCal address is the alternative Google offers. Manly Calendar is not affiliated with Google.
+**Read this first:** this is an early release. Live mode is unofficial: it uses Google's web endpoint with your own sign-in, may conflict with Google's API terms, may stop working at any time, and you use it at your own risk. The private iCal address is the alternative Google offers. Calendar Desk is not affiliated with Google.
 
 **Install in 3 steps**
-1. Download `ManlyCalendar-0.2.0.dmg` below and open it.
-2. Drag **Manly Calendar** onto **Applications**, then open it.
+1. Download `CalendarDesk-0.2.0.dmg` below and open it.
+2. Drag **Calendar Desk** onto **Applications**, then open it.
 3. Follow the welcome window: it installs what live mode needs (in a Terminal window you can watch) and asks you to sign in to Google Calendar. Or skip it and use a private calendar address from Settings & About.
 
 **What is in it**
@@ -158,11 +158,11 @@ Your next meeting, in your menu bar. Manly Calendar shows what is next in your G
 
 **Signing:** this build is signed ad hoc and is not notarized, so macOS asks you to confirm the first open. See the install guide: https://github.com/manlybeachlabs/manly-calendar/blob/main/docs/install.md
 
-**Check your download:** the SHA-256 is in the attached `.sha256` file (`shasum -a 256 -c ManlyCalendar-0.2.0.dmg.sha256`).
+**Check your download:** the SHA-256 is in the attached `.sha256` file (`shasum -a 256 -c CalendarDesk-0.2.0.dmg.sha256`).
 
 **Thanks** to the Firefox PWA project, whose free and open source tool lets Google Calendar run as its own Mac app, and to Homebrew. Bug reports, ideas and pull requests are welcome.
 
-Manly Calendar is a free app from [Manly Beach Labs](https://manlybeachlabs.com/?utm_source=manly-calendar&utm_medium=release&utm_campaign=release_notes&utm_content=website). Follow [@manlybeachlabs](https://x.com/manlybeachlabs?utm_source=manly-calendar&utm_medium=release&utm_campaign=release_notes&utm_content=x).
+Calendar Desk is a free app from [Manly Beach Labs](https://manlybeachlabs.com/?utm_source=manly-calendar&utm_medium=release&utm_campaign=release_notes&utm_content=website). Follow [@manlybeachlabs](https://x.com/manlybeachlabs?utm_source=manly-calendar&utm_medium=release&utm_campaign=release_notes&utm_content=x).
 ```
 
 Mark the GitHub release as a pre-release (`--prerelease`). Edit the signing line to match what really happened (see [releasing.md](releasing.md)); say "notarized" only if the build summary and `spctl` say so.

@@ -4,11 +4,11 @@
 
 "Browsing" is everything a person does with a meeting after they see it in the menu bar: open it, join it, open its documents, open Google Calendar itself, and what the Calendar window does when they do. It also covers how the menu itself is read: sections, upcoming meetings only, long lists.
 
-This page describes what Manly Calendar should do. Where the app did something else, the app was changed to match (listed in [CHANGELOG.md](../CHANGELOG.md)).
+This page describes what Calendar Desk should do. Where the app did something else, the app was changed to match (listed in [CHANGELOG.md](../CHANGELOG.md)).
 
 ## Words used here
 
-- **Calendar app**: the "Google Calendar" web app that Manly Calendar sets up (a Firefox PWA). It has its own window, its own Dock icon and tabs, and it is already signed in to Google.
+- **Calendar app**: the "Google Calendar" web app that Calendar Desk sets up (a Firefox PWA). It has its own window, its own Dock icon and tabs, and it is already signed in to Google.
 - **Default browser**: whatever the Mac opens for a web link (Safari, Chrome, ...).
 - **Row**: one meeting line in the menu. **Join**: the small button at the right end of a row.
 - **Verification tags:** `[auto]` verified by an automated test on any Mac (`Tests/run.sh`); `[vm]` needs the real Calendar app, run in a macOS test machine; `[none]` cannot be checked here (needs a real Google account or a person looking).
@@ -35,7 +35,7 @@ Not in scope: editing events, creating events, notifications and sounds, other d
 | REQ-BROWSE-10 | Without the Calendar app (not set up, or its connector `firefoxpwa` missing) every click that would open it opens the default browser instead: the page itself, or `calendar.google.com` for "Open Google Calendar". A click is never lost. | Confirmed | `[auto]` the decision, `[vm]` the real fallback |
 | REQ-BROWSE-11 | "Open Google Calendar" (menu item and ⌘O) brings the existing Calendar window to the front. It never makes a second window. If the app is not running it starts it. | Confirmed | `[auto]` the decision, `[vm]` the window |
 | REQ-BROWSE-12 | A link opens as a new tab of the existing Calendar window. The tab the person was on is not reloaded and keeps its place. | Confirmed | `[auto]` the settings and command, `[vm]` the tabs |
-| REQ-BROWSE-13 | Manly Calendar never stops a Calendar app process that may still have a window (on screen, minimised, on another desktop, or closed with the process alive). It stops and restarts it only when it has no window-sized window at all, and then no window is lost. See the table in FLOW-05. | Confirmed | `[auto]` the decision, `[vm]` the real states |
+| REQ-BROWSE-13 | Calendar Desk never stops a Calendar app process that may still have a window (on screen, minimised, on another desktop, or closed with the process alive). It stops and restarts it only when it has no window-sized window at all, and then no window is lost. See the table in FLOW-05. | Confirmed | `[auto]` the decision, `[vm]` the real states |
 | REQ-BROWSE-14 | The menu lists upcoming and running meetings only: a meeting disappears from the minute it ends. Sections are "Today · <date>" and "Tomorrow · <date>"; all-day events come first, then by start time. A meeting that began before midnight and is still running stays under Today with the running mark `▸`. | Confirmed | `[auto]` |
 | REQ-BROWSE-15 | With no timed meeting left in a section the menu says "No more meetings today" (Today) or "No meetings" (Tomorrow). The menu bar then shows no text, only the idle icon (umbrella 05:00 to 19:00, moon otherwise) with the tooltip "No more meetings today". An empty calendar looks the same. | Confirmed | `[auto]` |
 | REQ-BROWSE-16 | All-day events are listed under every day they cover, with the words "All day". They do not count as meetings: with only all-day events left the "No more meetings today" line still shows. | Confirmed | `[auto]` |
@@ -44,10 +44,10 @@ Not in scope: editing events, creating events, notifications and sounds, other d
 | REQ-BROWSE-19 | The menu has a "Join “<title>”" item (⌘J) for the running meeting, or else the next one, when it has a call link. | Confirmed | `[auto]` |
 | REQ-BROWSE-20 | A click on a row, Join or a link closes the menu first. A row can also be chosen with the arrow keys and Return (it opens the event). | Confirmed | `[none]` (needs a person at the keyboard) |
 | REQ-BROWSE-21 | When the menu has no data it says why in one plain line, with Refresh now and Open Google Calendar still available: "Loading…", a plain error line (never a path or a raw error), or the live-updates pause line. | Confirmed | `[auto]` |
-| REQ-BROWSE-22 | Starting the Calendar app is single-flight. After Manly Calendar has started (or restarted) it, for 5 seconds or until its window is on screen, a request without a page is dropped (the window is coming) and a request with a page waits. Of the pages that wait only the latest is opened, once, when the app is up (decision: the latest wins, earlier ones are dropped). The state is a small file with a lock, so requests from different processes count. | Confirmed | `[auto]` the decisions and ten processes at once, `[vm]` tabs after a cold start |
+| REQ-BROWSE-22 | Starting the Calendar app is single-flight. After Calendar Desk has started (or restarted) it, for 5 seconds or until its window is on screen, a request without a page is dropped (the window is coming) and a request with a page waits. Of the pages that wait only the latest is opened, once, when the app is up (decision: the latest wins, earlier ones are dropped). The state is a small file with a lock, so requests from different processes count. | Confirmed | `[auto]` the decisions and ten processes at once, `[vm]` tabs after a cold start |
 | REQ-BROWSE-23 | The same address asked again within 2 seconds opens one tab, not one per click (also in the default browser). Different addresses each open. | Confirmed | `[auto]`, `[vm]` |
 | REQ-BROWSE-24 | After the Calendar app is started from nothing, its window is brought to the front once it is on screen, as when it was already running. | Confirmed | `[auto]` the plan, `[vm]` the real window |
-| REQ-BROWSE-25 | Known behaviour, not ours: in the Calendar app ⌘Q first shows Firefox's own question ("Quit Firefox or close current tab?" or "Close window and quit Firefox?"). Answer it to quit. Manly Calendar cannot change it. | Confirmed | `[vm]` seen; documented in troubleshooting |
+| REQ-BROWSE-25 | Known behaviour, not ours: in the Calendar app ⌘Q first shows Firefox's own question ("Quit Firefox or close current tab?" or "Close window and quit Firefox?"). Answer it to quit. Calendar Desk cannot change it. | Confirmed | `[vm]` seen; documented in troubleshooting |
 | REQ-BROWSE-26 | Install flow: the Terminal script tells the person what to do if Apple's Command Line Tools dialog is hidden behind it, and asks that dialog to come forward. When the script ended and a tool is still missing, the Welcome window says "That did not finish. Press Install in Terminal to try again." (within the word budget, no sizes, no chevron). | Confirmed | `[auto]` the text and the choice, `[vm]` the dialog in front |
 
 ## FLOW-01: open a meeting in the Calendar app
@@ -240,9 +240,9 @@ Verification: M1, M2, M3, O1, O2, O3 `[auto]` for the decision (also `launch-gat
 
 ## FLOW-05: the Calendar window in every state
 
-When a page or the Calendar is requested, Manly Calendar looks at the windows of the Calendar app and acts as follows. The list that macOS gives cannot tell a minimised window, a window on another desktop and the invisible leftover of a closed window apart (none has an "on screen" mark), so all three are treated as "may still have a window": Manly Calendar asks the app to open the page and brings it to the front, and never stops it.
+When a page or the Calendar is requested, Calendar Desk looks at the windows of the Calendar app and acts as follows. The list that macOS gives cannot tell a minimised window, a window on another desktop and the invisible leftover of a closed window apart (none has an "on screen" mark), so all three are treated as "may still have a window": Calendar Desk asks the app to open the page and brings it to the front, and never stops it.
 
-| State | What Manly Calendar does | Stops the process? |
+| State | What Calendar Desk does | Stops the process? |
 |---|---|---|
 | Not running | Starts the app on that page (or just starts it) | no |
 | Running, window on screen | With a page: asks the running app to open it in a new tab, brings it to the front. Without: brings it to the front | no |
@@ -289,12 +289,12 @@ Feature: The Calendar window states
   Scenario: FLOW-05-E1 No window-sized window at all
     Given the Calendar process is running but has no window-sized window
     When the person clicks a meeting row
-    Then Manly Calendar stops that process and starts the app on the page; no other process is touched
+    Then Calendar Desk stops that process and starts the app on the page; no other process is touched
 
   Scenario: FLOW-05-E2 Connector missing or app not set up
     Given firefoxpwa is not installed
     When the person clicks a row, Join on a Meet call, or Open Google Calendar
-    Then the default browser opens the matching page and Manly Calendar stops nothing
+    Then the default browser opens the matching page and Calendar Desk stops nothing
 ```
 
 Verification: the choice made in each state `[auto]` (`open-table`, `window-table`, `never-stop-an-app-with-a-window`); what the real app does `[vm]` (see "Real Calendar app checks" in the test cases file).
@@ -343,17 +343,17 @@ Feature: The menu
 
   Scenario: FLOW-06-E2 Live updates paused
     Given Google refused the live requests three times
-    Then the status line under the list says why in plain words and when Manly Calendar will try again, and the list still shows what was last loaded
+    Then the status line under the list says why in plain words and when Calendar Desk will try again, and the list still shows what was last loaded
 ```
 
 Verification: M1, M2, M3, O1 to O5 `[auto]` (`menu-*`, `idle-icon`, `status-lines`); E1 and E2 `[auto]` (`status-line-plain`, `live-guard`, `status-lines`).
 
 ## Shared behaviour and constraints
 
-- Everything Manly Calendar opens goes through two functions: `openInCalendarApp` and `openExternal`. Tests set `NEXTCAL_OPEN_LOG=<file>` and the page is written there instead of opened.
+- Everything Calendar Desk opens goes through two functions: `openInCalendarApp` and `openExternal`. Tests set `NEXTCAL_OPEN_LOG=<file>` and the page is written there instead of opened.
 - The Calendar app is asked to open a page with `firefoxpwa site launch --direct-launch <site id> --url <page>`. The `--direct-launch` flag talks to the running instance; the profile setting `firefoxpwa.launchType = 1` makes that a new tab of the running window, and `firefoxpwa.linksTarget = 3` makes links inside the app open in new tabs.
-- The Calendar app and Manly Calendar read the same Google sign-in, so a document opened in the Calendar app needs no second sign-in.
-- Manly Calendar never shows an address, a path or a raw error in the menu.
+- The Calendar app and Calendar Desk read the same Google sign-in, so a document opened in the Calendar app needs no second sign-in.
+- Calendar Desk never shows an address, a path or a raw error in the menu.
 
 ## Open decisions
 
@@ -377,9 +377,9 @@ scripts/check-repo.sh                       # links in these docs resolve
 
 # one by one (nothing is opened; scratch settings folder)
 export NEXTCAL_HOME=$(mktemp -d) NEXTCAL_TZ=Asia/Ho_Chi_Minh
-.build/release/ManlyCalendar --week-view-table    # page of each kind of event
-.build/release/ManlyCalendar --link-routes        # where each link goes, which get Join
-.build/release/ManlyCalendar --open-table         # what each window state does
-NEXTCAL_ICS_FILE=Tests/fixtures/browse.ics NEXTCAL_NOW=2026-12-01T08:00:00+07:00 .build/release/ManlyCalendar --click-all
-NEXTCAL_OPEN_LOG=/tmp/open.log .build/release/ManlyCalendar --open-link 'javascript:alert(1)'; cat /tmp/open.log
+.build/release/CalendarDesk --week-view-table    # page of each kind of event
+.build/release/CalendarDesk --link-routes        # where each link goes, which get Join
+.build/release/CalendarDesk --open-table         # what each window state does
+NEXTCAL_ICS_FILE=Tests/fixtures/browse.ics NEXTCAL_NOW=2026-12-01T08:00:00+07:00 .build/release/CalendarDesk --click-all
+NEXTCAL_OPEN_LOG=/tmp/open.log .build/release/CalendarDesk --open-link 'javascript:alert(1)'; cat /tmp/open.log
 ```

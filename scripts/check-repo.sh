@@ -225,7 +225,7 @@ for name in hero menu-docs idle-beach idle-moon settings first-run dmg social-pr
 done
 [ "$missing_req" -gt 0 ] && note "$missing_req required screenshot(s) not made yet (allowed by CHECK_REPO_ALLOW_MISSING_IMAGES=1)"
 [ -e docs/images/about.png ] && fail images "docs/images/about.png is retired: the page is Settings & About, image settings.png"
-scan retired "$TMP/md.txt" 'images/about\.png|About window|About Manly Calendar|menu (item|footer)[^.]*(Set up…|Uninstall Manly Calendar)|(Set up…|Uninstall Manly Calendar…)\*{0,2} in the (Manly Calendar )?menu|Made by Manly Beach Labs ↗'
+scan retired "$TMP/md.txt" 'images/about\.png|About window|About Calendar Desk|menu (item|footer)[^.]*(Set up…|Uninstall Calendar Desk)|(Set up…|Uninstall Calendar Desk…)\*{0,2} in the (Calendar Desk )?menu|Made by Manly Beach Labs ↗'
 scan retired "$TMP/md.txt" 'open at login\*{0,2} (is|gets|was) (switched|turned) on|(switch(es)?|turn(s)?) (on )?\*{0,2}open at login\*{0,2} (on )?(once|automatically|after|by itself)' -i
 # macOS 15 and later has no right-click-then-Open route: a line that tells people to right-click and Open fails (unless it says "no longer")
 tr '\n' '\0' < "$TMP/md.txt" | xargs -0 -r grep -HnIE -e '[Rr]ight[- ]?click' 2>/dev/null | grep -E '\bOpen\b' | grep -v 'no longer' > "$TMP/rclick.txt" || true
@@ -305,13 +305,13 @@ need README.md 'extension mode.*not started, no date' 'the planned extension mod
 [ "$FAILS" = "$before" ] && ok "disclosure (unofficial, API terms) and early-release wording present"
 
 # install.md shows the install script: compare it with the app's own output when a built binary exists (note only)
-if [ -x .build/release/ManlyCalendar ] && [ -f docs/install.md ]; then
+if [ -x .build/release/CalendarDesk ] && [ -f docs/install.md ]; then
   mkdir -p "$TMP/h"
-  NEXTCAL_HOME="$TMP/h" NEXTCAL_FAKE_DEPS=missing:brew,clt,firefoxpwa,runtime .build/release/ManlyCalendar --print-install-script 2>/dev/null \
-    | sed -E -e "s#'[^']*/(ManlyCalendar-install\\.[a-z]+)'#'\$HOME/.config/manly-calendar/\\1'#g" -e "s|'[^']*/Library/Application Support/firefoxpwa/runtime/Firefox.app'|\"\$HOME/Library/Application Support/firefoxpwa/runtime/Firefox.app\"|" > "$TMP/script.app" || true
+  NEXTCAL_HOME="$TMP/h" NEXTCAL_FAKE_DEPS=missing:brew,clt,firefoxpwa,runtime .build/release/CalendarDesk --print-install-script 2>/dev/null \
+    | sed -E -e "s#'[^']*/(CalendarDesk-install\\.[a-z]+)'#'\$HOME/.config/manly-calendar/\\1'#g" -e "s|'[^']*/Library/Application Support/firefoxpwa/runtime/Firefox.app'|\"\$HOME/Library/Application Support/firefoxpwa/runtime/Firefox.app\"|" > "$TMP/script.app" || true
   awk '/^## What the install script does/ {on = 1} on && /^```bash/ {f = 1; next} f && /^```/ {exit} f {print}' docs/install.md > "$TMP/script.doc"
   if [ -s "$TMP/script.app" ] && ! diff -q "$TMP/script.app" "$TMP/script.doc" >/dev/null 2>&1; then
-    note "the install script shown in docs/install.md differs from 'ManlyCalendar --print-install-script' (rebuild first if the binary is old)"
+    note "the install script shown in docs/install.md differs from 'CalendarDesk --print-install-script' (rebuild first if the binary is old)"
   fi
 fi
 
@@ -327,14 +327,14 @@ for want in 'dist/' '.age''nts/'; do
 done
 [ "$FAILS" = "$before" ] && ok "VERSION matches CHANGELOG; .gitignore covers dist/ and the agent folder"
 
-# ---------------------------------------------------------------- the old name (the app is called Manly Calendar)
+# ---------------------------------------------------------------- the old name (the app is called Calendar Desk)
 # The early build had another name and another GitHub home. They may appear only where the early build is dealt with:
 # the one-time migration and its test, one line in the troubleshooting guide, the stored-files table of privacy.md (the marker file name), one in the changelog, the hooks line in
 # CONTRIBUTING.md. The NEXT""CAL_* environment hooks of the tests keep their prefix on purpose and are ignored here.
 before=$FAILS
 W_OLDNAME="next""cal|next ""cal|next-""cal"; W_OLDHOME="letscode""tothebeach"
 GOLD_OLD="Tests/expected/home-untouched.txt Tests/expected/migration-from-next""cal.txt Tests/expected/uninstall-keeps-early-folder.txt"
-OLD_ALLOWED="Sources/ManlyCalendar/LegacyMigration.swift Tests/run.sh docs/troubleshooting.md docs/privacy.md CHANGELOG.md CONTRIBUTING.md $GOLD_OLD"
+OLD_ALLOWED="Sources/CalendarDesk/LegacyMigration.swift Tests/run.sh docs/troubleshooting.md docs/privacy.md CHANGELOG.md CONTRIBUTING.md $GOLD_OLD"
 while IFS= read -r f; do
   case " $OLD_ALLOWED " in *" $f "*) continue ;; esac
   hit=$(sed -E 's/NEXT''CAL_[A-Z_]*//g' "$f" | grep -inE "$W_OLDNAME|$W_OLDHOME" | head -1)
@@ -346,6 +346,18 @@ for f in docs/troubleshooting.md CHANGELOG.md CONTRIBUTING.md; do
   [ "$n" -le 3 ] || fail oldname "$f mentions the old name $n times; one short line is enough"
 done
 [ "$FAILS" = "$before" ] && ok "the old name appears only in the migration code, its test and the early-build notes"
+
+# ---------------------------------------------------------------- the name between the first name and Calendar Desk (never released)
+# A working name used for a few days. It must not appear anywhere (the settings folder and the web address keep the lower-case,
+# hyphenated form on purpose, which this does not match).
+before=$FAILS
+W_WORKNAME="Manly ""Calendar|Manly""Calendar"
+while IFS= read -r f; do
+  [ "$f" = "scripts/check-repo.sh" ] && continue
+  hit=$(grep -nE "$W_WORKNAME" "$f" | head -1)
+  [ -n "$hit" ] && fail workname "$f: the product is called Calendar Desk; found the working name: ${hit%%:*}"
+done < "$TMP/text.txt"
+[ "$FAILS" = "$before" ] && ok "the working name Manly Calendar is gone; the product is called Calendar Desk"
 
 # ---------------------------------------------------------------- result
 echo

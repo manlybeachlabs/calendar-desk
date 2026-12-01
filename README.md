@@ -1,4 +1,4 @@
-# Manly Calendar
+# Calendar Desk
 
 [![Platform](https://img.shields.io/badge/platform-macOS%2013%2B-blue.svg)](https://apple.com/macos)
 [![License](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
@@ -6,11 +6,11 @@
 
 ## Your next meeting, in your menu bar.
 
-Manly Calendar shows what is next in your Google Calendar, with a countdown and a one-click Join. A free, open source Mac menu bar app from Manly Beach Labs.
+Calendar Desk shows what is next in your Google Calendar, with a countdown and a one-click Join. A free, open source Mac menu bar app from Manly Beach Labs.
 
 **[Download for Mac](#download)** · early release, and live mode is unofficial: [read this first](#read-this-first).
 
-![Manly Calendar in the menu bar: the next meeting with its countdown, and the open menu with Join buttons and documents](docs/images/hero.png)
+![Calendar Desk in the menu bar: the next meeting with its countdown, and the open menu with Join buttons and documents](docs/images/hero.png)
 
 - **Always in view.** Your next meeting and the minutes left sit in the menu bar. Join the call in one click.
 - **Everything for the call.** The documents and links of a meeting are one click away, under the meeting.
@@ -26,36 +26,36 @@ A Google Calendar menu bar app for Mac: see your next meeting, join a meeting fr
 
 **This is an early release.** Expect rough edges, and tell us what you find in an [issue](https://github.com/manlybeachlabs/manly-calendar/issues).
 
-Manly Calendar's live mode is **unofficial**. It does not use Google's Calendar API the way Google documents it. It reads the sign-in of the Calendar app on your Mac and asks the same web endpoint that calendar.google.com uses, signed with your own Google sign-in and with that web app's own key.
+Calendar Desk's live mode is **unofficial**. It does not use Google's Calendar API the way Google documents it. It reads the sign-in of the Calendar app on your Mac and asks the same web endpoint that calendar.google.com uses, signed with your own Google sign-in and with that web app's own key.
 
 - That may conflict with Google's API terms.
 - Google can change or block it at any time, so it may stop working.
-- You use it at your own risk. Manly Calendar is not affiliated with Google. The name Manly Calendar is the maker's own; "Google Calendar" is a trademark of Google LLC.
-- The alternative that Google itself offers is your calendar's **private iCal address**: choose **Settings & About…** in the Manly Calendar menu, then **Use a private calendar address…**. It needs no sign-in and no extra software, but Google updates it with a delay of up to a few hours.
+- You use it at your own risk. Calendar Desk is not affiliated with Google. The name Calendar Desk is the maker's own; "Google Calendar" is a trademark of Google LLC.
+- The alternative that Google itself offers is your calendar's **private iCal address**: choose **Settings & About…** in the Calendar Desk menu, then **Use a private calendar address…**. It needs no sign-in and no extra software, but Google updates it with a delay of up to a few hours.
 - You can switch live mode off at any time: **Live updates (unofficial)** in Settings & About. Its help line says the same in one sentence: "Asks Google's web service with your sign-in. May stop working."
 
 More in [Privacy](#privacy), [Limits](#limits-you-should-know) and [docs/privacy.md](docs/privacy.md).
 
 ## Download
 
-**[Download Manly Calendar for Mac](https://github.com/manlybeachlabs/manly-calendar/releases)** (open the newest release and take the `.dmg` file under "Assets"). Needs macOS 13 or later. Works on Apple silicon and Intel Macs.
+**[Download Calendar Desk for Mac](https://github.com/manlybeachlabs/manly-calendar/releases)** (open the newest release and take the `.dmg` file under "Assets"). Needs macOS 13 or later. Works on Apple silicon and Intel Macs.
 
-1. Open the downloaded `ManlyCalendar-<version>.dmg`.
-2. Drag **Manly Calendar** onto **Applications**.
-3. Double-click **Manly Calendar** in Applications. A welcome window opens and a small icon appears in your menu bar. Manly Calendar is free; the live mode needs some free tools that the welcome window installs for you (see [First run](#first-run)).
+1. Open the downloaded `CalendarDesk-<version>.dmg`.
+2. Drag **Calendar Desk** onto **Applications**.
+3. Double-click **Calendar Desk** in Applications. A welcome window opens and a small icon appears in your menu bar. Calendar Desk is free; the live mode needs some free tools that the welcome window installs for you (see [First run](#first-run)).
 
-![The Manly Calendar disk image: drag Manly Calendar onto the Applications folder](docs/images/dmg.png)
+![The Calendar Desk disk image: drag Calendar Desk onto the Applications folder](docs/images/dmg.png)
 
 **First time you open it:** macOS asks you to approve a new app from the internet once. Until a release is notarized by Apple, that takes a few more clicks, and each release's notes say whether that build is notarized. Nothing is broken.
 
 On macOS 15 and later:
 
-1. Double-click **Manly Calendar**. macOS says it could not verify it. Click **Done** (not Move to Trash).
+1. Double-click **Calendar Desk**. macOS says it could not verify it. Click **Done** (not Move to Trash).
 2. Open **System Settings > Privacy & Security** and scroll to **Security**.
-3. Next to "Manly Calendar was blocked", click **Open Anyway**, then enter your Mac password.
-4. Open **Manly Calendar** again.
+3. Next to "Calendar Desk was blocked", click **Open Anyway**, then enter your Mac password.
+4. Open **Calendar Desk** again.
 
-On macOS 13 and 14: Control-click **Manly Calendar** in Applications, choose **Open**, then **Open** again.
+On macOS 13 and 14: Control-click **Calendar Desk** in Applications, choose **Open**, then **Open** again.
 You need an administrator account for this; a standard user has to ask an administrator.
 Step by step, with the SHA-256 check: [docs/install.md](docs/install.md).
 
@@ -73,23 +73,23 @@ When nothing is left today, the menu bar shows a picture instead of text. By nig
 
 ![The idle menu bar icon by night: a moon with stars](docs/images/idle-moon.png)
 
-**Settings & About** is one page, opened from the menu (`⌘,`). It holds the settings and the way to find the people behind Manly Calendar:
+**Settings & About** is one page, opened from the menu (`⌘,`). It holds the settings and the way to find the people behind Calendar Desk:
 
 ![The Settings & About page: the Open at login and Live updates switches, the private calendar address and Set up Google Calendar buttons, links to Manly Beach Labs, X, GitHub and AI Limiter, and Uninstall](docs/images/settings.png)
 
 - **Settings:** **Open at login** (off by default), **Live updates (unofficial)** (on by default), **Use a private calendar address…** and **Set up Google Calendar…**.
 - **Made by Manly Beach Labs:** buttons for the website, X, GitHub and AI Limiter.
-- **Footer:** "Not affiliated with Google." and **Uninstall Manly Calendar…**.
+- **Footer:** "Not affiliated with Google." and **Uninstall Calendar Desk…**.
 
 ## First run
 
-The first time Manly Calendar opens, it shows one small window with one button. The button changes by itself as you go:
+The first time Calendar Desk opens, it shows one small window with one button. The button changes by itself as you go:
 
 ![The welcome window: a welcome line, a row of tiles for the tools that will be installed, and one Install in Terminal button](docs/images/first-run.png)
 
-1. **Welcome, and a row of tiles** (only if something is missing). The window says "Let's get your meetings into your menu bar." Under it is one tile for each tool that is missing, so you see exactly what will be installed and nothing else: **Homebrew** ("Installs Mac tools"), **Apple Developer Tools** ("From Apple"), **Firefox PWA** ("Calendar as an app") and **Firefox** ("From Mozilla"). The tiles are our own drawings, not the tools' logos. Click **Install in Terminal**: a new Terminal window opens and runs a short script that you can read first ([docs/install.md](docs/install.md#what-the-install-script-does)). It says it takes a few minutes, and that Terminal may ask for your password. When it says "All set", Manly Calendar comes forward by itself. If your Mac is very low on disk space, the window says "Please free up some space and try again." and offers **Check again** instead of the button.
-2. **Sign in to Google Calendar.** Manly Calendar makes Google Calendar a separate Mac app (using [Firefox PWA](https://pwasforfirefox.filips.si/)) and opens its window. Sign in to Google there. Manly Calendar notices by itself.
-3. **You're set.** Your next meeting is in the menu bar. Manly Calendar does not start at login unless you switch **Open at login** on in Settings & About.
+1. **Welcome, and a row of tiles** (only if something is missing). The window says "Let's get your meetings into your menu bar." Under it is one tile for each tool that is missing, so you see exactly what will be installed and nothing else: **Homebrew** ("Installs Mac tools"), **Apple Developer Tools** ("From Apple"), **Firefox PWA** ("Calendar as an app") and **Firefox** ("From Mozilla"). The tiles are our own drawings, not the tools' logos. Click **Install in Terminal**: a new Terminal window opens and runs a short script that you can read first ([docs/install.md](docs/install.md#what-the-install-script-does)). It says it takes a few minutes, and that Terminal may ask for your password. When it says "All set", Calendar Desk comes forward by itself. If your Mac is very low on disk space, the window says "Please free up some space and try again." and offers **Check again** instead of the button.
+2. **Sign in to Google Calendar.** Calendar Desk makes Google Calendar a separate Mac app (using [Firefox PWA](https://pwasforfirefox.filips.si/)) and opens its window. Sign in to Google there. Calendar Desk notices by itself.
+3. **You're set.** Your next meeting is in the menu bar. Calendar Desk does not start at login unless you switch **Open at login** on in Settings & About.
 
 Reopen the window any time: **Settings & About…**, then **Set up Google Calendar…**.
 
@@ -100,15 +100,15 @@ Reopen the window any time: **Settings & About…**, then **Set up Google Calend
 | The menu bar with your **private calendar address** | Nothing | nothing extra |
 | **Live updates**, and Meet and documents in their own **Calendar app** | [Homebrew](https://brew.sh) (the standard Mac package manager), Apple's Command Line Tools (needed by Homebrew; macOS shows its own installer), Firefox PWA (`firefoxpwa`), and the Firefox engine that Firefox PWA downloads from Mozilla | Command Line Tools about 1 GB, Firefox engine about 530 MB |
 
-The welcome window does not show these sizes, but the Terminal window prints what it downloads. Manly Calendar installs only what is missing, and only when you click **Install in Terminal**. To remove it later: `brew uninstall firefoxpwa`, then delete the folder `~/Library/Application Support/firefoxpwa`. More in [docs/install.md](docs/install.md#requirements-and-how-to-remove-them).
+The welcome window does not show these sizes, but the Terminal window prints what it downloads. Calendar Desk installs only what is missing, and only when you click **Install in Terminal**. To remove it later: `brew uninstall firefoxpwa`, then delete the folder `~/Library/Application Support/firefoxpwa`. More in [docs/install.md](docs/install.md#requirements-and-how-to-remove-them).
 
 ### Without a sign-in: the private calendar address
 
-In Google Calendar, open the settings of your calendar, find **Integrate calendar**, copy the **Secret address in iCal format**, then open **Settings & About…** in the Manly Calendar menu and choose **Use a private calendar address…**. Treat the address like a password: anyone who has it can read your calendar. You can reset it in Google Calendar settings.
+In Google Calendar, open the settings of your calendar, find **Integrate calendar**, copy the **Secret address in iCal format**, then open **Settings & About…** in the Calendar Desk menu and choose **Use a private calendar address…**. Treat the address like a password: anyone who has it can read your calendar. You can reset it in Google Calendar settings.
 
 ## Privacy
 
-- Manly Calendar talks to Google from your Mac, with your own sign-in (live mode) or your own private calendar address. There is no Manly Calendar server.
+- Calendar Desk talks to Google from your Mac, with your own sign-in (live mode) or your own private calendar address. There is no Calendar Desk server.
 - It has no analytics, no tracking and no crash reporting of its own, and it does not check for updates.
 - Live mode reads a temporary copy of the Calendar app's cookie store and sends your Google cookies to Google, the way your browser does. The copy is deleted right away, and cookies are never printed, logged or written anywhere else.
 - It keeps a few small files in `~/.config/manly-calendar/`: your private address if you use one, a cached public web key, the live-mode pause, a short-lived hash of the pages it just opened (never the address), a log file and a few markers (first run done, your Live updates choice).
@@ -119,15 +119,15 @@ The full list of what is read, stored and sent, and how to check it yourself: [d
 
 ## Limits you should know
 
-- **Live mode uses Google's web endpoint, not the official Calendar API.** That is why you need no Google Cloud project. It is unofficial: it may conflict with Google's API terms, and Google can change or block it without notice. When that happens Manly Calendar shows a warning and switches to your private calendar address if you set one (slower) until it is updated. Whether this suits Google's terms for your account is for you to judge, and you use it at your own risk.
+- **Live mode uses Google's web endpoint, not the official Calendar API.** That is why you need no Google Cloud project. It is unofficial: it may conflict with Google's API terms, and Google can change or block it without notice. When that happens Calendar Desk shows a warning and switches to your private calendar address if you set one (slower) until it is updated. Whether this suits Google's terms for your account is for you to judge, and you use it at your own risk.
 - It uses the first Google account of the Calendar app. Calendars you switched off in Google Calendar are not shown.
 - It shows today and tomorrow. Events you declined and cancelled events are hidden.
 - Live mode needs Homebrew, Firefox PWA and some free disk space, on a Mac that has none of them (see [First run](#first-run)).
-- macOS hides menu bar items that do not fit. If Manly Calendar disappears behind the « chevron, close another menu bar item. More in [docs/troubleshooting.md](docs/troubleshooting.md).
+- macOS hides menu bar items that do not fit. If Calendar Desk disappears behind the « chevron, close another menu bar item. More in [docs/troubleshooting.md](docs/troubleshooting.md).
 
 ## FAQ
 
-**Is Manly Calendar really free?** Yes. It is free and open source under the MIT license.
+**Is Calendar Desk really free?** Yes. It is free and open source under the MIT license.
 
 **Is it from Google?** No. It is an independent project, not affiliated with Google. Live mode is unofficial (see [Read this first](#read-this-first)). If you want only the route that Google provides, use the private calendar address.
 
@@ -137,15 +137,15 @@ The full list of what is read, stored and sent, and how to check it yourself: [d
 
 **Why Firefox PWA and not Chrome?** Google sign-in works in a real browser engine, and Firefox PWA gives each web app its own window, tabs and profile.
 
-**How do I update?** Download the new DMG from the releases page and drag Manly Calendar onto Applications again. Your settings stay.
+**How do I update?** Download the new DMG from the releases page and drag Calendar Desk onto Applications again. Your settings stay.
 
-**How do I remove it?** Open **Settings & About…** and choose **Uninstall Manly Calendar…** at the bottom. It lists what it will remove and asks first. Your Calendar app and the tools above are kept; [docs/install.md](docs/install.md#requirements-and-how-to-remove-them) shows how to remove them too.
+**How do I remove it?** Open **Settings & About…** and choose **Uninstall Calendar Desk…** at the bottom. It lists what it will remove and asks first. Your Calendar app and the tools above are kept; [docs/install.md](docs/install.md#requirements-and-how-to-remove-them) shows how to remove them too.
 
 **Does it work with other calendars?** It is built for Google Calendar. A calendar address in iCal format from another calendar may work as a private address, but we have not promised it.
 
-**What happens if Google changes something?** Live mode may stop working. Manly Calendar then shows a warning and uses your private calendar address if you set one, until it is updated. There is no auto-update: download the new version from the releases page.
+**What happens if Google changes something?** Live mode may stop working. Calendar Desk then shows a warning and uses your private calendar address if you set one, until it is updated. There is no auto-update: download the new version from the releases page.
 
-**Is there a Windows or Linux version?** No. Manly Calendar is a Mac app. <!-- claim-ok -->
+**Is there a Windows or Linux version?** No. Calendar Desk is a Mac app. <!-- claim-ok -->
 
 **Something does not work.** Start with [docs/troubleshooting.md](docs/troubleshooting.md), then open an [issue](https://github.com/manlybeachlabs/manly-calendar/issues). Never paste cookies, keys or your private calendar address into an issue.
 
@@ -153,14 +153,14 @@ The full list of what is read, stored and sent, and how to check it yourself: [d
 
 ## For developers
 
-Manly Calendar is a small Swift package with no third-party dependencies. You need macOS 13+ and the Xcode command line tools (`xcode-select --install`).
+Calendar Desk is a small Swift package with no third-party dependencies. You need macOS 13+ and the Xcode command line tools (`xcode-select --install`).
 
 ```bash
 swift build -c release        # build
 Tests/run.sh                  # golden-file tests: no network, no Google account
 scripts/check-repo.sh         # repo gate: links, tags, secrets, placeholders, shell syntax
-scripts/build-release.sh      # universal Manly Calendar.app and dist/ManlyCalendar-<version>.dmg
-scripts/install.sh            # build and copy Manly Calendar.app into ~/Applications (no launch agent)
+scripts/build-release.sh      # universal Calendar Desk.app and dist/CalendarDesk-<version>.dmg
+scripts/install.sh            # build and copy Calendar Desk.app into ~/Applications (no launch agent)
 ```
 
 - **How it works:** [docs/how-it-works.md](docs/how-it-works.md). In live mode the app copies the cookie store of the Calendar app (a Firefox PWA profile), signs requests like the calendar web page does and asks Google's web endpoint for events. It falls back to the private iCal address. Read the data flow there before you decide to build on it.
@@ -178,8 +178,8 @@ scripts/install.sh            # build and copy Manly Calendar.app into ~/Applica
 
 ## Made by Manly Beach Labs
 
-Manly Calendar is a free app from [Manly Beach Labs](https://manlybeachlabs.com/?utm_source=manly-calendar&utm_medium=github&utm_campaign=readme&utm_content=website): independent Mac apps. Good software. Better living.
+Calendar Desk is a free app from [Manly Beach Labs](https://manlybeachlabs.com/?utm_source=manly-calendar&utm_medium=github&utm_campaign=readme&utm_content=website): independent Mac apps. Good software. Better living.
 Follow [@manlybeachlabs on X](https://x.com/manlybeachlabs?utm_source=manly-calendar&utm_medium=github&utm_campaign=readme&utm_content=x). More free tools: [AI Limiter](https://github.com/manlybeachlabs/ai-limiter), and the rest on [manlybeachlabs.com](https://manlybeachlabs.com/?utm_source=manly-calendar&utm_medium=github&utm_campaign=readme&utm_content=apps).
 
-Manly Calendar is an independent project. It is not affiliated with, endorsed by or sponsored by Google LLC.
+Calendar Desk is an independent project. It is not affiliated with, endorsed by or sponsored by Google LLC.
 Google Calendar, Google Meet, Google Docs and Google Drive are trademarks of Google LLC.

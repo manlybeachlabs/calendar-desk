@@ -4,7 +4,7 @@ Positioning, the voice, and the rules for links. Words for readers are in [messa
 
 ## Positioning on one page
 
-**Manly Calendar is a free Mac menu bar app for people who live in Google Calendar.** It shows your next meeting with a countdown, a Join button and the documents of the event, so you know what is next and can join in one click.
+**Calendar Desk is a free Mac menu bar app for people who live in Google Calendar.** It shows your next meeting with a countdown, a Join button and the documents of the event, so you know what is next and can join in one click.
 
 **Who it is for**
 
@@ -33,7 +33,7 @@ Positioning, the voice, and the rules for links. Words for readers are in [messa
 
 **Alternatives, named fairly.** We have not compared them in detail recently; check their own pages for what they do today. Their names belong to their owners.
 
-| Alternative | A good choice when | What Manly Calendar does differently |
+| Alternative | A good choice when | What Calendar Desk does differently |
 |---|---|---|
 | Notion Calendar | You want a full calendar app, with its own windows, to plan and edit your days. | It is not a calendar app. It adds a menu bar to the Google Calendar you already use, and it has no account of ours. |
 | Fantastical | You want a full-featured calendar app for many calendars and for adding events. | It does one small thing (what is next, Join, documents) and is free and open source. It does not add or edit events. |
@@ -60,31 +60,31 @@ Relaxed, beach-side, warm. Short sentences. A little humour, never salesy. Say w
 
 **Search phrases** people use, worked into the README, the repository description and the posts without stuffing: google calendar menu bar mac; next meeting menu bar; join meeting from menu bar; google calendar menu bar app; mac menu bar calendar; see next meeting on mac menu bar; google meet join from menu bar mac; menu bar countdown next meeting; free calendar menu bar app mac; open source menu bar calendar macos; google calendar app for mac; menu bar meeting countdown mac; google calendar menu bar join button; zoom link from calendar menu bar; calendar menu bar app no subscription.
 
-**Page title** (README, link previews): `Manly Calendar: your next meeting in the Mac menu bar (for Google Calendar users)`
+**Page title** (README, link previews): `Calendar Desk: your next meeting in the Mac menu bar (for Google Calendar users)`
 **Meta description** (any page that has one, at most 155 characters): `Free, open source Mac menu bar app. See your next Google Calendar meeting, join in one click, open its docs. Early release. Not affiliated with Google.`
 
 ## Links and the UTM convention
 
-Every link from Manly Calendar to Manly Beach Labs and to its X account carries a small tag, so Manly Beach Labs can see that Manly Calendar helped. The tag only travels when a person clicks a link. The app sends nothing by itself (see [privacy.md](privacy.md)).
+Every link from Calendar Desk to Manly Beach Labs and to its X account carries a small tag, so Manly Beach Labs can see that Calendar Desk helped. The tag only travels when a person clicks a link. The app sends nothing by itself (see [privacy.md](privacy.md)).
 
 ## The convention
 
-One function builds every link in the app: `utmURL(_ base: String, medium: String, campaign: String, content: String) -> URL` in `Sources/ManlyCalendar/Links+Brand.swift`. This page is the single written source for its values. `scripts/check-repo.sh` checks that every tagged link in the repo follows it.
+One function builds every link in the app: `utmURL(_ base: String, medium: String, campaign: String, content: String) -> URL` in `Sources/CalendarDesk/Links+Brand.swift`. This page is the single written source for its values. `scripts/check-repo.sh` checks that every tagged link in the repo follows it.
 
 | Parameter | Allowed values | Meaning |
 |---|---|---|
 | `utm_source` | `manly-calendar` | always this |
 | `utm_medium` | `app`, `github`, `release`, `social`, `community`, `newsletter` | where the link lives: inside the app, on GitHub (README, docs), in release notes, in a post on X or LinkedIn (`social`), in a post on a forum such as Hacker News, Reddit or Product Hunt (`community`), in an email (`newsletter`) |
 | `utm_campaign` | `settings`, `first_run`, `readme`, `release_notes`, `launch` | which place: the Settings & About page, the welcome window, README and docs, release notes, the launch posts (drafts in [launch-drafts.md](launch-drafts.md)) |
-| `utm_content` | `website`, `x`, `github`, `apps`, `download` | which link: Manly Beach Labs site, X account, the Manly Calendar GitHub repo, "more free tools" (the site's apps or AI Limiter), a download link |
+| `utm_content` | `website`, `x`, `github`, `apps`, `download` | which link: Manly Beach Labs site, X account, the Calendar Desk GitHub repo, "more free tools" (the site's apps or AI Limiter), a download link |
 
 Rules:
 
 - All four parameters, in this order, lower case, no others.
-- Links the app opens to Manly Beach Labs, to X and to the two GitHub repositories (Manly Calendar and AI Limiter) carry a tag. Links in this repo's markdown files to manlybeachlabs.com and x.com/manlybeachlabs carry a tag too. Links to other sites are plain, and so are links to GitHub inside GitHub pages (README, docs).
+- Links the app opens to Manly Beach Labs, to X and to the two GitHub repositories (Calendar Desk and AI Limiter) carry a tag. Links in this repo's markdown files to manlybeachlabs.com and x.com/manlybeachlabs carry a tag too. Links to other sites are plain, and so are links to GitHub inside GitHub pages (README, docs).
 - `download` is for a link that sends someone to the download (the releases page). The launch posts use it.
 - `social`, `community`, `newsletter` and `launch` are for links written in posts, never built by the app. The in-app function `utmURL` keeps its shorter list.
-- Change values here first, then in the code, then in the tests (`ManlyCalendar --brand-links` prints every link; the golden file shows the diff).
+- Change values here first, then in the code, then in the tests (`CalendarDesk --brand-links` prints every link; the golden file shows the diff).
 
 Example:
 
@@ -94,7 +94,7 @@ https://manlybeachlabs.com/?utm_source=manly-calendar&utm_medium=app&utm_campaig
 
 ## Every tagged link
 
-"In the app" links are built at run time by `utmURL`. The list below is what `ManlyCalendar --brand-links` prints, and the golden test keeps it in sync.
+"In the app" links are built at run time by `utmURL`. The list below is what `CalendarDesk --brand-links` prints, and the golden test keeps it in sync.
 
 | Placement | medium | campaign | content | Link |
 |---|---|---|---|---|

@@ -1,7 +1,7 @@
 import Cocoa
 
 // MARK: - First run
-// "Welcome to Manly Calendar": ONE window, ONE screen, ONE button. The button changes by itself as things get done:
+// "Welcome to Calendar Desk": ONE window, ONE screen, ONE button. The button changes by itself as things get done:
 //   1. Requirements missing: the window says exactly what will be installed; the button is "Install in Terminal".
 //   2. Requirements there: the button is "Sign in to Google Calendar" (it opens the Calendar window on Google's sign-in page).
 //   3. Signed in: "You're set. ..." and the window closes.
@@ -48,7 +48,7 @@ func isAcceptableICSAddress(_ s: String) -> Bool {
 
 /// Saves and checks a calendar address: reads it once, stores it privately only if it works. Calls back on the main thread.
 func connectAddress(_ address: String, done: @escaping (Result<Int, Error>) -> Void) {
-    let (from, to) = ManlyCalendar.window()
+    let (from, to) = CalendarDesk.window()
     DispatchQueue.global(qos: .userInitiated).async {
         do {
             let events = try ICSProvider(source: address).fetch(from: from, to: to)

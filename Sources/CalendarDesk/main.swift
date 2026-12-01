@@ -1,25 +1,25 @@
 import Cocoa
 
-// Manly Calendar: a menu bar companion for Google Calendar (see README.md).
+// Calendar Desk: a menu bar companion for Google Calendar (see README.md).
 //
 // Command line (for tests and debugging):
-//   ManlyCalendar --dump            print the events of today and the next two days, then exit
-//   ManlyCalendar --menu            print the menu bar title and menu as text, then exit
-//   ManlyCalendar --open-calendar [url]   exercise the "open in the Calendar app" logic, then exit
-//   ManlyCalendar --setup-calendar-app [--dry-run]   set up the Calendar app (--dry-run only prints the steps and commands), then exit
-//   ManlyCalendar --uninstall-plan  print what "Uninstall Manly Calendar…" would do (it does nothing), then exit
-//   ManlyCalendar --check-requirements     say whether Homebrew, firefoxpwa and its runtime are there (looks only), then exit
-//   ManlyCalendar --first-run-text         print every visible string of the Welcome window per stage, with word counts, then exit
-//   ManlyCalendar --status-lines           print every status sentence of the menu with its length, then exit
-//   ManlyCalendar --clipping               measure every text of the Welcome and Settings windows against its box (CLIPPED = cut off), then exit
-//   ManlyCalendar --settings-text          print every visible string of the Settings & About page with its word count, then exit
-//   ManlyCalendar --print-install-script   print the script the Welcome window opens in Terminal, then exit
-//   ManlyCalendar --update-icon     draw today's date on the Calendar app's icon, then exit
-//   ManlyCalendar --live-sim <polls> [seconds] [timer|menu]   play the live-mode safeguards with fake HTTP statuses, then exit
-//   ManlyCalendar --week-view-table / --link-routes / --open-table   print what a click opens, where links go, what each window state does, then exit
-//   ManlyCalendar --click-all       click every row, Join button and link of the menu (nothing is opened; set NEXTCAL_OPEN_LOG is done by the mode), print what each opens, then exit
-//   ManlyCalendar --open-link <url> do what a click on that link does (use with NEXTCAL_OPEN_LOG), then exit
-//   ManlyCalendar --brand-links     print every link to Manly Beach Labs the app can open (with its utm_ tags), then exit
+//   CalendarDesk --dump            print the events of today and the next two days, then exit
+//   CalendarDesk --menu            print the menu bar title and menu as text, then exit
+//   CalendarDesk --open-calendar [url]   exercise the "open in the Calendar app" logic, then exit
+//   CalendarDesk --setup-calendar-app [--dry-run]   set up the Calendar app (--dry-run only prints the steps and commands), then exit
+//   CalendarDesk --uninstall-plan  print what "Uninstall Calendar Desk…" would do (it does nothing), then exit
+//   CalendarDesk --check-requirements     say whether Homebrew, firefoxpwa and its runtime are there (looks only), then exit
+//   CalendarDesk --first-run-text         print every visible string of the Welcome window per stage, with word counts, then exit
+//   CalendarDesk --status-lines           print every status sentence of the menu with its length, then exit
+//   CalendarDesk --clipping               measure every text of the Welcome and Settings windows against its box (CLIPPED = cut off), then exit
+//   CalendarDesk --settings-text          print every visible string of the Settings & About page with its word count, then exit
+//   CalendarDesk --print-install-script   print the script the Welcome window opens in Terminal, then exit
+//   CalendarDesk --update-icon     draw today's date on the Calendar app's icon, then exit
+//   CalendarDesk --live-sim <polls> [seconds] [timer|menu]   play the live-mode safeguards with fake HTTP statuses, then exit
+//   CalendarDesk --week-view-table / --link-routes / --open-table   print what a click opens, where links go, what each window state does, then exit
+//   CalendarDesk --click-all       click every row, Join button and link of the menu (nothing is opened; set NEXTCAL_OPEN_LOG is done by the mode), print what each opens, then exit
+//   CalendarDesk --open-link <url> do what a click on that link does (use with NEXTCAL_OPEN_LOG), then exit
+//   CalendarDesk --brand-links     print every link to Manly Beach Labs the app can open (with its utm_ tags), then exit
 //
 // Environment (tests): NEXTCAL_ICS_FILE=<path or url> uses only that ICS source,
 //                      NEXTCAL_NOW=<ISO 8601> fakes the current time, NEXTCAL_TZ=<zone id> fixes the time zone, NEXTCAL_DEBUG=1 logs the status item frame,
@@ -30,7 +30,7 @@ import Cocoa
 
 if let tz = ProcessInfo.processInfo.environment["NEXTCAL_TZ"], let zone = TimeZone(identifier: tz) { NSTimeZone.default = zone }   // tests: fixed time zone
 
-// ManlyCalendar --migrate-test <old folder> <new folder>: runs the one-time copy from the early build's folder, prints what it copied
+// CalendarDesk --migrate-test <old folder> <new folder>: runs the one-time copy from the early build's folder, prints what it copied
 if let i = CommandLine.arguments.firstIndex(of: "--migrate-test") {
     let a = Array(CommandLine.arguments.dropFirst(i + 1))
     guard a.count == 2 else { print("usage: --migrate-test <old folder> <new folder>"); exit(2) }
@@ -48,7 +48,7 @@ if CommandLine.arguments.contains("--brand-links") {
     exit(0)
 }
 
-// ManlyCalendar --live-sim <polls> [seconds between polls, default 300] [timer|menu]
+// CalendarDesk --live-sim <polls> [seconds between polls, default 300] [timer|menu]
 // Plays the live-mode safeguards without any network: NEXTCAL_FAKE_HTTP_STATUS="401,401,401,200" gives the answer of each
 // live poll; NEXTCAL_HOME holds the pause (and a saved private address, if the scenario has one). Prints one line per trigger.
 if let i = CommandLine.arguments.firstIndex(of: "--live-sim") {
@@ -133,13 +133,13 @@ if let i = CommandLine.arguments.firstIndex(of: "--open-link") {   // the click 
     if let u = CommandLine.arguments.dropFirst(i + 1).first.flatMap({ URL(string: $0) }) { openLinkURL(u) }
     exit(0)
 }
-// ManlyCalendar --uninstall-settings-sim: what ticking "Also delete my settings" removes (the same list and function), then exits
+// CalendarDesk --uninstall-settings-sim: what ticking "Also delete my settings" removes (the same list and function), then exits
 if CommandLine.arguments.contains("--uninstall-settings-sim") {
     let failed = Uninstaller.removeSettings(Uninstaller.settingsFolders())
     print(failed.isEmpty ? "settings removed" : "failed: \(failed.count)"); exit(0)
 }
 if CommandLine.arguments.contains("--uninstall-plan") {
-    print("Uninstall Manly Calendar? This would:")
+    print("Uninstall Calendar Desk? This would:")
     for l in Uninstaller.plan(deleteSettings: true) { print("  - " + l) }
     exit(0)
 }

@@ -56,26 +56,26 @@ Status today: all Auto cases pass (`Tests/run.sh`, 2026-12-01). The cases that n
 
 ## Real Calendar app checks (real app)
 
-Run on a macOS test machine (take a snapshot first) with Homebrew and Firefox PWA installed and the Calendar app set up by `ManlyCalendar --setup-calendar-app`. No Google sign-in is needed: the signed-out app still opens the address (it goes through the sign-in page). Use a scratch settings folder (`NEXTCAL_HOME`) and leave `NEXTCAL_OPEN_LOG` unset, so the pages really open. `ManlyCalendar --open-calendar [address]` is the same code as a click on a row, a link or Open Google Calendar.
+Run on a macOS test machine (take a snapshot first) with Homebrew and Firefox PWA installed and the Calendar app set up by `CalendarDesk --setup-calendar-app`. No Google sign-in is needed: the signed-out app still opens the address (it goes through the sign-in page). Use a scratch settings folder (`NEXTCAL_HOME`) and leave `NEXTCAL_OPEN_LOG` unset, so the pages really open. `CalendarDesk --open-calendar [address]` is the same code as a click on a row, a link or Open Google Calendar.
 
 | Step | Action | Expected | Case |
 |---|---|---|---|
-| V1 | `ManlyCalendar --setup-calendar-app` | The Calendar app exists; the new-tab settings are in its profile | 17 |
-| V2 | Calendar app not running; `ManlyCalendar --open-calendar` | The app starts, one window | 21 |
-| V3 | `ManlyCalendar --open-calendar https://calendar.google.com/calendar/u/0/r/week/2026/12/1` | Same process, one window, one tab, on the address (or on the sign-in page that continues to it) | 15, 18 |
-| V4 | Another app in front; `ManlyCalendar --open-calendar` | The Calendar window is in front; window count still 1 | 15 |
-| V5 | Type a word in the sign-in page of tab 1, then `ManlyCalendar --open-calendar https://docs.google.com/document/d/abc/edit` | A second tab; the word in tab 1 is still there (not reloaded) | 18 |
+| V1 | `CalendarDesk --setup-calendar-app` | The Calendar app exists; the new-tab settings are in its profile | 17 |
+| V2 | Calendar app not running; `CalendarDesk --open-calendar` | The app starts, one window | 21 |
+| V3 | `CalendarDesk --open-calendar https://calendar.google.com/calendar/u/0/r/week/2026/12/1` | Same process, one window, one tab, on the address (or on the sign-in page that continues to it) | 15, 18 |
+| V4 | Another app in front; `CalendarDesk --open-calendar` | The Calendar window is in front; window count still 1 | 15 |
+| V5 | Type a word in the sign-in page of tab 1, then `CalendarDesk --open-calendar https://docs.google.com/document/d/abc/edit` | A second tab; the word in tab 1 is still there (not reloaded) | 18 |
 | V6 | Open the same address again | Still one window; tabs may grow, the first tab is unchanged | 18 |
-| V7 | Minimise the window, then `ManlyCalendar --open-calendar <address>` | Same process id; the window is back; one window | 20 |
-| V8 | Move the window to another desktop and switch away, then `ManlyCalendar --open-calendar <address>` | Same process id; the desktop with the window is shown in front; one window | 20 |
-| V9 | Close the window (⌘W) with the app still running, then `ManlyCalendar --open-calendar <address>` | A window opens; note whether the process id changed | 20 |
-| V10 | Quit the app (⌘Q; Firefox may ask "Quit Firefox or close current tab?": answer it, known behaviour), then `ManlyCalendar --open-calendar <address>` | The app starts on the address; one window; the window is in front of the app that was in front | 21, 35 |
-| V11 | Quit the app, then `ManlyCalendar --open-calendar` | The app starts; one window, in front | 21, 35 |
-| V12 | App running: ten times `ManlyCalendar --open-calendar <address>` (the same address) in quick succession | One process, one window, one new tab (not one per call) | 16, 34 |
-| V12b | App not running: ten times `ManlyCalendar --open-calendar` (no page) at once | One process, one window, one tab; the window is in front | 16, 33, 35 |
+| V7 | Minimise the window, then `CalendarDesk --open-calendar <address>` | Same process id; the window is back; one window | 20 |
+| V8 | Move the window to another desktop and switch away, then `CalendarDesk --open-calendar <address>` | Same process id; the desktop with the window is shown in front; one window | 20 |
+| V9 | Close the window (⌘W) with the app still running, then `CalendarDesk --open-calendar <address>` | A window opens; note whether the process id changed | 20 |
+| V10 | Quit the app (⌘Q; Firefox may ask "Quit Firefox or close current tab?": answer it, known behaviour), then `CalendarDesk --open-calendar <address>` | The app starts on the address; one window; the window is in front of the app that was in front | 21, 35 |
+| V11 | Quit the app, then `CalendarDesk --open-calendar` | The app starts; one window, in front | 21, 35 |
+| V12 | App running: ten times `CalendarDesk --open-calendar <address>` (the same address) in quick succession | One process, one window, one new tab (not one per call) | 16, 34 |
+| V12b | App not running: ten times `CalendarDesk --open-calendar` (no page) at once | One process, one window, one tab; the window is in front | 16, 33, 35 |
 | V12c | App not running: three different addresses at once | One process, one window; the launching caller's page plus the latest waiting address, opened after the app is up | 33 |
 | V14 | App running: the same address five times in two seconds, then another address | One new tab for the same address, one for the other | 34 |
-| V13 | Hide the `firefoxpwa` command, then `ManlyCalendar --open-calendar <address>` | The default browser opens the address; nothing is stopped; restore the command | 22 |
+| V13 | Hide the `firefoxpwa` command, then `CalendarDesk --open-calendar <address>` | The default browser opens the address; nothing is stopped; restore the command | 22 |
 
 ## Proof that the checks can fail
 

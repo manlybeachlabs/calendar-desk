@@ -17,7 +17,7 @@ labels: bug
 **Your setup**
 
 - macOS version:
-- Manly Calendar version (Settings & About…):
+- Calendar Desk version (Settings & About…):
 - Source: live mode (signed in to the Calendar app) / private calendar address
 - Mac: Apple silicon / Intel
 

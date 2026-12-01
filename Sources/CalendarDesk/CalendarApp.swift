@@ -121,6 +121,7 @@ func openInCalendarApp(_ url: URL?, completion: (() -> Void)? = nil) {
         func launch(cold: Bool = false) {
             let start = calendarColdStart(hasAppFile: calendarAppFile(name: site.name) != nil, hasURL: url != nil)
             if cold, start.viaApp, let app = calendarAppFile(name: site.name) {
+                if !DateIconKeeper.iconIsCurrent() { _ = try? DateIcon.updateCalendarAppIcon() }   // it opens showing today's date
                 let o = Process()
                 o.executableURL = URL(fileURLWithPath: "/usr/bin/open")
                 o.arguments = [app.path]

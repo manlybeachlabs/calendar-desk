@@ -19,14 +19,14 @@ enum LoginItem {
     @discardableResult
     static func set(_ on: Bool) -> String? {
         if ProcessInfo.processInfo.environment["NEXTCAL_NO_LOGIN_ITEM"] == "1" { return nil }   // tests: never register a scratch copy with macOS
-        guard isBundled else { return "Open at login works from the installed app. Drag Manly Calendar to Applications, open it from there, then try again." }
+        guard isBundled else { return "Open at login works from the installed app. Drag Calendar Desk to Applications, open it from there, then try again." }
         do {
             if on { try SMAppService.mainApp.register() } else { try SMAppService.mainApp.unregister() }
         } catch {
             logDetail("open at login: \(error.localizedDescription)")
-            return "macOS didn't allow it. You can switch Manly Calendar on in System Settings, General, Login Items."
+            return "macOS didn't allow it. You can switch Calendar Desk on in System Settings, General, Login Items."
         }
-        if on && needsApproval { return "macOS needs your OK. Switch Manly Calendar on in System Settings, General, Login Items." }
+        if on && needsApproval { return "macOS needs your OK. Switch Calendar Desk on in System Settings, General, Login Items." }
         return nil
     }
 

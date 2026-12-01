@@ -30,7 +30,7 @@ struct WelcomeLook {
 func wordCount(_ s: String) -> Int { s.split(whereSeparator: { $0 == " " || $0 == "\n" }).count }
 
 enum Strings {
-    static let welcomeTitle = "Welcome to Manly Calendar!"
+    static let welcomeTitle = "Welcome to Calendar Desk!"
     static let signInButton = "Sign in to Google Calendar"
     static let installButton = "Install in Terminal"
     static let checkAgainButton = "Check again"
@@ -54,7 +54,7 @@ enum Strings {
     static let errorOpen = "Couldn't open Google Calendar. Please try again."
     static let errorInstaller = "Couldn't prepare the installer. Please try again."
     /// First line the Terminal window prints.
-    static let terminalWelcome = "Setting up Manly Calendar. This takes a few minutes, you can leave it running."
+    static let terminalWelcome = "Setting up Calendar Desk. This takes a few minutes, you can leave it running."
 
     static func look(_ stage: WelcomeStage, missing: [Requirement]) -> WelcomeLook {
         switch stage {
@@ -92,7 +92,7 @@ func stageAfterWaiting(missing: Bool, scriptSeen: Bool, scriptRunning: Bool, sec
 
 /// The one page "Settings & About". Counted: every visible string except button labels and toggle labels.
 enum SettingsText {
-    static let name = "Manly Calendar"
+    static let name = "Calendar Desk"
     static func versionLine(_ version: String) -> String { "\(version) · Free and open source (\(Brand.license))" }
     static let settingsHeading = "Settings"
     static let openAtLoginToggle = "Open at login"              // toggle label (not counted)
@@ -104,7 +104,7 @@ enum SettingsText {
     static let moreTools = "More free tools for builders."
     static let buttons = ["Website", "Follow on X", "GitHub", "AI Limiter"]
     static let notAffiliated = "Not affiliated with Google."
-    static let uninstallButton = "Uninstall Manly Calendar…"
+    static let uninstallButton = "Uninstall Calendar Desk…"
     // one-line results under the buttons
     static let addressChecking = "Checking the address…"
     static func addressConnected(_ n: Int) -> String { "Connected: \(eventCountText(n)) in the next 3 days." }
@@ -130,7 +130,7 @@ enum Plain {
     static let liveFailedWithAddress = "Live updates down. Using your address."
     static let signedOut = "Sign-in expired. Please sign in again."
     static let googleOffline = "Can't reach Google right now."
-    static let slowDown = "Google asked Manly Calendar to slow down."
+    static let slowDown = "Google asked Calendar Desk to slow down."
     static let liveOther = "Couldn't read Google Calendar right now."
     static let addressUnreadable = "Couldn't read your calendar address."
     static let addressOffline = "Can't reach your calendar address."

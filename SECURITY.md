@@ -10,7 +10,7 @@ We will reply as soon as we can, tell you what we plan to do, and credit you in 
 
 ## What matters here
 
-Manly Calendar reads a Google sign-in and a calendar. The things we care most about:
+Calendar Desk reads a Google sign-in and a calendar. The things we care most about:
 
 - the Calendar app's cookies being read, copied, logged or sent anywhere other than Google,
 - a private calendar address being shown, logged or stored where other users can read it,
@@ -19,7 +19,7 @@ Manly Calendar reads a Google sign-in and a calendar. The things we care most ab
 
 ## What is out of scope
 
-- Google changing or blocking its web endpoint (Manly Calendar uses an unofficial endpoint and says so).
+- Google changing or blocking its web endpoint (Calendar Desk uses an unofficial endpoint and says so).
 - Problems in Firefox PWA, Firefox, Homebrew or macOS themselves. Please report those to their own projects.
 - Anyone who already has access to your Mac account.
 

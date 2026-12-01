@@ -7,7 +7,7 @@ protocol EventProvider {
     func fetch(from: Date, to: Date) throws -> [Event]   // blocking; called off the main thread
 }
 
-/// Where Manly Calendar keeps its files. Tests and scratch copies set NEXTCAL_HOME (settings folder), NEXTCAL_PWA_DIR (the folder
+/// Where Calendar Desk keeps its files. Tests and scratch copies set NEXTCAL_HOME (settings folder), NEXTCAL_PWA_DIR (the folder
 /// of the Calendar app's engine, default ~/Library/Application Support/firefoxpwa) and NEXTCAL_APPS_DIR (where the Calendar
 /// app bundle lives, default ~/Applications), so they never touch the real ones.
 enum Config {

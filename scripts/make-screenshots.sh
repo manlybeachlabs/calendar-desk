@@ -6,20 +6,20 @@
 #   scripts/make-screenshots.sh menu         hero.png and menu-docs.png
 #   scripts/make-screenshots.sh settings     settings.png
 #   scripts/make-screenshots.sh first-run    first-run.png
-#   scripts/make-screenshots.sh dmg          dmg.png (needs dist/ManlyCalendar-<version>.dmg)
+#   scripts/make-screenshots.sh dmg          dmg.png (needs dist/CalendarDesk-<version>.dmg)
 #   scripts/make-screenshots.sh social       social-preview.png (needs hero.png)
 #
 # Run it inside a macOS desktop session (Terminal on a clean desktop, or a clean test Mac or virtual machine),
 # NOT on a Mac whose menu bar shows your own calendar or apps: the pictures show real windows of this Mac.
-# What it needs: Manly Calendar.app (default: dist/Manly Calendar.app, else /Applications/Manly Calendar.app; or APP=/path/Manly Calendar.app),
+# What it needs: Calendar Desk.app (default: dist/Calendar Desk.app, else /Applications/Calendar Desk.app; or APP=/path/Calendar Desk.app),
 # and only tools that ship with macOS (screencapture, sips, osascript, hdiutil). Nothing is installed or changed:
 # the app runs with a scratch settings folder and the fixed demo calendar; no network, no account, no personal data.
 # macOS asks you once to let Terminal use Screen Recording (window captures) and Accessibility (the steps that open
-# Manly Calendar's menu use System Events): System Settings > Privacy & Security. Without them screencapture returns nothing.
+# Calendar Desk's menu use System Events): System Settings > Privacy & Security. Without them screencapture returns nothing.
 # Pictures are written at the screen's own resolution
 # (twice as sharp on a Retina screen) and kept under 600 KB each.
 #
-# Menu bar pictures are cut out around Manly Calendar's own item, so they show nothing of other apps.
+# Menu bar pictures are cut out around Calendar Desk's own item, so they show nothing of other apps.
 # Close other windows first: the DMG, Welcome and Settings pictures are single window captures (screencapture -l),
 # but the menu is captured by its own window id as well, so the desktop behind never shows.
 set -euo pipefail
@@ -28,10 +28,10 @@ cd "$(dirname "$0")/.."
 OUT="${OUT:-docs/images}"
 VERSION="$(tr -d '[:space:]' < VERSION)"
 APP="${APP:-}"
-[ -n "$APP" ] || { [ -d "dist/Manly Calendar.app" ] && APP="$PWD/dist/Manly Calendar.app" || APP="/Applications/Manly Calendar.app"; }
-BIN="$APP/Contents/MacOS/ManlyCalendar"
-[ -x "$BIN" ] || { echo "Manly Calendar.app not found. Build it with scripts/build-release.sh or set APP=\"/path/Manly Calendar.app\""; exit 1; }
-DMG="${DMG:-$PWD/dist/ManlyCalendar-$VERSION.dmg}"
+[ -n "$APP" ] || { [ -d "dist/Calendar Desk.app" ] && APP="$PWD/dist/Calendar Desk.app" || APP="/Applications/Calendar Desk.app"; }
+BIN="$APP/Contents/MacOS/CalendarDesk"
+[ -x "$BIN" ] || { echo "Calendar Desk.app not found. Build it with scripts/build-release.sh or set APP=\"/path/Calendar Desk.app\""; exit 1; }
+DMG="${DMG:-$PWD/dist/CalendarDesk-$VERSION.dmg}"
 MAX_KB=600
 
 WORK="$(mktemp -d)"
@@ -94,7 +94,7 @@ function run(argv) {
     words(ctx, 'in your menu bar.', 70, 290, 60, 1);
     words(ctx, 'Free for Mac. Open source.', 70, 225, 28, 0.92);
     // The dot between the two names is drawn, not typed: the font call takes Mac Roman bytes and a non-ASCII character breaks its length.
-    words(ctx, 'Manly Calendar', 70, 60, 22, 0.85);
+    words(ctx, 'Calendar Desk', 70, 60, 22, 0.85);
     var p = $.CGContextGetTextPosition(ctx); var dx = p.x + 12;
     $.CGContextSetRGBFillColor(ctx, 1, 1, 1, 0.85); $.CGContextFillEllipseInRect(ctx, $.CGRectMake(dx - 2.5, 60 + 6, 5, 5));
     words(ctx, 'Manly Beach Labs', dx + 14, 60, 22, 0.85);
@@ -118,7 +118,7 @@ wait_window() {   # wait_window <owner> <title> [min-layer]: id, waits up to 15 
   echo "$id"
 }
 
-# launch_app <name> VAR=value ...: a fresh Manly Calendar with demo data and its own settings folder
+# launch_app <name> VAR=value ...: a fresh Calendar Desk with demo data and its own settings folder
 launch_app() {
   local name="$1"; shift
   pkill -f "$BIN" 2>/dev/null || true; sleep 0.5
@@ -132,14 +132,14 @@ launch_app() {
   sleep 1
 }
 
-# status_item_rect <name>: "x y w h" of Manly Calendar's menu bar item in screen points (from the app's debug log)
+# status_item_rect <name>: "x y w h" of Calendar Desk's menu bar item in screen points (from the app's debug log)
 status_item_rect() {
   local l x w; l="$(grep windowFrame "$WORK/$1/app.log" | tail -1)"
   x="$(echo "$l" | sed -E 's/.*Optional\(\(([0-9.]+), .*/\1/')"; w="$(echo "$l" | sed -E 's/.*\([0-9.]+, [0-9.]+, ([0-9.]+), .*/\1/')"
   echo "${x%.*} 0 ${w%.*} 30"
 }
 
-# strip <name> <out> <left-pad>: only Manly Calendar's item, cut out of the menu bar
+# strip <name> <out> <left-pad>: only Calendar Desk's item, cut out of the menu bar
 strip() {
   local r x w; read -r x _ w _ <<<"$(status_item_rect "$1")"
   screencapture -x -R"$((x - $3)),0,$((w + $3 + 8)),30" "$2"
@@ -152,13 +152,13 @@ shrink() {
   while [ "$kb" -ge "$MAX_KB" ]; do w=$(( w * 85 / 100 )); sips --resampleWidth "$w" "$f" >/dev/null; kb=$(( $(stat -f %z "$f") / 1024 )); done
 }
 
-# click_menu_item <menu-item-title|"">: with System Events; "" only opens Manly Calendar's menu
+# click_menu_item <menu-item-title|"">: with System Events; "" only opens Calendar Desk's menu
 open_status_menu() {
-  osascript -e 'tell application "System Events" to tell process "Manly Calendar" to click menu bar item 1 of menu bar 2' >/dev/null
+  osascript -e 'tell application "System Events" to tell process "Calendar Desk" to click menu bar item 1 of menu bar 2' >/dev/null
   sleep 0.8
 }
 click_menu_item() {
-  osascript -e "tell application \"System Events\" to tell process \"Manly Calendar\" to click menu item \"$1\" of menu 1 of menu bar item 1 of menu bar 2" >/dev/null
+  osascript -e "tell application \"System Events\" to tell process \"Calendar Desk\" to click menu item \"$1\" of menu 1 of menu bar item 1 of menu bar 2" >/dev/null
 }
 
 # ---- the images ---------------------------------------------------------------------------------------------------
@@ -180,9 +180,9 @@ make_menu() {
   launch_app busy NEXTCAL_NOW="$BUSY" NEXTCAL_FAKE_DEPS=ready
   strip busy "$WORK/item.png" 0
   open_status_menu
-  local id b; id="$(wait_window "Manly Calendar" '*' 101)" || return 1     # a menu is a window above the normal window layers
+  local id b; id="$(wait_window "Calendar Desk" '*' 101)" || return 1     # a menu is a window above the normal window layers
   screencapture -x -o -l "$id" "$WORK/menu.png"
-  b="$(window_bounds "Manly Calendar" "$id")"; echo "  menu window $id: $b"
+  b="$(window_bounds "Calendar Desk" "$id")"; echo "  menu window $id: $b"
   osascript -e 'tell application "System Events" to key code 53' >/dev/null   # Esc closes the menu
   # hero: the menu bar item above the open menu; the menu starts a few points left of the item, so the strip is shifted by that difference
   local ix offset; read -r ix _ <<<"$(status_item_rect busy)"
@@ -202,7 +202,7 @@ make_settings() {
   launch_app settings NEXTCAL_NOW="$BUSY" NEXTCAL_FAKE_DEPS=ready
   open_status_menu
   click_menu_item "Settings & About…"
-  local id; id="$(wait_window "Manly Calendar" 'Settings & About')" || return 1
+  local id; id="$(wait_window "Calendar Desk" 'Settings & About')" || return 1
   sleep 0.8
   screencapture -x -o -l "$id" "$OUT/settings.png"; shrink "$OUT/settings.png"
 }
@@ -210,7 +210,7 @@ make_settings() {
 make_first_run() {
   echo "first-run.png"
   launch_app first-run FIRSTRUN=1 NEXTCAL_NOW="$BUSY" NEXTCAL_FAKE_FREE_SPACE=ok NEXTCAL_FAKE_DEPS=missing:brew,clt,firefoxpwa,runtime
-  local id; id="$(wait_window "Manly Calendar" 'Welcome to Manly Calendar!')" || return 1
+  local id; id="$(wait_window "Calendar Desk" 'Welcome to Calendar Desk!')" || return 1
   sleep 1
   screencapture -x -o -l "$id" "$OUT/first-run.png"; shrink "$OUT/first-run.png"
 }
@@ -218,13 +218,13 @@ make_first_run() {
 make_dmg() {
   echo "dmg.png"
   [ -f "$DMG" ] || { echo "No $DMG: run scripts/build-release.sh first."; return 1; }
-  hdiutil detach "/Volumes/Manly Calendar" >/dev/null 2>&1 || true
+  hdiutil detach "/Volumes/Calendar Desk" >/dev/null 2>&1 || true
   hdiutil attach -quiet -readonly "$DMG" >/dev/null
-  open "/Volumes/Manly Calendar"
-  local id; id="$(wait_window Finder "Manly Calendar")" || return 1
+  open "/Volumes/Calendar Desk"
+  local id; id="$(wait_window Finder "Calendar Desk")" || return 1
   sleep 1.5
   screencapture -x -o -l "$id" "$OUT/dmg.png"; shrink "$OUT/dmg.png"
-  hdiutil detach -quiet "/Volumes/Manly Calendar" >/dev/null 2>&1 || true
+  hdiutil detach -quiet "/Volumes/Calendar Desk" >/dev/null 2>&1 || true
 }
 
 make_social() {
@@ -244,4 +244,4 @@ case "${1:-all}" in
   -h|--help) sed -n '2,22p' "$0" | sed 's/^# \{0,1\}//' ;;
   *) echo "Unknown step: $1 (try --help)"; exit 2 ;;
 esac
-echo "Done. Look at every picture in $OUT before you commit it: no personal data, only Manly Calendar's own menu bar item."
+echo "Done. Look at every picture in $OUT before you commit it: no personal data, only Calendar Desk's own menu bar item."

@@ -1,10 +1,10 @@
-# Contributing to Manly Calendar
+# Contributing to Calendar Desk
 
 Thank you for helping. Issues and pull requests are welcome. By taking part you agree to follow the [Code of Conduct](CODE_OF_CONDUCT.md).
 
 ## Report a problem or suggest something
 
-Use the issue templates. Say which macOS version and which Manly Calendar version you use (Settings & About shows it). Never paste cookies, API keys or your private calendar address into an issue, a screenshot or a log. For a security problem, read [SECURITY.md](SECURITY.md) first.
+Use the issue templates. Say which macOS version and which Calendar Desk version you use (Settings & About shows it). Never paste cookies, API keys or your private calendar address into an issue, a screenshot or a log. For a security problem, read [SECURITY.md](SECURITY.md) first.
 
 ## Build and test
 
@@ -28,7 +28,7 @@ Run all three before you open a pull request. CI runs the same.
 - Use scratch folders when you try the app: `NEXTCAL_HOME=/tmp/manly-calendar-test` keeps your own settings out of it, and `NEXTCAL_OPEN_LOG=<file>` records the links the app would open instead of opening them.
 - Never put real calendar data, cookies, API keys or private iCal addresses in fixtures, issues, screenshots or logs. Screenshots of the app must come from demo data.
 - Keep the menu bar title short: a crowded menu bar hides long items (macOS puts them behind the « chevron).
-- Links to Manly Beach Labs and X must go through `utmURL` in `Sources/ManlyCalendar/Links+Brand.swift` and follow [docs/marketing.md](docs/marketing.md).
+- Links to Manly Beach Labs and X must go through `utmURL` in `Sources/CalendarDesk/Links+Brand.swift` and follow [docs/marketing.md](docs/marketing.md).
 - Scripts are plain bash; `bash -n scripts/*.sh` must pass.
 - Test the welcome window without installing anything: `NEXTCAL_FAKE_DEPS=missing:brew,clt,firefoxpwa,runtime` (or `ready`) fakes the requirements check, `NEXTCAL_FAKE_SESSION` fakes a sign-in, and `NEXTCAL_OPEN_LOG` records the install script instead of opening Terminal. Do not run the real install in tests.
 - Keep live mode gentle: no shorter polling interval and no retries on HTTP 401, 403 or 429 (it pauses instead). It is unofficial, so every change to it is read with the [data flow in docs/how-it-works.md](docs/how-it-works.md) in mind. Keep the "Read this first" block of the README true.

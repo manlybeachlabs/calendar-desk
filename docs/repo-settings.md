@@ -32,7 +32,7 @@ Upload `docs/images/social-preview.png` (1280 x 640) under **Settings > General 
 
 - Headline: Your next meeting, in your menu bar.
 - Sub-line: Free for Mac. Open source.
-- Signature: Manly Calendar · Manly Beach Labs
+- Signature: Calendar Desk · Manly Beach Labs
 
 If the text changes here, change it in `make_social` and `compose.js` of that script too.
 

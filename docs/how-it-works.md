@@ -1,4 +1,4 @@
-# How Manly Calendar works
+# How Calendar Desk works
 
 **Read this first.** Live mode (the path after sign-in) is unofficial. It does not use Google's Calendar API through the documented route: it copies the Calendar app's cookies, takes the web client's public key from the calendar page and calls the same web endpoint the page calls. That may conflict with Google's API terms, may stop working at any time, and is used at your own risk. The private iCal address is the alternative Google offers. The exact data flow is below so you can judge it.
 
@@ -6,10 +6,10 @@
 
 | Piece | What it is | Where |
 |---|---|---|
-| Menu bar app | Swift, AppKit, no third-party dependencies | `Sources/ManlyCalendar/` |
-| Calendar app | calendar.google.com as a Mac app, made with [Firefox PWA](https://pwasforfirefox.filips.si/). Needed for live mode; not needed for the private address | made by Manly Calendar itself (`CalendarSetup.swift`) |
+| Menu bar app | Swift, AppKit, no third-party dependencies | `Sources/CalendarDesk/` |
+| Calendar app | calendar.google.com as a Mac app, made with [Firefox PWA](https://pwasforfirefox.filips.si/). Needed for live mode; not needed for the private address | made by Calendar Desk itself (`CalendarSetup.swift`) |
 | Requirements check and install script | Looks for Command Line Tools, Homebrew, `firefoxpwa` and the Firefox engine; writes a script that installs what is missing and opens it in a new Terminal window | `Requirements.swift` |
-| Date icon | The Calendar app's icon, drawn with AppKit: weekday and day number. Manly Calendar refreshes it at midnight and when the Mac wakes | `DateIcon.swift` |
+| Date icon | The Calendar app's icon, drawn with AppKit: weekday and day number. Calendar Desk refreshes it at midnight and when the Mac wakes | `DateIcon.swift` |
 | Welcome, Settings & About, Uninstall, login item | Two small windows for a normal Mac app experience | `FirstRunWindow.swift`, `SettingsWindow.swift`, `Strings.swift`, `Uninstall.swift`, `LoginItem.swift` |
 | Release script | Universal build, app bundle, DMG, checksum, optional signing | `scripts/build-release.sh` |
 
@@ -25,7 +25,7 @@ Users never need Python, Xcode or a copy of this repo. The shell scripts that us
 | `RowViews.swift` | event row with its separate Join button (custom menu views) |
 | `GoogleSession.swift` | live mode: reads the Calendar app's session, finds the web client key, calls the endpoint |
 | `CalendarApp.swift` | opens pages in the Calendar app: focus the window, new tab, restart when it has no window |
-| `Requirements.swift` | the requirements check and the `ManlyCalendar-install.command` script |
+| `Requirements.swift` | the requirements check and the `CalendarDesk-install.command` script |
 | `CalendarSetup.swift`, `DateIcon.swift` | sets up the Calendar app (create the profile and web app, write the prefs) and draws its date icon |
 | `FirstRunWindow.swift`, `Strings.swift` | the welcome window (one screen, one button) and every visible string of it and of the Settings & About page, with word budgets |
 | `SettingsWindow.swift` | the Settings & About page: Open at login, Live updates (unofficial), private calendar address, Set up Google Calendar, the Manly Beach Labs links, Uninstall |
@@ -50,11 +50,11 @@ This is what `GoogleSession.swift` does on a refresh:
    - the cookies from step 3 in the `Cookie` header,
    - `Authorization: SAPISIDHASH <time>_<sha1 of "time SAPISID origin">`, the signature scheme the calendar web page uses,
    - `X-Goog-AuthUser: 0`, `Origin: https://clients6.google.com`, `X-Origin: https://calendar.google.com`, `Referer: https://calendar.google.com/`,
-   - a Firefox `User-Agent` (so the request looks like the Calendar app's own browser; Manly Calendar does not identify itself),
+   - a Firefox `User-Agent` (so the request looks like the Calendar app's own browser; Calendar Desk does not identify itself),
    - the web client key as the `key` parameter.
 6. **Use the answer.** Events you declined, cancelled events and working-location entries are dropped. Cookies and keys are never printed or logged.
 
-In plain words: Manly Calendar acts as the Calendar web page would, with the credentials of that page, to read only your own calendar. It is not an official client, it uses another client's key and signs in the name of your browser session, and Google's API terms do not allow that route. That is why the README says so first.
+In plain words: Calendar Desk acts as the Calendar web page would, with the credentials of that page, to read only your own calendar. It is not an official client, it uses another client's key and signs in the name of your browser session, and Google's API terms do not allow that route. That is why the README says so first.
 
 ### Gentle polling and stopping
 
@@ -86,7 +86,7 @@ An extension mode that reads the calendar page you already have open, so no priv
 
 One window, one primary button, chosen automatically by a requirements check that runs when the window opens and every 2 seconds while it is open:
 
-1. **Requirements missing** (Homebrew, Command Line Tools, `firefoxpwa`, or the Firefox engine folder): a warm line of welcome, one tile (our own drawing, never the real logo) for each missing item with its name and a caption of at most four words, one reassuring line under the tiles ("All free and well known."), a footer line ("A few minutes. Terminal may ask for your password."), and the button **Install in Terminal**. The tiles are built from the check result, so they are exactly the missing items. Nothing is collapsed and the window shows no sizes. If free space on the system volume is below a floor, the window shows "Please free up some space and try again." and a **Check again** button instead of the button. The button writes `ManlyCalendar-install.command` (mode 755) into the settings folder and opens it, which opens a new Terminal window. The app never runs the install in the background and never sees a password.
+1. **Requirements missing** (Homebrew, Command Line Tools, `firefoxpwa`, or the Firefox engine folder): a warm line of welcome, one tile (our own drawing, never the real logo) for each missing item with its name and a caption of at most four words, one reassuring line under the tiles ("All free and well known."), a footer line ("A few minutes. Terminal may ask for your password."), and the button **Install in Terminal**. The tiles are built from the check result, so they are exactly the missing items. Nothing is collapsed and the window shows no sizes. If free space on the system volume is below a floor, the window shows "Please free up some space and try again." and a **Check again** button instead of the button. The button writes `CalendarDesk-install.command` (mode 755) into the settings folder and opens it, which opens a new Terminal window. The app never runs the install in the background and never sees a password.
 2. **Requirements ready, not signed in:** the button becomes **Sign in to Google Calendar**. It sets up the Calendar app if needed, opens its window on Google's sign-in page, and polls the Calendar app's session every 2 seconds until it sees the sign-in.
 3. **Signed in:** "You're all set. Your next meeting is in the menu bar. Enjoy!", and the window closes after 3 seconds. Nothing is switched on in the background: Open at login stays off unless you turn it on in Settings & About.
 
@@ -96,10 +96,10 @@ The check only looks at what exists (`brew`, `firefoxpwa` in `/opt/homebrew/bin`
 
 One window, no tabs, opened from the menu item **Settings & About…** (`⌘,`). Every string is in `Strings.swift`, with a budget of 70 visible words besides button and toggle labels, and none contains a path.
 
-1. Header: app icon, "Manly Calendar", "Version <x> · Free and open source (MIT)" (the version comes from the app bundle; "dev build" when not bundled).
+1. Header: app icon, "Calendar Desk", "Version <x> · Free and open source (MIT)" (the version comes from the app bundle; "dev build" when not bundled).
 2. **Settings:** the toggle **Open at login** (off by default, `SMAppService`, nothing switches it on by itself); the toggle **Live updates (unofficial)** (on by default) with the grey help line "Asks Google's web service with your sign-in. May stop working."; the button **Use a private calendar address…** (reads the clipboard, shows a one-line result); the button **Set up Google Calendar…** (reopens the welcome window, which never repeats finished work).
 3. **Made by Manly Beach Labs:** "More free tools for builders." and the buttons Website, Follow on X, GitHub and AI Limiter. All four are built by `utmURL` with `utm_campaign=settings`.
-4. Footer: "Not affiliated with Google." and the quiet button **Uninstall Manly Calendar…** (a confirmation alert lists what will be removed; the Calendar app and the installed tools are kept).
+4. Footer: "Not affiliated with Google." and the quiet button **Uninstall Calendar Desk…** (a confirmation alert lists what will be removed; the Calendar app and the installed tools are kept).
 
 ## Setting up the Calendar app
 
@@ -107,11 +107,11 @@ One window, no tabs, opened from the menu item **Settings & About…** (`⌘,`).
 
 1. Find `firefoxpwa` (`/opt/homebrew/bin`, `/usr/local/bin`).
 2. Create a profile of its own. The shared "Default" profile of firefoxpwa is not initialised and fails with "Profile Missing".
-3. Install the web app. calendar.google.com has no web app manifest, so Manly Calendar supplies one as a `data:` URL.
+3. Install the web app. calendar.google.com has no web app manifest, so Calendar Desk supplies one as a `data:` URL.
 4. Write the profile prefs: tabs mode on, links open in a new tab of the existing window (`firefoxpwa.launchType = 1`).
 5. Start the app once and set the date icon.
 
-It is idempotent: running it again only re-applies the settings. Developers can run it from the command line: `ManlyCalendar --setup-calendar-app` (add `--dry-run` to print the steps and commands without running them), and `ManlyCalendar --update-icon` for the icon.
+It is idempotent: running it again only re-applies the settings. Developers can run it from the command line: `CalendarDesk --setup-calendar-app` (add `--dry-run` to print the steps and commands without running them), and `CalendarDesk --update-icon` for the icon.
 
 ## Opening things in the Calendar app
 

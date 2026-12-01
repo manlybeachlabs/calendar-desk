@@ -140,7 +140,7 @@ struct CalendarStartPlan: Equatable {
 func calendarStartPlan(hasURL: Bool) -> CalendarStartPlan { CalendarStartPlan(launch: true, activateWhenUp: true) }
 
 enum GateTables {
-    /// `ManlyCalendar --gate-table`: the gate's decisions at fixed times (nothing is opened).
+    /// `CalendarDesk --gate-table`: the gate's decisions at fixed times (nothing is opened).
     static func table() -> [String] {
         var out = ["# the Calendar app was started at t=0; each line is one request at time t (page = address, none = bring to front)"]
         let s0 = GateState(launchedAt: 0)
@@ -170,7 +170,7 @@ enum GateTables {
         return out
     }
 
-    /// `ManlyCalendar --gate-sim <page|->`: one request through the real gate and lock, with a pretend app (files in the settings folder).
+    /// `CalendarDesk --gate-sim <page|->`: one request through the real gate and lock, with a pretend app (files in the settings folder).
     /// The tests start ten of these at once. The pretend app is "up" one second after it was started.
     static func sim(_ arg: String) {
         let dir = Config.dir

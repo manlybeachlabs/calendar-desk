@@ -1,6 +1,6 @@
 import Cocoa
 
-// MARK: - Uninstall Manly Calendar…
+// MARK: - Uninstall Calendar Desk…
 // Asks first, then removes only what it says: the login item, the settings folder when ticked, and the app itself (moved
 // to the Trash, so it can be put back). The Calendar app (the web app Google Calendar) and the Google account are kept.
 
@@ -8,13 +8,13 @@ enum Uninstaller {
     /// The lines of the confirmation, also printed by `--uninstall-plan` for the tests. Short, plain, no paths.
     static func plan(deleteSettings: Bool) -> [String] {
         var lines = ["Turn off Open at login"]
-        lines.append(LoginItem.isBundled ? "Move Manly Calendar to the Trash" : "Nothing to move to the Trash: this is a development build")
-        if deleteSettings { lines.append("Delete your Manly Calendar settings") }
+        lines.append(LoginItem.isBundled ? "Move Calendar Desk to the Trash" : "Nothing to move to the Trash: this is a development build")
+        if deleteSettings { lines.append("Delete your Calendar Desk settings") }
         lines.append("Keep the Calendar app and your Google account")
         return lines
     }
 
-    /// The folders "Also delete my settings" removes: Manly Calendar's own settings folder and nothing else. The early build's
+    /// The folders "Also delete my settings" removes: Calendar Desk's own settings folder and nothing else. The early build's
     /// folder is never in this list (it may still belong to an installed early build).
     static func settingsFolders() -> [URL] { [Config.dir] }
 
@@ -32,7 +32,7 @@ enum Uninstaller {
         activateApp()
         let alert = NSAlert()
         alert.alertStyle = .warning
-        alert.messageText = "Uninstall Manly Calendar?"
+        alert.messageText = "Uninstall Calendar Desk?"
         alert.informativeText = "This will:\n" + plan(deleteSettings: false).map { "•  " + $0 }.joined(separator: "\n")   // the alert wraps its own text
         let box = NSButton(checkboxWithTitle: "Also delete my settings", target: nil, action: nil)
         box.frame = NSRect(x: 0, y: 0, width: 260, height: 22)
@@ -50,13 +50,13 @@ enum Uninstaller {
         }()
         if LoginItem.isEnabled || LoginItem.needsApproval { if LoginItem.set(false) != nil { problems.append("Couldn't turn off Open at login. Switch it off in System Settings, General, Login Items.") } }
         if box.state == .on {
-            if !removeSettings(settingsFolders()).isEmpty { problems.append("Couldn't delete your Manly Calendar settings.") }
+            if !removeSettings(settingsFolders()).isEmpty { problems.append("Couldn't delete your Calendar Desk settings.") }
         }
         if LoginItem.isBundled {
             do { try FileManager.default.trashItem(at: Bundle.main.bundleURL, resultingItemURL: nil) }
             catch {
                 logDetail("uninstall: trash: \(safeErrorText(error))")
-                problems.append("Couldn't move Manly Calendar to the Trash. You can drag it to the Trash yourself." + (runsFromDiskImage ? " (It is running from the disk image: you can also just eject the disk image.)" : ""))
+                problems.append("Couldn't move Calendar Desk to the Trash. You can drag it to the Trash yourself." + (runsFromDiskImage ? " (It is running from the disk image: you can also just eject the disk image.)" : ""))
             }
         }
         if problems.isEmpty { NSApp.terminate(nil); return }
