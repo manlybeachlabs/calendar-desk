@@ -101,7 +101,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     var timed: [Event] { events.filter { !$0.allDay } }
     var current: Event? { timed.first { $0.start <= now() && $0.end > now() } }
-    var next: Event? { timed.first { $0.start > now() && Calendar.current.isDateInToday($0.start) } }
+    var next: Event? { timed.first { $0.start > now() && Calendar.current.isDate($0.start, inSameDayAs: now()) } }
 
     var look = BarLook(text: "", symbol: defaultSymbol, tooltip: nil)
     var shownSymbol = defaultSymbol

@@ -135,11 +135,14 @@ final class CalendarSetup {
 
         step(4, "starting the app once (a profile is only complete after its first start)")
         if dryRun {
-            log("  $ \(pwa) site launch --direct-launch \(siteID)   (only if it is not running; then waits up to 20 seconds)")
+            log("  $ open \"\(Config.appsDir.path)/\(name).app\"   (only if it is not running; then waits up to 20 seconds; started through its own app so the Dock shows its own icon)")
         } else if runningPID(siteID: siteID) == nil {
             let p = Process()
-            p.executableURL = URL(fileURLWithPath: pwa)
-            p.arguments = ["site", "launch", "--direct-launch", siteID]
+            if let app = calendarAppFile(name: name) {   // through its own app: the Dock shows its own icon, not the Firefox logo
+                p.executableURL = URL(fileURLWithPath: "/usr/bin/open"); p.arguments = [app.path]
+            } else {
+                p.executableURL = URL(fileURLWithPath: pwa); p.arguments = ["site", "launch", "--direct-launch", siteID]
+            }
             p.standardOutput = FileHandle.nullDevice; p.standardError = FileHandle.nullDevice
             try p.run()
             log("  starting (about 15 seconds)…")

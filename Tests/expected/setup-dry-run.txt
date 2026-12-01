@@ -9,7 +9,7 @@ Step 3: applying the settings of the app (tabs on, links in new tabs)
   /nonexistent-manly-calendar-test/firefoxpwa/profiles/<profile id>/user.js: user_pref("firefoxpwa.linksTarget", 3);   // links open in a new tab
   /nonexistent-manly-calendar-test/firefoxpwa/profiles/<profile id>/user.js: user_pref("firefoxpwa.launchType", 1);   // pages opened from the menu bar use a new tab of the running window
 Step 4: starting the app once (a profile is only complete after its first start)
-  $ /test/bin/firefoxpwa site launch --direct-launch <site id>   (only if it is not running; then waits up to 20 seconds)
+  $ open "/nonexistent-manly-calendar-test/Applications/Google Calendar.app"   (only if it is not running; then waits up to 20 seconds; started through its own app so the Dock shows its own icon)
 Step 5: putting today's date on the icon
   draws TUE 1 into /nonexistent-manly-calendar-test/Applications/Google Calendar.app/Contents/Resources/app.icns
 Dry run finished: nothing was changed.

@@ -18,6 +18,11 @@ running, no window-sized window at all, with a page [none]: stop the app (it has
 running, no window-sized window at all, bring to front [none]: stop the app (it has no window), then start it
 running, only another app's window, with a page [none]: stop the app (it has no window), then start it
 running, only another app's window, bring to front [none]: stop the app (it has no window), then start it
+# starting the Calendar app: through its own app (own icon in the Dock) when the app file exists
+app file present, with a page: open the app (Dock shows its own icon); then open the page as a new tab
+app file present, bring to front: open the app (Dock shows its own icon)
+app file missing, with a page: firefoxpwa --direct-launch (Dock shows the Firefox logo)
+app file missing, bring to front: firefoxpwa --direct-launch (Dock shows the Firefox logo)
 # the command that talks to the running Calendar app
 with a page: firefoxpwa site launch --direct-launch SITE --url https://docs.google.com/document/d/abc
 without a page: firefoxpwa site launch --direct-launch SITE

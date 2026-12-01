@@ -80,6 +80,25 @@ func calendarAppPlan(_ state: CalendarWindowState, hasURL: Bool) -> CalendarAppP
 enum CalendarOpenRoute: String { case app, browser }
 func calendarOpenRoute(hasSite: Bool, hasConnector: Bool) -> CalendarOpenRoute { hasSite && hasConnector ? .app : .browser }
 
+/// How the Calendar app is STARTED when it is not running. Started through its own app (`open "<name>.app"`, as the Dock or Finder would),
+/// macOS shows the app's own name and date icon in the Dock and the menu bar. Started with `--direct-launch` the Firefox engine runs
+/// by itself and the Dock shows the Firefox logo. So a cold start always goes through the app when it exists; a page asked for at the
+/// same moment is handed to the running app a moment later (new tab). `--direct-launch` stays for talking to an app that already runs,
+/// and as the fallback when the app file is missing.
+struct CalendarColdStart: Equatable {
+    var viaApp: Bool          // start with `open <the app>` so the Dock shows its own icon
+    var pageAfterStart: Bool  // then hand the requested page to the running app (new tab)
+}
+func calendarColdStart(hasAppFile: Bool, hasURL: Bool) -> CalendarColdStart {
+    CalendarColdStart(viaApp: hasAppFile, pageAfterStart: hasAppFile && hasURL)
+}
+
+/// The app file firefoxpwa wrote for the Calendar app (`~/Applications/<name>.app`), nil when it is not there.
+func calendarAppFile(name: String) -> URL? {
+    let u = Config.appsDir.appendingPathComponent("\(name).app")
+    return FileManager.default.fileExists(atPath: u.appendingPathComponent("Contents/Info.plist").path) ? u : nil
+}
+
 /// The arguments of `firefoxpwa` that talk to the running instance (a new tab) or start the app.
 func calendarLaunchArguments(siteID: String, url: URL?) -> [String] {
     ["site", "launch", "--direct-launch", siteID] + (url.map { ["--url", $0.absoluteString] } ?? [])
@@ -99,7 +118,28 @@ func openInCalendarApp(_ url: URL?, completion: (() -> Void)? = nil) {
     func activate(_ pid: pid_t) { NSRunningApplication(processIdentifier: pid)?.activate(options: [.activateAllWindows]) }
     DispatchQueue.global(qos: .userInitiated).async {
         func windowUp() -> Bool { runningPID(siteID: site.id).map { calendarWindowState(pid: $0) == .visible } ?? false }
-        func launch() {
+        func launch(cold: Bool = false) {
+            let start = calendarColdStart(hasAppFile: calendarAppFile(name: site.name) != nil, hasURL: url != nil)
+            if cold, start.viaApp, let app = calendarAppFile(name: site.name) {
+                let o = Process()
+                o.executableURL = URL(fileURLWithPath: "/usr/bin/open")
+                o.arguments = [app.path]
+                try? o.run(); o.waitUntilExit()
+                if start.pageAfterStart, let url = url {
+                    // The page goes to the app that is now starting: wait for its window, then open it as a new tab.
+                    for _ in 0..<80 {
+                        if let p = runningPID(siteID: site.id), calendarWindowState(pid: p) == .visible { break }
+                        Thread.sleep(forTimeInterval: 0.25)
+                    }
+                    Thread.sleep(forTimeInterval: 1)
+                    let proc = Process()
+                    proc.executableURL = URL(fileURLWithPath: bin)
+                    proc.arguments = calendarLaunchArguments(siteID: site.id, url: url)
+                    proc.standardOutput = FileHandle.nullDevice; proc.standardError = FileHandle.nullDevice
+                    try? proc.run()
+                }
+                return
+            }
             let proc = Process()
             proc.executableURL = URL(fileURLWithPath: bin)
             // --direct-launch talks to the running instance itself; plain `site launch` goes through LaunchServices and times out.
@@ -120,19 +160,19 @@ func openInCalendarApp(_ url: URL?, completion: (() -> Void)? = nil) {
                 var started = false
                 if plan.stopFirst { stop(p); pid = nil }
                 if pid != nil, !plan.launchAlways { DispatchQueue.main.async { activate(p) }; return false }
-                launch()
+                launch(cold: pid == nil)
                 if pid != nil {
                     DispatchQueue.main.async { activate(p) }
                     if plan.recheckAfter {
                         // The attempt may have opened a window; if there is still nothing at all, restart the app as before.
                         Thread.sleep(forTimeInterval: 2)
-                        if let q = runningPID(siteID: site.id), calendarWindowState(pid: q) == .none { stop(q); launch(); started = true; afterwards = { waitAndActivate() } }
+                        if let q = runningPID(siteID: site.id), calendarWindowState(pid: q) == .none { stop(q); launch(cold: true); started = true; afterwards = { waitAndActivate() } }
                         else if let q = runningPID(siteID: site.id) { DispatchQueue.main.async { activate(q) } }
                     } else { DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { activate(p) } }
                 } else { started = true; afterwards = { waitAndActivate() } }
                 return started
             }
-            launch()
+            launch(cold: true)
             afterwards = { waitAndActivate() }
             return true
         }

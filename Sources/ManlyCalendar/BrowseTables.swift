@@ -107,6 +107,11 @@ enum BrowseTables {
                 out.append("\(label) [\(st.rawValue)]: " + steps.joined(separator: "; "))
             }
         }
+        out.append("# starting the Calendar app: through its own app (own icon in the Dock) when the app file exists")
+        for (has, url) in [(true, true), (true, false), (false, true), (false, false)] {
+            let c = calendarColdStart(hasAppFile: has, hasURL: url)
+            out.append("app file \(has ? "present" : "missing"), \(url ? "with a page" : "bring to front"): " + (c.viaApp ? "open the app (Dock shows its own icon)" : "firefoxpwa --direct-launch (Dock shows the Firefox logo)") + (c.pageAfterStart ? "; then open the page as a new tab" : ""))
+        }
         out.append("# the command that talks to the running Calendar app")
         out.append("with a page: firefoxpwa " + calendarLaunchArguments(siteID: "SITE", url: URL(string: "https://docs.google.com/document/d/abc")).joined(separator: " "))
         out.append("without a page: firefoxpwa " + calendarLaunchArguments(siteID: "SITE", url: nil).joined(separator: " "))
