@@ -1,0 +1,159 @@
+== NEXTCAL_FAKE_DEPS=ready
+requirements missing: none
+-- flash
+   title: Welcome to Manly Calendar!
+   line: All the tools are installed.
+   visible words: 9 (limit 20)
+-- signIn
+   title: Welcome to Manly Calendar!
+   line: You're set up. One last step: sign in to Google.
+   button: Sign in to Google Calendar
+   visible words: 14 (limit 20)
+-- preparing
+   title: Welcome to Manly Calendar!
+   line: You're set up. One last step: sign in to Google.
+   button: Sign in to Google Calendar (disabled)
+   note: Getting things ready… (spinner)
+   visible words: 17 (limit 20)
+-- watching
+   title: Welcome to Manly Calendar!
+   line: You're set up. One last step: sign in to Google.
+   button: Sign in to Google Calendar
+   note: Waiting for you to sign in… (spinner)
+   visible words: 20 (limit 20)
+-- stillWaiting
+   title: Welcome to Manly Calendar!
+   line: You're set up. One last step: sign in to Google.
+   button: Sign in to Google Calendar
+   note: Still waiting for your sign-in.
+   visible words: 19 (limit 20)
+-- done
+   title: Welcome to Manly Calendar!
+   line: You're all set. Your next meeting is in the menu bar. Enjoy!
+   visible words: 16 (limit 20)
+== NEXTCAL_FAKE_DEPS=missing:brew,clt,firefoxpwa,runtime
+requirements missing: brew,clt,firefoxpwa,runtime
+free space: ok (the window starts at install)
+-- install
+   title: Welcome to Manly Calendar!
+   line: Let's get your meetings into your menu bar.
+   tile: Homebrew | Installs Mac tools | icon shippingbox.fill
+   tile: Apple Developer Tools | From Apple | icon hammer.fill
+   tile: Firefox PWA | Calendar as an app | icon macwindow
+   tile: Firefox | From Mozilla | icon globe
+   reassure: All free and well known.
+   footer: A few minutes. Terminal may ask for your password.
+   button: Install in Terminal
+   visible words: 44 (limit 45)
+-- installFailed
+   title: Welcome to Manly Calendar!
+   line: That did not finish. Press Install in Terminal to try again.
+   tile: Homebrew | Installs Mac tools | icon shippingbox.fill
+   tile: Apple Developer Tools | From Apple | icon hammer.fill
+   tile: Firefox PWA | Calendar as an app | icon macwindow
+   tile: Firefox | From Mozilla | icon globe
+   button: Install in Terminal
+   visible words: 33 (limit 45)
+-- lowSpace
+   title: Welcome to Manly Calendar!
+   line: Let's get your meetings into your menu bar.
+   button: Check again
+   note: Please free up some space and try again.
+   visible words: 20 (limit 45)
+-- waiting
+   title: Welcome to Manly Calendar!
+   button: Install in Terminal (disabled)
+   note: Waiting for the installation… (spinner)
+   visible words: 8 (limit 45)
+== NEXTCAL_FAKE_DEPS=missing:firefoxpwa,runtime
+requirements missing: firefoxpwa,runtime
+free space: ok (the window starts at install)
+-- install
+   title: Welcome to Manly Calendar!
+   line: Let's get your meetings into your menu bar.
+   tile: Firefox PWA | Calendar as an app | icon macwindow
+   tile: Firefox | From Mozilla | icon globe
+   reassure: All free, open source and well known.
+   footer: A few minutes. Terminal may ask for your password.
+   button: Install in Terminal
+   visible words: 37 (limit 45)
+-- installFailed
+   title: Welcome to Manly Calendar!
+   line: That did not finish. Press Install in Terminal to try again.
+   tile: Firefox PWA | Calendar as an app | icon macwindow
+   tile: Firefox | From Mozilla | icon globe
+   button: Install in Terminal
+   visible words: 24 (limit 45)
+-- lowSpace
+   title: Welcome to Manly Calendar!
+   line: Let's get your meetings into your menu bar.
+   button: Check again
+   note: Please free up some space and try again.
+   visible words: 20 (limit 45)
+-- waiting
+   title: Welcome to Manly Calendar!
+   button: Install in Terminal (disabled)
+   note: Waiting for the installation… (spinner)
+   visible words: 8 (limit 45)
+== NEXTCAL_FAKE_DEPS=missing:runtime
+requirements missing: runtime
+free space: ok (the window starts at install)
+-- install
+   title: Welcome to Manly Calendar!
+   line: Let's get your meetings into your menu bar.
+   tile: Firefox | From Mozilla | icon globe
+   reassure: All free, open source and well known.
+   footer: A few minutes. Terminal may ask for your password.
+   button: Install in Terminal
+   visible words: 31 (limit 45)
+-- installFailed
+   title: Welcome to Manly Calendar!
+   line: That did not finish. Press Install in Terminal to try again.
+   tile: Firefox | From Mozilla | icon globe
+   button: Install in Terminal
+   visible words: 18 (limit 45)
+-- lowSpace
+   title: Welcome to Manly Calendar!
+   line: Let's get your meetings into your menu bar.
+   button: Check again
+   note: Please free up some space and try again.
+   visible words: 20 (limit 45)
+-- waiting
+   title: Welcome to Manly Calendar!
+   button: Install in Terminal (disabled)
+   note: Waiting for the installation… (spinner)
+   visible words: 8 (limit 45)
+== NEXTCAL_FAKE_DEPS=missing:brew,clt,firefoxpwa,runtime NEXTCAL_FAKE_FREE_SPACE=low
+requirements missing: brew,clt,firefoxpwa,runtime
+free space: low (the window starts at lowSpace)
+-- install
+   title: Welcome to Manly Calendar!
+   line: Let's get your meetings into your menu bar.
+   tile: Homebrew | Installs Mac tools | icon shippingbox.fill
+   tile: Apple Developer Tools | From Apple | icon hammer.fill
+   tile: Firefox PWA | Calendar as an app | icon macwindow
+   tile: Firefox | From Mozilla | icon globe
+   reassure: All free and well known.
+   footer: A few minutes. Terminal may ask for your password.
+   button: Install in Terminal
+   visible words: 44 (limit 45)
+-- installFailed
+   title: Welcome to Manly Calendar!
+   line: That did not finish. Press Install in Terminal to try again.
+   tile: Homebrew | Installs Mac tools | icon shippingbox.fill
+   tile: Apple Developer Tools | From Apple | icon hammer.fill
+   tile: Firefox PWA | Calendar as an app | icon macwindow
+   tile: Firefox | From Mozilla | icon globe
+   button: Install in Terminal
+   visible words: 33 (limit 45)
+-- lowSpace
+   title: Welcome to Manly Calendar!
+   line: Let's get your meetings into your menu bar.
+   button: Check again
+   note: Please free up some space and try again.
+   visible words: 20 (limit 45)
+-- waiting
+   title: Welcome to Manly Calendar!
+   button: Install in Terminal (disabled)
+   note: Waiting for the installation… (spinner)
+   visible words: 8 (limit 45)

@@ -1,0 +1,24 @@
+# the Calendar app was started at t=0; each line is one request at time t (page = address, none = bring to front)
+t=0.5s, none: dropped (the app is starting)
+t=4.9s, none: dropped (the app is starting)
+t=5.0s, none: goes on
+t=0.5s, https://a.example/1: waits, then opens once if it is the latest
+t=4.9s, https://a.example/1: waits, then opens once if it is the latest
+t=5.0s, https://a.example/1: goes on
+t=1.0s, none, window already on screen: goes on
+t=1.0s, https://a.example/1, window already on screen: goes on
+# the same page again, 2 seconds window (page A opened at t=10)
+t=10.5s, page A: dropped (the same page was just opened)
+t=11.9s, page A: dropped (the same page was just opened)
+t=12.0s, page A: goes on
+t=10.5s, page B: goes on
+# no app started in the last moments: every request goes on
+not started, none: goes on
+not started, page: goes on
+# a waiting page whose process is gone (nobody asked for it for 10 s) is forgotten; a fresh one stays
+t=104.0s: waiting page kept
+t=109.9s: waiting page kept
+t=110.0s: waiting page forgotten
+t=200.0s: waiting page forgotten
+# starting the app
+start the app: yes; bring its window to the front once it is on screen: yes

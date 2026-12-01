@@ -1,0 +1,29 @@
+TITLE: A very long mee… · 11:00
+ICON:calendar
+  Today · Tue 1 Dec
+  All day  Offsite (three days)
+  11:00–12:00  A very long meeting title that goes on and …   [Join button]
+  13:00–14:00  Họp kế hoạch quý – đội Việt 🌴
+  15:00–15:30  Webex sync   [Join button]
+  15:30–16:00  Whereby chat   [Join button]
+  16:00–16:30  Unknown call tool
+    example.com/call/123
+  16:30–17:00  Room only
+  17:00–17:30  Links of all kinds
+    Google Doc
+    Drive file
+    org/repo
+    +2 more
+  23:00–00:30  Night release   [Join button]
+  ------
+  Tomorrow · Wed 2 Dec
+  All day  Offsite (three days)
+  08:00–09:00  Early tomorrow   [Join button]
+  ------
+  Join “A very long meeting title t…”   [⌘j]
+  Refresh now   [⌘r]
+  Open Google Calendar   [⌘o]
+  Updated 08:00 · private address
+  ------
+  Settings & About…   [⌘,]
+  Quit   [⌘q]

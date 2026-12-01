@@ -1,0 +1,92 @@
+# Privacy
+
+Short version: Manly Calendar runs on your Mac and talks only to Google, with your own sign-in or your own private calendar address. There is no Manly Calendar server, no account, no analytics and no tracking. This page lists what it reads, stores and sends, and how you can check that yourself.
+
+**Read this first.** Manly Calendar's live mode is unofficial: it uses Google's web endpoint with your own sign-in and the Calendar web app's own key, may conflict with Google's API terms, may stop working at any time, and you use it at your own risk. The private calendar address is the alternative that Google offers. See the [README](../README.md#read-this-first).
+
+## What Manly Calendar reads
+
+| What | Why | When |
+|---|---|---|
+| The Calendar app's profile (a Firefox PWA profile): its list of web apps and a **temporary copy** of its cookie store | To use the same Google sign-in as the Calendar app, so no extra login or Google Cloud project is needed | Live mode only, on every refresh. The copy is deleted right away |
+| All `google.com` cookies in that copy (names and values), including your session cookies | To send them to Google the way your browser does, and to sign the request the way the calendar web page does | Live mode only. Cookies are never printed, logged or written to another file |
+| The calendar web page (calendar.google.com) | To find the web client's public key, if it is not cached yet | Live mode only |
+| The text on your clipboard | To read the private address when you choose **Use a private calendar address…** in Settings & About | Only when you choose that button |
+| Your calendar events (titles, times, call links, attachments, links) | To build the menu | Live mode: at most every 5 minutes. Private address: on a timer and on **Refresh now** |
+| Whether the Homebrew, Firefox PWA and Firefox engine tools exist (a few file and folder checks, `xcode-select -p`) | To show the first-run window the right button | While the welcome window is open |
+
+Manly Calendar asks for read-only data: calendars, events, attachments and links. It never changes your calendar.
+
+## What Manly Calendar stores
+
+Everything is in `~/.config/manly-calendar/` (folder mode 700) on your Mac:
+
+| File | Content |
+|---|---|
+| `web-api-key.txt` | The public web key of calendar.google.com (the page itself includes it) |
+| `ics-url.txt` | Your private iCal address, only if you used that button (file mode 600) |
+| `calendar-gate.json` | Only while Manly Calendar opens pages in the Calendar app: the time the app was last started and a short **hash** (sha256) of each address just opened, never the address itself (file mode 600). It can stay on disk until the next page is opened or until Manly Calendar quits (it deletes the file at quit and at launch); it holds hashes only |
+| `calendar-gate.lock` | An empty file (mode 600) that lets several clicks wait for each other. It is kept |
+| `live-guard.json` | Live mode's pause: how many refusals in a row Google gave and until when live mode is paused. No addresses, no cookies |
+| `manly-calendar.log` | Plain error details, no cookies or addresses |
+| `ManlyCalendar-install.command` | The install script that **Install in Terminal** opens ([install.md](install.md#what-the-install-script-does)) |
+| `first-run-done`, `install-requested`, `ManlyCalendar-install.started`, `ManlyCalendar-install.running`, `live-updates` | Small marker files: the welcome window was shown, Install in Terminal was pressed, the install script started or is running, and whether Live updates is on (empty or one line, no addresses) |
+| `.migrated-from-nextcal` | An empty marker (mode 600): the one-time copy of your settings from the early NextCal build ran. It copies only `ics-url.txt`, `web-api-key.txt`, `first-run-done` and the Live updates choice, and never changes the early folder |
+
+Outside that folder Manly Calendar keeps a few settings in macOS's own preferences (the defaults system) for the app: the menu bar item's position, and a note that the one-time copy from the early build ran.
+
+It also writes two things into the Calendar app, because that is how it gives the Calendar app its look: new-tab preferences in the Calendar app's Firefox profile (its `user.js` file), and the date icon in the Calendar app's own bundle. Neither holds any of your data.
+
+Manly Calendar keeps no copy of your calendar on disk: events live in memory only. (Early builds wrote a `cache.ics` copy of the private-address feed. Nothing used it, and the app deletes it at launch.)
+
+macOS itself remembers whether **Open at login** is on (in Login Items). It is off unless you switch it on in Settings & About; Manly Calendar never switches it on by itself. The same page stores your **Live updates (unofficial)** choice in the settings folder. The Calendar app and its Firefox profile belong to Firefox PWA and are not part of Manly Calendar; they hold your Google sign-in for the Calendar app.
+
+## What Manly Calendar sends, and to whom
+
+- **To Google (live mode)**: requests for your calendar list and your events, from your Mac, to calendar.google.com and to Google's web API host (clients6.google.com). They carry your Google cookies, a request signature built from one of them, the Calendar web app's public key, and a Firefox browser identification, as the calendar web page's own requests do. At most every 5 minutes. After three refusals in a row (HTTP 401, 403 or 429) live mode pauses for one hour. With **Live updates (unofficial)** switched off in Settings & About, live mode never calls Google; only your private address is used, if you set one.
+- **To Google (private address)**: a request for your iCal address, nothing else.
+- **To Manly Beach Labs, GitHub or X**: nothing by itself. Manly Calendar contains links (Settings & About page, welcome window). When you click one, your browser opens that page, and the page sees the tag in the link (below). Manly Calendar sends nothing in the background.
+- **To Apple, Homebrew, GitHub or Mozilla**: only if you click **Install in Terminal**. The script then runs Apple's Command Line Tools installer, Homebrew's official installer (downloaded from GitHub) and `brew install firefoxpwa`, and `firefoxpwa runtime install` (downloads Firefox from Mozilla). Manly Calendar never does this on its own, and never sees your password.
+- **No analytics, no crash reports, no update checks.**
+
+## The `utm_` tag on links
+
+Links to Manly Beach Labs, X and Manly Calendar's GitHub pages that the app opens, and links to Manly Beach Labs and X in this repo, end in a tag like:
+
+```
+https://manlybeachlabs.com/?utm_source=manly-calendar&utm_medium=app&utm_campaign=settings&utm_content=website
+```
+
+It only says that the click came from Manly Calendar, from which place (the Settings & About page, the welcome window, the README or the release notes) and which link it was. It carries nothing about you. The tag is added by one function in the code, and the full convention and every tagged link are listed in [marketing.md](marketing.md). You can delete the tag from the address before you press Enter.
+
+## How to check it yourself
+
+1. **Read the code.** It is short and has no third-party dependencies. Network calls are `URLSession` and `URLRequest` uses:
+
+   ```bash
+   grep -rn "URLSession\|URLRequest" Sources/
+   ```
+
+2. **List every tagged link the app can open:**
+
+   ```bash
+   .build/release/ManlyCalendar --brand-links     # after: swift build -c release
+   ```
+
+3. **Watch the connections of the running app** with any network monitor or firewall, or from Terminal:
+
+   ```bash
+   lsof -i -a -p "$(pgrep -x Manly Calendar)"
+   ```
+
+   You should see only Google hosts while it refreshes (in live mode: calendar.google.com and clients6.google.com).
+
+4. **Build it yourself** from the source and compare: see [For developers](../README.md#for-developers). Check a release download against its `.sha256` file: see [install.md](install.md#check-your-download-optional).
+
+## Limits worth knowing
+
+- Live mode is unofficial. It does not use Google's documented API route, uses the Calendar web app's own key and your own sign-in, and may conflict with Google's API terms. Google can change or block it at any time. You use it at your own risk. The private iCal address is the alternative Google offers.
+- Anyone who has your private iCal address can read your calendar. Treat it like a password and reset it in Google Calendar settings if it leaks. Manly Calendar keeps it in a file only you can read.
+- Do not paste cookies, keys or private addresses into issues or screenshots.
+
+Questions or a privacy concern: open an [issue](https://github.com/manlybeachlabs/manly-calendar/issues), or see [SECURITY.md](../SECURITY.md) for something sensitive.

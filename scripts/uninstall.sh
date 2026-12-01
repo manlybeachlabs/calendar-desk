@@ -1,10 +1,11 @@
 #!/bin/bash
-# Removes NextCal.app, its launch agents and (with --purge) its settings. The Calendar app itself is left alone.
+# For developers: removes Manly Calendar.app from ~/Applications (the "Uninstall Manly Calendar…" button on the Settings & About page does the same for
+# users). The Calendar app (Google Calendar) is left alone.
+#   scripts/uninstall.sh            remove the app
+#   scripts/uninstall.sh --purge    also delete the settings folder (~/.config/manly-calendar)
 set -euo pipefail
-for label in app.nextcal.menubar app.nextcal.date-icon; do
-  launchctl bootout "gui/$(id -u)/$label" 2>/dev/null || true
-  rm -f "$HOME/Library/LaunchAgents/$label.plist"
-done
-rm -rf "$HOME/Applications/NextCal.app" "$HOME/.local/share/nextcal"
-if [ "${1:-}" = "--purge" ]; then rm -rf "$HOME/.config/nextcal"; echo "Removed settings in ~/.config/nextcal"; fi
+DEST="${NEXTCAL_APPS_DIR:-$HOME/Applications}"
+# Only the new names are touched: an early-build app (or its settings) that is still installed is left alone.
+rm -rf "$DEST/Manly Calendar.app"
+if [ "${1:-}" = "--purge" ]; then rm -rf "$HOME/.config/manly-calendar"; echo "Removed settings in ~/.config/manly-calendar"; fi
 echo "Uninstalled. To remove the Calendar app too:  firefoxpwa site uninstall <id>   (see: firefoxpwa site list)"

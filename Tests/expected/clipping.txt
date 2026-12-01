@@ -1,0 +1,146 @@
+== NEXTCAL_FAKE_DEPS=ready
+welcome[flash] "Welcome to Manly Calendar!": needs 28 pt, box 28 pt
+welcome[flash] "All the tools are installed.": needs 17 pt, box 17 pt
+welcome[flash] "Made by Manly Beach Labs": needs 14 pt, box 14 pt
+welcome[signIn] "Welcome to Manly Calendar!": needs 28 pt, box 28 pt
+welcome[signIn] "You're set up. One last ste…": needs 17 pt, box 17 pt
+welcome[signIn] "Sign in to Google Calendar": needs 16 pt, box 16 pt
+welcome[signIn] "Made by Manly Beach Labs": needs 14 pt, box 14 pt
+welcome[preparing] "Welcome to Manly Calendar!": needs 28 pt, box 28 pt
+welcome[preparing] "You're set up. One last ste…": needs 17 pt, box 17 pt
+welcome[preparing] "Sign in to Google Calendar": needs 16 pt, box 16 pt
+welcome[preparing] "Getting things ready…": needs 15 pt, box 15 pt
+welcome[preparing] "Made by Manly Beach Labs": needs 14 pt, box 14 pt
+welcome[watching] "Welcome to Manly Calendar!": needs 28 pt, box 28 pt
+welcome[watching] "You're set up. One last ste…": needs 17 pt, box 17 pt
+welcome[watching] "Sign in to Google Calendar": needs 16 pt, box 16 pt
+welcome[watching] "Waiting for you to sign in…": needs 15 pt, box 15 pt
+welcome[watching] "Made by Manly Beach Labs": needs 14 pt, box 14 pt
+welcome[stillWaiting] "Welcome to Manly Calendar!": needs 28 pt, box 28 pt
+welcome[stillWaiting] "You're set up. One last ste…": needs 17 pt, box 17 pt
+welcome[stillWaiting] "Sign in to Google Calendar": needs 16 pt, box 16 pt
+welcome[stillWaiting] "Still waiting for your sign…": needs 15 pt, box 15 pt
+welcome[stillWaiting] "Made by Manly Beach Labs": needs 14 pt, box 14 pt
+welcome[done] "Welcome to Manly Calendar!": needs 28 pt, box 28 pt
+welcome[done] "You're all set. Your next m…": needs 38 pt, box 38 pt
+welcome[done] "Made by Manly Beach Labs": needs 14 pt, box 14 pt
+settings[result 0] "Manly Calendar": needs 24 pt, box 24 pt
+settings[result 0] "dev build · Free and open s…": needs 15 pt, box 15 pt
+settings[result 0] "Settings": needs 16 pt, box 16 pt
+settings[result 0] "Open at login": needs 16 pt, box 16 pt
+settings[result 0] "Live updates (unofficial)": needs 16 pt, box 16 pt
+settings[result 0] "Asks Google's web service w…": needs 14 pt, box 14 pt
+settings[result 0] "Use a private calendar addr…": needs 16 pt, box 16 pt
+settings[result 0] "Set up Google Calendar…": needs 16 pt, box 16 pt
+settings[result 0] "Made by Manly Beach Labs": needs 16 pt, box 16 pt
+settings[result 0] "More free tools for builder…": needs 15 pt, box 15 pt
+settings[result 0] "Website": needs 16 pt, box 16 pt
+settings[result 0] "Follow on X": needs 16 pt, box 16 pt
+settings[result 0] "GitHub": needs 16 pt, box 16 pt
+settings[result 0] "AI Limiter": needs 16 pt, box 16 pt
+settings[result 0] "Not affiliated with Google.": needs 14 pt, box 14 pt
+settings[result 0] "Uninstall Manly Calendar…": needs 14 pt, box 14 pt
+settings[result 1] "Manly Calendar": needs 24 pt, box 24 pt
+settings[result 1] "dev build · Free and open s…": needs 15 pt, box 15 pt
+settings[result 1] "Settings": needs 16 pt, box 16 pt
+settings[result 1] "Open at login": needs 16 pt, box 16 pt
+settings[result 1] "Live updates (unofficial)": needs 16 pt, box 16 pt
+settings[result 1] "Asks Google's web service w…": needs 14 pt, box 14 pt
+settings[result 1] "Use a private calendar addr…": needs 16 pt, box 16 pt
+settings[result 1] "Set up Google Calendar…": needs 16 pt, box 16 pt
+settings[result 1] "Checking the address…": needs 15 pt, box 15 pt
+settings[result 1] "Made by Manly Beach Labs": needs 16 pt, box 16 pt
+settings[result 1] "More free tools for builder…": needs 15 pt, box 15 pt
+settings[result 1] "Website": needs 16 pt, box 16 pt
+settings[result 1] "Follow on X": needs 16 pt, box 16 pt
+settings[result 1] "GitHub": needs 16 pt, box 16 pt
+settings[result 1] "AI Limiter": needs 16 pt, box 16 pt
+settings[result 1] "Not affiliated with Google.": needs 14 pt, box 14 pt
+settings[result 1] "Uninstall Manly Calendar…": needs 14 pt, box 14 pt
+settings[result 2] "Manly Calendar": needs 24 pt, box 24 pt
+settings[result 2] "dev build · Free and open s…": needs 15 pt, box 15 pt
+settings[result 2] "Settings": needs 16 pt, box 16 pt
+settings[result 2] "Open at login": needs 16 pt, box 16 pt
+settings[result 2] "Live updates (unofficial)": needs 16 pt, box 16 pt
+settings[result 2] "Asks Google's web service w…": needs 14 pt, box 14 pt
+settings[result 2] "Use a private calendar addr…": needs 16 pt, box 16 pt
+settings[result 2] "Set up Google Calendar…": needs 16 pt, box 16 pt
+settings[result 2] "Connected: 9 events in the …": needs 15 pt, box 15 pt
+settings[result 2] "Made by Manly Beach Labs": needs 16 pt, box 16 pt
+settings[result 2] "More free tools for builder…": needs 15 pt, box 15 pt
+settings[result 2] "Website": needs 16 pt, box 16 pt
+settings[result 2] "Follow on X": needs 16 pt, box 16 pt
+settings[result 2] "GitHub": needs 16 pt, box 16 pt
+settings[result 2] "AI Limiter": needs 16 pt, box 16 pt
+settings[result 2] "Not affiliated with Google.": needs 14 pt, box 14 pt
+settings[result 2] "Uninstall Manly Calendar…": needs 14 pt, box 14 pt
+settings[result 3] "Manly Calendar": needs 24 pt, box 24 pt
+settings[result 3] "dev build · Free and open s…": needs 15 pt, box 15 pt
+settings[result 3] "Settings": needs 16 pt, box 16 pt
+settings[result 3] "Open at login": needs 16 pt, box 16 pt
+settings[result 3] "Live updates (unofficial)": needs 16 pt, box 16 pt
+settings[result 3] "Asks Google's web service w…": needs 14 pt, box 14 pt
+settings[result 3] "Use a private calendar addr…": needs 16 pt, box 16 pt
+settings[result 3] "Set up Google Calendar…": needs 16 pt, box 16 pt
+settings[result 3] "Copy your calendar's secret…": needs 15 pt, box 15 pt
+settings[result 3] "Made by Manly Beach Labs": needs 16 pt, box 16 pt
+settings[result 3] "More free tools for builder…": needs 15 pt, box 15 pt
+settings[result 3] "Website": needs 16 pt, box 16 pt
+settings[result 3] "Follow on X": needs 16 pt, box 16 pt
+settings[result 3] "GitHub": needs 16 pt, box 16 pt
+settings[result 3] "AI Limiter": needs 16 pt, box 16 pt
+settings[result 3] "Not affiliated with Google.": needs 14 pt, box 14 pt
+settings[result 3] "Uninstall Manly Calendar…": needs 14 pt, box 14 pt
+settings[result 4] "Manly Calendar": needs 24 pt, box 24 pt
+settings[result 4] "dev build · Free and open s…": needs 15 pt, box 15 pt
+settings[result 4] "Settings": needs 16 pt, box 16 pt
+settings[result 4] "Open at login": needs 16 pt, box 16 pt
+settings[result 4] "Live updates (unofficial)": needs 16 pt, box 16 pt
+settings[result 4] "Asks Google's web service w…": needs 14 pt, box 14 pt
+settings[result 4] "Use a private calendar addr…": needs 16 pt, box 16 pt
+settings[result 4] "Set up Google Calendar…": needs 16 pt, box 16 pt
+settings[result 4] "Couldn't read that address.…": needs 15 pt, box 15 pt
+settings[result 4] "Made by Manly Beach Labs": needs 16 pt, box 16 pt
+settings[result 4] "More free tools for builder…": needs 15 pt, box 15 pt
+settings[result 4] "Website": needs 16 pt, box 16 pt
+settings[result 4] "Follow on X": needs 16 pt, box 16 pt
+settings[result 4] "GitHub": needs 16 pt, box 16 pt
+settings[result 4] "AI Limiter": needs 16 pt, box 16 pt
+settings[result 4] "Not affiliated with Google.": needs 14 pt, box 14 pt
+settings[result 4] "Uninstall Manly Calendar…": needs 14 pt, box 14 pt
+== NEXTCAL_FAKE_DEPS=missing:brew,clt,firefoxpwa,runtime
+welcome[install] "Welcome to Manly Calendar!": needs 28 pt, box 28 pt
+welcome[install] "Let's get your meetings int…": needs 17 pt, box 17 pt
+welcome[install] "Homebrew": needs 15 pt, box 32 pt
+welcome[install] "Installs Mac tools": needs 14 pt, box 14 pt
+welcome[install] "Apple Developer Tools": needs 30 pt, box 32 pt
+welcome[install] "From Apple": needs 14 pt, box 14 pt
+welcome[install] "Firefox PWA": needs 15 pt, box 32 pt
+welcome[install] "Calendar as an app": needs 28 pt, box 28 pt
+welcome[install] "Firefox": needs 15 pt, box 32 pt
+welcome[install] "From Mozilla": needs 14 pt, box 14 pt
+welcome[install] "All free and well known.": needs 16 pt, box 16 pt
+welcome[install] "A few minutes. Terminal may…": needs 15 pt, box 15 pt
+welcome[install] "Install in Terminal": needs 16 pt, box 16 pt
+welcome[install] "Made by Manly Beach Labs": needs 14 pt, box 14 pt
+welcome[installFailed] "Welcome to Manly Calendar!": needs 28 pt, box 28 pt
+welcome[installFailed] "That did not finish. Press …": needs 17 pt, box 17 pt
+welcome[installFailed] "Homebrew": needs 15 pt, box 32 pt
+welcome[installFailed] "Installs Mac tools": needs 14 pt, box 14 pt
+welcome[installFailed] "Apple Developer Tools": needs 30 pt, box 32 pt
+welcome[installFailed] "From Apple": needs 14 pt, box 14 pt
+welcome[installFailed] "Firefox PWA": needs 15 pt, box 32 pt
+welcome[installFailed] "Calendar as an app": needs 28 pt, box 28 pt
+welcome[installFailed] "Firefox": needs 15 pt, box 32 pt
+welcome[installFailed] "From Mozilla": needs 14 pt, box 14 pt
+welcome[installFailed] "Install in Terminal": needs 16 pt, box 16 pt
+welcome[installFailed] "Made by Manly Beach Labs": needs 14 pt, box 14 pt
+welcome[lowSpace] "Welcome to Manly Calendar!": needs 28 pt, box 28 pt
+welcome[lowSpace] "Let's get your meetings int…": needs 17 pt, box 17 pt
+welcome[lowSpace] "Check again": needs 16 pt, box 16 pt
+welcome[lowSpace] "Please free up some space a…": needs 15 pt, box 15 pt
+welcome[lowSpace] "Made by Manly Beach Labs": needs 14 pt, box 14 pt
+welcome[waiting] "Welcome to Manly Calendar!": needs 28 pt, box 28 pt
+welcome[waiting] "Install in Terminal": needs 16 pt, box 16 pt
+welcome[waiting] "Waiting for the installatio…": needs 15 pt, box 15 pt
+welcome[waiting] "Made by Manly Beach Labs": needs 14 pt, box 14 pt

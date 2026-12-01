@@ -1,0 +1,10 @@
+on screen: visible | with link: stop=false launch=true recheck=false | no link: stop=false launch=false recheck=false
+on screen, plus a helper strip: visible | with link: stop=false launch=true recheck=false | no link: stop=false launch=false recheck=false
+minimised or on another desktop: possible | with link: stop=false launch=true recheck=true | no link: stop=false launch=true recheck=true
+closed window leftover (looks the same): possible | with link: stop=false launch=true recheck=true | no link: stop=false launch=true recheck=true
+closed window leftover, zero area: none | with link: stop=true launch=true recheck=false | no link: stop=true launch=true recheck=false
+tiny helper window only: none | with link: stop=true launch=true recheck=false | no link: stop=true launch=true recheck=false
+invisible (alpha 0) window: none | with link: stop=true launch=true recheck=false | no link: stop=true launch=true recheck=false
+menu or panel layer only: none | with link: stop=true launch=true recheck=false | no link: stop=true launch=true recheck=false
+another app's window: none | with link: stop=true launch=true recheck=false | no link: stop=true launch=true recheck=false
+no windows at all: none | with link: stop=true launch=true recheck=false | no link: stop=true launch=true recheck=false

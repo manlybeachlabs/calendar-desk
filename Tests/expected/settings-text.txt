@@ -1,0 +1,16 @@
+header and text:
+  Manly Calendar
+  dev build · Free and open source (MIT)
+  Settings
+  Asks Google's web service with your sign-in. May stop working.
+  Made by Manly Beach Labs
+  More free tools for builders.
+  Not affiliated with Google.
+toggles (not counted): Open at login: off; Live updates (unofficial): on
+buttons (not counted): Use a private calendar address… | Set up Google Calendar… | Website | Follow on X | GitHub | AI Limiter | Uninstall Manly Calendar…
+result line, one at a time:
+  Checking the address…
+  Connected: 9 events in the next 3 days.
+  Copy your calendar's secret address first, then try again.
+  Couldn't read that address. Please try again.
+visible words: 35 at rest, 44 with the longest result line (limit 70)

@@ -1,4 +1,5 @@
 TITLE: ▸ Team standup (m… · 10m
+ICON:calendar
   Today · Tue 1 Dec
   ▸ 10:15–10:30  Team standup (moved)   [Join button]
   14:00–15:00  Monthly all-hands
@@ -20,8 +21,9 @@ TITLE: ▸ Team standup (m… · 10m
   16:00–17:00  Focus time
   ------
   Join “Team standup (moved)”   [⌘j]
-  Open Google Calendar   [⌘o]
   Refresh now   [⌘r]
-  Updated 10:20 · ICS
+  Open Google Calendar   [⌘o]
+  Updated 10:20 · private address
   ------
+  Settings & About…   [⌘,]
   Quit   [⌘q]

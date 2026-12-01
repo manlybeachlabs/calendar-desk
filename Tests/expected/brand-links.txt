@@ -1,0 +1,5 @@
+settings.website  https://manlybeachlabs.com/?utm_source=manly-calendar&utm_medium=app&utm_campaign=settings&utm_content=website
+settings.x  https://x.com/manlybeachlabs?utm_source=manly-calendar&utm_medium=app&utm_campaign=settings&utm_content=x
+settings.github  https://github.com/manlybeachlabs/manly-calendar?utm_source=manly-calendar&utm_medium=app&utm_campaign=settings&utm_content=github
+settings.apps.ai-limiter  https://github.com/manlybeachlabs/ai-limiter?utm_source=manly-calendar&utm_medium=app&utm_campaign=settings&utm_content=apps
+first_run.website  https://manlybeachlabs.com/?utm_source=manly-calendar&utm_medium=app&utm_campaign=first_run&utm_content=website

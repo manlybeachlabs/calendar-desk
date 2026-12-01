@@ -1,5 +1,26 @@
 # Changelog
 
+## 0.2.0
+
+The first public release, marked as an early release: expect rough edges. Manly Calendar is now a free Mac app you can download.
+
+**Read this first:** live mode is unofficial. It uses Google's web endpoint with your own sign-in, may conflict with Google's API terms, may stop working at any time, and you use it at your own risk. The private iCal address is the alternative Google offers.
+
+- **The app is called Manly Calendar.** Early builds were called NextCal. Your settings are copied once to the new folder `~/.config/manly-calendar`; the old folder is never changed or deleted, not even by Uninstall (only these four files are copied: your private address, the saved public web key, the first-run flag and the live-updates choice). Open at login starts off, as always.
+- **Install like any Mac app.** Download the DMG from the releases page, drag Manly Calendar onto Applications, open it. A universal build for Apple silicon and Intel, macOS 13 or later. Each release has a SHA-256 file.
+- **One welcome window with one button.** If live mode's tools are missing it welcomes you and shows a row of tiles, one for each tool it will install (Homebrew, Apple Developer Tools, Firefox PWA, Firefox), with nothing hidden and no sizes. Click **Install in Terminal** and a Terminal window runs a short, readable script that prints what it downloads; the docs explain why Terminal is used. If the Mac is very low on disk space, the window says "Please free up some space and try again." and offers **Check again**. Then the button becomes **Sign in to Google Calendar**; Manly Calendar notices the sign-in, says "You're set" and closes. Reopen it any time from Settings & About…
+- **Use a private calendar address…** in Settings & About: the alternative Google offers, with nothing to install and no sign-in. It can be a few hours behind.
+- **Calendar app setup inside Manly Calendar.** The steps of the old shell scripts now run in the app, with no Python. The date icon is drawn by Manly Calendar and refreshed at midnight and when the Mac wakes. Developers can use `ManlyCalendar --setup-calendar-app` and `ManlyCalendar --update-icon`.
+- **Gentler live mode.** At most one refresh every 5 minutes. After three refusals in a row (HTTP 401, 403, 429) it pauses for an hour, uses the private address if you set one, and says so.
+- **A fun icon when you are done.** With no more meetings today the menu bar shows no text, only a beach umbrella (05:00 to 18:59) or a moon with stars. Every other state is unchanged.
+- **One Settings & About page** (menu: **Settings & About…**, `⌘,`). It has **Open at login** (off by default; Manly Calendar never switches it on by itself), **Live updates (unofficial)** (on by default; switch it off and live mode never calls Google), the private calendar address, **Set up Google Calendar…**, and links to Manly Beach Labs, X, GitHub and AI Limiter. These links carry a small `utm_` tag that only travels when you click. **Uninstall Manly Calendar…** is at the bottom: it lists what it removes and asks first; the Calendar app and the installed tools are kept.
+- **Clicks behave the same everywhere, and are tested.** Join on a Google Meet call opens in the Calendar app; Zoom, Teams, Webex and the other calls open in your default browser. Only web addresses (http and https, at most 4096 characters) are ever opened. With no Calendar app or no Firefox PWA every click opens the default browser instead of being lost. A meeting that began before midnight and is still running stays in the Today list. The rules are written in [docs/spec-calendar-browsing.md](docs/spec-calendar-browsing.md) with a test case for each.
+- **Calmer launching.** Fast clicks no longer start the Calendar app twice or pile up tabs: one start at a time (a page asked meanwhile opens once, the latest wins), the same page within 2 seconds opens once, and a freshly started Calendar window comes to the front. The install script brings Apple's tools dialog forward, and the welcome window says "That did not finish. Press Install in Terminal to try again." when a tool is still missing after the script ended.
+- **A short menu:** Refresh now, Open Google Calendar, Settings & About…, Quit.
+- **New app icon.**
+- **Docs:** install guide (with the install script and how to remove the tools), troubleshooting, privacy, release guide and messaging. A `scripts/check-repo.sh` gate and GitHub issue and pull request templates.
+- **Removed:** `scripts/setup-calendar-app.sh`, `scripts/date-icon.sh` and `scripts/lib.sh` (now in the app). `scripts/install.sh` only builds Manly Calendar and copies it into `~/Applications`; it no longer sets up a launch agent.
+
 ## 0.1.0
 
 First release.

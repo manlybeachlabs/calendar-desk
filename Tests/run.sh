@@ -1,20 +1,28 @@
 #!/bin/bash
 # Golden-file tests for the calendar parsing and the menu text. No network, no Google account needed.
 #   Tests/run.sh            build (if needed) and compare against Tests/expected/*
-#   UPDATE=1 Tests/run.sh   rewrite Tests/expected/* from the current output (review the diff!)
+#   UPDATE=<name> Tests/run.sh   rewrite ONE golden (Tests/expected/<name>.txt) from the current output (review the diff!)
+#   UPDATE=1 Tests/run.sh   rewrite ALL goldens (prints a warning; prefer UPDATE=<name>)
+# The suite never touches the real home folder: HOME and NEXTCAL_HOME are scratch folders for the whole run (the last check fails
+# when anything appears in the scratch HOME).
 set -euo pipefail
 cd "$(dirname "$0")/.."
 swift build -c release >/dev/null
-BIN=.build/release/NextCal
+BIN=.build/release/ManlyCalendar
+# From here on HOME and NEXTCAL_HOME are scratch folders (after the build, which needs the real HOME for its caches).
+SCRATCH=$(mktemp -d); trap 'rm -rf "$SCRATCH"' EXIT
+REAL_HOME_BEFORE_SCRATCH=$HOME
+export HOME="$SCRATCH/home" NEXTCAL_HOME="$SCRATCH/settings"; mkdir -p "$HOME" "$NEXTCAL_HOME"
+[ "${UPDATE:-0}" = 1 ] && echo "WARNING: UPDATE=1 rewrites ALL goldens; use UPDATE=<name> to rewrite one" >&2
 export NEXTCAL_ICS_FILE="$PWD/Tests/fixtures/sample.ics" NEXTCAL_TZ=Asia/Ho_Chi_Minh
 fail=0
 
 check() {   # name, command...
   local name=$1; shift
   local actual; actual=$("$@")
-  if [ "${UPDATE:-0}" = 1 ]; then printf '%s\n' "$actual" > "Tests/expected/$name.txt"; echo "updated  $name"; return; fi
+  if [ "${UPDATE:-0}" = 1 ] || [ "${UPDATE:-0}" = "$name" ]; then printf '%s\n' "$actual" > "Tests/expected/$name.txt"; echo "updated  $name"; return; fi
   if diff <(printf '%s\n' "$actual") "Tests/expected/$name.txt" >/dev/null; then echo "ok       $name"
-  else echo "FAILED   $name"; diff <(printf '%s\n' "$actual") "Tests/expected/$name.txt" | head -20; fail=1; fi
+  else echo "FAILED   $name"; diff <(printf '%s\n' "$actual") "Tests/expected/$name.txt" | head -20 || true; fail=1; fi
 }
 
 at() { NEXTCAL_NOW="$1" "${@:2}"; }
@@ -25,4 +33,359 @@ check dump-first-tue-jan    at 2027-01-05T08:00:00+07:00 "$BIN" --dump      # fi
 check menu-0900             at 2026-12-01T09:00:00+07:00 "$BIN" --menu
 check menu-1020-running     at 2026-12-01T10:20:00+07:00 "$BIN" --menu      # finished meetings are hidden
 check menu-1730-nothing-left at 2026-12-01T17:30:00+07:00 "$BIN" --menu     # "No more meetings today"
+
+# Idle icon (no meeting left today): umbrella from 05:00 to 19:00, moon with stars otherwise, never any text.
+# Saturday 5 Dec 2026 has no events in the sample calendar, so nothing is left at any hour.
+idle_rule() {
+  for t in 04:59 05:00 07:00 12:00 18:59 19:00 23:00; do
+    echo "$t $(at "2026-12-05T$t:00+07:00" "$BIN" --menu | sed -n '1,3p' | tr '\n' ' ')"
+  done
+}
+check idle-icon             idle_rule
+check brand-links           "$BIN" --brand-links                          # every link to Manly Beach Labs, with its utm_ tags
+# Calendar app setup: the steps and commands only (--dry-run changes nothing), with fake folders and a fake firefoxpwa path.
+setup_dry_run() {
+  NEXTCAL_PWA_DIR=/nonexistent-manly-calendar-test/firefoxpwa NEXTCAL_APPS_DIR=/nonexistent-manly-calendar-test/Applications \
+    NEXTCAL_FIREFOXPWA=/test/bin/firefoxpwa NEXTCAL_NOW=2026-12-01T09:00:00+07:00 "$BIN" --setup-calendar-app --dry-run
+}
+check setup-dry-run         setup_dry_run
+# Uninstall: what the confirmation would list (it removes nothing here), with a fake settings folder and no Calendar app.
+uninstall_plan() { NEXTCAL_HOME=/nonexistent-manly-calendar-test/home NEXTCAL_PWA_DIR=/nonexistent-manly-calendar-test/firefoxpwa "$BIN" --uninstall-plan; }
+check uninstall-plan        uninstall_plan
+# First-run window: every visible string per stage, for several results of the requirements check and of the free-space check
+# (nothing is installed or run). The tiles are exactly the missing items; no sizes appear anywhere.
+first_run_text() {
+  for d in ready "missing:brew,clt,firefoxpwa,runtime" "missing:firefoxpwa,runtime" "missing:runtime"; do
+    echo "== NEXTCAL_FAKE_DEPS=$d"; NEXTCAL_FAKE_FREE_SPACE=ok NEXTCAL_FAKE_DEPS=$d "$BIN" --first-run-text || true
+  done
+  echo "== NEXTCAL_FAKE_DEPS=missing:brew,clt,firefoxpwa,runtime NEXTCAL_FAKE_FREE_SPACE=low"
+  NEXTCAL_FAKE_FREE_SPACE=low NEXTCAL_FAKE_DEPS=missing:brew,clt,firefoxpwa,runtime "$BIN" --first-run-text || true
+}
+check first-run-text        first_run_text
+# no text is cut off: each Welcome stage (tiles shown for all four missing items) and the Settings page, text height vs box height
+clipping() {
+  for d in ready "missing:brew,clt,firefoxpwa,runtime"; do
+    echo "== NEXTCAL_FAKE_DEPS=$d"; NEXTCAL_FAKE_FREE_SPACE=ok NEXTCAL_FAKE_DEPS=$d "$BIN" --clipping || echo "(exit $?)"
+  done
+}
+check clipping              clipping
+if clipping | grep -q CLIPPED; then echo "FAILED   clipping-none-cut-off"; fail=1; else echo "ok       clipping-none-cut-off"; fi
+# text budget: 45 visible words in the install stages, 20 in the others (the mode prints OVER BUDGET otherwise)
+if first_run_text | grep -q "OVER BUDGET"; then echo "FAILED   first-run-text-budget"; fail=1; else echo "ok       first-run-text-budget"; fi
+# no sizes and no paths in the window: no GB or MB, no slash, no digits at all in the text of any stage
+if first_run_text | grep -vE "^(==|requirements missing|free space|   visible words)" | grep -qE "[0-9]|GB|MB|/"; then echo "FAILED   first-run-text-no-sizes-no-paths"; fail=1; else echo "ok       first-run-text-no-sizes-no-paths"; fi
+# Settings & About page: every visible string, 70-word budget, no slash or path in any string; the login item shows OFF by default
+settings_text() { NEXTCAL_NO_LOGIN_ITEM=1 NEXTCAL_HOME=/nonexistent-manly-calendar-test/home "$BIN" --settings-text || true; }
+check settings-text         settings_text
+if settings_text | grep -qE "OVER BUDGET|PATH IN TEXT"; then echo "FAILED   settings-text-budget"; fail=1; else echo "ok       settings-text-budget"; fi
+
+# The Terminal install script: header, structure, syntax, idempotency, last line. Fake folders; the real install is never run.
+install_script_header() {
+  NEXTCAL_HOME=/nonexistent-manly-calendar-test/home NEXTCAL_PWA_DIR=/nonexistent-manly-calendar-test/firefoxpwa NEXTCAL_FAKE_DEPS=missing:clt,brew,firefoxpwa,runtime "$BIN" --print-install-script | sed -n '1,12p;$p'
+}
+check install-script-header install_script_header
+
+install_script_run() {
+  local t; t=$(mktemp -d); mkdir -p "$t/bin" "$t/pwa" "$t/home"
+  # fake tools, found first on PATH: brew and firefoxpwa exist; `firefoxpwa runtime install` creates the engine folder
+  printf '#!/bin/bash\necho fake brew "$@"\n' > "$t/bin/brew"
+  printf '#!/bin/bash\nif [ "$1 $2" = "runtime install" ]; then echo "fake: downloading the engine"; mkdir -p "%s/runtime/Firefox.app"; fi\n' "$t/pwa" > "$t/bin/firefoxpwa"
+  printf '#!/bin/bash\necho "fake open $*" >> "%s/open.log"\n' "$t" > "$t/bin/open"
+  chmod +x "$t/bin/"*
+  NEXTCAL_HOME="$t/home" NEXTCAL_PWA_DIR="$t/pwa" NEXTCAL_FAKE_DEPS=missing:runtime "$BIN" --print-install-script > "$t/install.command"
+  echo "bash -n: $(bash -n "$t/install.command" && echo ok)"
+  echo "header lists: $(grep -c '^#   - ' "$t/install.command") item(s)"
+  echo "waits for the Command Line Tools at most: $(grep -oE -e '-ge [0-9]+' "$t/install.command" | head -1 | cut -d' ' -f2) seconds, then stops"
+  echo "last line: $(tail -n 1 "$t/install.command" | sed 's/^ *//')"
+  for run in 1 2; do
+    echo "== run $run"
+    PATH="$t/bin:/usr/bin:/bin" bash "$t/install.command" 2>&1 | grep -E '^(Setting up|Step|All set|That did)'
+    echo "marker removed at the end: $([ -e "$t/home/ManlyCalendar-install.running" ] && echo no || echo yes)"
+  done
+  echo "returned to the app: $(cat "$t/open.log")"
+  rm -rf "$t"
+}
+check install-script-run    install_script_run
+# Live-mode safeguards (no network: NEXTCAL_FAKE_HTTP_STATUS answers each live poll). A fresh settings folder per scenario.
+live_sim() {   # statuses, polls, step seconds, trigger, with-address(0/1), live updates switched off (0/1)
+  local t; t=$(mktemp -d)
+  [ "$5" = 1 ] && printf '%s' "$PWD/Tests/fixtures/sample.ics" > "$t/ics-url.txt"
+  [ "${6:-0}" = 1 ] && printf 'off\n' > "$t/live-updates"
+  NEXTCAL_ICS_FILE= NEXTCAL_HOME="$t" NEXTCAL_NOW=2026-12-01T09:00:00+07:00 NEXTCAL_FAKE_HTTP_STATUS="$1" env -u NEXTCAL_ICS_FILE "$BIN" --live-sim "$2" "$3" "$4"
+  rm -rf "$t"
+}
+live_scenarios() {
+  echo "== three refusals (401) without an address: pause for an hour, then try again and recover (200)"; live_sim 401,401,401,200 16 300 timer 0
+  echo "== too many requests (429) with an address: the address takes over, then the pause line"; live_sim 429 5 300 timer 1
+  echo "== a success in between resets the count: never pauses"; live_sim 401,401,200,401,401,200 6 300 timer 0
+  echo "== other failures (500) never count: never pauses"; live_sim 500 5 300 timer 0
+  echo "== after the pause one more refusal (403) pauses again at once"; live_sim 401,401,401,403,200 18 300 timer 0 | grep -v 'not asked'
+  echo "== Live updates switched off in Settings, no address: Google is never called, plain line"; live_sim 200 3 300 timer 0 1
+  echo "== Live updates switched off, with an address: the address is used, Google is never called"; live_sim 200 3 300 timer 1 1
+  echo "== menu opens every 30 seconds: at most one poll a minute"; live_sim 200 9 30 menu 0
+}
+check live-guard            live_scenarios
+
+# Every status sentence fits the menu (44 characters at most) and is plain
+status_lines() { "$BIN" --status-lines || true; }
+check status-lines          status_lines
+if status_lines | grep -q "TOO LONG"; then echo "FAILED   status-lines-length"; fail=1; else echo "ok       status-lines-length"; fi
+
+# The status line never shows a raw error or a path: a calendar file that does not exist, and one that is not a calendar.
+bad_ics() {
+  local t; t=$(mktemp -d); printf 'this is not a calendar\n' > "$t/not-a-calendar.ics"
+  for f in "$t/missing.ics" "$t/not-a-calendar.ics"; do
+    NEXTCAL_HOME="$t/home" NEXTCAL_ICS_FILE="$f" NEXTCAL_NOW=2026-12-01T09:00:00+07:00 "$BIN" --menu | sed -n '1,3p'
+    echo "-- the detail is in the log, not in the menu: log mentions the file: $(grep -c "$(basename "$f")" "$t/home/manly-calendar.log")"
+  done
+  rm -rf "$t"
+}
+check status-line-plain     bad_ics
+if bad_ics | grep -q "/"; then echo "FAILED   status-line-has-no-path"; fail=1; else echo "ok       status-line-has-no-path"; fi
+
+# Calendar window decision: the app is stopped only when it has no window-sized window at all (table of fixed window lists).
+check window-table          "$BIN" --window-table
+
+# Privacy: a failing private calendar address must never reach the log or any output (the error carries the address).
+secret_in_log() {
+  local t; t=$(mktemp -d)
+  printf 'https://secretmarker.invalid/ical/SECRETMARKER-token/basic.ics\n' > "$t/ics-url.txt"
+  local out; out=$(env -u NEXTCAL_ICS_FILE NEXTCAL_PWA_DIR=/nonexistent-manly-calendar-test/firefoxpwa NEXTCAL_HOME="$t" NEXTCAL_NOW=2026-12-01T09:00:00+07:00 "$BIN" --menu 2>&1 || true)
+  local hits; hits=$( { printf '%s\n' "$out"; cat "$t/manly-calendar.log" 2>/dev/null; } | grep -ci 'secretmarker' || true)
+  echo "log written: $([ -s "$t/manly-calendar.log" ] && echo yes || echo no)"
+  echo "lines that contain the marker: $hits"
+  rm -rf "$t"
+}
+check address-not-logged    secret_in_log
+
+# Privacy: nothing keeps a copy of the calendar on disk (an old cache.ics is removed at launch).
+no_cache_file() {
+  local t; t=$(mktemp -d); printf 'old copy\n' > "$t/cache.ics"
+  NEXTCAL_HOME="$t" NEXTCAL_NOW=2026-12-01T09:00:00+07:00 "$BIN" --menu >/dev/null 2>&1 || true
+  echo "cache.ics after --menu: $([ -e "$t/cache.ics" ] && echo present || echo absent)"
+  rm -rf "$t"
+}
+check no-cache-file         no_cache_file
+# ---------------------------------------------------------------------------------------------------------------------
+# Calendar browsing (docs/spec-calendar-browsing.md): what a click opens, where links go, window states, menu sections.
+# Nothing is opened: NEXTCAL_OPEN_LOG records the page instead, and every run uses a scratch settings folder.
+BROWSE_HOME="$SCRATCH/browse"; mkdir -p "$BROWSE_HOME"
+export NEXTCAL_HOME="$BROWSE_HOME"
+BROWSE_ICS="$PWD/Tests/fixtures/browse.ics"
+browse() { NEXTCAL_ICS_FILE="$BROWSE_ICS" at "$1" "$BIN" "${@:2}"; }
+
+# Week view of the event's day, with the event selected (eid), in two time zones: the day follows the viewer's zone.
+check week-view-hcm         env NEXTCAL_TZ=Asia/Ho_Chi_Minh "$BIN" --week-view-table
+check week-view-la          env NEXTCAL_TZ=America/Los_Angeles "$BIN" --week-view-table
+# every event page is the Calendar app's week view (https, calendar.google.com), whatever the id
+if { NEXTCAL_TZ=Asia/Ho_Chi_Minh "$BIN" --week-view-table; NEXTCAL_TZ=America/Los_Angeles "$BIN" --week-view-table; } | grep -vE '\| https://calendar\.google\.com/calendar/u/0/r/week/20[0-9]{2}/[0-9]{1,2}/[0-9]{1,2}(\?eid=[A-Za-z0-9%_.~-]+)?$' | grep -q .; then
+  echo "FAILED   week-view-shape"; fail=1; else echo "ok       week-view-shape"; fi
+
+# Where links go (Google pages in the Calendar app, others in the browser, unsafe or broken ones nowhere) and which links get Join.
+check link-routes           "$BIN" --link-routes
+# the click path itself, through the real handler: what would be opened for each address
+open_link_clicks() {
+  local log="$BROWSE_HOME/open.log"
+  for u in "https://docs.google.com/document/d/abc/edit" "https://github.com/org/repo" "http://example.com/plain" "javascript:alert(1)" "JAVASCRIPT:alert(1)" \
+           "file:///etc/passwd" "data:text/html,hi" "slack://x" "https:///nohost" "no-scheme.example.com" "https://example.com/$(printf 'a%.0s' $(seq 1 5000))"; do
+    rm -f "$log"; NEXTCAL_OPEN_LOG="$log" "$BIN" --open-link "$u"
+    printf '%s -> %s\n' "$(printf '%s' "$u" | cut -c1-48)" "$( [ -s "$log" ] && cut -c1-60 "$log" || echo '(nothing opens)')"
+  done
+}
+check open-link-clicks      open_link_clicks
+# no unsafe address ever reaches the default browser or the Calendar app
+if open_link_clicks | grep -E '^(javascript|JAVASCRIPT|file|data|slack|https:///|no-scheme)' | grep -v 'nothing opens\|-> refused' | grep -q .; then
+  echo "FAILED   unsafe-links-never-open"; fail=1; else echo "ok       unsafe-links-never-open"; fi
+
+# What happens for each state of the machine and of the Calendar window; the app is stopped only when it has no window at all.
+check open-table            "$BIN" --open-table
+if "$BIN" --open-table | grep -E '^running, (window on screen|window minimised|window on another desktop|window closed).*stop the app' | grep -q .; then
+  echo "FAILED   never-stop-an-app-with-a-window"; fail=1; else echo "ok       never-stop-an-app-with-a-window"; fi
+# a link opens a NEW tab in the running window: the settings that make it so are written, and the launch command carries the page
+if setup_dry_run | grep -q 'firefoxpwa.launchType", 1' && setup_dry_run | grep -q 'firefoxpwa.linksTarget", 3' && setup_dry_run | grep -q 'enableTabsMode", true'; then
+  echo "ok       new-tab-settings"; else echo "FAILED   new-tab-settings"; fail=1; fi
+
+# Clicks on every row, Join button, link and footer item of a menu, through the real handlers.
+check click-all-sample      env NEXTCAL_NOW=2026-12-01T09:00:00+07:00 "$BIN" --click-all
+check click-all-browse      browse 2026-12-01T08:00:00+07:00 --click-all
+# a row click always opens the Calendar app's week view, never the default browser
+if browse 2026-12-01T08:00:00+07:00 --click-all | grep '^row ' | grep -vq -- '-> calendar-app https://calendar.google.com/calendar/u/0/r/week/'; then
+  echo "FAILED   row-click-opens-calendar-app"; fail=1; else echo "ok       row-click-opens-calendar-app"; fi
+# Join: Google Meet in the Calendar app, every other provider in the default browser
+if browse 2026-12-01T08:00:00+07:00 --click-all | grep '^join ' | grep -E 'teams|webex|whereby|zoom' | grep -q 'calendar-app'; then
+  echo "FAILED   join-non-google-in-browser"; fail=1; else echo "ok       join-non-google-in-browser"; fi
+if browse 2026-12-01T08:00:00+07:00 --click-all | grep 'meet.google.com' | grep -vq 'calendar-app'; then
+  echo "FAILED   join-meet-in-calendar-app"; fail=1; else echo "ok       join-meet-in-calendar-app"; fi
+
+# Menu browsing: sections, running meeting that began before midnight, all-day (several days), long and non-ASCII titles, empty calendar.
+check menu-browse-0800      browse 2026-12-01T08:00:00+07:00 --menu
+check menu-browse-after-midnight browse 2026-12-02T00:10:00+07:00 --menu      # the 23:00 meeting is still running: listed under Today with ▸
+check menu-empty            env NEXTCAL_ICS_FILE="$PWD/Tests/fixtures/empty.ics" NEXTCAL_NOW=2026-12-01T08:00:00+07:00 "$BIN" --menu
+# upcoming only: at each fake time, today's section of the sample calendar (a meeting is hidden from the minute it ends)
+sections_by_time() {
+  for t in 00:00 09:44 09:45 10:14 10:15 10:30 14:59 15:00 16:59 17:00 23:59; do
+    echo "== $t"; at "2026-12-01T$t:00+07:00" "$BIN" --menu | sed -n '1,/^  ------/p' | grep -v -e '^ICON' -e '^  ------'
+  done
+}
+check menu-sections-by-time sections_by_time
+# a finished meeting never shows: at 10:30 sharp the 10:15-10:30 meeting is gone
+if at 2026-12-01T10:30:00+07:00 "$BIN" --menu | grep -q 'Team standup'; then echo "FAILED   menu-hides-finished"; fail=1; else echo "ok       menu-hides-finished"; fi
+# no more meetings today: the line and the idle icon appear exactly when nothing timed is left
+if at 2026-12-01T16:59:00+07:00 "$BIN" --menu | grep -q 'No more meetings today' ; then echo "FAILED   no-more-line-too-early"; fail=1; else echo "ok       no-more-line-too-early"; fi
+if at 2026-12-01T17:00:00+07:00 "$BIN" --menu | grep -q 'No more meetings today' ; then echo "ok       no-more-line-when-done"; else echo "FAILED   no-more-line-when-done"; fail=1; fi
+
+# 50 events: every event is listed (no cap), each click works, the menu text stays one line per event
+many_events() {
+  local f="$BROWSE_HOME/many.ics"
+  { echo "BEGIN:VCALENDAR"; echo "VERSION:2.0"
+    for n in $(seq 1 50); do
+      if [ "$n" -le 30 ]; then d=20261201; m=$(( (n - 1) * 5 + 540 )); else d=20261202; m=$(( (n - 31) * 5 + 540 )); fi
+      printf 'BEGIN:VEVENT\nUID:many%s@test\nDTSTART;TZID=Asia/Ho_Chi_Minh:%sT%02d%02d00\nDTEND;TZID=Asia/Ho_Chi_Minh:%sT%02d%02d00\nSUMMARY:Event %02d\n' "$n" "$d" $((m / 60)) $((m % 60)) "$d" $(((m + 5) / 60)) $(((m + 5) % 60)) "$n"
+      [ $((n % 3)) = 0 ] && printf 'DESCRIPTION:https://zoom.us/j/%s\n' "$n"
+      echo "END:VEVENT"
+    done; echo "END:VCALENDAR"; } > "$f"
+  local out; out=$(NEXTCAL_ICS_FILE="$f" at 2026-12-01T08:00:00+07:00 "$BIN" --menu)
+  echo "$out" | sed -n 1p
+  echo "rows under Today: $(echo "$out" | sed -n '/^  Today/,/^  Tomorrow/p' | grep -c -E '^  [0-9]{2}:[0-9]{2}')"
+  echo "rows under Tomorrow: $(echo "$out" | sed -n '/^  Tomorrow/,$p' | grep -c -E '^  [0-9]{2}:[0-9]{2}')"
+  echo "Join buttons: $(echo "$out" | grep -c 'Join button')"
+  echo "first: $(echo "$out" | grep -m1 'Event 01')"
+  echo "last of today: $(echo "$out" | grep 'Event 30')"
+  echo "last of tomorrow: $(echo "$out" | grep 'Event 50')"
+  echo "clicks that open something: $(NEXTCAL_ICS_FILE="$f" at 2026-12-01T08:00:00+07:00 "$BIN" --click-all | grep -c -- '-> calendar-app\|-> https')"
+}
+check menu-50-events        many_events
+
+# One-time copy from the early NextCal settings folder: copied once, never overwrites, old folder untouched, second run does nothing,
+# never looked at when NEXTCAL_HOME is set, only an allow-list of files is copied. Scratch folders only; the real ~/.config is never read.
+migration() {
+  local S; S=$(mktemp -d)
+  mkdir -p "$S/old/sub" "$S/new"
+  echo "https://example.invalid/a.ics" > "$S/old/ics-url.txt"; echo deep > "$S/old/sub/b.txt"; echo old-flag > "$S/old/first-run-done"
+  echo "ics: https://secret.invalid/private-token/basic.ics" > "$S/old/nextcal.log"; echo "#!/bin/bash" > "$S/old/NextCal-install.command"; touch "$S/old/NextCal-install.running" "$S/old/live-guard.json"
+  echo "mine" > "$S/new/first-run-done"
+  local before; before=$(cd "$S/old" && find . -type f | sort | xargs shasum | shasum)
+  echo "1st run:  $("$BIN" --migrate-test "$S/old" "$S/new")"
+  echo "marker file mode: $(stat -f %Lp "$S/new/.migrated-from-nextcal")"
+  echo "existing file kept: $(cat "$S/new/first-run-done")"
+  echo "copied file: $(cat "$S/new/ics-url.txt")"
+  echo "not copied (log, install files, pause, subfolders): $(cd "$S/new" && ls -A | tr '\n' ' ')"
+  echo "old folder unchanged: $([ "$before" = "$(cd "$S/old" && find . -type f | sort | xargs shasum | shasum)" ] && echo yes || echo NO)"
+  rm "$S/new/ics-url.txt"; echo later > "$S/old/later.txt"
+  echo "2nd run:  $("$BIN" --migrate-test "$S/old" "$S/new")"
+  echo "deleted file stays deleted: $([ -e "$S/new/ics-url.txt" ] && echo NO || echo yes); new old-file not copied: $([ -e "$S/new/later.txt" ] && echo NO || echo yes)"
+  # through the app's own settings folder: HOME is a scratch home with an early NextCal folder
+  mkdir -p "$S/home/.config/nextcal"; echo "https://example.invalid/b.ics" > "$S/home/.config/nextcal/ics-url.txt"
+  echo "config dir: $(env -u NEXTCAL_HOME HOME="$S/home" "$BIN" --config-dir --launch | sed "s#$S#<scratch>#")"
+  echo "copied into manly-calendar: $(cat "$S/home/.config/manly-calendar/ics-url.txt")"
+  echo "old config folder still there: $(cat "$S/home/.config/nextcal/ics-url.txt"), files $(ls -A "$S/home/.config/nextcal" | wc -l | tr -d ' ')"
+  rm "$S/home/.config/manly-calendar/ics-url.txt"; env -u NEXTCAL_HOME HOME="$S/home" "$BIN" --config-dir --launch >/dev/null
+  echo "second launch copies nothing: $([ -e "$S/home/.config/manly-calendar/ics-url.txt" ] && echo NO || echo yes)"
+  # a scratch NEXTCAL_HOME: the old folder is never read
+  mkdir -p "$S/home2/.config/nextcal"; echo x > "$S/home2/.config/nextcal/ics-url.txt"
+  NEXTCAL_HOME="$S/scratch" HOME="$S/home2" "$BIN" --config-dir --launch >/dev/null
+  echo "NEXTCAL_HOME set: nothing copied: $([ -e "$S/scratch/ics-url.txt" ] || [ -e "$S/home2/.config/manly-calendar" ] && echo NO || echo yes)"
+  echo "command-line modes (no --launch) never copy: $(mkdir -p "$S/home3/.config/nextcal"; echo x > "$S/home3/.config/nextcal/ics-url.txt"; env -u NEXTCAL_HOME HOME="$S/home3" "$BIN" --config-dir >/dev/null; [ -e "$S/home3/.config/manly-calendar" ] && echo NO || echo yes)"
+  rm -rf "$S"
+}
+check migration-from-nextcal migration
+
+# Test isolation: command-line modes with NEXTCAL_HOME unset and an empty HOME that holds an early NextCal folder.
+# Nothing may be created or copied under that HOME; the listing shows only what was planted.
+home_untouched() {
+  local h="$SCRATCH/emptyhome"; rm -rf "$h"; mkdir -p "$h/.config/nextcal"; echo "https://example.invalid/a.ics" > "$h/.config/nextcal/ics-url.txt"
+  for mode in --dump --menu --brand-links --config-dir --gate-table --window-table --link-routes --open-table --status-lines --uninstall-plan \
+              --first-run-text --settings-text --welcome-transitions --week-view-table --click-all --print-install-script --clipping; do
+    env -u NEXTCAL_HOME HOME="$h" NEXTCAL_NOW=2026-12-01T09:00:00+07:00 NEXTCAL_FAKE_DEPS=ready "$BIN" $mode >/dev/null 2>&1 || true
+  done
+  (cd "$h" && find . -mindepth 1 | sort)
+}
+check home-untouched        home_untouched
+
+# Launch gate (REQ-BROWSE-22/23): the decisions at fixed times, and the real gate and file lock with ten processes at once (a pretend app).
+check launch-gate-table     "$BIN" --gate-table
+gate_storm() {
+  local t; t=$(mktemp -d); local B="$PWD/$BIN"
+  count() { grep -c "^$1" "$t/sim-events.log" 2>/dev/null || true; }
+  echo "== cold start, ten requests with no page at once"
+  for i in $(seq 10); do NEXTCAL_HOME="$t" "$B" --gate-sim - & done; wait
+  echo "app starts: $(count launch); tabs: $(count tab); dropped: $(count dropped)"
+  rm -rf "$t"; t=$(mktemp -d)
+  echo "== cold start, ten requests with the same page at once"
+  for i in $(seq 10); do NEXTCAL_HOME="$t" "$B" --gate-sim https://x.example/a & done; wait
+  echo "app starts: $(count launch); tabs: $(count tab); dropped: $(count dropped)"
+  rm -rf "$t"; t=$(mktemp -d)
+  echo "== cold start, three different pages at once: one start, then the latest waiting page opens once"
+  for u in a b c; do NEXTCAL_HOME="$t" "$B" --gate-sim https://x.example/$u & done; wait
+  echo "app starts: $(count launch); tabs: $(count tab); dropped: $(count dropped)"
+  sleep 0.3
+  echo "== app running: the same page five times quickly, then another page"
+  for i in 1 2 3 4 5; do NEXTCAL_HOME="$t" "$B" --gate-sim https://x.example/same; done
+  NEXTCAL_HOME="$t" "$B" --gate-sim https://x.example/other
+  echo "tabs of 'same': $(grep -c 'tab https://x.example/same' "$t/sim-events.log"); tabs of 'other': $(grep -c 'tab https://x.example/other' "$t/sim-events.log"); app starts: $(count launch)"
+  rm -rf "$t"
+}
+check launch-gate-storm     gate_storm
+
+check welcome-transitions   "$BIN" --welcome-transitions   # the failed-install line appears exactly when the script ended and a tool is still missing
+
+# Command Line Tools dialog (opens behind Terminal): the script says what to do if it is not visible and brings Apple's dialog forward
+clt_dialog_lines() {
+  NEXTCAL_HOME=/nonexistent-manly-calendar-test/home NEXTCAL_FAKE_DEPS=missing:clt,brew,firefoxpwa,runtime "$BIN" --print-install-script | grep -E 'Not visible|installondemand'
+}
+check install-script-clt-dialog clt_dialog_lines
+
+# Uninstall: ticking "Also delete my settings" removes Manly Calendar's folder and leaves the early NextCal folder byte for byte as it was.
+uninstall_settings() {
+  local S="$SCRATCH/un"; rm -rf "$S"; mkdir -p "$S/home/.config/nextcal/sub" "$S/home/.config/manly-calendar"
+  echo "https://example.invalid/a.ics" > "$S/home/.config/nextcal/ics-url.txt"; echo key > "$S/home/.config/nextcal/web-api-key.txt"; echo x > "$S/home/.config/nextcal/sub/y"
+  echo "mine" > "$S/home/.config/manly-calendar/ics-url.txt"
+  local before; before=$(cd "$S/home/.config/nextcal" && find . | sort | xargs shasum 2>/dev/null | shasum)
+  echo "tick: $(env -u NEXTCAL_HOME HOME="$S/home" "$BIN" --uninstall-settings-sim)"
+  echo "Manly Calendar settings folder: $([ -e "$S/home/.config/manly-calendar" ] && echo still there || echo gone)"
+  echo "early NextCal folder identical: $([ "$before" = "$(cd "$S/home/.config/nextcal" && find . | sort | xargs shasum 2>/dev/null | shasum)" ] && echo yes || echo NO)"
+  echo "tick again (folder already gone): $(env -u NEXTCAL_HOME HOME="$S/home" "$BIN" --uninstall-settings-sim)"
+  echo "early NextCal folder still identical: $([ "$before" = "$(cd "$S/home/.config/nextcal" && find . | sort | xargs shasum 2>/dev/null | shasum)" ] && echo yes || echo NO)"
+}
+check uninstall-keeps-early-folder uninstall_settings
+
+# Privacy: the launch gate keeps no page address on disk: only a hash, mode 600, entries pruned, file deleted when nothing is left.
+gate_file_privacy() {
+  local t="$SCRATCH/gatefile"; rm -rf "$t"; mkdir -p "$t"; local f="$t/calendar-gate.json"
+  NEXTCAL_HOME="$t" "$BIN" --gate-sim "https://calendar.google.com/calendar/u/0/r/week/2026/12/1?eid=SECRETEID123"
+  echo "file after a request with a page: $([ -f "$f" ] && echo present || echo absent), mode $(stat -f %Lp "$f" 2>/dev/null)"
+  echo "contains the address, the host or the eid: $(grep -ciE 'SECRETEID|calendar\.google|https?:' "$f" || true)"
+  echo "keys are 64-character hashes: $(grep -oE '"[0-9a-f]{64}"' "$f" | wc -l | tr -d ' ')"
+  sleep 5.2
+  NEXTCAL_HOME="$t" "$BIN" --gate-sim -
+  echo "file after 5 s and a request with no page: $([ -f "$f" ] && echo present || echo absent)"
+}
+check gate-file-privacy     gate_file_privacy
+
+# The gate file does not wait for the next request: launch and quit delete it (cleanup), unless a page is still waiting for the app.
+gate_file_cleanup() {
+  local t="$SCRATCH/gatecleanup"; rm -rf "$t"; mkdir -p "$t"; local f="$t/calendar-gate.json"
+  NEXTCAL_HOME="$t" "$BIN" --gate-sim "https://x.example/page"
+  echo "after a request: $([ -f "$f" ] && echo present || echo absent)"
+  NEXTCAL_HOME="$t" "$BIN" --gate-cleanup
+  echo "after quit (cleanup): $([ -f "$f" ] && echo present || echo absent)"
+  NEXTCAL_HOME="$t" "$BIN" --gate-sim "https://x.example/page"
+  NEXTCAL_HOME="$t" "$BIN" --config-dir --launch >/dev/null
+  echo "after launch: $([ -f "$f" ] && echo present || echo absent)"
+  rm -rf "$t"; NEXTCAL_HOME="$t" "$BIN" --gate-cleanup
+  echo "cleanup with no settings folder creates nothing: $([ -e "$t" ] && echo NO || echo yes)"
+}
+check gate-file-cleanup     gate_file_cleanup
+
+# The launch path: the one-time copy runs right before the app starts. A grep is enough: the command-line modes exit earlier.
+launch_call() {   # 1 when Config.prepareForLaunch() is called within the 3 lines before app.run()
+  grep -B3 -x 'app.run()' Sources/ManlyCalendar/main.swift | grep -c '^Config.prepareForLaunch()' || true
+}
+check launch-path-call      launch_call
+quit_call() { grep -c 'func applicationWillTerminate.*gateCleanup()' Sources/ManlyCalendar/MenuBar.swift || true; }   # the quit hook deletes the gate file
+check quit-cleanup-call     quit_call
+
+# Nothing in the suite touched the scratch HOME (every command ran with NEXTCAL_HOME set or its own home)
+if [ -z "$(find "$HOME" -mindepth 1 2>/dev/null | head -1)" ]; then echo "ok       suite-leaves-home-empty"; else echo "FAILED   suite-leaves-home-empty"; find "$HOME" | head; fail=1; fi
+
 exit $fail

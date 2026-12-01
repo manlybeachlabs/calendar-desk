@@ -1,0 +1,160 @@
+import Cocoa
+
+// MARK: - Setting up the Calendar app
+// The "Calendar app" is calendar.google.com run as its own Mac app by firefoxpwa (a real Firefox engine, so Google sign-in
+// just works). This file does what the old shell scripts did, with nothing but the Mac itself: no Python, no Terminal.
+// It is safe to run again: it only re-applies the settings.
+
+/// firefoxpwa: the small program that runs a web page as its own Mac app.
+/// NEXTCAL_FIREFOXPWA overrides the search (tests): a path, or "none" for "not installed".
+func firefoxPWAPath() -> String? {
+    if let p = ProcessInfo.processInfo.environment["NEXTCAL_FIREFOXPWA"], !p.isEmpty { return p == "none" ? nil : p }
+    return ["/opt/homebrew/bin/firefoxpwa", "/usr/local/bin/firefoxpwa"].first { FileManager.default.isExecutableFile(atPath: $0) }
+}
+
+/// NEXTCAL_BREW overrides the search (tests): a path, or "none".
+func homebrewPath() -> String? {
+    if let p = ProcessInfo.processInfo.environment["NEXTCAL_BREW"], !p.isEmpty { return p == "none" ? nil : p }
+    return ["/opt/homebrew/bin/brew", "/usr/local/bin/brew"].first { FileManager.default.isExecutableFile(atPath: $0) }
+}
+
+enum SetupFailure: LocalizedError {
+    case needsFirefoxPWA
+    case failed(String)
+    var errorDescription: String? {
+        switch self {
+        case .needsFirefoxPWA: return "firefoxpwa is not installed yet."
+        case .failed(let m): return m
+        }
+    }
+}
+
+/// Runs a program and reports each line of its output as it appears.
+func runStreaming(_ path: String, _ args: [String], log: @escaping (String) -> Void) throws -> (status: Int32, output: String) {
+    let p = Process()
+    p.executableURL = URL(fileURLWithPath: path)
+    p.arguments = args
+    var env = ProcessInfo.processInfo.environment
+    env["PATH"] = "/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
+    env["HOMEBREW_NO_ENV_HINTS"] = "1"
+    p.environment = env
+    let pipe = Pipe()
+    p.standardOutput = pipe; p.standardError = pipe
+    let lock = NSLock(); var all = ""
+    pipe.fileHandleForReading.readabilityHandler = { h in
+        let d = h.availableData
+        guard !d.isEmpty else { return }
+        let s = String(decoding: d, as: UTF8.self)
+        lock.lock(); all += s; lock.unlock()
+        for line in s.split(whereSeparator: \.isNewline) { log(String(line)) }
+    }
+    try p.run()
+    p.waitUntilExit()
+    pipe.fileHandleForReading.readabilityHandler = nil
+    lock.lock(); defer { lock.unlock() }
+    return (p.terminationStatus, all)
+}
+
+final class CalendarSetup {
+    static let appName = "Google Calendar"
+    static let startURL = "https://calendar.google.com/calendar/u/0/r"
+
+    let dryRun: Bool
+    let log: (String) -> Void
+    init(dryRun: Bool = false, log: @escaping (String) -> Void) { self.dryRun = dryRun; self.log = log }
+
+    private func step(_ n: Int, _ text: String) { log("Step \(n): \(text)") }
+
+    /// Runs `bin args` (or, in a dry run, only says that it would).
+    @discardableResult
+    private func tool(_ bin: String, _ args: [String]) throws -> String {
+        let safe = CharacterSet(charactersIn: "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_./:=@%+,-")
+        let line = "  $ " + ([bin] + args).map { $0.unicodeScalars.allSatisfy(safe.contains) ? $0 : "\"\($0)\"" }.joined(separator: " ")
+        if dryRun { log(line); return "" }
+        let r = try runStreaming(bin, args) { self.log("  " + $0) }
+        guard r.status == 0 else { throw SetupFailure.failed("\(URL(fileURLWithPath: bin).lastPathComponent) stopped with an error:\n\(r.output.trimmingCharacters(in: .whitespacesAndNewlines))") }
+        return r.output
+    }
+
+    /// The manifest of the web app as a data: URL (calendar.google.com has no manifest of its own).
+    static func manifestDataURL(name: String) -> String {
+        let manifest = "{\"name\":\"\(name)\",\"short_name\":\"\(name)\",\"start_url\":\"\(startURL)\",\"scope\":\"https://calendar.google.com/\",\"display\":\"standalone\"}"
+        return "data:application/manifest+json;base64," + Data(manifest.utf8).base64EncodedString()
+    }
+
+    /// Keeps one `user_pref` of the profile's user.js: removes any old line for the key, then adds ours.
+    static func setPref(_ key: String, _ value: String, in file: URL) throws {
+        let old = (try? String(contentsOf: file, encoding: .utf8)) ?? ""
+        var lines = old.split(separator: "\n", omittingEmptySubsequences: true).map(String.init).filter { !$0.contains("\"\(key)\"") }
+        lines.append("user_pref(\"\(key)\", \(value));")
+        try (lines.joined(separator: "\n") + "\n").write(to: file, atomically: true, encoding: .utf8)
+    }
+
+    static let prefs: [(key: String, value: String, why: String)] = [
+        ("firefoxpwa.enableTabsMode", "true", "tab bar"),
+        ("firefoxpwa.linksTarget", "3", "links open in a new tab"),
+        ("firefoxpwa.launchType", "1", "pages opened from the menu bar use a new tab of the running window"),
+    ]
+
+    /// All the steps. Blocking: call it off the main thread. Throws `.needsFirefoxPWA` when the helper program is missing.
+    func run() throws {
+        let name = CalendarSetup.appName
+        step(1, "looking for firefoxpwa")
+        var bin = firefoxPWAPath()
+        if let b = bin { log("  found \(b)") }
+        else if dryRun { log("  not found: the Welcome window would offer to install it with Homebrew first"); bin = "firefoxpwa" }
+        guard let pwa = bin else { throw SetupFailure.needsFirefoxPWA }
+
+        var siteID: String, profileID: String
+        step(2, "creating the Calendar app (once)")
+        if let existing = calendarSite() {
+            siteID = existing.id; profileID = existing.profile.lastPathComponent
+            log("  the Calendar app already exists (\(existing.name)); only its settings are re-applied")
+        } else {
+            let out = try tool(pwa, ["profile", "create", "--name", name])
+            profileID = out.components(separatedBy: "Profile created: ").last?.split(whereSeparator: \.isNewline).first.map(String.init) ?? ""
+            if dryRun { profileID = "<profile id>" }
+            guard !profileID.isEmpty, out.contains("Profile created: ") || dryRun else { throw SetupFailure.failed("Could not create the profile:\n\(out)") }
+            let manifest = CalendarSetup.manifestDataURL(name: name)
+            let out2 = try tool(pwa, ["site", "install", manifest, "--document-url", CalendarSetup.startURL, "--name", name, "--profile", profileID])
+            siteID = out2.components(separatedBy: "Web app installed: ").last?.split(whereSeparator: \.isNewline).first.map(String.init) ?? ""
+            if dryRun { siteID = "<site id>" }
+            guard !siteID.isEmpty, out2.contains("Web app installed: ") || dryRun else { throw SetupFailure.failed("Could not install the app:\n\(out2)") }
+            log("  installed \(name)")
+        }
+
+        step(3, "applying the settings of the app (tabs on, links in new tabs)")
+        let profileDir = Config.pwaBase.appendingPathComponent("profiles/\(profileID)")
+        if dryRun {
+            for p in CalendarSetup.prefs { log("  \(profileDir.path)/user.js: user_pref(\"\(p.key)\", \(p.value));   // \(p.why)") }
+        } else {
+            try FileManager.default.createDirectory(at: profileDir, withIntermediateDirectories: true)
+            for p in CalendarSetup.prefs { try CalendarSetup.setPref(p.key, p.value, in: profileDir.appendingPathComponent("user.js")) }
+            log("  done")
+        }
+
+        step(4, "starting the app once (a profile is only complete after its first start)")
+        if dryRun {
+            log("  $ \(pwa) site launch --direct-launch \(siteID)   (only if it is not running; then waits up to 20 seconds)")
+        } else if runningPID(siteID: siteID) == nil {
+            let p = Process()
+            p.executableURL = URL(fileURLWithPath: pwa)
+            p.arguments = ["site", "launch", "--direct-launch", siteID]
+            p.standardOutput = FileHandle.nullDevice; p.standardError = FileHandle.nullDevice
+            try p.run()
+            log("  starting (about 15 seconds)…")
+            for _ in 0..<200 {   // up to 20 s: until the first start has written the cookie database
+                if FileManager.default.fileExists(atPath: profileDir.appendingPathComponent("cookies.sqlite").path) { break }
+                Thread.sleep(forTimeInterval: 0.1)
+            }
+            Thread.sleep(forTimeInterval: 4)   // let the first start finish writing the profile
+        } else { log("  already running") }
+
+        step(5, "putting today's date on the icon")
+        if dryRun {
+            let d = DateIcon.parts(for: now())
+            log("  draws \(d.weekday) \(d.day) into \(Config.appsDir.path)/\(name).app/Contents/Resources/app.icns")
+        } else { log("  " + (try DateIcon.updateCalendarAppIcon())) }
+        log(dryRun ? "Dry run finished: nothing was changed." : "Done. Sign in to Google in the \"\(name)\" window once.")
+    }
+}

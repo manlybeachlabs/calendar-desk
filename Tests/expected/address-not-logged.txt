@@ -1,0 +1,2 @@
+log written: yes
+lines that contain the marker: 0

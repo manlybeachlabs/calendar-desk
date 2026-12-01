@@ -1,0 +1,5 @@
+Uninstall Manly Calendar? This would:
+  - Turn off Open at login
+  - Nothing to move to the Trash: this is a development build
+  - Delete your Manly Calendar settings
+  - Keep the Calendar app and your Google account

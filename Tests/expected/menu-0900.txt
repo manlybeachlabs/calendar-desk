@@ -1,4 +1,5 @@
 TITLE: 1:1 with Sam · 45m
+ICON:calendar
   Today · Tue 1 Dec
   09:45–10:15  1:1 with Sam   [Join button]
   10:15–10:30  Team standup (moved)   [Join button]
@@ -21,8 +22,9 @@ TITLE: 1:1 with Sam · 45m
   16:00–17:00  Focus time
   ------
   Join “1:1 with Sam”   [⌘j]
-  Open Google Calendar   [⌘o]
   Refresh now   [⌘r]
-  Updated 09:00 · ICS
+  Open Google Calendar   [⌘o]
+  Updated 09:00 · private address
   ------
+  Settings & About…   [⌘,]
   Quit   [⌘q]

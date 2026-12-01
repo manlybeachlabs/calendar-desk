@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <!-- Manly Calendar app icon. Original artwork (Manly Beach Labs, MIT): a calendar tile with a "next" chevron and a small beach umbrella. -->
+  <defs>
+    <linearGradient id="tile" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#e9f1f6"/>
+    </linearGradient>
+    <linearGradient id="band" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#ff7a45"/><stop offset="1" stop-color="#ff4d6d"/>
+    </linearGradient>
+    <linearGradient id="sea" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#1fb5c4"/><stop offset="1" stop-color="#0b6e87"/>
+    </linearGradient>
+    <clipPath id="clip"><rect x="100" y="100" width="824" height="824" rx="185"/></clipPath>
+    <filter id="sh" x="-10%" y="-10%" width="120%" height="125%">
+      <feDropShadow dx="0" dy="12" stdDeviation="14" flood-color="#000" flood-opacity="0.28"/>
+    </filter>
+  </defs>
+  <rect x="100" y="100" width="824" height="824" rx="185" fill="url(#tile)" filter="url(#sh)"/>
+  <g clip-path="url(#clip)">
+    <rect x="100" y="100" width="824" height="250" fill="url(#band)"/>
+    <!-- beach umbrella in the header -->
+    <g transform="translate(742 232)">
+      <path d="M-86 0 A86 86 0 0 1 86 0 Z" fill="#ffffff"/>
+      <path d="M-86 0 A86 86 0 0 1 -29 -81 L-29 0 Z M29 -81 A86 86 0 0 1 86 0 L29 0 Z" fill="#ffd6dd"/>
+      <rect x="-7" y="0" width="14" height="92" rx="7" fill="#ffffff"/>
+    </g>
+    <!-- dots of the binding, big enough to survive small sizes -->
+    <circle cx="300" cy="225" r="34" fill="#ffffff" fill-opacity="0.9"/>
+    <circle cx="430" cy="225" r="34" fill="#ffffff" fill-opacity="0.9"/>
+  </g>
+  <!-- the "next" chevrons -->
+  <g fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="104">
+    <polyline points="330,470 500,650 330,830" stroke="url(#sea)" stroke-opacity="0.35"/>
+    <polyline points="520,470 690,650 520,830" stroke="url(#sea)"/>
+  </g>
+</svg>

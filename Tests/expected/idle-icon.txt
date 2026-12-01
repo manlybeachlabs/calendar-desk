@@ -1,0 +1,7 @@
+04:59 TITLE: ICON:moon.stars.fill TOOLTIP:No more meetings today 
+05:00 TITLE: ICON:beach.umbrella.fill TOOLTIP:No more meetings today 
+07:00 TITLE: ICON:beach.umbrella.fill TOOLTIP:No more meetings today 
+12:00 TITLE: ICON:beach.umbrella.fill TOOLTIP:No more meetings today 
+18:59 TITLE: ICON:beach.umbrella.fill TOOLTIP:No more meetings today 
+19:00 TITLE: ICON:moon.stars.fill TOOLTIP:No more meetings today 
+23:00 TITLE: ICON:moon.stars.fill TOOLTIP:No more meetings today 

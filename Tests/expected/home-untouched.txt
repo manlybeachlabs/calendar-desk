@@ -1,0 +1,3 @@
+./.config
+./.config/nextcal
+./.config/nextcal/ics-url.txt

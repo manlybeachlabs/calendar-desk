@@ -1,0 +1,11 @@
+script running: keep waiting
+script running, disk nearly full: keep waiting
+script ended, something still missing: installFailed
+script ended, something still missing, disk nearly full: lowSpace
+Terminal never started the script, 10 s: keep waiting
+Terminal never started the script, 10 s, disk nearly full: keep waiting
+Terminal never started the script, 31 s: install
+Terminal never started the script, 31 s, disk nearly full: lowSpace
+short script, ended before the first check (started marker left), 3 s: installFailed
+Terminal not started yet (no marker at all), 3 s: keep waiting
+script ended, everything installed: flash

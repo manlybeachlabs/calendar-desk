@@ -1,0 +1,185 @@
+# Messaging
+
+How we talk about Manly Calendar: who it is for, what we say to users, what we say to developers, and where each message is used. Positioning, voice, taglines and search phrases are in [marketing.md](marketing.md). Posts for each channel (drafts, not posted) are in [launch-drafts.md](launch-drafts.md).
+
+Voice: relaxed, beach-side, warm. Short sentences, a little humour, never salesy. Benefit first, limit always. No hype words, no number we have not measured.
+
+## Positioning
+
+Manly Calendar is a free, open source Mac menu bar app that shows your next Google Calendar meeting with a countdown, a Join button and the documents of the event. It needs no Google Cloud project and no extra account. It is an app from Manly Beach Labs: independent Mac apps, good software, better living.
+
+**Status: early release.** Say so wherever the app is announced.
+
+**Disclosure (use it, in one line, with every message that describes how Manly Calendar gets your calendar):** Live mode is unofficial: it uses Google's web endpoint with your own sign-in, may conflict with Google's API terms, may stop working at any time, and is used at your own risk. The private iCal address is the alternative Google offers. Manly Calendar is not affiliated with Google.
+
+**Audience**
+
+- *Primary:* people who live in Google Calendar on a Mac and join several calls a day (founders, managers, consultants, designers, engineers, remote workers). They want to see what is next at a glance.
+- *Secondary:* developers who like small, readable native Mac apps and might contribute.
+- *Not for:* people who need other calendars only (Outlook, iCloud) as a first-class feature, teams who need an admin console, anyone who needs an integration that Google itself supports.
+
+**Tagline (primary):** Your next meeting, in your menu bar. **Fallback:** See what's next. Join in one click. (All eight options and the reasons: [marketing.md](marketing.md).)
+
+## Copy blocks
+
+**Headline:** Your next meeting, in your menu bar.
+**Sub-line:** Manly Calendar shows what is next in your Google Calendar, with a countdown and a one-click Join. Free and open source.
+
+**30 words**
+
+Manly Calendar puts your next Google Calendar meeting in your Mac menu bar, with a countdown and a Join button. Free and open source. Early release; live mode is unofficial.
+
+**60 words**
+
+Manly Calendar is a free Mac app for Google Calendar users. Your next meeting sits in the menu bar with the minutes left. One click on Join opens the call, and the documents of the meeting are one click away. No subscription, no extra account, and open source (MIT). Early release: live mode is unofficial and can stop working.
+
+**120 words**
+
+Manly Calendar is a small, free app for people who live in Google Calendar on a Mac. Your next meeting sits in the menu bar with a countdown. When it has a call link, Join opens the call in one click. The documents and links of the meeting are listed under it. Meetings open in a Calendar window of their own, not a browser tab. When your day is done, a small beach umbrella (a moon at night) replaces the text. It is open source (MIT), with no subscription, no server of ours and no analytics. Tests run without a network. Early release, Mac only. Live mode uses Google's web endpoint, which is unofficial and may break.
+
+**README hero** (the top of the README uses exactly this)
+
+- Headline: Your next meeting, in your menu bar.
+- Sub-line: Manly Calendar shows what is next in your Google Calendar, with a countdown and a one-click Join. Free and open source.
+- Benefit 1 (screenshot `hero.png`): **Always in view.** Your next meeting and the minutes left, in the menu bar. Join in one click.
+- Benefit 2 (screenshot `menu-docs.png`): **Everything for the call.** The agenda, documents and links of a meeting are one click away.
+- Benefit 3 (screenshot `idle-beach.png`): **Quiet when you are done.** No more meetings today? A little beach umbrella replaces the text (a moon at night).
+- Then, in one line: early release, live mode is unofficial, with a link to "Read this first".
+
+**Why you'll like it**
+
+1. **Your next meeting is always in the menu bar.** Title and minutes left, so you stop checking the calendar tab.
+2. **One-click Join.** Meet, Zoom, Teams, Webex, Whereby and GoTo links get their own button. ⌘J joins the running or next meeting.
+3. **The documents and links of the meeting are one click away.** Attachments and links from the description are listed under the meeting.
+4. **It opens in your own Calendar app window, not a browser tab.** Google Calendar gets its own window and Dock icon (live mode; without it, your default browser opens).
+5. **Free and open source.** MIT licence, no subscription, no account of ours, no analytics in the app.
+6. **A quiet end of day.** With nothing left today the menu bar shows a beach umbrella (a moon at night) instead of text.
+
+**FAQ (short)**
+
+- **Is it official?** No. Manly Calendar is an independent app from Manly Beach Labs and is not affiliated with Google. Live mode is unofficial. The private calendar address is the route Google provides.
+- **How does it read my calendar?** Live mode uses the sign-in of the Calendar app on your Mac and asks the web endpoint that calendar.google.com uses, from your Mac. Or you give it your calendar's private iCal address. There is no Manly Calendar server.
+- **Is it free?** Yes: free, open source (MIT), no subscription. Live mode installs free tools; the install guide lists them.
+- **What does it install?** The app is a drag-and-drop DMG. For live mode, a welcome window shows what is missing (Homebrew, Apple's developer tools, Firefox PWA, the Firefox engine) and installs it in a Terminal window you can watch, after you click. With a private calendar address it installs nothing else.
+- **Does it work with other calendars?** It is built for Google Calendar. An iCal address from another calendar may work as a private address, but we have not promised it.
+- **What happens if Google changes something?** Live mode may stop working. The menu then says so and uses your private address if you set one, until an update. There is no auto-update: you download the new version.
+- **How do I remove it?** Settings & About…, then Uninstall Manly Calendar…. It lists what it removes before it does anything. The install guide shows how to remove the tools too.
+
+**What's coming** (plans, never promises): a Homebrew cask and a reminder shortly before a meeting are ideas. An extension mode that needs no private API requests is a plan we would like to look at if this early release works out; it is not started and has no date.
+
+**Proof points (true today)**
+
+- Free, MIT license, source on GitHub.
+- Menu bar app for macOS 13 or later, for Apple silicon and Intel Macs.
+- Shows the next meeting with a countdown; `▸` while one is running.
+- A separate Join button for Meet, Zoom, Teams, Webex, Whereby and GoTo links.
+- Lists Drive attachments and links of each event (up to 3 under a row).
+- Google Calendar as its own Mac app (using Firefox PWA, set up from the welcome window), with a date icon.
+- A private calendar address works as an alternative with nothing to install.
+- The welcome window installs only what is missing, shows it as a row of tiles, and runs the install in a Terminal window you can watch.
+- No Google Cloud project, no OAuth setup, no extra account.
+- Runs on your Mac. No server of ours, no analytics in the app.
+- Tests cover parsing, repeat rules, menu text and link extraction (golden files, no network).
+- A **Live updates (unofficial)** switch in Settings & About turns live mode off (on by default); its help line says: "Asks Google's web service with your sign-in. May stop working."
+- Live mode asks Google at most every 5 minutes and pauses for an hour after three refusals in a row.
+- Honest limit, always said: live mode uses Google's web endpoint, which is unofficial, may conflict with Google's API terms and can change. The private iCal address is the alternative.
+
+**What NOT to claim**
+
+<!-- claims:off -->
+- Notarized by Apple. Say it only when that release was checked and passed `spctl` and `stapler`.
+- On the App Store, or made for Windows or Linux.
+- "Official", "approved", "safe with Google" or "compliant", or any link to Google that suggests approval. Live mode is the opposite: say it is unofficial.
+- That it is a finished product. It is an early release.
+- Number of users, downloads or stars, or any speed number we have not measured.
+- "Never breaks", "100% private", "secure" without saying what is meant. Say what it does: it runs on your Mac and talks only to Google.
+- Support for calendars other than Google Calendar as a feature (an iCal address of another calendar may work, but we have not promised it).
+- Auto-update (there is none).
+- That the tools the welcome window installs are "popular", used by "millions", or all open source (Apple's tools are free, but we do not call them open source). Say only what the window says: free and well known. Do not use the real logos of those tools.
+<!-- claims:on -->
+
+Always include the limit: Google's web endpoint is unofficial and may change.
+
+## Developer message
+
+**Why open source.** A calendar app reads private data. You should be able to read the code, build it yourself and see that it talks only to Google. It is also a small, friendly Swift codebase with no dependencies, good for learning and for contributing.
+
+**How it works, in five lines**
+
+1. The menu bar app (Swift, AppKit) copies the cookie store of a Calendar app, which is a Firefox PWA profile for calendar.google.com, and reads your Google cookies from the copy.
+2. It signs requests the way the calendar web page does and calls the same web endpoint, with that page's own public key, read-only. Google expands repeating events. Gentle polling: at most every 5 minutes, a pause of an hour after three refusals.
+3. If that is not set up or fails, it falls back to your private iCal address, parsed by a built-in iCal and repeat-rule engine.
+4. The menu is built from upcoming events only. Join links and document links are extracted from attachments and descriptions.
+5. Tests run on a sample calendar with a fake clock and time zone, so they need no network and no Google account.
+
+**How to contribute.** Read [CONTRIBUTING.md](../CONTRIBUTING.md). Run `swift build -c release`, `Tests/run.sh` and `scripts/check-repo.sh`. Add a fixture event and a check line for any parsing or menu change. Never put real calendar data, cookies or secret addresses anywhere.
+
+**Honest limits.** The Google web endpoint is unofficial, may conflict with Google's API terms and can change without notice. Live mode uses the Calendar web app's own key and a Firefox user agent; read the data flow in [how-it-works.md](how-it-works.md) before you build on it. The live Google calls and the windows are checked by hand. There is no auto-update yet. This is an early release.
+
+**Roadmap: five ideas (plans, never promises)**
+
+1. Planned: an extension mode that reads the calendar page you already have open, so no private API requests are needed (not started, no date).
+2. A Homebrew cask, so `brew install --cask manly-calendar` works.
+3. Notarized releases (not started, no date).
+4. A reminder shortly before a meeting starts.
+5. A choice of calendar app: another browser engine instead of Firefox PWA.
+
+## Release notes 0.2.0
+
+Copy this into the GitHub release. Edit the signing line to match what really happened (see [releasing.md](releasing.md)).
+
+```markdown
+## Manly Calendar 0.2.0: the first public release (early release)
+
+Your next meeting, in your menu bar. Manly Calendar shows what is next in your Google Calendar, with a countdown, a one-click Join button and the documents of the event. Free and open source (MIT), for Mac.
+
+**Read this first:** this is an early release. Live mode is unofficial: it uses Google's web endpoint with your own sign-in, may conflict with Google's API terms, may stop working at any time, and you use it at your own risk. The private iCal address is the alternative Google offers. Manly Calendar is not affiliated with Google.
+
+**Install in 3 steps**
+1. Download `ManlyCalendar-0.2.0.dmg` below and open it.
+2. Drag **Manly Calendar** onto **Applications**, then open it.
+3. Follow the welcome window: it installs what live mode needs (in a Terminal window you can watch) and asks you to sign in to Google Calendar. Or skip it and use a private calendar address from Settings & About.
+
+**What is in it**
+- The next meeting and the minutes left in the menu bar (`▸` while one is running).
+- A Join button for Meet, Zoom, Teams, Webex, Whereby and GoTo calls.
+- The documents and links of each meeting, one click away.
+- Google Calendar in a window of its own, with a date icon.
+- A beach umbrella (a moon at night) when nothing is left today.
+- One Settings & About page: Open at login (off until you switch it on), a Live updates (unofficial) switch, the private calendar address, Uninstall (it tells you what it removes first).
+- Live mode asks Google at most every 5 minutes and pauses for an hour after three refusals in a row.
+
+**What is unofficial, and known limits**
+- Live mode is the unofficial part (see above). You can switch it off in Settings & About.
+- It shows today and tomorrow, does not create or edit events, and works with one Google account (the first one in the Calendar app).
+- Live mode needs free tools (Homebrew, Apple's developer tools, Firefox PWA, the Firefox engine). The welcome window lists what is missing before you click.
+- Mac only, macOS 13 or later, Apple silicon and Intel. No auto-update: download the next version.
+- Early release: rough edges are likely. Please tell us in an issue.
+
+**Signing:** this build is signed ad hoc and is not notarized, so macOS asks you to confirm the first open. See the install guide: https://github.com/manlybeachlabs/manly-calendar/blob/main/docs/install.md
+
+**Check your download:** the SHA-256 is in the attached `.sha256` file (`shasum -a 256 -c ManlyCalendar-0.2.0.dmg.sha256`).
+
+**Thanks** to the Firefox PWA project, whose free and open source tool lets Google Calendar run as its own Mac app, and to Homebrew. Bug reports, ideas and pull requests are welcome.
+
+Manly Calendar is a free app from [Manly Beach Labs](https://manlybeachlabs.com/?utm_source=manly-calendar&utm_medium=release&utm_campaign=release_notes&utm_content=website). Follow [@manlybeachlabs](https://x.com/manlybeachlabs?utm_source=manly-calendar&utm_medium=release&utm_campaign=release_notes&utm_content=x).
+```
+
+Mark the GitHub release as a pre-release (`--prerelease`). Edit the signing line to match what really happened (see [releasing.md](releasing.md)); say "notarized" only if the build summary and `spctl` say so.
+
+## Where each message is used
+
+| Message | Used in |
+|---|---|
+| Headline, sub-line, three benefits | README top, GitHub repository social preview |
+| 30-word version | README intro, X bio or pinned post, link previews |
+| 60-word version | Product Hunt description, newsletter blurb |
+| 120-word version | Release page, website entry for the app (if added), launch posts |
+| Why you'll like it | README "What you get", release notes |
+| FAQ | README FAQ, release page |
+| Proof points | Review of claims before any post; README facts |
+| Disclosure line | README "Read this first", privacy.md, install.md, how-it-works.md, release notes, every post that explains how it works |
+| What not to claim | Checklist for every text before it goes out |
+| Developer message | README "For developers", CONTRIBUTING, how-it-works, posts for developer audiences |
+| Release notes 0.2.0 | GitHub release, CHANGELOG (short form) |
+| Posts for X, LinkedIn, Hacker News, Product Hunt, Reddit, newsletter | [launch-drafts.md](launch-drafts.md), after the maker says go |

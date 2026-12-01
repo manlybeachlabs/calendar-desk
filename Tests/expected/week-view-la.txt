@@ -1,0 +1,12 @@
+normal event | starts 2026-11-30 18:45 (America/Los_Angeles) | https://calendar.google.com/calendar/u/0/r/week/2026/11/30?eid=NWFiY2RlZjEyMyB1c2VyQGV4YW1wbGUuY29t
+all-day event | starts 2026-12-02 00:00 (America/Los_Angeles) | https://calendar.google.com/calendar/u/0/r/week/2026/12/2?eid=YWxsZGF5MTIzIHVzZXJAZXhhbXBsZS5jb20
+starts before midnight, ends after | starts 2026-12-01 08:00 (America/Los_Angeles) | https://calendar.google.com/calendar/u/0/r/week/2026/12/1?eid=bmlnaHQxMjMgdXNlckBleGFtcGxlLmNvbQ
+recurring, first instance | starts 2026-11-30 18:45 (America/Los_Angeles) | https://calendar.google.com/calendar/u/0/r/week/2026/11/30?eid=cmVjdXJfMjAyNjEyMDFUMDI0NTAwWiB1c2VyQGV4YW1wbGUuY29t
+recurring, next instance | starts 2026-12-07 18:45 (America/Los_Angeles) | https://calendar.google.com/calendar/u/0/r/week/2026/12/7?eid=cmVjdXJfMjAyNjEyMDhUMDI0NTAwWiB1c2VyQGV4YW1wbGUuY29t
+id with spaces, symbols and accents | starts 2026-11-30 18:45 (America/Los_Angeles) | https://calendar.google.com/calendar/u/0/r/week/2026/11/30?eid=a%2Bb%2Fc%3D%20%C3%A9%C3%BC%26x%3Fy
+id with Vietnamese letters | starts 2026-11-30 18:45 (America/Los_Angeles) | https://calendar.google.com/calendar/u/0/r/week/2026/11/30?eid=%E1%BB%8Dp%E1%BA%A3n_%C4%91%E1%BB%8Bnh
+the first of the year | starts 2026-12-31 09:00 (America/Los_Angeles) | https://calendar.google.com/calendar/u/0/r/week/2026/12/31?eid=bmV3eWVhcg
+same instant, late evening in Los Angeles | starts 2026-12-01 23:30 (America/Los_Angeles) | https://calendar.google.com/calendar/u/0/r/week/2026/12/1?eid=bGF0ZQ
+no id in the link | starts 2026-11-30 18:45 (America/Los_Angeles) | https://calendar.google.com/calendar/u/0/r/week/2026/11/30
+empty id | starts 2026-11-30 18:45 (America/Los_Angeles) | https://calendar.google.com/calendar/u/0/r/week/2026/11/30
+no link at all (private address) | starts 2026-11-30 18:45 (America/Los_Angeles) | https://calendar.google.com/calendar/u/0/r/week/2026/11/30

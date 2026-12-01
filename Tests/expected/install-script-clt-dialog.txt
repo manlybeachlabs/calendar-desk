@@ -1,0 +1,2 @@
+  echo "Not visible? It can hide behind this window: click its icon in the Dock."
+  sleep 2; open -b com.apple.dt.CommandLineTools.installondemand >/dev/null 2>&1 || true

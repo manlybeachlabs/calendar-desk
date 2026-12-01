@@ -1,0 +1,117 @@
+# Marketing
+
+Positioning, the voice, and the rules for links. Words for readers are in [messaging.md](messaging.md); the drafts of posts (not posted) are in [launch-drafts.md](launch-drafts.md).
+
+## Positioning on one page
+
+**Manly Calendar is a free Mac menu bar app for people who live in Google Calendar.** It shows your next meeting with a countdown, a Join button and the documents of the event, so you know what is next and can join in one click.
+
+**Who it is for**
+
+- People who live in Google Calendar on a Mac and like the idea of a calm menu bar that shows what is next, as some calendar apps do.
+- Remote workers with back-to-back calls, who want to join without hunting for the tab.
+- People who do not want another account, another calendar to keep in sync, or a subscription.
+
+**The job to be done:** know what is next, and join in one click.
+
+**Why choose it**
+
+1. The next meeting is always in the menu bar, with the minutes left (`▸` while it runs).
+2. A Join button on every row that has a call link (Google Meet, Zoom, Teams, Webex, Whereby, GoTo).
+3. The documents and links of the meeting are one click away, under the meeting.
+4. Meetings open in a Calendar window of their own, not a browser tab (needs the live mode tools; without them it opens your default browser).
+5. Free and open source (MIT). No account of ours, no subscription, no server, no analytics in the app.
+6. When your day is done the text goes away and a small beach umbrella (a moon at night) takes its place.
+
+**Honest limits (say them every time)**
+
+- Mac only, macOS 13 or later.
+- Live mode needs free tools that a welcome window installs on your click (Homebrew, Apple's developer tools, Firefox PWA, the Firefox engine, whichever are missing). Without them, only the private calendar address works.
+- Live mode is **unofficial**: it uses Google's web endpoint with your own sign-in, may conflict with Google's API terms, may stop working at any time, and is used at your own risk. The private calendar address is the alternative Google offers.
+- It shows today and tomorrow, and it does not create or edit events.
+- Early release: expect rough edges. Not notarized by Apple yet unless a release says so.
+
+**Alternatives, named fairly.** We have not compared them in detail recently; check their own pages for what they do today. Their names belong to their owners.
+
+| Alternative | A good choice when | What Manly Calendar does differently |
+|---|---|---|
+| Notion Calendar | You want a full calendar app, with its own windows, to plan and edit your days. | It is not a calendar app. It adds a menu bar to the Google Calendar you already use, and it has no account of ours. |
+| Fantastical | You want a full-featured calendar app for many calendars and for adding events. | It does one small thing (what is next, Join, documents) and is free and open source. It does not add or edit events. |
+| Menu bar apps that read the macOS Calendar (such as Itsycal) | You already add your Google account to macOS Calendar and want a light menu bar over it. | It reads Google Calendar through its own Calendar app window, so you do not add your Google account to macOS. In exchange it needs the extra tools above and uses an unofficial endpoint. |
+
+We do not say any of these is worse. If their trade-offs suit you better, use them.
+
+## Voice
+
+Relaxed, beach-side, warm. Short sentences. A little humour, never salesy. Say what it does, then what it costs you (the limits). Manly Beach Labs is "the maker", not a corporation: "made by Manly Beach Labs". No hype words, no number we have not measured, no "best", no attack on other apps. Never use "Google" as part of the product name or as a claim of approval: write "for Google Calendar users" and keep the "not affiliated with Google" line.
+
+**Taglines** (8 options, at most 8 words each; every one passed the claims check in [messaging.md](messaging.md))
+
+1. Your next meeting, in your menu bar. (primary)
+2. See what's next. Join in one click. (fallback)
+3. Next meeting up top. Join in one click.
+4. Know what's next without hunting for the tab.
+5. Join the call in one click.
+6. A calmer menu bar for busy calendars.
+7. Your day, one glance away.
+8. Free Mac menu bar for Google Calendar users.
+
+*Primary:* option 1 says the whole product in seven plain words, and it is already on the social image and in the README. *Fallback:* option 2 leads with the action (Join) when the first one feels too general, for example in a reply or a small ad space.
+
+**Search phrases** people use, worked into the README, the repository description and the posts without stuffing: google calendar menu bar mac; next meeting menu bar; join meeting from menu bar; google calendar menu bar app; mac menu bar calendar; see next meeting on mac menu bar; google meet join from menu bar mac; menu bar countdown next meeting; free calendar menu bar app mac; open source menu bar calendar macos; google calendar app for mac; menu bar meeting countdown mac; google calendar menu bar join button; zoom link from calendar menu bar; calendar menu bar app no subscription.
+
+**Page title** (README, link previews): `Manly Calendar: your next meeting in the Mac menu bar (for Google Calendar users)`
+**Meta description** (any page that has one, at most 155 characters): `Free, open source Mac menu bar app. See your next Google Calendar meeting, join in one click, open its docs. Early release. Not affiliated with Google.`
+
+## Links and the UTM convention
+
+Every link from Manly Calendar to Manly Beach Labs and to its X account carries a small tag, so Manly Beach Labs can see that Manly Calendar helped. The tag only travels when a person clicks a link. The app sends nothing by itself (see [privacy.md](privacy.md)).
+
+## The convention
+
+One function builds every link in the app: `utmURL(_ base: String, medium: String, campaign: String, content: String) -> URL` in `Sources/ManlyCalendar/Links+Brand.swift`. This page is the single written source for its values. `scripts/check-repo.sh` checks that every tagged link in the repo follows it.
+
+| Parameter | Allowed values | Meaning |
+|---|---|---|
+| `utm_source` | `manly-calendar` | always this |
+| `utm_medium` | `app`, `github`, `release`, `social`, `community`, `newsletter` | where the link lives: inside the app, on GitHub (README, docs), in release notes, in a post on X or LinkedIn (`social`), in a post on a forum such as Hacker News, Reddit or Product Hunt (`community`), in an email (`newsletter`) |
+| `utm_campaign` | `settings`, `first_run`, `readme`, `release_notes`, `launch` | which place: the Settings & About page, the welcome window, README and docs, release notes, the launch posts (drafts in [launch-drafts.md](launch-drafts.md)) |
+| `utm_content` | `website`, `x`, `github`, `apps`, `download` | which link: Manly Beach Labs site, X account, the Manly Calendar GitHub repo, "more free tools" (the site's apps or AI Limiter), a download link |
+
+Rules:
+
+- All four parameters, in this order, lower case, no others.
+- Links the app opens to Manly Beach Labs, to X and to the two GitHub repositories (Manly Calendar and AI Limiter) carry a tag. Links in this repo's markdown files to manlybeachlabs.com and x.com/manlybeachlabs carry a tag too. Links to other sites are plain, and so are links to GitHub inside GitHub pages (README, docs).
+- `download` is for a link that sends someone to the download (the releases page). The launch posts use it.
+- `social`, `community`, `newsletter` and `launch` are for links written in posts, never built by the app. The in-app function `utmURL` keeps its shorter list.
+- Change values here first, then in the code, then in the tests (`ManlyCalendar --brand-links` prints every link; the golden file shows the diff).
+
+Example:
+
+```
+https://manlybeachlabs.com/?utm_source=manly-calendar&utm_medium=app&utm_campaign=settings&utm_content=website
+```
+
+## Every tagged link
+
+"In the app" links are built at run time by `utmURL`. The list below is what `ManlyCalendar --brand-links` prints, and the golden test keeps it in sync.
+
+| Placement | medium | campaign | content | Link |
+|---|---|---|---|---|
+| Settings & About, Website button | `app` | `settings` | `website` | `https://manlybeachlabs.com/?utm_source=manly-calendar&utm_medium=app&utm_campaign=settings&utm_content=website` |
+| Settings & About, Follow on X button | `app` | `settings` | `x` | `https://x.com/manlybeachlabs?utm_source=manly-calendar&utm_medium=app&utm_campaign=settings&utm_content=x` |
+| Settings & About, GitHub button | `app` | `settings` | `github` | `https://github.com/manlybeachlabs/manly-calendar?utm_source=manly-calendar&utm_medium=app&utm_campaign=settings&utm_content=github` |
+| Settings & About, AI Limiter button | `app` | `settings` | `apps` | `https://github.com/manlybeachlabs/ai-limiter?utm_source=manly-calendar&utm_medium=app&utm_campaign=settings&utm_content=apps` |
+| Welcome window, "Made by Manly Beach Labs" line | `app` | `first_run` | `website` | `https://manlybeachlabs.com/?utm_source=manly-calendar&utm_medium=app&utm_campaign=first_run&utm_content=website` |
+| README, "Made by" (site) | `github` | `readme` | `website` | `https://manlybeachlabs.com/?utm_source=manly-calendar&utm_medium=github&utm_campaign=readme&utm_content=website` |
+| README, "Made by" (X) | `github` | `readme` | `x` | `https://x.com/manlybeachlabs?utm_source=manly-calendar&utm_medium=github&utm_campaign=readme&utm_content=x` |
+| README, "More free tools" (site) | `github` | `readme` | `apps` | `https://manlybeachlabs.com/?utm_source=manly-calendar&utm_medium=github&utm_campaign=readme&utm_content=apps` |
+| Repository website field, Code of Conduct contact | `github` | `readme` | `website` | `https://manlybeachlabs.com/?utm_source=manly-calendar&utm_medium=github&utm_campaign=readme&utm_content=website` |
+| Release notes, site | `release` | `release_notes` | `website` | `https://manlybeachlabs.com/?utm_source=manly-calendar&utm_medium=release&utm_campaign=release_notes&utm_content=website` |
+| Release notes, X | `release` | `release_notes` | `x` | `https://x.com/manlybeachlabs?utm_source=manly-calendar&utm_medium=release&utm_campaign=release_notes&utm_content=x` |
+
+## Reading the results
+
+The launch posts tell channels apart by `utm_medium` (`social` for X and LinkedIn, `community` for Hacker News, Reddit and Product Hunt, `newsletter` for email) and by the post's own link, so keep one link per post.
+
+On manlybeachlabs.com, filter visits by `utm_source=manly-calendar`. `utm_medium` says whether the click came from the app, GitHub or a release page; `utm_campaign` says from which window or page; `utm_content` says which link.

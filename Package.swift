@@ -2,10 +2,10 @@
 import PackageDescription
 
 let package = Package(
-    name: "NextCal",
+    name: "ManlyCalendar",
     platforms: [.macOS(.v13)],
     targets: [
-        .executableTarget(name: "NextCal", path: "Sources/NextCal")
+        .executableTarget(name: "ManlyCalendar", path: "Sources/ManlyCalendar")
     ],
     swiftLanguageVersions: [.v5]
 )

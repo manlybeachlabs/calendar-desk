@@ -1,4 +1,6 @@
-TITLE: No more meetings
+TITLE:
+ICON:beach.umbrella.fill
+TOOLTIP:No more meetings today
   Today · Tue 1 Dec
     No more meetings today
   ------
@@ -7,8 +9,9 @@ TITLE: No more meetings
   10:00–11:00  Design review   [Join button]
   16:00–17:00  Focus time
   ------
-  Open Google Calendar   [⌘o]
   Refresh now   [⌘r]
-  Updated 17:30 · ICS
+  Open Google Calendar   [⌘o]
+  Updated 17:30 · private address
   ------
+  Settings & About…   [⌘,]
   Quit   [⌘q]

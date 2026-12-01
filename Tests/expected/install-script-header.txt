@@ -1,0 +1,13 @@
+#!/bin/bash
+# Manly Calendar: installs what the Calendar window needs. Written by Manly Calendar and opened in a new Terminal window.
+# It installs only this:
+#   - Apple Developer Tools: From Apple
+#   - Homebrew: Installs Mac tools
+#   - Firefox PWA: Calendar as an app
+#   - Firefox: From Mozilla
+# Nothing else is installed. Terminal may ask for your password.
+# Safe to run again: steps that are already done are skipped.
+MARKER='/nonexistent-manly-calendar-test/home/ManlyCalendar-install.running'
+trap 'rm -f "$MARKER"' EXIT
+touch "$MARKER" '/nonexistent-manly-calendar-test/home/ManlyCalendar-install.started'
+open -b com.manlybeachlabs.calendar

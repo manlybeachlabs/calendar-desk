@@ -1,0 +1,280 @@
+import Cocoa
+
+// Manly Calendar: a menu bar companion for Google Calendar (see README.md).
+//
+// Command line (for tests and debugging):
+//   ManlyCalendar --dump            print the events of today and the next two days, then exit
+//   ManlyCalendar --menu            print the menu bar title and menu as text, then exit
+//   ManlyCalendar --open-calendar [url]   exercise the "open in the Calendar app" logic, then exit
+//   ManlyCalendar --setup-calendar-app [--dry-run]   set up the Calendar app (--dry-run only prints the steps and commands), then exit
+//   ManlyCalendar --uninstall-plan  print what "Uninstall Manly Calendar…" would do (it does nothing), then exit
+//   ManlyCalendar --check-requirements     say whether Homebrew, firefoxpwa and its runtime are there (looks only), then exit
+//   ManlyCalendar --first-run-text         print every visible string of the Welcome window per stage, with word counts, then exit
+//   ManlyCalendar --status-lines           print every status sentence of the menu with its length, then exit
+//   ManlyCalendar --clipping               measure every text of the Welcome and Settings windows against its box (CLIPPED = cut off), then exit
+//   ManlyCalendar --settings-text          print every visible string of the Settings & About page with its word count, then exit
+//   ManlyCalendar --print-install-script   print the script the Welcome window opens in Terminal, then exit
+//   ManlyCalendar --update-icon     draw today's date on the Calendar app's icon, then exit
+//   ManlyCalendar --live-sim <polls> [seconds] [timer|menu]   play the live-mode safeguards with fake HTTP statuses, then exit
+//   ManlyCalendar --week-view-table / --link-routes / --open-table   print what a click opens, where links go, what each window state does, then exit
+//   ManlyCalendar --click-all       click every row, Join button and link of the menu (nothing is opened; set NEXTCAL_OPEN_LOG is done by the mode), print what each opens, then exit
+//   ManlyCalendar --open-link <url> do what a click on that link does (use with NEXTCAL_OPEN_LOG), then exit
+//   ManlyCalendar --brand-links     print every link to Manly Beach Labs the app can open (with its utm_ tags), then exit
+//
+// Environment (tests): NEXTCAL_ICS_FILE=<path or url> uses only that ICS source,
+//                      NEXTCAL_NOW=<ISO 8601> fakes the current time, NEXTCAL_TZ=<zone id> fixes the time zone, NEXTCAL_DEBUG=1 logs the status item frame,
+//                      NEXTCAL_HOME=<folder> keeps settings there instead of ~/.config/manly-calendar,
+//                      NEXTCAL_OPEN_LOG=<file> appends the URL of every page the app would open instead of opening it,
+//                      NEXTCAL_FAKE_DEPS=ready|missing|missing:brew,clt,firefoxpwa,runtime forces the requirements check, NEXTCAL_FAKE_SESSION=<file> fakes a Google sign-in while the file exists,
+//                      NEXTCAL_FAKE_HTTP_STATUS=401,401,200 gives each live poll a fake answer (no network), NEXTCAL_NO_LOGIN_ITEM=1 never registers the app as a login item, NEXTCAL_PWA_DIR=<folder> / NEXTCAL_APPS_DIR=<folder> / NEXTCAL_FIREFOXPWA=<path> / NEXTCAL_BREW=<path> point the Calendar app code at scratch folders.
+
+if let tz = ProcessInfo.processInfo.environment["NEXTCAL_TZ"], let zone = TimeZone(identifier: tz) { NSTimeZone.default = zone }   // tests: fixed time zone
+
+// ManlyCalendar --migrate-test <old folder> <new folder>: runs the one-time copy from the early build's folder, prints what it copied
+if let i = CommandLine.arguments.firstIndex(of: "--migrate-test") {
+    let a = Array(CommandLine.arguments.dropFirst(i + 1))
+    guard a.count == 2 else { print("usage: --migrate-test <old folder> <new folder>"); exit(2) }
+    let copied = LegacyMigration.copyFolderOnce(from: URL(fileURLWithPath: a[0]), to: URL(fileURLWithPath: a[1]))
+    print(copied.isEmpty ? "copied: nothing" : "copied: " + copied.joined(separator: ", "))
+    exit(0)
+}
+if CommandLine.arguments.contains("--config-dir") {   // for the tests; with --launch it does what the app does at launch (the one-time copy)
+    if CommandLine.arguments.contains("--launch") { Config.prepareForLaunch() }
+    print(Config.dir.path); exit(0)
+}
+
+if CommandLine.arguments.contains("--brand-links") {
+    for l in BrandLinks.all { print("\(l.id)  \(l.url.absoluteString)" + (l.followsConvention ? "" : "  [BREAKS THE CONVENTION]")) }
+    exit(0)
+}
+
+// ManlyCalendar --live-sim <polls> [seconds between polls, default 300] [timer|menu]
+// Plays the live-mode safeguards without any network: NEXTCAL_FAKE_HTTP_STATUS="401,401,401,200" gives the answer of each
+// live poll; NEXTCAL_HOME holds the pause (and a saved private address, if the scenario has one). Prints one line per trigger.
+if let i = CommandLine.arguments.firstIndex(of: "--live-sim") {
+    let args = Array(CommandLine.arguments.dropFirst(i + 1))
+    let polls = Int(args.first ?? "") ?? 10, step = TimeInterval(args.dropFirst().first ?? "") ?? 300
+    let trigger: RefreshGate.Trigger = args.dropFirst(2).first == "menu" ? .menuOpen : .timer
+    var gate = RefreshGate()
+    let clock = DateFormatter(); clock.dateFormat = "HH:mm:ss"; clock.timeZone = TimeZone(identifier: "UTC")
+    for k in 0..<polls {
+        simClockOffset = Double(k) * step
+        let t = "+" + clock.string(from: Date(timeIntervalSince1970: simClockOffset))
+        guard gate.allow(k == 0 ? .start : trigger, at: now()) else { print("\(t) \(trigger == .menuOpen ? "menu " : "timer") skipped: the last poll is less than a minute old"); continue }
+        FakeHTTP.last = nil
+        let (from, to) = window()
+        let r = loadEvents(from: from, to: to)
+        let g = LiveGuardStore.load()
+        let asked = FakeHTTP.last.map { "live asked: \($0)" } ?? "live not asked"
+        print("\(t) \(trigger == .menuOpen ? "menu " : "timer") \(asked); source: \(r.source ?? "none"); failures: \(g.failures); paused: \(g.isPaused(at: now()) ? "yes" : "no"); line: \(r.problem ?? "(none)")")
+    }
+    exit(0)
+}
+
+if CommandLine.arguments.contains("--dump") {
+    let (from, to) = window()
+    let r = loadEvents(from: from, to: to)
+    for e in r.errors { print("error: \(e)") }
+    print("source: \(r.source ?? "none"), events: \(r.events?.count ?? 0)")
+    let df = DateFormatter(); df.dateFormat = "EEE yyyy-MM-dd HH:mm"
+    let tf = DateFormatter(); tf.dateFormat = "HH:mm"
+    for e in r.events ?? [] {
+        let when = e.allDay ? df.string(from: e.start).prefix(14) + "all-day" : df.string(from: e.start) + "-" + tf.string(from: e.end)
+        print("\(when)  \(e.title)" + (e.joinURL.map { "  [join: \($0.host ?? "?")]" } ?? ""))
+        for l in e.links { print("    - \(l.title) <\(l.url.host ?? "")> (\(l.symbol))") }
+    }
+    exit(0)
+}
+
+let app = NSApplication.shared
+app.setActivationPolicy(.accessory)
+let delegate = AppDelegate()
+app.delegate = delegate
+
+if let i = CommandLine.arguments.firstIndex(of: "--open-calendar") {
+    let url = CommandLine.arguments.dropFirst(i + 1).first.flatMap { URL(string: $0) }
+    openInCalendarApp(url) { exit(0) }
+    RunLoop.current.run(until: Date().addingTimeInterval(30))
+    exit(0)
+}
+if let i = CommandLine.arguments.firstIndex(of: "--gate-sim") { GateTables.sim(CommandLine.arguments.dropFirst(i + 1).first ?? "-"); exit(0) }
+if CommandLine.arguments.contains("--gate-cleanup") { gateCleanup(); exit(0) }   // what launch and quit do (tests)
+if CommandLine.arguments.contains("--gate-table") { GateTables.table().forEach { print($0) }; exit(0) }
+if CommandLine.arguments.contains("--window-table") {   // the Calendar-window decision on fixed window lists (no real windows are read)
+    func win(_ w: Double, _ h: Double, onscreen: Bool?, layer: Int = 0, alpha: Double = 1, pid: Int = 7) -> [String: Any] {
+        var d: [String: Any] = [kCGWindowOwnerPID as String: pid, kCGWindowLayer as String: layer, kCGWindowAlpha as String: alpha,
+                                kCGWindowBounds as String: CGRect(x: 0, y: 0, width: w, height: h).dictionaryRepresentation]
+        if let o = onscreen { d[kCGWindowIsOnscreen as String] = o }
+        return d
+    }
+    let cases: [(String, [[String: Any]])] = [
+        ("on screen", [win(1200, 800, onscreen: true)]),
+        ("on screen, plus a helper strip", [win(1800, 39, onscreen: nil), win(1200, 800, onscreen: true)]),
+        ("minimised or on another desktop", [win(1200, 800, onscreen: nil)]),
+        ("closed window leftover (looks the same)", [win(500, 500, onscreen: nil)]),
+        ("closed window leftover, zero area", [win(0, 0, onscreen: nil)]),
+        ("tiny helper window only", [win(1800, 39, onscreen: true), win(150, 150, onscreen: true)]),
+        ("invisible (alpha 0) window", [win(1200, 800, onscreen: true, alpha: 0)]),
+        ("menu or panel layer only", [win(1200, 800, onscreen: true, layer: 25)]),
+        ("another app's window", [win(1200, 800, onscreen: true, pid: 99)]),
+        ("no windows at all", []),
+    ]
+    for (name, list) in cases {
+        let st = calendarWindowState(list, pid: 7)
+        let a = calendarAppPlan(st, hasURL: true), b = calendarAppPlan(st, hasURL: false)
+        print("\(name): \(st.rawValue) | with link: stop=\(a.stopFirst) launch=\(a.launchAlways) recheck=\(a.recheckAfter) | no link: stop=\(b.stopFirst) launch=\(b.launchAlways) recheck=\(b.recheckAfter)")
+    }
+    exit(0)
+}
+if CommandLine.arguments.contains("--week-view-table") { BrowseTables.weekViews().forEach { print($0) }; exit(0) }
+if CommandLine.arguments.contains("--link-routes") { BrowseTables.linkRoutes().forEach { print($0) }; exit(0) }
+if CommandLine.arguments.contains("--open-table") { BrowseTables.openTable().forEach { print($0) }; exit(0) }
+if let i = CommandLine.arguments.firstIndex(of: "--open-link") {   // the click on a document link: with NEXTCAL_OPEN_LOG it only records where it would go
+    if let u = CommandLine.arguments.dropFirst(i + 1).first.flatMap({ URL(string: $0) }) { openLinkURL(u) }
+    exit(0)
+}
+// ManlyCalendar --uninstall-settings-sim: what ticking "Also delete my settings" removes (the same list and function), then exits
+if CommandLine.arguments.contains("--uninstall-settings-sim") {
+    let failed = Uninstaller.removeSettings(Uninstaller.settingsFolders())
+    print(failed.isEmpty ? "settings removed" : "failed: \(failed.count)"); exit(0)
+}
+if CommandLine.arguments.contains("--uninstall-plan") {
+    print("Uninstall Manly Calendar? This would:")
+    for l in Uninstaller.plan(deleteSettings: true) { print("  - " + l) }
+    exit(0)
+}
+if CommandLine.arguments.contains("--print-install-script") { print(Requirements.installScript(items: Requirements.missing()), terminator: ""); exit(0) }
+if CommandLine.arguments.contains("--check-requirements") {
+    let m = Requirements.missing()
+    print(m.isEmpty ? "ready" : "missing: " + m.map { $0.rawValue }.joined(separator: ", ")); exit(m.isEmpty ? 0 : 1)
+}
+if CommandLine.arguments.contains("--welcome-transitions") {   // what the Welcome window shows while the install script runs and after it ends
+    for (name, seen, running, secs) in [("script running", true, true, 40.0), ("script ended, something still missing", true, false, 40), ("Terminal never started the script, 10 s", false, false, 10),
+                                        ("Terminal never started the script, 31 s", false, false, 31)] {
+        for low in [false, true] {
+            let n = stageAfterWaiting(missing: true, scriptSeen: seen, scriptRunning: running, secondsSinceClick: secs, lowSpace: low)
+            print("\(name)\(low ? ", disk nearly full" : ""): \(n?.rawValue ?? "keep waiting")")
+        }
+    }
+    // the window's own check: a very short script leaves only its "started" marker by the time the window looks (2 s after the click)
+    for (what, running, started) in [("short script, ended before the first check (started marker left)", false, true), ("Terminal not started yet (no marker at all)", false, false)] {
+        let seen = installerSeen(before: false, running: running, startedMarker: started)
+        print("\(what), 3 s: \(stageAfterWaiting(missing: true, scriptSeen: seen, scriptRunning: running, secondsSinceClick: 3, lowSpace: false)?.rawValue ?? "keep waiting")")
+    }
+    print("script ended, everything installed: \(stageAfterWaiting(missing: false, scriptSeen: true, scriptRunning: false, secondsSinceClick: 40, lowSpace: false)!.rawValue)")
+    exit(0)
+}
+if CommandLine.arguments.contains("--first-run-text") {   // every visible string of the Welcome window, per stage, with word counts
+    let m = Requirements.missing()
+    print("requirements missing: " + (m.isEmpty ? "none" : m.map { $0.rawValue }.joined(separator: ",")))
+    if !m.isEmpty { print("free space: " + (FreeSpace.isLow() ? "low" : "ok") + " (the window starts at " + (FreeSpace.isLow() ? "lowSpace" : "install") + ")") }
+    var over = false
+    for stage in WelcomeStage.allCases {
+        let installStages: [WelcomeStage] = [.install, .installFailed, .lowSpace, .waiting]
+        if m.isEmpty == installStages.contains(stage) { continue }    // with requirements missing only the install stages occur, otherwise only the others
+        let l = Strings.look(stage, missing: m)
+        print("-- \(stage.rawValue)")
+        print("   title: \(Strings.welcomeTitle)")
+        if let x = l.line { print("   line: \(x)") }
+        for t in l.tiles { print("   tile: \(t.name) | \(t.caption) | icon \(t.symbol)") }
+        if let x = l.reassure { print("   reassure: \(x)") }
+        if let x = l.footer { print("   footer: \(x)") }
+        if let x = l.button { print("   button: \(x)" + (l.buttonEnabled ? "" : " (disabled)")) }
+        if let x = l.note { print("   note: \(x)" + (l.busy ? " (spinner)" : "")) }
+        let budget = Strings.budget(stage)
+        if l.visibleWords > budget { over = true }
+        print("   visible words: \(l.visibleWords) (limit \(budget))" + (l.visibleWords > budget ? "  OVER BUDGET" : ""))
+    }
+    exit(over ? 1 : 0)
+}
+if CommandLine.arguments.contains("--clipping") {   // Welcome (every stage) and Settings: any text that needs more height than its box has
+    _ = NSApplication.shared
+    let m = Requirements.missing()
+    let installStages: [WelcomeStage] = [.install, .installFailed, .lowSpace, .waiting]
+    let stages = WelcomeStage.allCases.filter { m.isEmpty != installStages.contains($0) }
+    let lines = FirstRunWindow().clippingReport(stages: stages) + (m.isEmpty ? SettingsWindow.shared.clippingReport() : [])
+    lines.forEach { print($0) }
+    exit(lines.contains { $0.hasSuffix("CLIPPED") } ? 1 : 0)
+}
+if CommandLine.arguments.contains("--status-lines") {   // every status sentence of the menu with its length (limit: fits the menu)
+    var long = false
+    for t in Plain.all { print("\(String(format: "%2d", t.count))  \(t)" + (t.count > Plain.maxLength ? "  TOO LONG" : "")); if t.count > Plain.maxLength { long = true } }
+    exit(long ? 1 : 0)
+}
+if CommandLine.arguments.contains("--settings-text") {   // every visible string of the Settings & About page, with the word count
+    let version = Bundle.main.infoDictionary?["CFBundleShortVersionString"] == nil ? "dev build" : versionLine()
+    let shown = SettingsText.visibleStrings(version: version)
+    let results = SettingsText.resultStrings()
+    var bad = false
+    print("header and text:"); for t in shown { print("  " + t) }
+    print("toggles (not counted): \(SettingsText.openAtLoginToggle): \(LoginItem.isEnabled ? "on" : "off"); \(SettingsText.liveToggle): \(LiveSetting.isOn ? "on" : "off")")
+    print("buttons (not counted): \(SettingsText.addressButton) | \(SettingsText.setupButton) | \(SettingsText.buttons.joined(separator: " | ")) | \(SettingsText.uninstallButton)")
+    print("result line, one at a time:"); for t in results { print("  " + t) }
+    let words = shown.reduce(0) { $0 + wordCount($1) }
+    let worst = words + (results.map { wordCount($0) }.max() ?? 0)
+    print("visible words: \(words) at rest, \(worst) with the longest result line (limit \(SettingsText.budget))" + (worst > SettingsText.budget ? "  OVER BUDGET" : ""))
+    let everything = shown + results + [SettingsText.liveToggle, SettingsText.openAtLoginToggle, SettingsText.addressButton, SettingsText.setupButton, SettingsText.uninstallButton] + SettingsText.buttons
+    for t in everything where t.contains("/") || t.contains("\\") { print("PATH IN TEXT: \(t)"); bad = true }
+    exit(worst > SettingsText.budget || bad ? 1 : 0)
+}
+if CommandLine.arguments.contains("--update-icon") {
+    do { print(try DateIcon.updateCalendarAppIcon()); exit(0) } catch { print("error: \(error.localizedDescription)"); exit(1) }
+}
+if CommandLine.arguments.contains("--setup-calendar-app") {
+    let setup = CalendarSetup(dryRun: CommandLine.arguments.contains("--dry-run")) { print($0) }
+    do { try setup.run(); exit(0) }
+    catch SetupFailure.needsFirefoxPWA {
+        print("firefoxpwa is missing. Open the Welcome window (Settings & About, Set up Google Calendar…) and click \"Install in Terminal\"."); exit(1)
+    } catch { print("error: \(error.localizedDescription)"); exit(1) }
+}
+if CommandLine.arguments.contains("--click-all") {
+    // Clicks every row, Join button, link and footer item of the menu (through the real handlers) and prints what each would open.
+    let log = FileManager.default.temporaryDirectory.appendingPathComponent("manly-calendar-clicks-\(getpid()).log")
+    setenv("NEXTCAL_OPEN_LOG", log.path, 1)
+    if ProcessInfo.processInfo.environment["NEXTCAL_HOME"] != nil { Config.removeLegacyCache() }
+    let (from, to) = window()
+    let r = loadEvents(from: from, to: to)
+    if let ev = r.events { delegate.events = ev; delegate.lastUpdated = now(); delegate.source = r.source }
+    delegate.lastError = r.problem
+    delegate.rebuild()
+    func opened(_ what: () -> Void) -> String {
+        try? FileManager.default.removeItem(at: log); what()
+        let t = (try? String(contentsOf: log, encoding: .utf8)) ?? ""
+        let lines = t.split(separator: "\n").map(String.init)
+        return lines.isEmpty ? "(nothing opens)" : lines.joined(separator: " ; ")
+    }
+    for m in delegate.menu.items where !m.isSeparatorItem && m.action != nil {
+        if let row = m.view as? EventRowView {
+            print("row  \(m.title) -> " + opened { row.clickRow() })
+            if (m.representedObject as? EventLinks)?.join != nil { print("join \(m.title) -> " + opened { row.clickJoin() }) }
+        } else if m.action == #selector(AppDelegate.openLink(_:)) { print("link \(m.title) -> " + opened { delegate.openLink(m) })
+        } else if m.action == #selector(AppDelegate.openEvent(_:)) { print("more \(m.title) -> " + opened { delegate.openEvent(m) })
+        } else if m.action == #selector(AppDelegate.joinEvent(_:)) { print("menu \(m.title) -> " + opened { delegate.joinEvent(m) })
+        } else if m.action == #selector(AppDelegate.openCalendar) { print("menu \(m.title) -> " + opened { delegate.openCalendar() }) }
+    }
+    try? FileManager.default.removeItem(at: log)
+    exit(0)
+}
+if CommandLine.arguments.contains("--menu") {
+    // the test mode only cleans a scratch folder, never the real settings folder
+    if ProcessInfo.processInfo.environment["NEXTCAL_HOME"] != nil { Config.removeLegacyCache() }
+    let (from, to) = window()
+    let r = loadEvents(from: from, to: to)
+    if let ev = r.events { delegate.events = ev; delegate.lastUpdated = now(); delegate.source = r.source }
+    delegate.lastError = r.problem
+    delegate.updateTitle()
+    delegate.rebuild()
+    print("TITLE:\(delegate.item.button?.title ?? "")")
+    print("ICON:\(delegate.look.symbol)")
+    if let tip = delegate.look.tooltip { print("TOOLTIP:\(tip)") }
+    for m in delegate.menu.items {
+        if m.isSeparatorItem { print("  ------"); continue }
+        let key = m.keyEquivalent.isEmpty ? "" : "   [⌘\(m.keyEquivalent)]"
+        let join = (m.representedObject as? EventLinks)?.join != nil && m.view != nil ? "   [Join button]" : ""
+        print("  " + String(repeating: "  ", count: m.indentationLevel / 2) + m.title + key + join)
+    }
+    exit(0)
+}
+Config.prepareForLaunch()      // one-time copy from the early build: only here, never in the command-line modes
+Config.removeLegacyCache()   // silent, cheap: an older version kept a copy of the calendar here
+app.run()

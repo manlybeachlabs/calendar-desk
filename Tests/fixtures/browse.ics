@@ -1,0 +1,72 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//test//EN
+BEGIN:VEVENT
+UID:night@test
+DTSTART;TZID=Asia/Ho_Chi_Minh:20261201T230000
+DTEND;TZID=Asia/Ho_Chi_Minh:20261202T003000
+SUMMARY:Night release
+LOCATION:https://zoom.us/j/777
+END:VEVENT
+BEGIN:VEVENT
+UID:offsite@test
+DTSTART;VALUE=DATE:20261201
+DTEND;VALUE=DATE:20261204
+SUMMARY:Offsite (three days)
+END:VEVENT
+BEGIN:VEVENT
+UID:long@test
+DTSTART;TZID=Asia/Ho_Chi_Minh:20261201T110000
+DTEND;TZID=Asia/Ho_Chi_Minh:20261201T120000
+SUMMARY:A very long meeting title that goes on and on to see how the menu and the bar cope with 120 characters of text, ok done
+DESCRIPTION:Call https://teams.microsoft.com/l/meetup-join/abc
+END:VEVENT
+BEGIN:VEVENT
+UID:viet@test
+DTSTART;TZID=Asia/Ho_Chi_Minh:20261201T130000
+DTEND;TZID=Asia/Ho_Chi_Minh:20261201T140000
+SUMMARY:Họp kế hoạch quý – đội Việt 🌴
+END:VEVENT
+BEGIN:VEVENT
+UID:webex@test
+DTSTART;TZID=Asia/Ho_Chi_Minh:20261201T150000
+DTEND;TZID=Asia/Ho_Chi_Minh:20261201T153000
+SUMMARY:Webex sync
+DESCRIPTION:https://acme.webex.com/meet/room
+END:VEVENT
+BEGIN:VEVENT
+UID:whereby@test
+DTSTART;TZID=Asia/Ho_Chi_Minh:20261201T153000
+DTEND;TZID=Asia/Ho_Chi_Minh:20261201T160000
+SUMMARY:Whereby chat
+DESCRIPTION:https://whereby.com/room
+END:VEVENT
+BEGIN:VEVENT
+UID:unknown@test
+DTSTART;TZID=Asia/Ho_Chi_Minh:20261201T160000
+DTEND;TZID=Asia/Ho_Chi_Minh:20261201T163000
+SUMMARY:Unknown call tool
+DESCRIPTION:https://example.com/call/123
+END:VEVENT
+BEGIN:VEVENT
+UID:room@test
+DTSTART;TZID=Asia/Ho_Chi_Minh:20261201T163000
+DTEND;TZID=Asia/Ho_Chi_Minh:20261201T170000
+SUMMARY:Room only
+LOCATION:Room 4
+END:VEVENT
+BEGIN:VEVENT
+UID:docs@test
+DTSTART;TZID=Asia/Ho_Chi_Minh:20261201T170000
+DTEND;TZID=Asia/Ho_Chi_Minh:20261201T173000
+SUMMARY:Links of all kinds
+DESCRIPTION:Docs https://docs.google.com/document/d/abc/edit and https://drive.google.com/file/d/xyz/view and https://github.com/org/repo and javascript:alert(1) and file:///etc/passwd and mailto:a@example.com and https://example.com/one and https://example.com/two
+END:VEVENT
+BEGIN:VEVENT
+UID:early@test
+DTSTART;TZID=Asia/Ho_Chi_Minh:20261202T080000
+DTEND;TZID=Asia/Ho_Chi_Minh:20261202T090000
+SUMMARY:Early tomorrow
+DESCRIPTION:https://meet.google.com/qqq-rrrr-sss
+END:VEVENT
+END:VCALENDAR
