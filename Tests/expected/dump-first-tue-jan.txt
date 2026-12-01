@@ -1,0 +1,4 @@
+source: ics, events: 3
+Tue 2027-01-05 09:30-09:45  Team standup  [join: meet.google.com]
+Tue 2027-01-05 14:00-15:00  Monthly all-hands
+Thu 2027-01-07 09:30-09:45  Team standup  [join: meet.google.com]

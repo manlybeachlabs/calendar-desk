@@ -1,0 +1,78 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//test//EN
+BEGIN:VEVENT
+UID:standup@test
+DTSTART;TZID=Asia/Ho_Chi_Minh:20260106T093000
+DTEND;TZID=Asia/Ho_Chi_Minh:20260106T094500
+RRULE:FREQ=WEEKLY;BYDAY=TU,TH
+EXDATE;TZID=Asia/Ho_Chi_Minh:20261203T093000
+SUMMARY:Team standup
+X-GOOGLE-CONFERENCE:https://meet.google.com/aaa-bbbb-ccc
+END:VEVENT
+BEGIN:VEVENT
+UID:standup@test
+RECURRENCE-ID;TZID=Asia/Ho_Chi_Minh:20261201T093000
+DTSTART;TZID=Asia/Ho_Chi_Minh:20261201T101500
+DTEND;TZID=Asia/Ho_Chi_Minh:20261201T103000
+SUMMARY:Team standup (moved)
+X-GOOGLE-CONFERENCE:https://meet.google.com/aaa-bbbb-ccc
+END:VEVENT
+BEGIN:VEVENT
+UID:allhands@test
+DTSTART;TZID=Asia/Ho_Chi_Minh:20260106T140000
+DTEND;TZID=Asia/Ho_Chi_Minh:20260106T150000
+RRULE:FREQ=MONTHLY;BYDAY=1TU
+SUMMARY:Monthly all-hands
+END:VEVENT
+BEGIN:VEVENT
+UID:focus@test
+DTSTART;TZID=Asia/Ho_Chi_Minh:20261130T160000
+DTEND;TZID=Asia/Ho_Chi_Minh:20261130T170000
+RRULE:FREQ=DAILY;COUNT=3
+SUMMARY:Focus time
+END:VEVENT
+BEGIN:VEVENT
+UID:oneone@test
+DTSTART:20261201T024500Z
+DTEND:20261201T031500Z
+SUMMARY:1:1 with Sam
+LOCATION:https://us02web.zoom.us/j/123456789?pwd=abc
+END:VEVENT
+BEGIN:VEVENT
+UID:design@test
+DTSTART:20261202T030000Z
+DTEND:20261202T040000Z
+SUMMARY:Design review
+DESCRIPTION:Agenda\nJoin: https://meet.google.com/xyz-uvwx-yza.
+END:VEVENT
+BEGIN:VEVENT
+UID:holiday@test
+DTSTART;VALUE=DATE:20261202
+DTEND;VALUE=DATE:20261203
+SUMMARY:Company holiday
+END:VEVENT
+BEGIN:VEVENT
+UID:cancelled@test
+DTSTART:20261201T080000Z
+DTEND:20261201T090000Z
+STATUS:CANCELLED
+SUMMARY:Cancelled thing
+END:VEVENT
+BEGIN:VEVENT
+UID:planning@test
+DTSTART;TZID=Asia/Ho_Chi_Minh:20261201T150000
+DTEND;TZID=Asia/Ho_Chi_Minh:20261201T160000
+SUMMARY:Planning review
+DESCRIPTION:Agenda: https://docs.google.com/document/d/1AbC/edit\nNumbers: https://www.google.com/url?q=https://docs.google.com/spreadsheets/d/9XyZ/edit&sa=D\nSpec on Notion: https://www.notion.so/team/Spec-123\nRepo: https://github.com/example/project/pull/7.\nDesign: <a href="https://www.figma.com/file/abc/Home?node=1&amp;t=2">Home screen designs</a>\nJoin with Google Meet: https://meet.google.com/abc-defg-hij\nView all event details: https://calendar.google.com/calendar/event?action=VIEW&eid=abc\nAgenda again: https://docs.google.com/document/d/1AbC/edit
+ATTACH;FILENAME=Roadmap Q1.pdf;FMTTYPE=application/pdf:https://drive.google.com/open?id=123
+LOCATION:Room 4
+END:VEVENT
+BEGIN:VEVENT
+UID:busy@test
+DTSTART;TZID=Asia/Ho_Chi_Minh:20261201T163000
+DTEND;TZID=Asia/Ho_Chi_Minh:20261201T170000
+SUMMARY:Many links
+DESCRIPTION:https://example.com/a https://example.com/b https://example.com/c https://example.com/d https://example.com/e
+END:VEVENT
+END:VCALENDAR

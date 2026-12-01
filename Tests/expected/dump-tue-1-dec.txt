@@ -1,0 +1,21 @@
+source: ics, events: 9
+Tue 2026-12-01 09:45-10:15  1:1 with Sam  [join: us02web.zoom.us]
+Tue 2026-12-01 10:15-10:30  Team standup (moved)  [join: meet.google.com]
+Tue 2026-12-01 14:00-15:00  Monthly all-hands
+Tue 2026-12-01 15:00-16:00  Planning review  [join: meet.google.com]
+    - Roadmap Q1.pdf <drive.google.com> (doc)
+    - Home screen designs <www.figma.com> (link)
+    - Google Doc <docs.google.com> (doc.text)
+    - Google Sheet <docs.google.com> (tablecells)
+    - Notion page <www.notion.so> (doc.text)
+    - example/project <github.com> (chevron.left.forwardslash.chevron.right)
+Tue 2026-12-01 16:00-17:00  Focus time
+Tue 2026-12-01 16:30-17:00  Many links
+    - example.com/a <example.com> (link)
+    - example.com/b <example.com> (link)
+    - example.com/c <example.com> (link)
+    - example.com/d <example.com> (link)
+    - example.com/e <example.com> (link)
+Wed 2026-12-02all-day  Company holiday
+Wed 2026-12-02 10:00-11:00  Design review  [join: meet.google.com]
+Wed 2026-12-02 16:00-17:00  Focus time

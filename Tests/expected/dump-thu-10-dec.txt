@@ -1,0 +1,2 @@
+source: ics, events: 1
+Thu 2026-12-10 09:30-09:45  Team standup  [join: meet.google.com]

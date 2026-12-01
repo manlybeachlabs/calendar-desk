@@ -1,0 +1,14 @@
+TITLE: No more meetings
+  Today · Tue 1 Dec
+    No more meetings today
+  ------
+  Tomorrow · Wed 2 Dec
+  All day  Company holiday
+  10:00–11:00  Design review   [Join button]
+  16:00–17:00  Focus time
+  ------
+  Open Google Calendar   [⌘o]
+  Refresh now   [⌘r]
+  Updated 17:30 · ICS
+  ------
+  Quit   [⌘q]
