@@ -117,13 +117,13 @@ Always include the limit: Google's web endpoint is unofficial and may change.
 
 **Honest limits.** The Google web endpoint is unofficial, may conflict with Google's API terms and can change without notice. Live mode uses the Calendar web app's own key and a Firefox user agent; read the data flow in [how-it-works.md](how-it-works.md) before you build on it. The live Google calls and the windows are checked by hand. There is no auto-update yet. This is an early release.
 
-**Roadmap: five ideas (plans, never promises)**
+**Roadmap (plans, never promises; the user-facing list is [roadmap.md](roadmap.md))**
 
-1. Planned: an extension mode that reads the calendar page you already have open, so no private API requests are needed (not started, no date).
-2. A Homebrew cask, so `brew install --cask calendar-desk` works.
-3. Notarized releases (not started, no date).
-4. A reminder shortly before a meeting starts.
-5. A choice of calendar app: another browser engine instead of Firefox PWA.
+1. Reminders before a meeting: a Mac-style notice (2 minutes by default; 0, 1, 5 or 10, or off), a menu bar item that moves as a meeting starts, and an optional full-screen notice.
+2. Several calendars and Google accounts.
+3. Profiles like Slack workspaces, and AI agents: agent-browser and a `cdesk` command line tool.
+4. Planned: an extension mode that reads the calendar page you already have open, so no private API requests are needed (not started, no date).
+5. A Homebrew cask, notarized releases (not started, no date), and a choice of engine instead of Firefox PWA.
 
 ## Release notes 0.2.0
 

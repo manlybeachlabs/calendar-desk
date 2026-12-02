@@ -18,12 +18,14 @@ Today Calendar Desk reads the first Google account of the Calendar Desk window. 
 
 - **Profiles, like Slack workspaces.** One profile per Google account. With one profile, a small button to add another stays out of the way. With two or more, a narrow bar on the left lists them, each with a keyboard shortcut to switch. Each profile takes its picture and name from the Google account it is signed in to.
 - **Your calendar, with an AI agent.** An optional AI agent section in the app. When you switch it on, Calendar Desk installs agent-browser, a browser tool for AI agents such as Claude, with a short guide so the agent can work with your Calendar Desk profiles.
-- **A `cdesk` command line tool.** A small command to pick a profile and work with your calendar from the Terminal or from an agent, with clear help so an agent understands it the first time. We will test that guidance with real agents before we ship it.
+- **A `cdesk` command line tool.** A small command to pick a profile and work with your calendar from the Terminal or from an agent, with clear help so an agent understands it the first time. The plan is to test that guidance with real agents first.
 
 ## Also on the list
 
 - An idea: an extension mode that reads the calendar page you already have open, so no private API requests are needed (not started, no date).
 - A Homebrew cask, so one `brew install` line installs it.
+- Releases notarized by Apple, so the first open needs no extra clicks (not started, no date).
+- A choice of engine for the Calendar Desk window, other than Firefox PWA.
 
 ## Ask for something
 
