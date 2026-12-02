@@ -22,6 +22,7 @@ import Cocoa
 //   CalendarDesk --open-link <url> do what a click on that link does (use with NEXTCAL_OPEN_LOG), then exit
 //   CalendarDesk --quit            quit the running copy and exit (the Calendar window's Quit uses it)
 //   CalendarDesk --minimal-menu / --login-approval-text   print the small menu of Settings and Welcome / the login approval note, then exit
+//   CalendarDesk --reminder-preview DIR   draw the proposed reminder notice, menu bar signal, full-screen reminder and settings (light and dark) into DIR, then exit
 //   CalendarDesk --brand-links     print every link to Manly Beach Labs the app can open (with its utm_ tags), then exit
 //
 // Environment (tests): NEXTCAL_ICS_FILE=<path or url> uses only that ICS source,
@@ -316,6 +317,9 @@ if CommandLine.arguments.contains("--settings-text") {   // every visible string
     let everything = shown + results + [SettingsText.liveToggle, SettingsText.openAtLoginToggle, SettingsText.setupButton] + SettingsText.buttons
     for t in everything where t.contains("/") || t.contains("\\") { print("PATH IN TEXT: \(t)"); bad = true }
     exit(worst > SettingsText.budget || bad ? 1 : 0)
+}
+if let i = CommandLine.arguments.firstIndex(of: "--reminder-preview"), i + 1 < CommandLine.arguments.count {   // design pictures of the reminders and accounts (early look), then exit
+    ReminderPreview.run(CommandLine.arguments[i + 1]); exit(0)
 }
 if CommandLine.arguments.contains("--dock-hook-script") { print(DockIcon.script); exit(0) }
 if CommandLine.arguments.contains("--dock-hook-test") { DockIcon.selfTest().forEach { print($0) }; exit(0) }
