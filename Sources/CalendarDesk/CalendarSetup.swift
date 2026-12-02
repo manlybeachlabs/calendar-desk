@@ -100,6 +100,11 @@ final class CalendarSetup {
         ("browser.sessionstore.resume_from_crash", "false", "after a crash or kill the app opens normally, with no Restore Session page"),
         ("toolkit.startup.max_resumed_crashes", "-1", "after several crashes Firefox never offers Troubleshoot Mode"),
         ("browser.startup.page", "3", "the tabs of a normal quit come back at the next start"),
+        // first-run notices of the browser engine that name Firefox (seen in a clean Mac): never in the Calendar window
+        ("datareporting.policy.dataSubmissionPolicyBypassNotification", "true", "no \"Firefox automatically sends some data to Mozilla\" bar"),
+        ("browser.shell.checkDefaultBrowser", "false", "never asks to be the default browser"),
+        ("browser.aboutwelcome.enabled", "false", "no Firefox welcome page"),
+        ("trailhead.firstrun.didSeeAboutWelcome", "true", "no Firefox welcome page"),
     ]
 
     /// All the steps. Blocking: call it off the main thread. Throws `.needsFirefoxPWA` when the helper program is missing.

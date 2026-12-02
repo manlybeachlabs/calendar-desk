@@ -58,7 +58,7 @@ const Services = {
 const Cc = { "@mozilla.org/file/local;1": { createInstance: () => ({ initWithPath(p) { this.path = p; } }) },
   "@mozilla.org/process/util;1": { createInstance: () => ({ init(f) { this.file = f; }, runAsync(args, n, observer) { launched.push({ file: this.file.path, args, n, observer, proc: this }); } }) } };
 const ChromeUtils = { importESModule: () => ({ setInterval: (f, ms) => timers.push({ f, ms }), setTimeout: (f, ms) => { timers.push({ f, ms, once: true }); return 0; } }) };
-const api = new Function("ChromeUtils", "Services", "PathUtils", "IOUtils", "Cc", "Ci", source + "\nreturn { trim, hideMenu, tweak, guardPreferences, dockMenu, settingsOpenArgs, calendarDeskArgs, openSettings, startCalendarDesk, quitArgs, quitCalendarDesk, startTimers, fixAppMenu, brandWindow, windowTitleFor, tabLabelFor };")(
+const api = new Function("ChromeUtils", "Services", "PathUtils", "IOUtils", "Cc", "Ci", source + "\nreturn { trim, hideMenu, tweak, guardPreferences, dockMenu, settingsOpenArgs, calendarDeskArgs, openSettings, startCalendarDesk, quitArgs, quitCalendarDesk, startTimers, fixAppMenu, brandWindow, windowTitleFor, tabLabelFor, signInInsteadOf };")(
   ChromeUtils, Services, { join: (...p) => p.join("/") }, { stat: async () => ({ lastModified: 1 }) }, Cc, { nsIFile: {} });
 
 // ---- checks ------------------------------------------------------------------------------------------------------
@@ -68,7 +68,11 @@ api.startTimers(); api.startTimers();
 check("then the icon and the application menu are looked at on timers (5 s and 0.25 s), started once", timers.filter((t) => t.ms === 5000).length === 1 && timers.filter((t) => t.ms === 250).length === 1);
 check("looking at the application menu with no Cocoa available does nothing and does not fail", (() => { try { api.fixAppMenu(); return true; } catch (_) { return false; } })());
 
-check("Calendar Desk's settings are opened by starting it with --show-settings (a copy that finds another one running hands over to it)", JSON.stringify(api.settingsOpenArgs()) === JSON.stringify(["-b", "com.manlybeachlabs.calendar", "--args", "--show-settings"]));
+// -n: a plain `open` of a running Calendar Desk passes no arguments and only "reopens" it (the owner saw ⌘, reload the Calendar window)
+// Signed out, Google sends calendar.google.com to its Workspace sales page: the window goes to Google's sign-in for Calendar instead
+check("the Workspace sales page for Calendar becomes Google's sign-in for Calendar", /^https:\/\/accounts\.google\.com\/ServiceLogin\?service=cl&continue=https%3A%2F%2Fcalendar\.google\.com/.test(String(api.signInInsteadOf("https://workspace.google.com/intl/en-US/products/calendar/"))));
+check("other pages are left alone (the calendar, Meet, other Workspace pages)", [api.signInInsteadOf("https://calendar.google.com/calendar/u/0/r"), api.signInInsteadOf("https://meet.google.com/abc"), api.signInInsteadOf("https://workspace.google.com/pricing")].every((x) => x === null));
+check("Calendar Desk's settings are opened by starting a new copy with --show-settings (-n; it hands over to the running one and quits)", JSON.stringify(api.settingsOpenArgs()) === JSON.stringify(["-n", "-b", "com.manlybeachlabs.calendar", "--args", "--show-settings"]));
 api.openSettings();
 check("openSettings runs /usr/bin/open with those arguments", launched.length === 1 && launched[0].file === "/usr/bin/open" && JSON.stringify(launched[0].args) === JSON.stringify(api.settingsOpenArgs()), JSON.stringify(launched));
 { // the menu bar program is gone: Settings & More… opens the removal steps on GitHub instead of doing nothing

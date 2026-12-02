@@ -30,7 +30,9 @@ enum DockIcon {
     // that finds another one running hands over to it and quits); started with --background it only makes sure the menu bar item
     // is there.
     const calendarDeskArgs = (extra) => ["-g", "-b", BUNDLE_ID, "--args", extra];
-    const settingsOpenArgs = () => ["-b", BUNDLE_ID, "--args", "--show-settings"];
+    // -n: a running Calendar Desk would only be brought forward by a plain `open` (macOS passes no arguments to it, and that "reopen"
+    // shows the Calendar window again, which looks like a reload); a short-lived new copy hands --show-settings over and quits.
+    const settingsOpenArgs = () => ["-n", "-b", BUNDLE_ID, "--args", "--show-settings"];
     const REMOVAL_URL = "https://github.com/manlybeachlabs/calendar-desk/blob/main/docs/install.md#uninstall";
     // `onFail` runs when `open` ends with an error (for example, no program with that bundle id is left on this Mac).
     const runOpen = (args, onFail) => {
@@ -53,6 +55,16 @@ enum DockIcon {
     // -n starts a short-lived copy that quits the running one; a plain `open` of a running program would only pass the arguments by.
     const quitArgs = () => ["-g", "-n", "-b", BUNDLE_ID, "--args", "--quit"];
     function quitCalendarDesk() { runOpen(quitArgs()); }
+
+    // Signed out, Google sends calendar.google.com to its Workspace sales page ("Shareable online calendar", "Try Calendar for
+    // work"). In this window that page is never what the person wants: it goes to Google's own sign-in for Calendar instead.
+    const SIGN_IN_URL = "https://accounts.google.com/ServiceLogin?service=cl&continue=https%3A%2F%2Fcalendar.google.com%2Fcalendar%2Fu%2F0%2Fr&followup=https%3A%2F%2Fcalendar.google.com%2Fcalendar%2Fu%2F0%2Fr";
+    function signInInsteadOf(url) {
+      try {
+        const u = new URL(String(url));
+        return u.hostname === "workspace.google.com" && /\/products\/calendar\/?$/.test(u.pathname) ? SIGN_IN_URL : null;
+      } catch (_) { return null; }
+    }
 
     // ---- names (pure, so they can be tested without Firefox)
     const hostOf = (url) => { try { return new URL(String(url)).hostname; } catch (_) { return ""; } };
@@ -92,19 +104,24 @@ enum DockIcon {
     const nsstr = (s) => cocoa.sendStr(cocoa.getClass("NSString"), cocoa.sel("stringWithUTF8String:"), s);
     const jsstr = (ns) => { try { return cocoa.sendRetStr(ns, cocoa.sel("UTF8String")).readString(); } catch (_) { return ""; } };
 
-    let lastIcon = 0;
+    // The Dock icon: today's date. Firefox PWA sets the site's own icon (a letter) after the window starts, so each pass also checks that
+    // the icon in place is still ours and puts it back if not (the file is read again only when it changed, at midnight).
+    let lastIcon = 0, ourImage = null;
     async function applyDockIcon() {
       if (!cocoa) return;
       try {
+        const { getClass, sel, send0, send1, sendStr } = cocoa;
+        const app = send0(getClass("NSApplication"), sel("sharedApplication"));
         const file = PathUtils.join(Services.dirsvc.get("ProfD", Ci.nsIFile).path, "chrome", "user", "dock-icon.icns");
         const info = await IOUtils.stat(file);
-        if (info.lastModified === lastIcon) return;
-        const { getClass, sel, send0, send1, sendStr } = cocoa;
-        const path = sendStr(getClass("NSString"), sel("stringWithUTF8String:"), file);
-        const image = send1(send0(getClass("NSImage"), sel("alloc")), sel("initWithContentsOfFile:"), path);
-        if (image.isNull()) return;
-        send1(send0(getClass("NSApplication"), sel("sharedApplication")), sel("setApplicationIconImage:"), image);
-        lastIcon = info.lastModified;
+        if (info.lastModified !== lastIcon || !ourImage) {
+          const path = sendStr(getClass("NSString"), sel("stringWithUTF8String:"), file);
+          const image = send1(send0(getClass("NSImage"), sel("alloc")), sel("initWithContentsOfFile:"), path);
+          if (image.isNull()) return;
+          ourImage = image; lastIcon = info.lastModified;
+        }
+        const current = send0(app, sel("applicationIconImage"));
+        if (String(current) !== String(ourImage)) send1(app, sel("setApplicationIconImage:"), ourImage);
       } catch (_) {}
     }
 
@@ -122,7 +139,7 @@ enum DockIcon {
         if (appItem.isNull()) return;
         const sub = send0(appItem, sel("submenu"));
         if (sub.isNull() || sendLong(sub, sel("numberOfItems")) < 1) return;
-        if (jsstr(send0(sendAt(sub, sel("itemAtIndex:"), 0), sel("title"))) === ABOUT) return;   // already done: About comes first
+        // every pass looks at each item (a handful): Firefox may put one back while another is already ours
         const n = Number(sendLong(sub, sel("numberOfItems")));
         for (let i = 0; i < n; i++) {
           const item = sendAt(sub, sel("itemAtIndex:"), i);
@@ -130,9 +147,9 @@ enum DockIcon {
           // Settings is found by its key (⌘,) as well as by its title, so a new wording from Firefox is still caught
           const isSettings = title === "Settings…" || title === "Preferences…" || title === SETTINGS ||
             (jsstr(send0(item, sel("keyEquivalent"))) === "," && (Number(sendLong(item, sel("keyEquivalentModifierMask"))) & 0x100000) !== 0);
-          if (/Default Browser|^Share Firefox|Touch Bar/.test(title)) sendBool(item, sel("setHidden:"), 1);
-          else if (/^About /.test(title)) send1(item, sel("setTitle:"), nsstr(ABOUT));
-          else if (isSettings) send1(item, sel("setTitle:"), nsstr(SETTINGS));
+          if (/Default Browser|^Share Firefox|Touch Bar/.test(title)) { if (!cocoa.sendIsTrue(item, sel("isHidden"))) sendBool(item, sel("setHidden:"), 1); }
+          else if (/^About /.test(title)) { if (title !== ABOUT) send1(item, sel("setTitle:"), nsstr(ABOUT)); }
+          else if (isSettings) { if (title !== SETTINGS) send1(item, sel("setTitle:"), nsstr(SETTINGS)); }
           else if (title.includes("Firefox")) send1(item, sel("setTitle:"), nsstr(title.replace("Firefox", APP)));
         }
       } catch (_) {}
@@ -233,6 +250,13 @@ enum DockIcon {
           onLocationChange(browser, webProgress, request, location) {
             try {
               if (!webProgress.isTopLevel || !location) return;
+              const signIn = signInInsteadOf(location.spec);
+              if (signIn) {
+                const sys = Services.scriptSecurityManager.getSystemPrincipal();
+                try { browser.loadURI(Services.io.newURI(signIn), { triggeringPrincipal: sys }); }
+                catch (_) { try { browser.fixupAndLoadURIString(signIn, { triggeringPrincipal: sys }); } catch (_) {} }
+                return;
+              }
               if (location.spec.startsWith("about:addons")) {   // Mozilla's add-ons page has no way in; it never stays open
                 const t = gb.getTabForBrowser(browser);
                 if (t && (gb.tabs || [t, t]).length > 1) gb.removeTab(t);
@@ -313,7 +337,7 @@ enum DockIcon {
       if (timersStarted) return;
       timersStarted = true;
       setInterval(fixAppMenu, 250);
-      setInterval(applyDockIcon, 5000);
+      setInterval(applyDockIcon, 2000);
     }
     """#
 
@@ -439,6 +463,12 @@ enum DockIcon {
         let userJS = profile.appendingPathComponent("user.js")
         if !((try? String(contentsOf: userJS, encoding: .utf8)) ?? "").contains("\"\(stylesPref)\"") {
             try CalendarSetup.setPref(stylesPref, "true", in: userJS); wrote.append("user.js")
+        }
+        // the first-run notices of the engine stay off in a Calendar app set up by an earlier build too
+        for p in CalendarSetup.prefs where p.key.hasPrefix("datareporting.") || p.key.hasPrefix("browser.shell.") || p.key.contains("aboutwelcome") || p.key.hasPrefix("trailhead.") {
+            if !((try? String(contentsOf: userJS, encoding: .utf8)) ?? "").contains("\"\(p.key)\"") {
+                try CalendarSetup.setPref(p.key, p.value, in: userJS); if !wrote.contains("user.js") { wrote.append("user.js") }
+            }
         }
         return wrote
     }

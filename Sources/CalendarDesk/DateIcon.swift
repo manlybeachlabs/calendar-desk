@@ -3,7 +3,7 @@ import CryptoKit
 
 // MARK: - The date icon of the Calendar app
 // Draws today's date as the icon of the Calendar app, in the Calendar Desk brand (assets/brand/calendar-desk): the calendar fills the
-// whole macOS icon tile (no white frame around it), a purple header band with the lightning mark and the weekday ("Wed"), and the day
+// whole macOS icon tile (no white frame around it), a purple header band with the weekday in large capitals ("WED"), and the day
 // ("2") as large as fits below it. No month: the owner asked for weekday and day only, big enough to read at a glance in the Dock.
 // Light and dark art differ only in colour. No qlmanage, no Python, no developer tools.
 // Calendar Desk refreshes it at midnight, when the Mac wakes up and when the Mac switches between light and dark.
@@ -36,9 +36,9 @@ enum DateIcon {
     /// The tile of a macOS icon on the 1024 grid: 824 x 824 at 100, 100, corner radius 185.
     static let tile = CGRect(x: 100, y: 100, width: 824, height: 824)
     /// The header band: the top of the tile down to this y.
-    static let bandBottom: CGFloat = 372
+    static let bandBottom: CGFloat = 396
 
-    /// The lightning mark of generate.py (centred on 0, 0, 212 units tall), moved to `x`, `y` and scaled.
+    /// The lightning mark of generate.py (not drawn on the date icon since the weekday took the whole band; kept for the brand) (centred on 0, 0, 212 units tall), moved to `x`, `y` and scaled.
     private static func lightning(x: CGFloat, y: CGFloat, scale k: CGFloat) -> CGPath {
         let p = CGMutablePath()
         func pt(_ a: CGFloat, _ b: CGFloat) -> CGPoint { CGPoint(x: x + a * k, y: y + b * k) }
@@ -92,16 +92,14 @@ enum DateIcon {
         cg.restoreGState()
         cg.saveGState(); cg.addPath(tilePath); cg.setStrokeColor(pal.border.cgColor); cg.setLineWidth(2); cg.strokePath(); cg.restoreGState()
 
-        // the band: the lightning mark and the weekday, side by side, centred
-        let wdFont = NSFont.systemFont(ofSize: 150, weight: .bold)
-        let wdStr = NSAttributedString(string: wd, attributes: [.font: wdFont, .foregroundColor: NSColor.white])
-        let boltScale: CGFloat = 0.56, boltW = 124 * boltScale, gap: CGFloat = 26
-        let groupW = boltW + gap + wdStr.size().width
-        let left = t.midX - groupW / 2
-        let bandMid = (t.minY + bandBottom) / 2
-        cg.addPath(lightning(x: left + boltW / 2, y: bandMid, scale: boltScale)); cg.setFillColor(NSColor.white.cgColor); cg.fillPath()
+        // the band: the weekday alone, in capitals, as large as the band allows (the owner found "Wed" beside the mark too small in the Dock)
+        let wdFont = NSFont.systemFont(ofSize: 196, weight: .heavy)
+        let wdKern: CGFloat = 6
+        let wdStr = NSAttributedString(string: wd.uppercased(), attributes: [.font: wdFont, .foregroundColor: NSColor.white, .kern: wdKern])
+        let wdW = wdStr.size().width - wdKern
+        let bandMid = (t.minY + bandBottom) / 2 + 8   // a little below the middle: the tile's rounded top takes room above
         let wdBaseline = bandMid + wdFont.capHeight / 2
-        wdStr.draw(at: NSPoint(x: left + boltW + gap, y: wdBaseline - wdFont.ascender))   // flipped drawing: the origin is the top of the line
+        wdStr.draw(at: NSPoint(x: t.midX - wdW / 2, y: wdBaseline - wdFont.ascender))   // flipped drawing: the origin is the top of the line
 
         // the day, as large as fits below the band
         let dayFont = NSFont.systemFont(ofSize: 440, weight: .semibold)
@@ -318,6 +316,18 @@ extension DateIcon {
             let h1024 = inkRows(big, 1024, tolerance: 12), h32 = inkRows(render(date: date, size: 32, dark: dark), 32, tolerance: 30)
             line(Double(h1024) >= 0.33 * 824, String(format: "%@: day number height at 1024: %d of 824 = %.0f%% of the tile (at least 33%%)", name, h1024, Double(h1024) / 824 * 100))
             line(h32 >= 8, String(format: "%@: day number height at 32: %d px of %.1f = %.0f%% of the tile (at least 8 px)", name, h32, 824.0 * 32 / 1024, Double(h32) / (824.0 * 32 / 1024) * 100))
+            // 3b. the weekday: rows of white in the band, at 1024 and at 32 px (the owner could not read it in the Dock)
+            func whiteRows(_ rep: NSBitmapImageRep, _ size: Int) -> Int {
+                let q = pixels(rep), k = Double(size) / 1024
+                var rows = 0
+                for yy in Int(110 * k)..<Int(Double(bandBottom - 6) * k) {
+                    for xx in Int(140 * k)..<Int(884 * k) where { let c = q.at(xx, yy); return c.0 > 0.85 && c.1 > 0.85 && c.2 > 0.85 }() { rows += 1; break }
+                }
+                return rows
+            }
+            let w1024 = whiteRows(big, 1024), w32 = whiteRows(render(date: date, size: 32, dark: dark), 32)
+            line(Double(w1024) >= 0.16 * 824, String(format: "%@: weekday height at 1024: %d of 824 = %.0f%% of the tile (at least 16%%)", name, w1024, Double(w1024) / 824 * 100))
+            line(w32 >= 4, String(format: "%@: weekday height at 32: %d px (at least 4 px)", name, w32))
             for size in [64, 128] {   // what the Dock draws at common sizes (information, no limit: the art is the owner's)
                 let h = inkRows(render(date: date, size: size, dark: dark), size, tolerance: 30)
                 print(String(format: "info %@: day number height at %d: %d px of %.1f = %.0f%% of the tile", name, size, h, 824.0 * Double(size) / 1024, Double(h) / (824.0 * Double(size) / 1024) * 100))

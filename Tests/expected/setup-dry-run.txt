@@ -14,6 +14,10 @@ Step 3: applying the settings of the app (tabs on, links in new tabs)
   /nonexistent-manly-calendar-test/firefoxpwa/profiles/<profile id>/user.js: user_pref("browser.sessionstore.resume_from_crash", false);   // after a crash or kill the app opens normally, with no Restore Session page
   /nonexistent-manly-calendar-test/firefoxpwa/profiles/<profile id>/user.js: user_pref("toolkit.startup.max_resumed_crashes", -1);   // after several crashes Firefox never offers Troubleshoot Mode
   /nonexistent-manly-calendar-test/firefoxpwa/profiles/<profile id>/user.js: user_pref("browser.startup.page", 3);   // the tabs of a normal quit come back at the next start
+  /nonexistent-manly-calendar-test/firefoxpwa/profiles/<profile id>/user.js: user_pref("datareporting.policy.dataSubmissionPolicyBypassNotification", true);   // no "Firefox automatically sends some data to Mozilla" bar
+  /nonexistent-manly-calendar-test/firefoxpwa/profiles/<profile id>/user.js: user_pref("browser.shell.checkDefaultBrowser", false);   // never asks to be the default browser
+  /nonexistent-manly-calendar-test/firefoxpwa/profiles/<profile id>/user.js: user_pref("browser.aboutwelcome.enabled", false);   // no Firefox welcome page
+  /nonexistent-manly-calendar-test/firefoxpwa/profiles/<profile id>/user.js: user_pref("trailhead.firstrun.didSeeAboutWelcome", true);   // no Firefox welcome page
   /nonexistent-manly-calendar-test/firefoxpwa/profiles/<profile id>/chrome/user/boot.sys.mjs and dock-icon.icns   // keeps today's date on the Dock icon while the app runs
 Step 4: starting the app once (a profile is only complete after its first start)
   $ open "/nonexistent-manly-calendar-test/Applications/Calendar Desk.app"   (only if it is not running; then waits up to 20 seconds; started through its own app so the Dock shows its own icon)

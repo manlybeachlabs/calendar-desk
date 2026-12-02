@@ -89,6 +89,12 @@ struct CalendarColdStart: Equatable {
     var viaApp: Bool          // start with `open <the app>` so the Dock shows its own icon
     var pageAfterStart: Bool  // then hand the requested page to the running app (new tab)
 }
+/// Pure. The page a cold start of the Calendar app opens by itself (its start page): asking for it again would add a second tab.
+func calendarURLIsStartPage(_ url: URL?) -> Bool {
+    guard let u = url, u.host == "calendar.google.com", (u.query ?? "").isEmpty, (u.fragment ?? "").isEmpty else { return false }
+    return ["", "/", "/calendar", "/calendar/", "/calendar/r", "/calendar/u/0/r", "/calendar/u/0/r/"].contains(u.path)
+}
+
 func calendarColdStart(hasAppFile: Bool, hasURL: Bool) -> CalendarColdStart {
     CalendarColdStart(viaApp: hasAppFile, pageAfterStart: hasAppFile && hasURL)
 }
@@ -134,7 +140,8 @@ func openInCalendarApp(_ url: URL?, completion: (() -> Void)? = nil) {
         func launch(cold: Bool = false) {
             if cold { CalendarAppName.ensure() }   // not running: it may be renamed to the product's name first
             let appName = calendarSite()?.name ?? site.name
-            let start = calendarColdStart(hasAppFile: calendarAppFile(name: appName) != nil, hasURL: url != nil)
+            // the start page is what the app opens by itself: asking for it too would open it twice (two tabs at the first sign-in)
+            let start = calendarColdStart(hasAppFile: calendarAppFile(name: appName) != nil, hasURL: url != nil && !calendarURLIsStartPage(url))
             if cold, start.viaApp, let app = calendarAppFile(name: appName) {
                 if !DateIconKeeper.iconIsCurrent() { _ = try? DateIcon.updateCalendarAppIcon() }   // it opens showing today's date
                 let o = Process()
