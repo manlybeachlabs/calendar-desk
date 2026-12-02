@@ -72,6 +72,7 @@ struct ReminderOutput {
     var signalKeys: [String] = []
     var barTitle: String?                 // nil: the usual title
     var barSpoken: String?
+    var breatheUntil: Date?               // the red capsule breathes until then, then stays steady
     var full: FullCard?
     var sound: String?
     var shown: [ReminderShown] = []
@@ -237,6 +238,7 @@ final class ReminderEngine {
                 out.signalKeys = group.map { $0.meetingKey }
                 let breathing = red.contains { t < $0.start.addingTimeInterval(ReminderEngine.barBreathing) }
                 out.signal = red.isEmpty ? .glow : (breathing ? .nowBreathing : .nowSteady)
+                out.breatheUntil = breathing ? red.map { $0.start.addingTimeInterval(ReminderEngine.barBreathing) }.max() : nil
                 let plus = group.count > 1 ? " +\(group.count - 1)" : ""
                 out.barTitle = fitBarText(prefix: "", title: first.title, suffix: plus + (red.isEmpty ? " in 1m" : " · now"))
                 out.barSpoken = "Calendar Desk. " + first.title + (group.count > 1 ? " and \(group.count - 1) more, " : ", ") + (red.isEmpty ? "starting in 1 minute" : "starting now")
@@ -349,4 +351,9 @@ final class ReminderEngine {
         if !lastSignalKeys.isEmpty { stateChanged = true }
         lastSignalKeys = []
     }
+}
+
+/// Join (or Open Event, without a call link) of a meeting, with the meeting's account (REQ-REM-04); the existing routing does the rest.
+func reminderOpen(_ e: Event, join: Bool) {
+    if join, let u = accountJoinURL(e) { openJoinURL(u) } else { openInCalendarApp(accountPageURL(e) ?? weekViewURL(eid: nil, start: e.start)) }
 }

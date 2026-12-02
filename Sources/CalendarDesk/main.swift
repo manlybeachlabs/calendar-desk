@@ -283,6 +283,12 @@ if CommandLine.arguments.contains("--first-run-text") {   // every visible strin
     }
     exit(over ? 1 : 0)
 }
+if CommandLine.arguments.contains("--clipping"), CommandLine.arguments.contains("reminders") {   // only the Reminders section of Settings & More
+    _ = NSApplication.shared
+    let lines = ReminderSettingsPane.clippingReport()
+    lines.forEach { print($0) }
+    exit(lines.contains { $0.hasSuffix("CLIPPED") } ? 1 : 0)
+}
 if CommandLine.arguments.contains("--clipping") {   // Welcome (every stage) and Settings: any text that needs more height than its box has
     _ = NSApplication.shared
     let m = Requirements.missing()
@@ -301,6 +307,12 @@ if CommandLine.arguments.contains("--status-lines") {   // every status sentence
     var long = false
     for t in Plain.all { print("\(String(format: "%2d", t.count))  \(t)" + (t.count > Plain.maxLength ? "  TOO LONG" : "")); if t.count > Plain.maxLength { long = true } }
     exit(long ? 1 : 0)
+}
+if CommandLine.arguments.contains("--settings-text"), CommandLine.arguments.contains("reminders") {   // the Reminders section has its own budget (45 words); the page keeps its 70
+    _ = NSApplication.shared
+    let r = ReminderSettingsPane.textReport()
+    r.lines.forEach { print($0) }
+    exit(r.over ? 1 : 0)
 }
 if CommandLine.arguments.contains("--settings-text") {   // every visible string of the Settings & More page, with the word count
     let version = Bundle.main.infoDictionary?["CFBundleShortVersionString"] == nil ? "dev build" : versionLine()
@@ -322,6 +334,7 @@ if let i = CommandLine.arguments.firstIndex(of: "--reminder-preview"), i + 1 < C
     ReminderPreview.run(CommandLine.arguments[i + 1]); exit(0)
 }
 if CommandLine.arguments.contains("--reminder-plan") { exit(ReminderPlanMode.run(arguments: CommandLine.arguments)) }   // the reminder rules as text (tests), no window
+if CommandLine.arguments.contains("--reminder-screens") { _ = NSApplication.shared; ReminderPlanMode.screenTable().forEach { print($0) }; exit(0) }   // which screen the notice goes to, on made-up screens
 if CommandLine.arguments.contains("--reminder-keys") { ReminderPlanMode.keyTable().forEach { print($0) }; exit(0) }   // the key table of the full-screen card
 if CommandLine.arguments.contains("--dock-hook-script") { print(DockIcon.script); exit(0) }
 if CommandLine.arguments.contains("--dock-hook-test") { DockIcon.selfTest().forEach { print($0) }; exit(0) }

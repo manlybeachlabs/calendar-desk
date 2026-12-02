@@ -534,6 +534,12 @@ rem_labels() {   # REQ-REM-03: calendar and account in the row
 rem_key_table() {   # REQ-REM-32 key table, as the planner decides it (the panel only passes the key and the time since it appeared)
   "$BIN" --reminder-keys
 }
+rem_settings_text() { "$BIN" --settings-text reminders; }
+rem_settings_clipping() { "$BIN" --clipping reminders; }
+rem_preview() {   # the real views drawn offscreen: every picture and its size (1512x982 and 1920x1080 full screens, light and dark)
+  local d="$SCRATCH/rem-pictures"; rm -rf "$d"
+  "$BIN" --reminder-preview "$d"; local n; n=$(ls "$d"/*.png | wc -l | tr -d ' '); echo "$n pictures"; rm -rf "$d"
+}
 check rem-01-default-lead           rem $SOLO "09:57:00; 09:58:00"
 check rem-02-lead-times             rem_first_notice
 check rem-03-notice-text            rem_text
@@ -563,6 +569,12 @@ check rem-34-mic-rule               rem_mic
 check rem-09-36-more-than-three     rem_many
 check rem-03-labels                 rem_labels
 check rem-50-log-line               rem_log_line
+check rem-42-screen-choice          "$BIN" --reminder-screens
+check rem-14-settings-text          rem_settings_text
+if rem_settings_text | grep -qE "OVER BUDGET"; then echo "FAILED   rem-14-settings-text-budget"; fail=1; else echo "ok       rem-14-settings-text-budget"; fi
+check rem-14-settings-clipping      rem_settings_clipping
+if rem_settings_clipping | grep -q CLIPPED; then echo "FAILED   rem-14-settings-clipping-none-cut-off"; fail=1; else echo "ok       rem-14-settings-clipping-none-cut-off"; fi
+check rem-19-preview-pictures       rem_preview
 
 # Nothing in the suite touched the scratch HOME (every command ran with NEXTCAL_HOME set or its own home)
 if [ -z "$(find "$HOME" -mindepth 1 2>/dev/null | head -1)" ]; then echo "ok       suite-leaves-home-empty"; else echo "FAILED   suite-leaves-home-empty"; find "$HOME" | head; fail=1; fi

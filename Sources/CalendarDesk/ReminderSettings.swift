@@ -128,3 +128,25 @@ final class ReminderSettingsPane: NSObject {
         return s
     }
 }
+
+extension ReminderSettingsPane {
+    /// `--clipping reminders`: every text of the section against its box, in the 404 pt column of Settings & More.
+    static func clippingReport() -> [String] {
+        let pane = ReminderSettingsPane(settings: ReminderSettings(), persist: false)
+        let box = NSView(frame: NSRect(x: 0, y: 0, width: 404, height: 10)); let v = pane.view()
+        v.translatesAutoresizingMaskIntoConstraints = false; box.addSubview(v)
+        NSLayoutConstraint.activate([v.leadingAnchor.constraint(equalTo: box.leadingAnchor), v.topAnchor.constraint(equalTo: box.topAnchor), v.widthAnchor.constraint(equalToConstant: 404)])
+        box.setFrameSize(NSSize(width: 404, height: v.fittingSize.height)); box.layoutSubtreeIfNeeded()
+        return clippingLines(in: box, prefix: "reminders")
+    }
+    /// `--settings-text reminders`: the section's words with its own budget (the rest of the page keeps its 70).
+    static func textReport() -> (lines: [String], over: Bool) {
+        var out = ["reminders section, counted:"] + ReminderText.counted.map { "  " + $0 }
+        out.append("controls (not counted): \(ReminderText.remindMe): " + ReminderSettings.leadChoices.map { $0.title }.joined(separator: " | "))
+        out.append("toggles (not counted): \(ReminderText.animateToggle); \(ReminderText.coverToggle); \(ReminderText.micToggle)")
+        out.append("sound (not counted): \(ReminderText.soundLabel): " + ReminderSettings.sounds.joined(separator: " | "))
+        let words = ReminderText.counted.reduce(0) { $0 + wordCount($1) }
+        out.append("visible words: \(words) (limit \(ReminderText.budget))" + (words > ReminderText.budget ? "  OVER BUDGET" : ""))
+        return (out, words > ReminderText.budget || ReminderText.counted.contains { $0.contains("/") })
+    }
+}

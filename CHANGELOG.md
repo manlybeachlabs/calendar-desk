@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- **Meeting reminders.** A small notice appears in the top-right corner before each meeting (2 minutes by default; off, when it starts, 1, 5 or 10 minutes in **Settings & More > Reminders**). Rows have **Join** (with the call service) or **Open Event**, and **Dismiss** / **Dismiss All**; Dismiss ends every reminder for that meeting, also after a relaunch. It is Calendar Desk's own window, so it shows during Focus and Do Not Disturb and needs no notification permission.
+- **Menu bar signal.** One minute before a meeting the menu bar item glows softly; at the start it turns red and says "Title · now". A click on the menu bar item stops it for good. It works with the notice off, and respects Reduce Motion.
+- **Cover the screen (optional).** At the start of a meeting a full-screen reminder blurs and dims every screen and shows a large card with Join (Return), Dismiss (Esc) and Snooze 1 minute (S). Not while your microphone is in use, unless you untick that.
+- **On time, also after sleep.** Reminders fire within seconds of their mark; after a wake or unlock, or at launch, a meeting that started under 10 minutes ago still gets its notice (full screen only within 2 minutes of the start). Cancelled, moved, declined and focus-time meetings do not remind.
+- Developers: `CalendarDesk --reminder-plan --steps "..."` prints what the reminders show at each step with a fake clock; `--reminder-preview DIR` draws the real notice and full-screen views.
+
 ## 0.2.0
 
 The first public release, marked as an early release: expect rough edges. Calendar Desk is now a free Mac app you can download.

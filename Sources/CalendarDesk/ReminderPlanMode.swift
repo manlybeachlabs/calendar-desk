@@ -85,9 +85,7 @@ enum ReminderPlanMode {
             guard n >= 1, n <= rows.count, let e = engine.event(rows[n - 1].key) else { return nil }
             return (rows[n - 1], e)
         }
-        func open(_ e: Event, join: Bool) {
-            if join, let u = accountJoinURL(e) { openJoinURL(u) } else { openInCalendarApp(accountPageURL(e) ?? weekViewURL(eid: nil, start: e.start)) }
-        }
+        func open(_ e: Event, join: Bool) { reminderOpen(e, join: join) }
         func fixture(_ name: String) -> String {
             name.contains("/") ? name : "Tests/fixtures/\(name)"
         }
@@ -214,6 +212,28 @@ extension ReminderPlanMode {
             let cells = [(1, true), (2, true), (3, true), (1, false)].map { name(fullScreenKeyAction(k, rows: $0.0, canSnooze: $0.1, sinceShown: 0.6)) }
             out.append("  \(k) | " + cells.joined(separator: " | "))
         }
+        return out
+    }
+}
+
+extension ReminderPlanMode {
+    /// `CalendarDesk --reminder-screens`: which screen the notice goes to (REQ-REM-42) and where it sits, on made-up screens.
+    static func screenTable() -> [String] {
+        // a laptop screen (primary, 1512x982) with a 1920x1080 display to its right and one above it; AppKit frames, y up
+        let frames = [CGRect(x: 0, y: 0, width: 1512, height: 982), CGRect(x: 1512, y: 0, width: 1920, height: 1080), CGRect(x: 0, y: 982, width: 1920, height: 1080)]
+        func win(_ x: CGFloat, _ yTop: CGFloat, _ w: CGFloat, _ h: CGFloat) -> CGRect { CGRect(x: x, y: yTop, width: w, height: h) }   // CoreGraphics: y from the top of the primary screen
+        let cases: [(String, [CGRect])] = [
+            ("front window on the laptop", [win(100, 100, 900, 600)]),
+            ("front window on the right display", [win(1700, 100, 1000, 700)]),
+            ("front window on the display above (y is negative from the top of the primary)", [win(200, -800, 1000, 700)]),
+            ("front window across two screens: the one with more of it", [win(1200, 100, 900, 600)]),
+            ("front window off every screen: the mouse decides", [win(9000, 9000, 500, 500)]),
+            ("no window", []),
+            ("the first window is off screen, the next is on the laptop", [win(9000, 9000, 500, 500), win(100, 100, 900, 600)])]
+        var out: [String] = []
+        for (name, w) in cases { out.append("\(name): " + (screenIndex(windowBounds: w, screenFrames: frames, primaryHeight: 982).map { "screen \($0 + 1)" } ?? "none (mouse)")) }
+        let f = NoticeController.frame(visible: NSRect(x: 0, y: 0, width: 1512, height: 944), size: NSSize(width: 360, height: 120))
+        out.append("notice on a 1512 x 944 usable area, 360 x 120: x \(Int(f.minX)) y \(Int(f.minY)) (12 pt from the right edge: \(Int(1512 - f.maxX)), 12 pt under the top: \(Int(944 - f.maxY)))")
         return out
     }
 }
