@@ -381,7 +381,9 @@ final class FirstRunWindow: NSObject, NSWindowDelegate {
             }
         case .installing: break   // the pane's own timer keeps it current; the end comes from the runner
         case .signIn, .watching, .stillWaiting:
-            if stage == .watching, Date().timeIntervalSince(watchStarted) > ConnectFlow.timeout { stage = .stillWaiting; errorText = nil; render(); return }
+            if stage == .watching, Date().timeIntervalSince(watchStarted) > ConnectFlow.timeout {
+                stage = .stillWaiting; errorText = nil; render(); (panel as? AppWindow)?.presentInFront(); return   // back from hiding: the nudge must be seen
+            }
             if stage == .signIn, !Requirements.missing().isEmpty { stage = installStage(); render(); return }   // something was removed meanwhile
             ticks += 1
             if forcedSignIn, stage != .signIn, ticks % 5 == 0 { requestRead() }   // every 10 s: the same cookie does not tell, a working read does
@@ -484,6 +486,9 @@ final class FirstRunWindow: NSObject, NSWindowDelegate {
                 ConnectFlow.openSignIn()
                 self.watchStarted = Date()
                 self.stage = .watching; self.render()
+                // Google's sign-in page is the only thing to look at now: this window steps out of its way (hidden, not closed). It comes
+                // back by itself with "You're all set." after the sign-in, or with a nudge if the sign-in does not happen.
+                DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { if self.stage == .watching { NSApp.hide(nil) } }
             }
         }
     }
