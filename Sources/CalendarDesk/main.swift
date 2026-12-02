@@ -334,6 +334,12 @@ if let i = CommandLine.arguments.firstIndex(of: "--date-icon-png"), i + 1 < Comm
 if CommandLine.arguments.contains("--update-icon") {
     do { print(try DateIcon.updateCalendarAppIcon()); exit(0) } catch { print("error: \(error.localizedDescription)"); exit(1) }
 }
+if let i = CommandLine.arguments.firstIndex(of: "--prepare-profile"), i + 3 < CommandLine.arguments.count {   // step 4 alone, on a throwaway web app
+    let a = CommandLine.arguments
+    do { try CalendarSetup.prepareProfile(pwa: a[i + 1], siteID: a[i + 2], profile: URL(fileURLWithPath: a[i + 3])); print("prepared") }
+    catch { print("failed"); exit(1) }
+    exit(0)
+}
 if CommandLine.arguments.contains("--setup-calendar-app") {
     let setup = CalendarSetup(dryRun: CommandLine.arguments.contains("--dry-run")) { print($0) }
     do { try setup.run(); exit(0) }

@@ -107,6 +107,40 @@ final class CalendarSetup {
         ("trailhead.firstrun.didSeeAboutWelcome", "true", "no Firefox welcome page"),
     ]
 
+    /// The windowless first start (step 4; `CalendarDesk --prepare-profile <firefoxpwa> <site id> <profile folder>` runs it alone, to
+    /// test it on a throwaway web app): the engine runs headless with CALENDAR_DESK_PREPARE set, until the profile is written.
+    static func prepareProfile(pwa: String, siteID: String, profile: URL) throws {
+        let p = Process()
+        p.executableURL = URL(fileURLWithPath: pwa); p.arguments = ["site", "launch", "--direct-launch", siteID]
+        var env = ProcessInfo.processInfo.environment
+        env["MOZ_HEADLESS"] = "1"             // the browser engine runs with no window
+        env["CALENDAR_DESK_PREPARE"] = "1"    // the script inside it neither starts nor quits the menu bar part
+        p.environment = env
+        p.standardOutput = FileHandle.nullDevice; p.standardError = FileHandle.nullDevice
+        try p.run()
+        let cookies = profile.appendingPathComponent("cookies.sqlite").path
+        for _ in 0..<200 {   // up to 20 s: until the first start has written the cookie database
+            if FileManager.default.fileExists(atPath: cookies) { break }
+            Thread.sleep(forTimeInterval: 0.1)
+        }
+        Thread.sleep(forTimeInterval: 3)   // let the first start finish writing the profile
+        stopPreparedApp(siteID: siteID, launcher: p, profile: profile)
+    }
+
+    /// Ends the windowless first start: asks the engine to quit (it saves its profile), forces it after 5 seconds, and removes the
+    /// tab list it saved, so the first real start opens one tab, the one asked for.
+    static func stopPreparedApp(siteID: String, launcher: Process, profile: URL) {
+        if let pid = runningPID(siteID: siteID) {
+            kill(pid, SIGTERM)
+            for _ in 0..<50 where runningPID(siteID: siteID) != nil { Thread.sleep(forTimeInterval: 0.1) }
+            if let still = runningPID(siteID: siteID) { kill(still, SIGKILL) }
+        }
+        if launcher.isRunning { launcher.terminate() }
+        for name in ["sessionstore.jsonlz4", "sessionstore-backups"] {
+            try? FileManager.default.removeItem(at: profile.appendingPathComponent(name))
+        }
+    }
+
     /// All the steps. Blocking: call it off the main thread. Throws `.needsFirefoxPWA` when the helper program is missing.
     func run() throws {
         let name = CalendarSetup.appName
@@ -146,25 +180,21 @@ final class CalendarSetup {
             log("  done")
         }
 
-        step(4, "starting the app once (a profile is only complete after its first start)")
+        // The window opens only when the person clicks "Sign In to Google…" (the owner saw it open on Google's sign-in while the
+        // Welcome window still asked them to click): this first start has no window, no Dock icon, and leaves no tab behind.
+        step(4, "preparing the app once, with no window (a profile is only complete after its first start)")
+        let cookies = profileDir.appendingPathComponent("cookies.sqlite").path
         if dryRun {
-            log("  $ open \"\(Config.appsDir.path)/\(name).app\"   (only if it is not running; then waits up to 20 seconds; started through its own app so the Dock shows its own icon)")
-        } else if runningPID(siteID: siteID) == nil {
-            let p = Process()
-            if let app = calendarAppFile(name: name) {   // through its own app: the Dock shows its own icon, not the Firefox logo
-                p.executableURL = URL(fileURLWithPath: "/usr/bin/open"); p.arguments = [app.path]
-            } else {
-                p.executableURL = URL(fileURLWithPath: pwa); p.arguments = ["site", "launch", "--direct-launch", siteID]
-            }
-            p.standardOutput = FileHandle.nullDevice; p.standardError = FileHandle.nullDevice
-            try p.run()
-            log("  starting (about 15 seconds)…")
-            for _ in 0..<200 {   // up to 20 s: until the first start has written the cookie database
-                if FileManager.default.fileExists(atPath: profileDir.appendingPathComponent("cookies.sqlite").path) { break }
-                Thread.sleep(forTimeInterval: 0.1)
-            }
-            Thread.sleep(forTimeInterval: 4)   // let the first start finish writing the profile
-        } else { log("  already running") }
+            log("  $ MOZ_HEADLESS=1 CALENDAR_DESK_PREPARE=1 \(pwa) site launch --direct-launch \(siteID)   (only for a new profile and when the app is not running; stopped once the profile is written, its saved tabs removed)")
+        } else if runningPID(siteID: siteID) != nil {
+            log("  already running")
+        } else if FileManager.default.fileExists(atPath: cookies) {
+            log("  already prepared")
+        } else {
+            log("  preparing (about 10 seconds, no window)…")
+            try CalendarSetup.prepareProfile(pwa: pwa, siteID: siteID, profile: profileDir)
+            log("  done")
+        }
 
         step(5, "putting today's date on the icon")
         if dryRun {

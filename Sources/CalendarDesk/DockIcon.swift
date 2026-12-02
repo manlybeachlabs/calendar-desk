@@ -358,14 +358,17 @@ enum DockIcon {
       } catch (_) {}
     }
 
+    // Calendar Desk's set-up starts this app once with no window, to complete its profile (CALENDAR_DESK_PREPARE): that start
+    // neither starts nor quits the menu bar part.
+    const PREPARING = (() => { try { return Services.env.exists("CALENDAR_DESK_PREPARE"); } catch (_) { return false; } })();
     // The application menu is built when a window has loaded, so the window is changed at DOMContentLoaded, before that.
     Services.ww.registerNotification({
       observe(subject, topic) {
         if (topic === "domwindowopened") subject.addEventListener("DOMContentLoaded", () => { if (!closeFirefoxAbout(subject)) tweak(subject); }, { once: true });
       },
     });
-    Services.obs.addObserver({ observe(subject) { guardPreferences(subject); brandWindow(subject); applyDockIcon(); setTimeout(() => { tweak(subject); guardPreferences(subject); brandWindow(subject); dockMenu(); startTimers(); startCalendarDesk(); }, 1500); } }, "browser-delayed-startup-finished");
-    Services.obs.addObserver({ observe() { quitCalendarDesk(); } }, "quit-application-granted");
+    Services.obs.addObserver({ observe(subject) { guardPreferences(subject); brandWindow(subject); applyDockIcon(); setTimeout(() => { tweak(subject); guardPreferences(subject); brandWindow(subject); dockMenu(); startTimers(); if (!PREPARING) startCalendarDesk(); }, 1500); } }, "browser-delayed-startup-finished");
+    Services.obs.addObserver({ observe() { if (!PREPARING) quitCalendarDesk(); } }, "quit-application-granted");
     for (const win of Services.wm.getEnumerator("navigator:browser")) setTimeout(() => { tweak(win); guardPreferences(win); brandWindow(win); startTimers(); }, 500);
     setTimeout(dockMenu, 8000);
     let timersStarted = false;

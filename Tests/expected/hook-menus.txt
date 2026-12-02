@@ -59,3 +59,5 @@ ok       the tab is labelled with the week
 ok       the window title of the calendar tab is 'Calendar Desk' and the title bar is refreshed
 ok       a new title relabels the tab on TabAttrModified
 ok       with no title function and no tab strip nothing fails (Google's own title stays)
+ok       a normal start starts the menu bar part and its quit quits it
+ok       the set-up's windowless start neither starts nor quits the menu bar part

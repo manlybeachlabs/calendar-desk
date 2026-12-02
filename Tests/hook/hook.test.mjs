@@ -211,4 +211,22 @@ check("quit asks the menu bar part to quit (when the window app's quit is grante
   const bare = { gBrowser: { tabs: [], addTabsProgressListener() {} }, addEventListener() {} };
   check("with no title function and no tab strip nothing fails (Google's own title stays)", (() => { try { api.brandWindow(bare); return bare.gBrowser.getWindowTitleForBrowser === undefined; } catch (_) { return false; } })());
 }
+{ // the set-up's windowless first start (CALENDAR_DESK_PREPARE): its quit and its start leave the menu bar part alone
+  const load = (env) => {
+    const reg = [], opened = [], tm = [];
+    const S = { ww: { registerNotification() {} }, obs: { addObserver: (o, t) => reg.push({ o, t }) }, wm: { getEnumerator: () => [] },
+      appShell: { hiddenDOMWindow: { document: null } }, dirsvc: { get: () => ({ path: "/profile" }) }, env };
+    const C = { "@mozilla.org/file/local;1": { createInstance: () => ({ initWithPath(p) { this.path = p; } }) },
+      "@mozilla.org/process/util;1": { createInstance: () => ({ init() {}, runAsync(args) { opened.push(args); } }) } };
+    const CU = { importESModule: () => ({ setInterval() {}, setTimeout: (f) => { tm.push(f); return 0; } }) };
+    new Function("ChromeUtils", "Services", "PathUtils", "IOUtils", "Cc", "Ci", source)(CU, S, { join: (...p) => p.join("/") }, { stat: async () => ({ lastModified: 1 }) }, C, { nsIFile: {} });
+    const fire = (topic) => reg.filter((r) => r.t === topic).forEach((r) => r.o.observe({ document: null }));
+    fire("browser-delayed-startup-finished"); tm.splice(0).forEach((f) => { try { f(); } catch (_) {} }); fire("quit-application-granted");
+    return opened.map((a) => a.join(" "));
+  };
+  const normal = load({ exists: () => false });
+  check("a normal start starts the menu bar part and its quit quits it", normal.some((a) => a.includes("--background")) && normal.some((a) => a.includes("--quit")), JSON.stringify(normal));
+  const prep = load({ exists: (k) => k === "CALENDAR_DESK_PREPARE" });
+  check("the set-up's windowless start neither starts nor quits the menu bar part", !prep.some((a) => a.includes("--background") || a.includes("--quit")), JSON.stringify(prep));
+}
 process.exit(failed ? 1 : 0);
