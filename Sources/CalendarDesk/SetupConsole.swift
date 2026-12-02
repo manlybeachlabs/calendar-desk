@@ -432,6 +432,14 @@ enum AdminSteps {
         try? FileManager.default.removeItem(at: resultURL)
         if ProcessInfo.processInfo.environment["NEXTCAL_FAKE_ADMIN"] == "cancel" { writeResult("cancelled"); return }
         let b64 = Data(rootScript().utf8).base64EncodedString()
+        // Tests in a virtual machine whose account has sudo without a password: the same root script, run with `sudo -n` instead of
+        // macOS's password window (nobody can type a password there). Without such sudo it fails like a cancelled window.
+        if ProcessInfo.processInfo.environment["NEXTCAL_FAKE_ADMIN"] == "sudo" {
+            let p = Process(); p.executableURL = URL(fileURLWithPath: "/bin/sh")
+            p.arguments = ["-c", "/bin/echo \(b64) | /usr/bin/base64 -D | /usr/bin/sudo -n /bin/bash >/dev/null 2>&1 &"]
+            do { try p.run(); p.waitUntilExit() } catch { writeResult("failed") }
+            return
+        }
         let source = "do shell script \"/bin/echo \(b64) | /usr/bin/base64 -D | /bin/bash >/dev/null 2>&1 &\" with administrator privileges"
         var error: NSDictionary?
         NSAppleScript(source: source)?.executeAndReturnError(&error)
