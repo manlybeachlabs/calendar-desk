@@ -54,12 +54,12 @@ ORDER: icon title line primary note tiles small made
    title: Welcome to Calendar Desk!
    line: First, a few free tools.
    button: Install
-   note: Can take a while. Apple's own installer may open.
+   note: macOS asks for your password to install Apple's tools and Homebrew. Calendar Desk never sees it.
    tile: Apple Developer Tools | From Apple | icon hammer.fill
    tile: Homebrew | Installs Mac tools | icon shippingbox.fill
    tile: Firefox PWA | Calendar window | icon macwindow
    tile: Firefox engine | From Mozilla | icon globe
-   small print: All well known. Your password stays hidden as you type.
+   small print: All well known.
    visible words: 45 (BUDGET install ≤ 45)
 -- installFailed
    title: Welcome to Calendar Desk!
@@ -210,12 +210,12 @@ ORDER: icon title line primary note tiles small made
    title: Welcome to Calendar Desk!
    line: First, a few free tools.
    button: Install
-   note: Can take a while. Apple's own installer may open.
+   note: macOS asks for your password to install Apple's tools and Homebrew. Calendar Desk never sees it.
    tile: Apple Developer Tools | From Apple | icon hammer.fill
    tile: Homebrew | Installs Mac tools | icon shippingbox.fill
    tile: Firefox PWA | Calendar window | icon macwindow
    tile: Firefox engine | From Mozilla | icon globe
-   small print: All well known. Your password stays hidden as you type.
+   small print: All well known.
    visible words: 45 (BUDGET install ≤ 45)
 -- installFailed
    title: Welcome to Calendar Desk!

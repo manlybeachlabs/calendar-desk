@@ -1,6 +1,5 @@
 # Lines the docs quote that the app builds from parts (so the whole sentence is not in one string) or that another program shows.
 # Welcome note under the Install button, built from parts in Strings.swift:
-All well known. Your password stays hidden as you type.
 All open source and well known. ...
 # Welcome line built from the step marker and the item names (FirstRunWindow.swift):
 Step 2 of 4: Homebrew. Follow the steps in Terminal.

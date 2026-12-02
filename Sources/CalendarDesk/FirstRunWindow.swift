@@ -131,6 +131,14 @@ final class FirstRunWindow: NSObject, NSWindowDelegate {
     var requestRead: () -> Void = {}
     var readWorked: (Date) -> Bool = { _ in false }
 
+    /// The setup reached the administrator steps (the Install screen said they would come, and why): bring the window up and let
+    /// macOS show its own password window.
+    static func adminAsked() {
+        if shared == nil { shared = FirstRunWindow() }
+        if shared.panel == nil { shared.present(forceSignIn: false) } else { (shared.panel as? AppWindow)?.presentInFront() }
+        shared.renderInstalling(force: true)
+        AdminSteps.request()
+    }
     static func show(forceSignIn: Bool = false) {
         if shared == nil { shared = FirstRunWindow() }
         shared.present(forceSignIn: forceSignIn)

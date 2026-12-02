@@ -40,9 +40,12 @@ enum Strings {
     static let storageURL = "x-apple.systempreferences:com.apple.settings.Storage"
 
     static let installLine = "First, a few free tools."
-    /// Apple's own installer can only open when Apple's tools are in the list.
+    /// Said before Install is pressed: when Apple's tools or Homebrew are missing, macOS will ask for the Mac password, and why.
     static func installNote(_ missing: [Requirement]) -> String {
-        missing.contains(.clt) ? "Can take a while. Apple's own installer may open." : "Can take a while."
+        let clt = missing.contains(.clt), brew = missing.contains(.brew)
+        guard clt || brew else { return "Can take a while." }
+        let what = clt && brew ? "Apple's tools and Homebrew" : clt ? "Apple's developer tools" : "Homebrew"
+        return "macOS asks for your password to install \(what). Calendar Desk never sees it."
     }
     // The installing stage: the setup runs inside the window.
     static let installingTitle = "Setting up Calendar Desk"
@@ -56,12 +59,13 @@ enum Strings {
     static let keepButton = "Keep Going"
     static let passwordHint = "Your Mac asks for its password in the box below. Type it there and press Return. Nothing shows while you type."
     static let adminHint = "macOS asks for your password in its own window. Calendar Desk never sees it."
+
     static let appleOwnWindowLine = "Apple's own installer is open. Click Install there."
     /// Apple's Developer Tools are free but not open source as a package, so "open source" is only said when they are not in the list.
     static func reassure(_ missing: [Requirement]) -> String {
         // the Mac password is asked only for Apple's tools and Homebrew
         "All " + (missing.contains(.clt) ? "" : "open source and ") + "well known."
-            + (missing.contains(.clt) || missing.contains(.brew) ? " Your password stays hidden as you type." : "")
+
     }
     static let waitingLine = "Installing in Terminal…"
     static let waitingNoStep = "Follow the steps in Terminal."

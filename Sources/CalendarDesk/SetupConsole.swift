@@ -320,7 +320,7 @@ final class SetupRunner {
         for l in lines.feed(r.data) {
             guard let e = parseMachineLine(l) else { continue }
             state.apply(e)
-            if e == .admin { DispatchQueue.main.async { AdminSteps.request() } }
+            if e == .admin { DispatchQueue.main.async { FirstRunWindow.adminAsked() } }   // the window says what and why first
         }
         if r.ended { eventSource?.cancel(); eventSource = nil }
     }
