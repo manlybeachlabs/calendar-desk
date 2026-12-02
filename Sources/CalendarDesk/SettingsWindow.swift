@@ -164,6 +164,9 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
         liveBox.state = LiveSetting.isOn ? .on : .off
         result.stringValue = ""; result.isHidden = true
         say("")   // the window fits what is shown (the approval note may be there)
+        CalendarsSection.shared.reload()
+        calendarsChanged(reloadList: false)
+        CalendarsSection.shared.askListRead()   // the lists are read again when Settings opens (REQ-ACC-02)
         window?.center()
         (window as? AppWindow)?.presentInFront()
         window?.makeFirstResponder(nil)   // nothing highlighted on opening
@@ -240,11 +243,14 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
 
         // No footer: the owner removed the "Not affiliated with Google." line and the Uninstall link from this page
         // (uninstalling: quit, then drag Calendar Desk to the Trash; docs/install.md).
-        let stack = NSStackView(views: [header, rule(), settings, rule(), made])
+        let cal = CalendarsSection.shared   // hidden until an account is known (REQ-ACC-03)
+        if cal.block.superview != nil { cal.block.removeFromSuperview(); cal.rule.removeFromSuperview() }
+        let stack = NSStackView(views: [header, rule(), settings, rule(), cal.block, cal.rule, made])
         stack.orientation = .vertical; stack.alignment = .leading; stack.spacing = 14
         stack.edgeInsets = NSEdgeInsets(top: 24, left: 28, bottom: 24, right: 28)
         stack.translatesAutoresizingMaskIntoConstraints = false
-        for v in stack.arrangedSubviews where v is NSBox { v.widthAnchor.constraint(equalTo: stack.widthAnchor, constant: -56).isActive = true }
+        for v in stack.arrangedSubviews where v is NSBox && v !== cal.rule { v.widthAnchor.constraint(equalTo: stack.widthAnchor, constant: -56).isActive = true }
+        cal.rule.widthAnchor.constraint(equalToConstant: 404).isActive = true
 
         let w = AppWindow(contentRect: NSRect(x: 0, y: 0, width: 460, height: 400), styleMask: [.titled, .closable, .miniaturizable], backing: .buffered, defer: false)
         w.title = "Settings & More"
@@ -261,6 +267,16 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
         w.setContentSize(NSSize(width: 460, height: stack.fittingSize.height))
         return w
     }
+
+    /// The accounts or calendars changed (a read ended, a section was folded): build the section again and fit the window to it.
+    func calendarsChanged(reloadList: Bool = true) {
+        if reloadList { CalendarsSection.shared.reload() }
+        guard window != nil else { return }
+        say(result.stringValue)
+    }
+
+    /// The window came back to the front: read the lists again (at most once a minute).
+    func windowDidBecomeKey(_ notification: Notification) { CalendarsSection.shared.askListRead() }
 
     private func say(_ text: String) {
         result.stringValue = text; result.isHidden = text.isEmpty

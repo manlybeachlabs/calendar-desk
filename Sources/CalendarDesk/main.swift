@@ -84,7 +84,7 @@ if CommandLine.arguments.contains("--dump") {
     let tf = DateFormatter(); tf.dateFormat = "HH:mm"
     for e in r.events ?? [] {
         let when = e.allDay ? df.string(from: e.start).prefix(14) + "all-day" : df.string(from: e.start) + "-" + tf.string(from: e.end)
-        print("\(when)  \(e.title)" + (e.joinURL.map { "  [join: \($0.host ?? "?")]" } ?? ""))
+        print("\(when)  \(e.title)" + (e.joinURL.map { "  [join: \($0.host ?? "?")]" } ?? "") + (e.account.isEmpty ? "" : "  {\(e.calendarName) · \(e.account)\(e.response == .none ? "" : " · " + e.response.rawValue)\(e.eventType == "default" ? "" : " · " + e.eventType)}"))
         for l in e.links { print("    - \(l.title) <\(l.url.host ?? "")> (\(l.symbol))") }
     }
     exit(0)
@@ -316,7 +316,16 @@ if CommandLine.arguments.contains("--settings-text") {   // every visible string
     print("visible words: \(words) at rest, \(worst) with the longest result line (limit \(SettingsText.budget))" + (worst > SettingsText.budget ? "  OVER BUDGET" : ""))
     let everything = shown + results + [SettingsText.liveToggle, SettingsText.openAtLoginToggle, SettingsText.setupButton] + SettingsText.buttons
     for t in everything where t.contains("/") || t.contains("\\") { print("PATH IN TEXT: \(t)"); bad = true }
-    exit(worst > SettingsText.budget || bad ? 1 : 0)
+    // Calendars and Accounts (only when accounts are known): its own budget, apart from the page's (names and addresses are not counted)
+    var calOver = false
+    let cal = CalendarsSection.textLines()
+    if !cal.isEmpty {
+        print("calendars and accounts:"); for t in cal { print("  " + t) }
+        let w = CalendarsText.visibleStrings().reduce(0) { $0 + wordCount($1) }
+        calOver = w > CalendarsText.budget
+        print("visible words in Calendars and Accounts: \(w) (limit \(CalendarsText.budget), calendar names and addresses not counted)" + (calOver ? "  OVER BUDGET" : ""))
+    }
+    exit(worst > SettingsText.budget || bad || calOver ? 1 : 0)
 }
 if let i = CommandLine.arguments.firstIndex(of: "--reminder-preview"), i + 1 < CommandLine.arguments.count {   // design pictures of the reminders and accounts (early look), then exit
     ReminderPreview.run(CommandLine.arguments[i + 1]); exit(0)
@@ -377,6 +386,62 @@ if CommandLine.arguments.contains("--click-all") {
         } else if m.action == #selector(AppDelegate.openCalendar) { print("menu \(m.title) -> " + opened { delegate.openCalendar() }) }
     }
     try? FileManager.default.removeItem(at: log)
+    exit(0)
+}
+// CalendarDesk --accounts-discover: account discovery on fake answers (NEXTCAL_FAKE_ACCOUNTS="200:a@x.test,200:b@y.test,401"), no network
+if CommandLine.arguments.contains("--accounts-discover") {
+    let answers = fakeAccountAnswers(ProcessInfo.processInfo.environment["NEXTCAL_FAKE_ACCOUNTS"] ?? "")
+    let d = discoverAccounts { i in i < answers.count ? answers[i] : AccountAnswer(status: 401, address: nil) }
+    for a in d.accounts { print("account \(a.index): \(a.address.isEmpty ? "(no address)" : a.address)") }
+    print("accounts: \(d.accounts.count); \(d.reason)")
+    exit(0)
+}
+// CalendarDesk --add-account-route: what "Add Google Account…" opens, without opening anything
+if CommandLine.arguments.contains("--add-account-route") {
+    let log = FileManager.default.temporaryDirectory.appendingPathComponent("manly-calendar-add-account-\(getpid()).log")
+    try? FileManager.default.removeItem(at: log)
+    setenv("NEXTCAL_OPEN_LOG", log.path, 1)
+    CalendarsSection.addAccount()
+    print("Add Google Account… -> " + ((try? String(contentsOf: log, encoding: .utf8)) ?? "(nothing opens)").trimmingCharacters(in: .whitespacesAndNewlines))
+    print("route: \(linkRoute(CalendarsText.addAccountURL).rawValue)")
+    try? FileManager.default.removeItem(at: log)
+    exit(0)
+}
+// CalendarDesk --calendar-choices: the accounts and calendars the app knows, each tick, and the accounts whose ticks are only kept
+if CommandLine.arguments.contains("--calendar-choices") {
+    let (from, to) = window()
+    _ = loadEvents(from: from, to: to)   // registers the accounts, as a read does
+    let accounts = CalendarRegistry.shared.accounts
+    for a in accounts {
+        print("account \(a.address): signed in")
+        for c in a.calendars { print("  [\(CalendarChoices.shared.isTicked(a.address, c.id) ? "x" : " ")] \(c.name) (\(c.id)) \(c.color ?? "-")") }
+    }
+    for k in CalendarChoices.shared.keptAccounts(excluding: accounts.map { $0.address }, at: now()) { print("account \(k.address): signed out, ticks kept, \(k.daysLeft) days left") }
+    exit(0)
+}
+// CalendarDesk --calendars-sim "untick Name; tick Name": plays ticks on the loaded data; prints the menu rows after each step and whether a read was asked
+if let i = CommandLine.arguments.firstIndex(of: "--calendars-sim"), i + 1 < CommandLine.arguments.count {
+    let (from, to) = window()
+    let r = loadEvents(from: from, to: to)
+    delegate.events = r.events ?? []; delegate.loadedRaw = r.raw ?? delegate.events; delegate.lastUpdated = now(); delegate.source = r.source
+    delegate.setUpOverride = false; delegate.simulating = true
+    func rows(_ label: String) {
+        delegate.rebuild()
+        print("== \(label)  (reads asked: \(delegate.readRequests))")
+        for m in delegate.menu.items where m.view is EventRowView { print("  " + m.title) }
+    }
+    rows("start")
+    for step in CommandLine.arguments[i + 1].split(separator: ";").map({ $0.trimmingCharacters(in: .whitespaces) }) {
+        let parts = step.split(separator: " ", maxSplits: 1).map(String.init)
+        guard parts.count == 2, ["tick", "untick"].contains(parts[0]) else { print("?? \(step)"); continue }
+        var done = false
+        for a in CalendarRegistry.shared.accounts { for c in a.calendars where c.name == parts[1] {
+            CalendarChoices.shared.setTicked(a.address, c.id, parts[0] == "tick"); done = true
+        } }
+        guard done else { print("?? no calendar named \(parts[1])"); continue }
+        delegate.calendarTicked(parts[0] == "tick")
+        rows(step)
+    }
     exit(0)
 }
 if CommandLine.arguments.contains("--menu") {

@@ -138,12 +138,12 @@ func discoverAPIKeys(_ ck: SessionCookies) throws -> [String] {
     return keys
 }
 
-func sessionGET(_ url: String, key: String, _ ck: SessionCookies) throws -> (Int, [String: Any]) {
+func sessionGET(_ url: String, key: String, _ ck: SessionCookies, authuser: Int = 0) throws -> (Int, [String: Any]) {
     var req = URLRequest(url: URL(string: url + (url.contains("?") ? "&" : "?") + "key=" + key)!)
     req.timeoutInterval = 20; req.httpShouldHandleCookies = false
     req.setValue(ck.header, forHTTPHeaderField: "Cookie")
     req.setValue(sapisidHash(ck.sapisid, origin: "https://calendar.google.com"), forHTTPHeaderField: "Authorization")
-    req.setValue("0", forHTTPHeaderField: "X-Goog-AuthUser")
+    req.setValue(String(authuser), forHTTPHeaderField: "X-Goog-AuthUser")
     req.setValue("https://clients6.google.com", forHTTPHeaderField: "Origin")
     req.setValue("https://calendar.google.com", forHTTPHeaderField: "X-Origin")
     req.setValue("https://calendar.google.com/", forHTTPHeaderField: "Referer")
@@ -185,6 +185,41 @@ struct BrowserSessionProvider: EventProvider {
             throw LiveError(kind: lastStatus == 0 ? .changed : .http, status: lastStatus, detail: "could not read the calendar list (Google may have changed its web API)")
         }
 
+        // Several accounts (REQ-ACC-01): index 0 is read as always. The others (1 to 5, X-Goog-AuthUser) are looked for when the lists are
+        // read (every 30 minutes, or when Settings asks). Index 1 not answering 200 means one account, exactly as before.
+        // NOT TESTED AGAINST GOOGLE (go/no-go REQ-ACC-00 needs a sign-in): see docs/research/feasibility-reminders-accounts.md.
+        let reg = CalendarRegistry.shared
+        func primaryAddress(_ l: [String: Any]) -> String? {
+            (l["items"] as? [[String: Any]])?.first { ($0["primary"] as? Bool) == true }.flatMap { $0["id"] as? String }
+        }
+        func info(_ address: String, _ l: [String: Any]) -> AccountInfo {
+            AccountInfo(address: address, calendars: (l["items"] as? [[String: Any]] ?? []).compactMap { c in
+                guard let id = c["id"] as? String else { return nil }
+                return CalendarInfo(id: id, name: (c["summaryOverride"] as? String) ?? (c["summary"] as? String) ?? id,
+                                    color: c["backgroundColor"] as? String, googleSelected: (c["selected"] as? Bool) == true)
+            })
+        }
+        var accounts: [(info: AccountInfo, index: Int)]
+        let zero = info(primaryAddress(calendars) ?? "", calendars)
+        if let cached = reg.cachedLive(at: now()), cached[0].info.address == zero.address {
+            accounts = cached; accounts[0].info = zero
+        } else {
+            var lists: [Int: [String: Any]] = [0: calendars]
+            let found = try discoverAccounts { i in
+                if i == 0 { return AccountAnswer(status: 200, address: primaryAddress(calendars)) }
+                do {
+                    let (s, j) = try sessionGET(listURL, key: key, ck, authuser: i)
+                    if s == 429 { throw LiveError(kind: .http, status: 429, detail: "calendar list") }
+                    if s == 200 { lists[i] = j }
+                    return AccountAnswer(status: s, address: s == 200 ? primaryAddress(j) : nil)
+                } catch let e as LiveError where e.status == 429 { throw e }
+                catch { return AccountAnswer(status: 0, address: nil) }   // anything else past index 0: no more accounts, not an error
+            }
+            accounts = found.accounts.map { (info($0.address, lists[$0.index] ?? [:]), $0.index) }
+            if accounts.count == 1 { accounts[0].info = zero }
+            reg.setAccounts(accounts.map { $0.info }, indexes: Dictionary(accounts.map { ($0.info.address, $0.index) }, uniquingKeysWith: { a, _ in a }))
+        }
+
         let iso = ISO8601DateFormatter()
         let dayFmt = DateFormatter()
         dayFmt.locale = Locale(identifier: "en_US_POSIX"); dayFmt.dateFormat = "yyyy-MM-dd"
@@ -195,19 +230,28 @@ struct BrowserSessionProvider: EventProvider {
         }
         let utc = ISO8601DateFormatter()
         var out: [Event] = []
-        for c in (calendars["items"] as? [[String: Any]] ?? []) where (c["selected"] as? Bool) == true {
-            guard let id = c["id"] as? String else { continue }
+        for (acct, authIndex) in accounts {
+          var signedOut = false
+          for cal in acct.calendars {
+            // ticked calendars only (REQ-ACC-05); an account without a known address behaves as before: Google's own tick
+            guard acct.address.isEmpty ? cal.googleSelected : CalendarChoices.shared.isTicked(acct.address, cal.id) else { continue }
+            if signedOut { break }
+            let id = cal.id
             var pageToken: String?
             repeat {
                 var url = "https://clients6.google.com/calendar/v3/calendars/\(pctEncode(id))/events?singleEvents=true&orderBy=startTime&maxResults=250"
                 url += "&timeMin=\(pctEncode(utc.string(from: from)))&timeMax=\(pctEncode(utc.string(from: to)))"
                 if let p = pageToken { url += "&pageToken=\(pctEncode(p))" }
-                let (status, page) = try sessionGET(url, key: key, ck)
+                let (status, page) = try sessionGET(url, key: key, ck, authuser: authIndex)
+                if authIndex > 0, status == 401 || status == 403 { signedOut = true; reg.invalidate(); break }   // that account signed out: its lists are read again next time
                 guard status == 200 else { throw LiveError(kind: .http, status: status, detail: "events") }
                 for it in page["items"] as? [[String: Any]] ?? [] {
                     if (it["status"] as? String) == "cancelled" || (it["eventType"] as? String) == "workingLocation" { continue }
-                    if let att = it["attendees"] as? [[String: Any]],
-                       att.contains(where: { ($0["self"] as? Bool) == true && ($0["responseStatus"] as? String) == "declined" }) { continue }
+                    var origin = EventOrigin(calendarID: id, calendarName: cal.name, calendarColor: cal.color, account: acct.address)
+                    if let me = (it["attendees"] as? [[String: Any]])?.first(where: { ($0["self"] as? Bool) == true }),
+                       let r = Response(rawValue: (me["responseStatus"] as? String) ?? "") { origin.response = r }   // a declined copy is kept here and dropped by applyCalendarChoices
+                    origin.organizerIsSelf = ((it["organizer"] as? [String: Any])?["self"] as? Bool) == true
+                    origin.eventType = (it["eventType"] as? String) ?? "default"
                     guard let s = (it["start"] as? [String: Any]).flatMap(parse), let e = (it["end"] as? [String: Any]).flatMap(parse) else { continue }
                     let loc = (it["location"] as? String) ?? ""
                     var join: URL? = (it["hangoutLink"] as? String).flatMap { URL(string: $0) }
@@ -224,10 +268,11 @@ struct BrowserSessionProvider: EventProvider {
                                      title: (it["summary"] as? String) ?? "(No title)", start: s.0, end: e.0, allDay: s.1,
                                      joinURL: join, location: loc, source: name,
                                      pageURL: eventPageURL(htmlLink: it["htmlLink"] as? String, start: s.0),
-                                     links: links))
+                                     links: links, origin: origin))
                 }
                 pageToken = page["nextPageToken"] as? String
             } while pageToken != nil
+          }
         }
         return out
     }
