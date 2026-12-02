@@ -29,8 +29,8 @@ Everything is in `~/.config/manly-calendar/` (folder mode 700) on your Mac:
 | `calendar-gate.lock` | An empty file (mode 600) that lets several clicks wait for each other. It is kept |
 | `live-guard.json` | Live mode's pause: how many refusals in a row Google gave and until when live mode is paused. No addresses, no cookies |
 | `manly-calendar.log` | Plain error details, no cookies or addresses |
-| `CalendarDesk-install.command` | The install script that **Install in Terminal** opens ([install.md](install.md#what-the-install-script-does)) |
-| `first-run-done`, `install-requested`, `CalendarDesk-install.started`, `CalendarDesk-install.running`, `live-updates` | Small marker files: the welcome window was shown, Install in Terminal was pressed, the install script started or is running, and whether Live updates is on (empty or one line, no addresses) |
+| `Calendar Desk Setup.command` | The install script that **Install in Terminal** opens ([install.md](install.md#what-the-install-script-does)) |
+| `first-run-done`, `install-requested`, `CalendarDesk-install.started`, `CalendarDesk-install.running`, `CalendarDesk-install.step`, `CalendarDesk-install.failed`, `live-updates` | Small marker files: the welcome window was shown, Install in Terminal was pressed, the install script started or is running, which step it is on, why it stopped (one word), and whether Live updates is on (empty or one line, no addresses) |
 | `.migrated-from-nextcal` | An empty marker (mode 600): the one-time copy of your settings from the early NextCal build ran. It copies only `ics-url.txt`, `web-api-key.txt`, `first-run-done` and the Live updates choice, and never changes the early folder |
 
 Outside that folder Calendar Desk keeps a few settings in macOS's own preferences (the defaults system) for the app: the menu bar item's position, and a note that the one-time copy from the early build ran.

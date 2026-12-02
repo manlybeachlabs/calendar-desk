@@ -1,0 +1,10 @@
+bash -n: ok
+official: 0
+has id -Gn | grep -qw admin || stop admin: yes
+has curl -fsI https://github.com: yes
+has stop clt-cancelled: yes
+has stop network: yes
+has stop pwa: yes
+has stop runtime: yes
+has stop brew: yes
+has Calendar Desk Setup.command: yes
