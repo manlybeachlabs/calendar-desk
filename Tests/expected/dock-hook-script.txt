@@ -284,6 +284,19 @@ function brandWindow(win) {
     if (!gb || win.calendarDeskBrand) return;
     win.calendarDeskBrand = true;
     const urlOf = (browser) => (browser && browser.currentURI && browser.currentURI.spec) || "";
+    // Calendar Desk's tab icon (chrome/tab-icon.png, -dark in dark mode), read once as a data address: a calendar tab gets it,
+    // and gets it back whenever the page sets its own favicon (the style sheet alone did not reach the icon in Firefox 161)
+    let tabIcon = null;
+    (async () => {
+      try {
+        const dark = !!(win.matchMedia && win.matchMedia("(prefers-color-scheme: dark)").matches);
+        const file = PathUtils.join(Services.dirsvc.get("ProfD", Ci.nsIFile).path, "chrome", dark ? "tab-icon-dark.png" : "tab-icon.png");
+        const bytes = await IOUtils.read(file);
+        let bin = ""; for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+        tabIcon = "data:image/png;base64," + win.btoa(bin);
+        all();
+      } catch (_) {}
+    })();
     if (typeof gb.getWindowTitleForBrowser === "function") {
       const original = gb.getWindowTitleForBrowser;
       gb.getWindowTitleForBrowser = function (browser) {
@@ -299,6 +312,7 @@ function brandWindow(win) {
         // favicon's own address is not in the tab's attributes in every Firefox (Firefox 161 showed Google's icon)
         const onCalendar = hostOf(urlOf(browser)) === CALENDAR_HOST;
         try { if (tab.hasAttribute("calendar-desk") !== onCalendar) { if (onCalendar) tab.setAttribute("calendar-desk", "true"); else tab.removeAttribute("calendar-desk"); } } catch (_) {}
+        try { if (onCalendar && tabIcon && tab.getAttribute("image") !== tabIcon) tab.setAttribute("image", tabIcon); } catch (_) {}
         const label = tabLabelFor(urlOf(browser), browser.contentTitle);
         if (!label || tab.getAttribute("label") === label) return;
         if (typeof gb._setTabLabel === "function") gb._setTabLabel(tab, label); else tab.setAttribute("label", label);

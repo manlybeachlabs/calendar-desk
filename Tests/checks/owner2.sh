@@ -9,6 +9,7 @@ owner2_hook() {
   printf '%s' "$s" | grep -q 'k.id === "key_openDownloads"' && echo "key key_openDownloads (⌘J) off: yes" || echo "key key_openDownloads (⌘J) off: NO"
   printf '%s' "$s" | grep -q 'String(current) !== String(ourImage)' && echo "Dock icon put back when replaced: yes" || echo "Dock icon put back when replaced: NO"
   printf '%s' "$s" | grep -q 'tab.setAttribute("calendar-desk", "true")' && echo "a calendar tab is marked for Calendar Desk's icon: yes" || echo "a calendar tab is marked for Calendar Desk's icon: NO"
+  printf '%s' "$s" | grep -q 'tab.setAttribute("image", tabIcon)' && echo "a calendar tab gets Calendar Desk's icon from the script: yes" || echo "a calendar tab gets Calendar Desk's icon from the script: NO"
   printf '%s' "$s" | grep -q 'workspace.google.com' && echo "sales page goes to sign-in: yes" || echo "sales page goes to sign-in: NO"
 }
 check owner2-hook owner2_hook
