@@ -8,10 +8,15 @@
 # Signing is ad-hoc by default: it runs on any Mac, but macOS asks the user to confirm the first open.
 # A Developer ID signature is used only when you name it yourself (it is never picked up automatically):
 #   SIGN_IDENTITY="Developer ID Application: Your Name (TEAMID)" scripts/build-release.sh
-# Notarizing (Apple checks the app, so macOS opens it without a warning) happens only when SIGN_IDENTITY is set,
-# NOTARY_PROFILE names a profile stored with `xcrun notarytool store-credentials`, and NO_NOTARIZE is not 1:
+# Notarizing (Apple checks the app, so macOS opens it without a warning) happens only when SIGN_IDENTITY is set, NO_NOTARIZE
+# is not 1, and Apple's notary service has credentials, either an App Store Connect API key (what the release scripts of the ops
+# repo read from 1Password into a private temporary file):
+#   SIGN_IDENTITY="..." NOTARY_KEY=/path/AuthKey.p8 NOTARY_KEY_ID=... NOTARY_ISSUER=... scripts/build-release.sh
+# or a profile stored with `xcrun notarytool store-credentials` (NOTARY_KEYCHAIN names a keychain other than the login one):
 #   SIGN_IDENTITY="..." NOTARY_PROFILE="my-notary-profile" scripts/build-release.sh
-# See docs/releasing.md for the whole release routine.
+# The order: sign the app (hardened runtime, secure timestamp, no --deep: the app holds no
+# nested code), notarize and staple the app (so it opens with no network), then the disk image: sign, notarize, staple, spctl.
+# The identity's name is never printed. See docs/releasing.md for the whole release routine.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -34,6 +39,8 @@ APP_NAME="Calendar Desk"
 EXE_NAME="CalendarDesk"        # the program inside the app: no space, so scripts and process lists need no quoting
 SIGN_IDENTITY="${SIGN_IDENTITY:-}"
 NOTARY_PROFILE="${NOTARY_PROFILE:-}"
+NOTARY_KEYCHAIN="${NOTARY_KEYCHAIN:-}"
+NOTARY_KEY="${NOTARY_KEY:-}"; NOTARY_KEY_ID="${NOTARY_KEY_ID:-}"; NOTARY_ISSUER="${NOTARY_ISSUER:-}"
 DIST="dist"
 APP="$DIST/$APP_NAME.app"
 DMG="$DIST/CalendarDesk-$VERSION.dmg"   # no spaces: easy download URLs
@@ -81,18 +88,57 @@ PLIST_EOF
 plutil -lint "$APP/Contents/Info.plist" >/dev/null
 chmod +x "$APP/Contents/MacOS/$EXE_NAME"
 
-if [ -n "$SIGN_IDENTITY" ]; then
-  SIGN_KIND="Developer ID ($SIGN_IDENTITY)"
-  echo "==> Signing the app with: $SIGN_IDENTITY"
-  codesign --force --deep --options runtime --timestamp --sign "$SIGN_IDENTITY" "$APP"
+# --- notary credentials: an API key, else a keychain profile; none: no notarizing -----------------------------------------------------
+NOTARY_ARGS=()
+if [ -n "$NOTARY_KEY" ] && [ -n "$NOTARY_KEY_ID" ] && [ -n "$NOTARY_ISSUER" ]; then
+  [ -f "$NOTARY_KEY" ] || { echo "NOTARY_KEY does not name a file"; exit 1; }
+  NOTARY_ARGS=(--key "$NOTARY_KEY" --key-id "$NOTARY_KEY_ID" --issuer "$NOTARY_ISSUER"); NOTARY_KIND="API key"
+elif [ -n "$NOTARY_PROFILE" ]; then
+  NOTARY_ARGS=(--keychain-profile "$NOTARY_PROFILE"); NOTARY_KIND="keychain profile"
+  [ -n "$NOTARY_KEYCHAIN" ] && NOTARY_ARGS+=(--keychain "$NOTARY_KEYCHAIN")
+fi
+WILL_NOTARIZE=0
+if [ -n "$SIGN_IDENTITY" ] && [ "$SIGN_IDENTITY" != "-" ] && [ "${NO_NOTARIZE:-0}" != 1 ] && [ ${#NOTARY_ARGS[@]} -gt 0 ]; then
+  # checked before the slow steps: a read-only call to Apple with these credentials
+  xcrun notarytool history "${NOTARY_ARGS[@]}" >/dev/null 2>&1 || { echo "Apple's notary service does not accept these credentials ($NOTARY_KIND)"; exit 1; }
+  WILL_NOTARIZE=1
+fi
+# notarize <file> <label>: submit, wait; Apple's log beside the file when the answer is not Accepted
+notarize() {
+  local file="$1" label="$2" out id status
+  echo "==> Sending $label to Apple's notary service ($NOTARY_KIND)"
+  out="$(xcrun notarytool submit "$file" "${NOTARY_ARGS[@]}" --wait --timeout 45m --output-format json)" || { echo "$out"; echo "notarytool failed for $label"; exit 1; }
+  id="$(printf '%s' "$out" | plutil -extract id raw -o - - 2>/dev/null || true)"
+  status="$(printf '%s' "$out" | plutil -extract status raw -o - - 2>/dev/null || true)"
+  if [ "$status" != "Accepted" ]; then
+    [ -n "$id" ] && xcrun notarytool log "$id" "${NOTARY_ARGS[@]}" > "$DIST/notary-log-$label.json" 2>&1 || true
+    echo "Apple did not accept $label (status: ${status:-unknown}); its log: $DIST/notary-log-$label.json"; exit 1
+  fi
+  echo "    accepted ($label, submission $id)"
+  printf '%s\t%s\n' "$label" "$id" >> "$DIST/notary-submissions.txt"
+}
+
+if [ -n "$SIGN_IDENTITY" ] && [ "$SIGN_IDENTITY" != "-" ]; then
+  SIGN_KIND="Developer ID"
+  echo "==> Signing the app with the Developer ID identity (found; its name is not printed)"
+  codesign --force --options runtime --timestamp --sign "$SIGN_IDENTITY" "$APP"
 else
   SIGN_KIND="ad-hoc"
   echo "==> Signing the app ad-hoc (set SIGN_IDENTITY to use a Developer ID)"
-  codesign --force --deep --options runtime --sign - "$APP"
+  codesign --force --options runtime --sign - "$APP"
 fi
-codesign --verify --deep --strict "$APP"
+codesign --verify --strict --verbose=2 "$APP"
 
 NOTARIZED="no"
+rm -f "$DIST/notary-submissions.txt" "$DIST"/notary-log-*.json
+if [ "$WILL_NOTARIZE" = 1 ]; then
+  # the app first, stapled, so the copy inside the disk image opens with no network too
+  ditto -c -k --keepParent "$APP" "$DIST/app-for-notary.zip"
+  notarize "$DIST/app-for-notary.zip" app
+  rm -f "$DIST/app-for-notary.zip"
+  xcrun stapler staple "$APP"
+  xcrun stapler validate "$APP"
+fi
 if [ "$APP_ONLY" = 1 ]; then
   echo
   echo "App:       $APP"
@@ -156,24 +202,18 @@ hdiutil detach "$MNT" -quiet
 rm -f "$DMG"
 hdiutil convert "$WORK/rw.dmg" -format UDZO -imagekey zlib-level=9 -o "$DMG" >/dev/null
 
-if [ -n "$SIGN_IDENTITY" ]; then
+if [ -n "$SIGN_IDENTITY" ] && [ "$SIGN_IDENTITY" != "-" ]; then
   echo "==> Signing the disk image"
   codesign --force --timestamp --sign "$SIGN_IDENTITY" "$DMG"
-  if [ "${NO_NOTARIZE:-0}" != 1 ] && [ -n "$NOTARY_PROFILE" ]; then
-    if xcrun notarytool history --keychain-profile "$NOTARY_PROFILE" >/dev/null 2>&1; then
-      echo "==> Sending $DMG to Apple's notary service (profile: $NOTARY_PROFILE)"
-      xcrun notarytool submit "$DMG" --keychain-profile "$NOTARY_PROFILE" --wait
-      xcrun stapler staple "$DMG"
-      xcrun stapler staple "$APP" || true
-      spctl -a -t open --context context:primary-signature -v "$DMG"
-      spctl -a -t exec -v "$APP"
-      NOTARIZED="yes"
-    else
-      echo "==> Not notarizing: keychain profile '$NOTARY_PROFILE' was not found."
-      echo "    Store one with: xcrun notarytool store-credentials \"$NOTARY_PROFILE\" --apple-id ... --team-id ..."
-    fi
+  if [ "$WILL_NOTARIZE" = 1 ]; then
+    notarize "$DMG" dmg
+    xcrun stapler staple "$DMG"
+    xcrun stapler validate "$DMG"
+    spctl -a -vv -t open --context context:primary-signature "$DMG" || { echo "spctl does not accept the disk image"; exit 1; }
+    spctl -a -vv -t exec "$APP" || { echo "spctl does not accept the app"; exit 1; }
+    NOTARIZED="yes"
   else
-    echo "==> Not notarizing (set NOTARY_PROFILE, and leave NO_NOTARIZE unset, to notarize)."
+    echo "==> Not notarizing (no notary credentials, or NO_NOTARIZE=1): macOS will warn on the first open."
   fi
 fi
 
