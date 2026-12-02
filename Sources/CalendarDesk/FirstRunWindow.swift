@@ -30,6 +30,12 @@ enum ConnectFlow {
     }
     /// Shows the user where to sign in (the Calendar window on Google's sign-in page).
     static func openSignIn() { openInCalendarApp(signInURL) }
+    /// Which session is on disk (the SAPISID cookie value, or the content of the test file); nil when there is none.
+    static func fingerprint() -> String? {
+        if let f = Config.envPath("NEXTCAL_FAKE_SESSION") { return try? String(contentsOf: f, encoding: .utf8) }
+        guard let profile = calendarProfileDir() else { return nil }
+        return (try? readSessionCookies(profile: profile))?.sapisid
+    }
     /// True when the sign-in has happened. NEXTCAL_FAKE_SESSION=<file> (tests): true as soon as that file exists.
     static func isConnected() -> Bool {
         if let f = Config.envPath("NEXTCAL_FAKE_SESSION") { return FileManager.default.fileExists(atPath: f.path) }
@@ -79,7 +85,7 @@ func eventCountText(_ n: Int) -> String { "\(n) event" + (n == 1 ? "" : "s") }
 /// nil when there is no marker yet or the marker names something that is not on the list.
 func waitingStepNote(marker: String?, items: [Requirement]) -> String? {
     guard let m = marker, let r = Requirement(rawValue: m), let i = items.firstIndex(of: r) else { return nil }
-    return Strings.waitingStep(i + 1, of: items.count, r.name)
+    return r == .clt ? Strings.waitingStepApple(i + 1, of: items.count, r.name) : Strings.waitingStep(i + 1, of: items.count, r.name)
 }
 /// Pure. While the disk is nearly full the window waits by itself; once there is room it goes back to the install stage.
 func stageAfterLowSpace(lowSpace: Bool) -> WelcomeStage? { lowSpace ? nil : .install }
@@ -115,10 +121,18 @@ final class FirstRunWindow: NSObject, NSWindowDelegate {
     private var installItems: [Requirement] = []
     private var failureReason: String?
     private var spoken = ""
+    /// After "Sign In Again…": the session that was on disk when the window opened. It does not count as a sign-in.
+    private var staleSession: String?
+    private var forcedSignIn = false
 
-    static func show() {
+    static func show(forceSignIn: Bool = false) {
         if shared == nil { shared = FirstRunWindow() }
-        shared.present()
+        shared.present(forceSignIn: forceSignIn)
+    }
+    /// Signed in now? After "Sign In Again…" the old cookie does not count; only a new one does.
+    private func connectedNow() -> Bool {
+        guard ConnectFlow.isConnected() else { return false }
+        return welcomeConnected(cookiePresent: true, fingerprint: ConnectFlow.fingerprint(), stale: forcedSignIn ? staleSession : nil)
     }
     /// Tests (`--clipping`): builds the window and measures every text in the given stages.
     func clippingReport(stages: [WelcomeStage]) -> [String] {
@@ -148,16 +162,16 @@ final class FirstRunWindow: NSObject, NSWindowDelegate {
 
     // MARK: Window
 
-    private func present() {
+    private func present(forceSignIn: Bool = false) {
         if panel == nil { panel = build() }
         errorText = nil; failureReason = nil
-        if ConnectFlow.isConnected() || currentSource() == "ics" { stage = .done; FirstRun.markDone() }
-        else if !Requirements.missing().isEmpty {
-            let running = FileManager.default.fileExists(atPath: Requirements.runningMarker.path)
-            stage = running ? .waiting : installStage(); sawInstaller = stage == .waiting
-            if running { installItems = Requirements.missing() }
-        }
-        else { stage = .signIn }
+        let running = FileManager.default.fileExists(atPath: Requirements.runningMarker.path)
+        let missing = !Requirements.missing().isEmpty
+        forcedSignIn = forceSignIn && !missing; staleSession = forcedSignIn ? ConnectFlow.fingerprint() : nil
+        stage = welcomeStartStage(forceSignIn: forcedSignIn, connected: ConnectFlow.isConnected(), privateAddress: currentSource() == "ics", missing: missing,
+                                  scriptRunning: running, lowSpace: missing && FreeSpace.isLow(), fromDiskImage: Requirements.runsFromDiskImageNow())
+        if stage == .done { FirstRun.markDone() }
+        if stage == .waiting { sawInstaller = true; installItems = Requirements.missing() } else { sawInstaller = false }
         render()
         panel?.center()
         (panel as? AppWindow)?.presentInFront()
@@ -278,7 +292,7 @@ final class FirstRunWindow: NSObject, NSWindowDelegate {
         let missing = Requirements.missing()
         let items = stage == .waiting ? installItems : missing
         let marker = (try? String(contentsOf: Requirements.stepMarker, encoding: .utf8))?.trimmingCharacters(in: .whitespacesAndNewlines)
-        let look = Strings.look(stage, missing: items, step: waitingStepNote(marker: marker, items: items), failure: failureReason)
+        let look = Strings.look(stage, missing: items, step: waitingStepNote(marker: marker, items: items), failure: failureReason, returning: FirstRun.isDone)
         lineLabel.stringValue = look.line ?? ""; lineLabel.isHidden = look.line == nil
         let current = marker.flatMap { Requirement(rawValue: $0) }.flatMap { items.firstIndex(of: $0) }
         tileRow.arrangedSubviews.forEach { tileRow.removeArrangedSubview($0); $0.removeFromSuperview() }
@@ -334,7 +348,7 @@ final class FirstRunWindow: NSObject, NSWindowDelegate {
             if stage == .watching, Date().timeIntervalSince(watchStarted) > ConnectFlow.timeout { stage = .stillWaiting; errorText = nil; render(); return }
             if stage == .signIn, !Requirements.missing().isEmpty { stage = installStage(); render(); return }   // something was removed meanwhile
             DispatchQueue.global(qos: .utility).async {
-                let connected = ConnectFlow.isConnected()
+                let connected = self.connectedNow()
                 DispatchQueue.main.async { if connected, self.stage == .signIn || self.stage == .watching || self.stage == .stillWaiting { self.signedIn() } }
             }
         default: break
@@ -352,6 +366,7 @@ final class FirstRunWindow: NSObject, NSWindowDelegate {
     }
 
     private func signedIn() {
+        forcedSignIn = false; staleSession = nil
         FirstRun.markDone()   // the set-up is finished: from now on the Welcome window only opens on request
         stage = .done; errorText = nil; render()
         LiveGuardStore.reset()   // a new sign-in by the user starts fresh: no pause from earlier refusals
@@ -385,7 +400,7 @@ final class FirstRunWindow: NSObject, NSWindowDelegate {
     }
 
     private func signIn() {
-        if ConnectFlow.isConnected() { signedIn(); return }
+        if connectedNow() { signedIn(); return }
         stage = .preparing; render()
         DispatchQueue.global(qos: .userInitiated).async {
             var missingHelper = false, problem: String?

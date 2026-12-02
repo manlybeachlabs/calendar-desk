@@ -191,6 +191,22 @@ if CommandLine.arguments.contains("--welcome-transitions") {   // what the Welco
     for (marker, items) in [(nil, Requirement.allCases), ("clt", Requirement.allCases), ("brew", Requirement.allCases), ("runtime", Requirement.allCases), ("brew", [Requirement.firefoxpwa, .runtime]), ("runtime", [Requirement.runtime])] as [(String?, [Requirement])] {
         print("waiting, marker \(marker ?? "(none)"), items \(items.map { $0.rawValue }.joined(separator: ",")): \(waitingStepNote(marker: marker, items: items) ?? Strings.waitingNoStep)")
     }
+    // the first stage the window opens at ("Sign In Again…" always opens the sign-in, even with an old cookie on disk)
+    for (what, force, connected, missing, dmg) in [("signed in, normal open", false, true, false, false), ("sign-in-again with a stale cookie", true, true, false, false),
+                                                  ("sign-in-again, tools removed meanwhile", true, true, true, false), ("not signed in, tools ready", false, false, false, false),
+                                                  ("tools missing", false, false, true, false), ("running from the disk image, tools missing", false, false, true, true),
+                                                  ("running from the disk image, signed in", false, true, false, true)] {
+        print("\(what): \(welcomeStartStage(forceSignIn: force, connected: connected, privateAddress: false, missing: missing, scriptRunning: false, lowSpace: false, fromDiskImage: dmg).rawValue)")
+    }
+    // a stale cookie is not a sign-in; a different one is
+    for (what, fp, stale) in [("same cookie as before", "a", "a"), ("a new cookie", "b", "a"), ("no cookie before", "b", nil)] as [(String, String, String?)] {
+        print("after sign-in-again, \(what): \(welcomeConnected(cookiePresent: true, fingerprint: fp, stale: stale) ? "signed in" : "still signed out")")
+    }
+    // where the app runs from
+    for (path, ro) in [("/Volumes/Calendar Desk/Calendar Desk.app", true), ("/Volumes/Macintosh HD/Applications/Calendar Desk.app", false), ("/private/var/folders/x/AppTranslocation/ABC/d/Calendar Desk.app", true),
+                       ("/Applications/Calendar Desk.app", false)] {
+        print("runs from \(path): \(runsFromDiskImage(path: path, volumeReadOnly: ro) ? "move first" : "fine")")
+    }
     // done: one button "Done" (Return closes the window); nothing closes it by itself
     let done = Strings.look(.done, missing: [])
     print("done: button \"\(done.button ?? "none")\" (Return), the window stays until it is clicked")
@@ -205,7 +221,7 @@ if CommandLine.arguments.contains("--first-run-text") {   // every visible strin
     print(FirstRunWindow().stackOrder())
     for stage in WelcomeStage.allCases {
         let installStages: [WelcomeStage] = [.install, .installFailed, .lowSpace, .waiting]
-        if m.isEmpty == installStages.contains(stage) { continue }    // with requirements missing only the install stages occur, otherwise only the others
+        if stage != .moveFirst, m.isEmpty == installStages.contains(stage) { continue }    // with requirements missing only the install stages occur, otherwise only the others
         let l = Strings.look(stage, missing: m)
         print("-- \(stage.rawValue)")
         print("   title: \(Strings.welcomeTitle)")
@@ -216,6 +232,8 @@ if CommandLine.arguments.contains("--first-run-text") {   // every visible strin
         if let x = l.smallPrint { print("   small print: \(x)") }
         let budget = Strings.budget(stage)
         if l.visibleWords > budget { over = true }
+        if stage == .installFailed { for r in Strings.failureReasons { print("   reason \(r): \(Strings.failureLine(r))") } }
+        if stage == .signIn { print("   line when returning: \(Strings.look(.signIn, missing: [], returning: true).line ?? "")") }
         print("   visible words: \(l.visibleWords) (BUDGET \(stage.rawValue) ≤ \(budget))" + (l.visibleWords > budget ? "  OVER BUDGET" : ""))
     }
     exit(over ? 1 : 0)
@@ -224,7 +242,7 @@ if CommandLine.arguments.contains("--clipping") {   // Welcome (every stage) and
     _ = NSApplication.shared
     let m = Requirements.missing()
     let installStages: [WelcomeStage] = [.install, .installFailed, .lowSpace, .waiting]
-    let stages = WelcomeStage.allCases.filter { m.isEmpty != installStages.contains($0) }
+    let stages = WelcomeStage.allCases.filter { $0 == .moveFirst || m.isEmpty != installStages.contains($0) }
     let lines = FirstRunWindow().clippingReport(stages: stages) + (m.isEmpty ? SettingsWindow.shared.clippingReport() : [])
     lines.forEach { print($0) }
     exit(lines.contains { $0.hasSuffix("CLIPPED") } ? 1 : 0)

@@ -27,7 +27,7 @@ Next: the welcome window, below.
 
 One window, one button. The button changes by itself:
 
-1. **Welcome, button and tiles.** Shown only when something is missing. The window says "First, a few free tools." and puts the big **Install in Terminal** button first, with "Opens Terminal and Apple's installer. Can take a while." Below the button is one small tile for each missing tool, built from the check, so the tiles are exactly what will be installed: **Apple Developer Tools** ("From Apple"; these are Apple's Command Line Tools), **Homebrew** ("Installs Mac tools"), **Firefox PWA** ("Calendar window") and **Firefox engine** ("From Mozilla"). The tiles are our own drawings, not the tools' logos. The small print says "All well known. Your password stays hidden as you type." (when Apple's tools are not in the list it says "All open source and well known. ..."). The window shows no sizes; the sizes are in the table below, and the Terminal window prints what it downloads. The button opens a new Terminal window that runs the install script (below). While it runs the window says "Step 2 of 4: Homebrew. Follow the steps in Terminal.", ticks each finished tool, and the button is **Show Terminal**. When the script ends, Calendar Desk comes to the front by itself and shows the next step. If it stopped, the window says why: "This needs a Mac administrator account.", "No internet connection. Connect and try again.", "Apple's installer was closed. Try again and click Install." or "That did not finish. Try again.", and the button is **Install in Terminal** again. If your Mac is almost out of space, the window says "Your Mac is almost out of space." and shows **Open Storage Settings…**; it carries on by itself when there is room.
+1. **Welcome, button and tiles.** Shown only when something is missing. The window says "First, a few free tools." and puts the big **Install in Terminal** button first, with "Opens Terminal and Apple's installer. Can take a while." Below the button is one small tile for each missing tool, built from the check, so the tiles are exactly what will be installed: **Apple Developer Tools** ("From Apple"; these are Apple's Command Line Tools), **Homebrew** ("Installs Mac tools"), **Firefox PWA** ("Calendar window") and **Firefox engine** ("From Mozilla"). The tiles are our own drawings, not the tools' logos. The small print says "All well known. Your password stays hidden as you type." (when Apple's tools are not in the list it says "All open source and well known. ..."). The window shows no sizes; the sizes are in the table below, and the Terminal window prints what it downloads. The button opens a new Terminal window that runs the install script (below). While it runs the window says "Step 2 of 4: Homebrew. Follow the steps in Terminal.", ticks each finished tool, and the button is **Show Terminal**. When the script ends, Calendar Desk comes to the front by itself and shows the next step. If it stopped, the window says why: "This needs a Mac administrator account.", "No internet connection. Connect and try again.", "Apple's installer was closed. Try again and click Install.", "Apple's installer did not finish. Try again.", "Homebrew did not install. Terminal says why.", "Firefox PWA did not install. Terminal says why." or "The Firefox engine did not download. Try again.", with the note "The Terminal window shows what went wrong.", and the button is **Install in Terminal** again. At Apple's step the window says "Click Install in Apple's window." If Calendar Desk runs from the disk image (or from where macOS put it without moving it), the window says "Drag Calendar Desk to Applications first, then open it from there." and offers no button until you do. If your Mac is almost out of space, the window says "Your Mac is almost out of space." and shows **Open Storage Settings…**; it carries on by itself when there is room.
 2. **Sign In to Google…** Calendar Desk sets up its window, opens it on Google's sign-in page and watches for your sign-in. A line under the button says "Unofficial: Calendar Desk reads your calendar with this sign-in. It may stop working." When it sees the sign-in, the window says "You're all set. Calendar Desk is in your Dock, your next meeting in the menu bar." and waits for you to click **Done**.
 3. **You're set.**
 
@@ -98,9 +98,9 @@ curl -fsI https://github.com >/dev/null || stop network "No internet connection.
 
 echo clt > "$STEP"
 if xcode-select -p >/dev/null 2>&1; then
-  echo "Step 1 of 4: Apple's Command Line Tools are already installed. Skipping."
+  echo 'Apple Developer Tools: already installed. Skipping.'
 else
-  echo "Step 1 of 4: Apple Developer Tools (Apple's command line tools). macOS opens its own installer window: click Install (not Get Xcode) and wait."
+  echo 'Step 1 of 4: Apple Developer Tools (Apple'\''s command line tools). macOS opens its own installer window: click Install (not Get Xcode) and wait.'
   echo "Not visible? It can hide behind this window: click its icon in the Dock."
   xcode-select --install >/dev/null 2>&1
   # Apple's dialog opens behind Terminal; asking its app to open again brings it to the front (it is already running: no second install)
@@ -117,11 +117,11 @@ fi
 
 echo brew > "$STEP"
 if command -v brew >/dev/null 2>&1; then
-  echo "Step 2 of 4: Homebrew is already installed. Skipping."
+  echo 'Homebrew: already installed. Skipping.'
 else
   echo "Type your Mac password and press Return. Nothing shows while you type; that is normal."
   sudo -v || stop admin "This needs a Mac administrator account and its password."
-  echo "Step 2 of 4: installing Homebrew with Homebrew's own installer."
+  echo 'Step 2 of 4: installing Homebrew with Homebrew'\''s own installer.'
   NONINTERACTIVE=1 /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)" || stop brew "Homebrew did not install."
   if ! command -v brew >/dev/null 2>&1; then
     for b in /opt/homebrew/bin/brew /usr/local/bin/brew; do [ -x "$b" ] && eval "$("$b" shellenv)"; done
@@ -132,18 +132,18 @@ fi
 
 echo firefoxpwa > "$STEP"
 if command -v firefoxpwa >/dev/null 2>&1; then
-  echo "Step 3 of 4: Firefox PWA is already installed. Skipping."
+  echo 'Firefox PWA: already installed. Skipping.'
 else
-  echo "Step 3 of 4: installing Firefox PWA with Homebrew."
+  echo 'Step 3 of 4: installing Firefox PWA with Homebrew.'
   brew install firefoxpwa || stop pwa "Firefox PWA did not install."
   echo 'Calendar Desk does not need the "Next steps" or the note above. You can ignore them.'
 fi
 
 echo runtime > "$STEP"
 if [ -d "$HOME/Library/Application Support/firefoxpwa/runtime/Firefox.app" ]; then
-  echo "Step 4 of 4: the Firefox engine is already installed. Skipping."
+  echo 'Firefox engine: already installed. Skipping.'
 else
-  echo "Step 4 of 4: downloading the Firefox engine from Mozilla."
+  echo 'Step 4 of 4: downloading the Firefox engine from Mozilla.'
   firefoxpwa runtime install || stop runtime "The Firefox engine did not download."
 fi
 

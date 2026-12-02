@@ -1,0 +1,7 @@
+signed in, normal open: done
+sign-in-again with a stale cookie: signIn
+sign-in-again, tools removed meanwhile: install
+after sign-in-again, same cookie as before: still signed out
+after sign-in-again, a new cookie: signed in
+after sign-in-again, no cookie before: signed in
+the menu item forces the sign-in: 1

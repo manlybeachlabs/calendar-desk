@@ -1,0 +1,22 @@
+== missing:firefoxpwa,runtime
+echo 'Apple Developer Tools: already installed. Skipping.'
+echo 'Homebrew: already installed. Skipping.'
+echo 'Firefox PWA: already installed. Skipping.'
+echo 'Step 1 of 2: installing Firefox PWA with Homebrew.'
+echo 'Firefox engine: already installed. Skipping.'
+echo 'Step 2 of 2: downloading the Firefox engine from Mozilla.'
+== missing:runtime
+echo 'Apple Developer Tools: already installed. Skipping.'
+echo 'Homebrew: already installed. Skipping.'
+echo 'Firefox PWA: already installed. Skipping.'
+echo 'Firefox engine: already installed. Skipping.'
+echo 'Step 1 of 1: downloading the Firefox engine from Mozilla.'
+== missing
+echo 'Apple Developer Tools: already installed. Skipping.'
+echo 'Step 1 of 4: Apple Developer Tools (Apple'\''s command line tools). macOS opens its own installer window: click Install (not Get Xcode) and wait.'
+echo 'Homebrew: already installed. Skipping.'
+echo 'Step 2 of 4: installing Homebrew with Homebrew'\''s own installer.'
+echo 'Firefox PWA: already installed. Skipping.'
+echo 'Step 3 of 4: installing Firefox PWA with Homebrew.'
+echo 'Firefox engine: already installed. Skipping.'
+echo 'Step 4 of 4: downloading the Firefox engine from Mozilla.'
