@@ -2,45 +2,43 @@ import Cocoa
 import CryptoKit
 
 // MARK: - The date icon of the Calendar app
-// Draws today's date as the icon of the Calendar app: the owner's "date" icon of the Calendar Desk brand set
-// (assets/brand/calendar-desk, generate.py with kind='date'), redrawn 1:1 in AppKit and CoreGraphics: the rounded tile, the paper with its
-// folded lower-right corner, the purple header band with two binder rings and the lightning mark, the weekday ("Wed"), the day
-// ("02") and the month ("DEC"). Light and dark art differ only in colour. No qlmanage, no Python, no developer tools.
+// Draws today's date as the icon of the Calendar app, in the Calendar Desk brand (assets/brand/calendar-desk): the calendar fills the
+// whole macOS icon tile (no white frame around it), a purple header band with the lightning mark and the weekday ("Wed"), and the day
+// ("2") as large as fits below it. No month: the owner asked for weekday and day only, big enough to read at a glance in the Dock.
+// Light and dark art differ only in colour. No qlmanage, no Python, no developer tools.
 // Calendar Desk refreshes it at midnight, when the Mac wakes up and when the Mac switches between light and dark.
 // CalendarDesk --date-icon-check prints the measurements the tests pin (band hue, colour distances, readability, PNG hashes).
 
 enum DateIcon {
-    /// "Wed", "02", "DEC" for a date (English, so the icon does not depend on the Mac's language).
-    static func parts(for date: Date) -> (weekday: String, day: String, month: String) {
+    /// "Wed" and "2" for a date (English, so the icon does not depend on the Mac's language).
+    static func parts(for date: Date) -> (weekday: String, day: String) {
         let f = DateFormatter(); f.locale = Locale(identifier: "en_US_POSIX")
         f.dateFormat = "EEE"; let wd = f.string(from: date)
-        f.dateFormat = "dd"; let d = f.string(from: date)
-        f.dateFormat = "MMM"; let m = f.string(from: date).uppercased()
-        return (wd, d, m)
+        f.dateFormat = "d"; let d = f.string(from: date)
+        return (wd, d)
     }
 
     /// True when the Mac is in dark appearance (the system setting; absent in light).
     static var systemIsDark: Bool { UserDefaults.standard.string(forKey: "AppleInterfaceStyle") == "Dark" }
 
-    /// The colours of generate.py, one set per appearance.
+    /// The colours of the brand set, one set per appearance.
     struct Palette {
-        let tile: (NSColor, NSColor), border: NSColor, purple: (NSColor, NSColor), paper: (NSColor, NSColor), fold: (NSColor, NSColor)
-        let ring: (NSColor, NSColor), ink: NSColor, secondary: NSColor, tileShadow: NSColor, bodyShadow: NSColor
-        let purpleDark: NSColor, bolt: NSColor
+        let body: (NSColor, NSColor), border: NSColor, purple: (NSColor, NSColor), ink: NSColor, tileShadow: NSColor
         static func hex(_ v: UInt32, _ a: CGFloat = 1) -> NSColor {
             NSColor(srgbRed: CGFloat((v >> 16) & 255) / 255, green: CGFloat((v >> 8) & 255) / 255, blue: CGFloat(v & 255) / 255, alpha: a)
         }
-        static let light = Palette(tile: (hex(0xFFFFFF), hex(0xEDEDF5)), border: hex(0xEEEEF6), purple: (hex(0x6450D5), hex(0x34218F)),
-                                   paper: (hex(0xFFFFFF), hex(0xF8F8FC)), fold: (hex(0xE5E3F4), hex(0xC9C6E7)), ring: (hex(0xFFFFFF), hex(0xD5D3EB)),
-                                   ink: hex(0x18243A), secondary: hex(0x788092), tileShadow: hex(0x4B3C91, 0.13), bodyShadow: hex(0x271956, 0.15),
-                                   purpleDark: hex(0x34218F), bolt: hex(0x36238F))
-        static let dark = Palette(tile: (hex(0x282736), hex(0x15151F)), border: hex(0x393847), purple: (hex(0x7961E3), hex(0x4D36B6)),
-                                  paper: (hex(0x302E42), hex(0x222131)), fold: (hex(0x7162A4), hex(0x3B355D)), ring: (hex(0xE8E4F9), hex(0xA9A0D0)),
-                                  ink: hex(0xF7F7FC), secondary: hex(0xAAA6C2), tileShadow: hex(0x000000, 0.20), bodyShadow: hex(0x271956, 0.15),
-                                  purpleDark: hex(0x4D36B6), bolt: hex(0xE9E5FF))
+        static let light = Palette(body: (hex(0xFFFFFF), hex(0xF4F4FA)), border: hex(0xE4E3F0), purple: (hex(0x6450D5), hex(0x34218F)),
+                                   ink: hex(0x18243A), tileShadow: hex(0x4B3C91, 0.18))
+        static let dark = Palette(body: (hex(0x302E42), hex(0x222131)), border: hex(0x393847), purple: (hex(0x7961E3), hex(0x4D36B6)),
+                                  ink: hex(0xF7F7FC), tileShadow: hex(0x000000, 0.30))
     }
 
-    /// The lightning mark of generate.py (centred on 0, 0), moved to `x`, `y` and scaled.
+    /// The tile of a macOS icon on the 1024 grid: 824 x 824 at 100, 100, corner radius 185.
+    static let tile = CGRect(x: 100, y: 100, width: 824, height: 824)
+    /// The header band: the top of the tile down to this y.
+    static let bandBottom: CGFloat = 372
+
+    /// The lightning mark of generate.py (centred on 0, 0, 212 units tall), moved to `x`, `y` and scaled.
     private static func lightning(x: CGFloat, y: CGFloat, scale k: CGFloat) -> CGPath {
         let p = CGMutablePath()
         func pt(_ a: CGFloat, _ b: CGFloat) -> CGPoint { CGPoint(x: x + a * k, y: y + b * k) }
@@ -52,9 +50,9 @@ enum DateIcon {
         return p
     }
 
-    /// The 1024 x 1024 artwork (the tile is 848 x 848 at 88, 88), drawn in the coordinates of the SVG (y down).
+    /// The 1024 x 1024 artwork, drawn in the coordinates of an SVG (y down).
     static func render(date: Date, size: Int = 1024, dark: Bool = false) -> NSBitmapImageRep {
-        let (wd, day, month) = parts(for: date)
+        let (wd, day) = parts(for: date)
         let pal = dark ? Palette.dark : Palette.light
         let rep = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: size, pixelsHigh: size, bitsPerSample: 8, samplesPerPixel: 4,
                                    hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0)!
@@ -67,9 +65,6 @@ enum DateIcon {
         cg.translateBy(x: 0, y: CGFloat(size)); cg.scaleBy(x: s, y: -s)       // SVG coordinates: 0, 0 at the top left, 1024 units wide
         NSGraphicsContext.current = NSGraphicsContext(cgContext: cg, flipped: true)
 
-        func rounded(_ x: CGFloat, _ y: CGFloat, _ w: CGFloat, _ h: CGFloat, _ r: CGFloat) -> CGPath {
-            CGPath(roundedRect: CGRect(x: x, y: y, width: w, height: h), cornerWidth: r, cornerHeight: r, transform: nil)
-        }
         func gradient(_ path: CGPath, _ c: (NSColor, NSColor)) {   // top to bottom over the shape's own bounds, like objectBoundingBox
             let b = path.boundingBoxOfPath
             guard let g = CGGradient(colorsSpace: CGColorSpace(name: CGColorSpace.sRGB), colors: [c.0.cgColor, c.1.cgColor] as CFArray, locations: nil) else { return }
@@ -77,62 +72,45 @@ enum DateIcon {
             cg.drawLinearGradient(g, start: CGPoint(x: b.midX, y: b.minY), end: CGPoint(x: b.midX, y: b.maxY), options: [])
             cg.restoreGState()
         }
-        // A blurred shadow of a shape (the SVG filter's Gaussian blur of `std`): NSShadow's blur radius is twice the deviation. The
-        // offset and blur are in device units, so they scale with the picture; the offset points down in the image (negative y).
+        // A soft shadow under the tile (like other macOS icons): the shape is drawn far to the left, outside the picture, and its
+        // shadow is moved back, so only the blur shows. Offset and blur are in device units, so they scale with the picture.
         func shadowed(_ path: CGPath, color: NSColor, std: CGFloat, dy: CGFloat) {
             NSGraphicsContext.saveGraphicsState()
             let sh = NSShadow()
             sh.shadowColor = color; sh.shadowOffset = NSSize(width: 4096 * s, height: -dy * s); sh.shadowBlurRadius = 2 * std * s
             sh.set()
-            // the shape is drawn far to the left, outside the picture, and its shadow is moved back: only the blur shows
             cg.translateBy(x: -4096, y: 0); cg.addPath(path); cg.setFillColor(NSColor.black.cgColor); cg.fillPath()
             NSGraphicsContext.restoreGraphicsState()
         }
-        // the tile
-        let tile = rounded(88, 88, 848, 848, 212)
-        shadowed(rounded(88, 96, 848, 848, 212), color: pal.tileShadow, std: 17, dy: 12)
-        gradient(tile, pal.tile)
-        cg.saveGState(); cg.addPath(tile); cg.setStrokeColor(pal.border.cgColor); cg.setLineWidth(2); cg.strokePath(); cg.restoreGState()
+        let t = tile
+        let tilePath = CGPath(roundedRect: t, cornerWidth: 185, cornerHeight: 185, transform: nil)
+        shadowed(CGPath(roundedRect: t.offsetBy(dx: 0, dy: 8), cornerWidth: 185, cornerHeight: 185, transform: nil), color: pal.tileShadow, std: 14, dy: 10)
+        // the body, then the band clipped to the tile's rounded top
+        gradient(tilePath, pal.body)
+        cg.saveGState(); cg.addPath(tilePath); cg.clip()
+        gradient(CGPath(rect: CGRect(x: t.minX, y: t.minY, width: t.width, height: bandBottom - t.minY), transform: nil), pal.purple)
+        cg.restoreGState()
+        cg.saveGState(); cg.addPath(tilePath); cg.setStrokeColor(pal.border.cgColor); cg.setLineWidth(2); cg.strokePath(); cg.restoreGState()
 
-        // the paper, the band and the folded corner
-        shadowed(rounded(169, 216, 686, 655, 106), color: pal.bodyShadow, std: 10, dy: 10)
-        let paper = CGMutablePath()
-        paper.move(to: CGPoint(x: 275, y: 214)); paper.addLine(to: CGPoint(x: 749, y: 214)); paper.addQuadCurve(to: CGPoint(x: 855, y: 320), control: CGPoint(x: 855, y: 214))
-        paper.addLine(to: CGPoint(x: 855, y: 738)); paper.addQuadCurve(to: CGPoint(x: 729, y: 866), control: CGPoint(x: 855, y: 866))
-        paper.addLine(to: CGPoint(x: 275, y: 866)); paper.addQuadCurve(to: CGPoint(x: 169, y: 760), control: CGPoint(x: 169, y: 866))
-        paper.addLine(to: CGPoint(x: 169, y: 320)); paper.addQuadCurve(to: CGPoint(x: 275, y: 214), control: CGPoint(x: 169, y: 214)); paper.closeSubpath()
-        gradient(paper, pal.paper)
-        let band = CGMutablePath()
-        band.move(to: CGPoint(x: 275, y: 214)); band.addLine(to: CGPoint(x: 749, y: 214)); band.addQuadCurve(to: CGPoint(x: 855, y: 320), control: CGPoint(x: 855, y: 214))
-        band.addLine(to: CGPoint(x: 855, y: 454)); band.addLine(to: CGPoint(x: 169, y: 454)); band.addLine(to: CGPoint(x: 169, y: 320))
-        band.addQuadCurve(to: CGPoint(x: 275, y: 214), control: CGPoint(x: 169, y: 214)); band.closeSubpath()
-        gradient(band, pal.purple)
-        let fold = CGMutablePath()
-        fold.move(to: CGPoint(x: 727, y: 866)); fold.addQuadCurve(to: CGPoint(x: 744, y: 822), control: CGPoint(x: 744, y: 849))
-        fold.addLine(to: CGPoint(x: 744, y: 796)); fold.addQuadCurve(to: CGPoint(x: 784, y: 757), control: CGPoint(x: 744, y: 757))
-        fold.addLine(to: CGPoint(x: 809, y: 757)); fold.addQuadCurve(to: CGPoint(x: 855, y: 738), control: CGPoint(x: 837, y: 757))
-        fold.addQuadCurve(to: CGPoint(x: 727, y: 866), control: CGPoint(x: 851, y: 855)); fold.closeSubpath()
-        gradient(fold, pal.fold)
+        // the band: the lightning mark and the weekday, side by side, centred
+        let wdFont = NSFont.systemFont(ofSize: 150, weight: .bold)
+        let wdStr = NSAttributedString(string: wd, attributes: [.font: wdFont, .foregroundColor: NSColor.white])
+        let boltScale: CGFloat = 0.56, boltW = 124 * boltScale, gap: CGFloat = 26
+        let groupW = boltW + gap + wdStr.size().width
+        let left = t.midX - groupW / 2
+        let bandMid = (t.minY + bandBottom) / 2
+        cg.addPath(lightning(x: left + boltW / 2, y: bandMid, scale: boltScale)); cg.setFillColor(NSColor.white.cgColor); cg.fillPath()
+        let wdBaseline = bandMid + wdFont.capHeight / 2
+        wdStr.draw(at: NSPoint(x: left + boltW + gap, y: wdBaseline - wdFont.ascender))   // flipped drawing: the origin is the top of the line
 
-        // the binder rings
-        for x: CGFloat in [309, 659] {
-            let back = rounded(x, 159 + 7, 56, 128, 28)
-            cg.saveGState(); cg.setAlpha(0.45); cg.addPath(back); cg.setFillColor(pal.purpleDark.cgColor); cg.fillPath(); cg.restoreGState()
-            gradient(rounded(x, 159, 56, 120, 28), pal.ring)
-        }
-        // the lightning mark in the band (white in both appearances)
-        cg.addPath(lightning(x: 400, y: 361, scale: 0.48)); cg.setFillColor(NSColor.white.cgColor); cg.fillPath()
-
-        // the text: weekday, day, month. `x` is the middle of the text, `baseline` its baseline (SVG text-anchor="middle")
-        func draw(_ text: String, size fs: CGFloat, color: NSColor, kern: CGFloat, x: CGFloat, baseline: CGFloat) {
-            let font = NSFont.systemFont(ofSize: fs, weight: .bold)
-            let str = NSAttributedString(string: text, attributes: [.font: font, .foregroundColor: color, .kern: kern])
-            let w = str.size().width - kern     // no trailing space after the last letter
-            str.draw(at: NSPoint(x: x - w / 2, y: baseline - font.ascender))   // flipped drawing: the origin is the top of the line
-        }
-        draw(wd, size: 96, color: .white, kern: 0, x: 548, baseline: 394)
-        draw(day, size: 234, color: pal.ink, kern: -9, x: 512, baseline: 690)
-        draw(month, size: 82, color: pal.secondary, kern: 0, x: 512, baseline: 795)
+        // the day, as large as fits below the band
+        let dayFont = NSFont.systemFont(ofSize: 440, weight: .semibold)
+        let kern: CGFloat = day.count > 1 ? -14 : 0
+        let dayStr = NSAttributedString(string: day, attributes: [.font: dayFont, .foregroundColor: pal.ink, .kern: kern])
+        let dw = dayStr.size().width - kern
+        let bodyMid = (bandBottom + t.maxY) / 2
+        let dayBaseline = bodyMid + dayFont.capHeight / 2 + 6
+        dayStr.draw(at: NSPoint(x: t.midX - dw / 2, y: dayBaseline - dayFont.ascender))
         return rep
     }
 
@@ -193,7 +171,7 @@ enum DateIcon {
         // The running app's Dock icon (see DockIcon.swift) follows the Mac's appearance, so it changes without a restart.
         if FileManager.default.fileExists(atPath: site.profile.path) { _ = try? DockIcon.install(profile: site.profile, icns: data) }
         try? FileManager.default.setAttributes([.modificationDate: Date()], ofItemAtPath: app.path)
-        let (wd, day, _) = parts(for: date)
+        let (wd, day) = parts(for: date)
         return "Icon updated: \(wd) \(day)"
     }
 }
@@ -296,7 +274,7 @@ extension DateIcon {
         var ok = true
         func line(_ pass: Bool, _ text: String) { print((pass ? "ok   " : "FAIL ") + text); if !pass { ok = false } }
         let p = parts(for: date)
-        print("date: \(p.weekday) \(p.day) \(p.month)")
+        print("date: \(p.weekday) \(p.day) (no month)")
 
         for dark in [false, true] {
             let name = dark ? "dark" : "light"
@@ -305,10 +283,10 @@ extension DateIcon {
 
             // 1. the band is the purple of the logo (same place on the gradient), within 10 degrees of hue
             let (s0, s1, src) = logoPurpleStops(dark: dark)
-            let y = 300, t = Double(y - 214) / 240      // the band runs from y 214 to 454
+            let y = 236, t = Double(y - 100) / Double(bandBottom - 100)      // the band runs from the top of the tile (100) to bandBottom
             let a = hex(s0), b = hex(s1)
             let ref = (a.0 + (b.0 - a.0) * t, a.1 + (b.1 - a.1) * t, a.2 + (b.2 - a.2) * t)
-            let c0 = px.at(250, y)
+            let c0 = px.at(150, y)
             let hIcon = hue((c0.0, c0.1, c0.2)), hRef = hue(ref)
             var dh = abs(hIcon - hRef); if dh > 180 { dh = 360 - dh }
             line(dh <= 10, String(format: "%@: band hue %.0f degrees, logo purple (%@) %.0f degrees, difference %.1f (limit 10)", name, hIcon, src, hRef, dh))
@@ -324,30 +302,30 @@ extension DateIcon {
             line(minBlue > 5, String(format: "%@: nearest pixel to Google blue #1A73E8: delta E %.1f (must be above 5)", name, minBlue))
             line(minRed > 5, String(format: "%@: nearest pixel to red #FF3B30: delta E %.1f (must be above 5)", name, minRed))
 
-            // 3. the day number: rows of ink between the band and the month, at 1024 and at 32 px (the tile is 848 / 1024 of the size)
+            // 3. the day number: rows of ink below the band, at 1024 and at 32 px (the tile is 824 / 1024 of the size)
             let inkColor = dark ? Palette.dark.ink : Palette.light.ink
             let ink = (Double(inkColor.redComponent), Double(inkColor.greenComponent), Double(inkColor.blueComponent))
             func inkRows(_ rep: NSBitmapImageRep, _ size: Int, tolerance: Double) -> Int {
                 let q = pixels(rep), k = Double(size) / 1024
                 var rows = 0
-                for yy in Int(470 * k)..<Int(725 * k) {
-                    for xx in Int(300 * k)..<Int(724 * k) where deltaE({ let c = q.at(xx, yy); return (c.0, c.1, c.2) }(), ink) < tolerance { rows += 1; break }
+                for yy in Int(380 * k)..<Int(916 * k) {
+                    for xx in Int(140 * k)..<Int(884 * k) where deltaE({ let c = q.at(xx, yy); return (c.0, c.1, c.2) }(), ink) < tolerance { rows += 1; break }
                 }
                 return rows
             }
-            // The owner's artwork sets the digits at 234 pt: a fifth of the tile (848) in height. The floors below are that geometry, so a
-            // change that makes the digits smaller fails; they are not a claim that the date is legible in a small Dock (owner question).
+            // The owner asked for a day that reads at a glance in the Dock: the digits are at least a third of the tile in height, and at
+            // least 8 px tall in a 32 px icon. A change that makes them smaller fails.
             let h1024 = inkRows(big, 1024, tolerance: 12), h32 = inkRows(render(date: date, size: 32, dark: dark), 32, tolerance: 30)
-            line(Double(h1024) >= 0.19 * 848, String(format: "%@: day number height at 1024: %d of 848 = %.0f%% of the tile (at least 19%%)", name, h1024, Double(h1024) / 848 * 100))
-            line(h32 >= 5, String(format: "%@: day number height at 32: %d px of %.1f = %.0f%% of the tile (at least 5 px)", name, h32, 848.0 * 32 / 1024, Double(h32) / (848.0 * 32 / 1024) * 100))
+            line(Double(h1024) >= 0.33 * 824, String(format: "%@: day number height at 1024: %d of 824 = %.0f%% of the tile (at least 33%%)", name, h1024, Double(h1024) / 824 * 100))
+            line(h32 >= 8, String(format: "%@: day number height at 32: %d px of %.1f = %.0f%% of the tile (at least 8 px)", name, h32, 824.0 * 32 / 1024, Double(h32) / (824.0 * 32 / 1024) * 100))
             for size in [64, 128] {   // what the Dock draws at common sizes (information, no limit: the art is the owner's)
                 let h = inkRows(render(date: date, size: size, dark: dark), size, tolerance: 30)
-                print(String(format: "info %@: day number height at %d: %d px of %.1f = %.0f%% of the tile", name, size, h, 848.0 * Double(size) / 1024, Double(h) / (848.0 * Double(size) / 1024) * 100))
+                print(String(format: "info %@: day number height at %d: %d px of %.1f = %.0f%% of the tile", name, size, h, 824.0 * Double(size) / 1024, Double(h) / (824.0 * Double(size) / 1024) * 100))
             }
 
             // 4. the pictures themselves, for a fixed date
-            print("png 1024 \(name) \(p.weekday) \(p.day) \(p.month): \(sha(png(of: big, size: 1024)))")
-            print("png 32 \(name) \(p.weekday) \(p.day) \(p.month): \(sha(png(of: big, size: 32)))")
+            print("png 1024 \(name) \(p.weekday) \(p.day): \(sha(png(of: big, size: 1024)))")
+            print("png 32 \(name) \(p.weekday) \(p.day): \(sha(png(of: big, size: 32)))")
         }
         print(ok ? "date icon check: all good" : "date icon check: FAILED")
     }
