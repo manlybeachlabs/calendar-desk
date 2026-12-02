@@ -167,6 +167,7 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
     private var loginBox = NSButton(checkboxWithTitle: SettingsText.openAtLoginToggle, target: nil, action: nil)
     private var liveBox = NSButton(checkboxWithTitle: SettingsText.liveToggle, target: nil, action: nil)
     private var result = NSTextField(wrappingLabelWithString: "")
+    private var approvalRow = NSStackView()   // "macOS needs your OK…" and the Open Login Items button; shown only while approval is needed
 
     static func show() { shared.show() }
 
@@ -184,9 +185,11 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
 
     private func show() {
         if window == nil { window = build() }
-        loginBox.state = LoginItem.isEnabled ? .on : (LoginItem.needsApproval ? .mixed : .off)   // off unless the user switched it on
+        loginBox.state = LoginItem.isEnabled ? .on : .off   // off unless the user switched it on; never "mixed"
+        approvalRow.isHidden = !LoginItem.needsApproval
         liveBox.state = LiveSetting.isOn ? .on : .off
         result.stringValue = ""; result.isHidden = true
+        say("")   // the window fits what is shown (the approval note may be there)
         window?.center()
         (window as? AppWindow)?.presentInFront()
         window?.makeFirstResponder(nil)   // nothing highlighted on opening
@@ -239,7 +242,14 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
         result.font = .systemFont(ofSize: 12); result.textColor = .secondaryLabelColor; result.alignment = .left
         result.preferredMaxLayoutWidth = 380; result.isSelectable = false; result.isHidden = true
         result.setAccessibilityIdentifier("result")
-        let settings = NSStackView(views: [heading(SettingsText.settingsHeading), loginBox, liveBox, helpRow, actions, result])
+        let approvalNote = label(LoginItem.approvalText(), size: 11, color: .secondaryLabelColor, wrap: true); approvalNote.alignment = .left
+        approvalNote.preferredMaxLayoutWidth = 340
+        approvalNote.setAccessibilityIdentifier("login-approval-note")
+        let approvalButton = pill(LoginItem.approvalButton, "open-login-items", target: self, action: #selector(openLoginItems))
+        approvalButton.controlSize = .small; approvalButton.font = .systemFont(ofSize: 11)
+        approvalRow = NSStackView(views: [approvalNote, approvalButton]); approvalRow.orientation = .vertical; approvalRow.alignment = .leading; approvalRow.spacing = 6
+        approvalRow.edgeInsets = NSEdgeInsets(top: 0, left: 20, bottom: 0, right: 0); approvalRow.isHidden = true
+        let settings = NSStackView(views: [heading(SettingsText.settingsHeading), loginBox, approvalRow, liveBox, helpRow, actions, result])
         settings.orientation = .vertical; settings.alignment = .leading; settings.spacing = 8
         settings.setCustomSpacing(2, after: liveBox); settings.setCustomSpacing(12, after: helpRow)
 
@@ -298,9 +308,15 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
         let want = loginBox.state == .on
         if let problem = LoginItem.set(want), want {
             say(problem)
-            loginBox.state = LoginItem.needsApproval ? .mixed : .off
-        } else { say("") }
+            loginBox.state = .off
+        } else {
+            if want && LoginItem.needsApproval { loginBox.state = .off }   // waits for the user's OK in System Settings: off, with the note
+            say("")
+        }
+        approvalRow.isHidden = !LoginItem.needsApproval
+        say(result.stringValue)   // fit the window to what is shown
     }
+    @objc private func openLoginItems() { LoginItem.openApprovalPane() }
 
     @objc private func liveToggled() {
         LiveSetting.set(liveBox.state == .on)

@@ -5,6 +5,8 @@ ok       looking at the application menu with no Cocoa available does nothing an
 ok       Calendar Desk's settings are opened by starting it with --show-settings (a copy that finds another one running hands over to it)
 ok       openSettings runs /usr/bin/open with those arguments
 ok       the Calendar window starts the menu bar program in the background (no window of its own, not in front)
+ok       quit asks the menu bar part to quit (when the window app's quit is granted)
+ok       the quit request is: open -g -n -b <menu bar app> --args --quit (a short-lived copy quits the running one, nothing is shown)
 ok       File keeps New Tab, New Window, Close Tab, Close Window, Print
 ok       File shows no separator at an end or two in a row
 ok       Tools loses Extensions and Sign In (Sync)

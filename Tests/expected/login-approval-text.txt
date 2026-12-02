@@ -1,0 +1,6 @@
+macOS 13: macOS needs your OK. Open System Settings > General > Login Items.
+macOS 14: macOS needs your OK. Open System Settings > General > Login Items.
+macOS 15: macOS needs your OK. Open System Settings > General > Login Items & Extensions.
+macOS 26: macOS needs your OK. Open System Settings > General > Login Items & Extensions.
+button: Open Login Items -> x-apple.systempreferences:com.apple.LoginItems-Settings.extension
+checkbox while approval is needed: off (never mixed)

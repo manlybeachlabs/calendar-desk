@@ -1,1 +1,5 @@
-1
+dropdown Quit terminates the window app first: 1
+menu bar part terminates itself: 1
+window app Quit runs: "-g", "-n", "-b", BUNDLE_ID, "--args", "--quit"
+the boot script watches quit-application-granted: 1
+quit deletes the gate file: 1

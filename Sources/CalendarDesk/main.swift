@@ -20,6 +20,8 @@ import Cocoa
 //   CalendarDesk --week-view-table / --link-routes / --open-table   print what a click opens, where links go, what each window state does, then exit
 //   CalendarDesk --click-all       click every row, Join button and link of the menu (nothing is opened; set NEXTCAL_OPEN_LOG is done by the mode), print what each opens, then exit
 //   CalendarDesk --open-link <url> do what a click on that link does (use with NEXTCAL_OPEN_LOG), then exit
+//   CalendarDesk --quit            quit the running copy and exit (the Calendar window's Quit uses it)
+//   CalendarDesk --minimal-menu / --login-approval-text   print the small menu of Settings and Welcome / the login approval note, then exit
 //   CalendarDesk --brand-links     print every link to Manly Beach Labs the app can open (with its utm_ tags), then exit
 //
 // Environment (tests): NEXTCAL_ICS_FILE=<path or url> uses only that ICS source,
@@ -84,6 +86,16 @@ if CommandLine.arguments.contains("--dump") {
         print("\(when)  \(e.title)" + (e.joinURL.map { "  [join: \($0.host ?? "?")]" } ?? ""))
         for l in e.links { print("    - \(l.title) <\(l.url.host ?? "")> (\(l.symbol))") }
     }
+    exit(0)
+}
+
+// CalendarDesk --quit: started by the Calendar window's Quit (open -g -n -b ... --args --quit). Quits the running copy at once, shows nothing.
+if CommandLine.arguments.contains("--quit") { quitOtherCopies(); exit(0) }
+if CommandLine.arguments.contains("--minimal-menu") { _ = NSApplication.shared; MinimalMenu.outline().forEach { print($0) }; exit(0) }   // the small menu of Settings and Welcome, as text
+if CommandLine.arguments.contains("--login-approval-text") {   // the Open at login approval note per macOS version, and its button
+    for v in [13, 14, 15, 26] { print("macOS \(v): \(LoginItem.approvalText(osMajor: v))") }
+    print("button: \(LoginItem.approvalButton) -> \(LoginItem.approvalURL)")
+    print("checkbox while approval is needed: off (never mixed)")
     exit(0)
 }
 
@@ -252,7 +264,7 @@ if CommandLine.arguments.contains("--setup-calendar-app") {
     let setup = CalendarSetup(dryRun: CommandLine.arguments.contains("--dry-run")) { print($0) }
     do { try setup.run(); exit(0) }
     catch SetupFailure.needsFirefoxPWA {
-        print("firefoxpwa is missing. Open the Welcome window (Settings & More, Set up Google Calendar…) and click \"Install in Terminal\"."); exit(1)
+        print("firefoxpwa is missing. Open the Welcome window (Settings & More > Set Up Calendar Desk…) and click \"Install in Terminal\"."); exit(1)
     } catch { print("error: \(error.localizedDescription)"); exit(1) }
 }
 if CommandLine.arguments.contains("--click-all") {

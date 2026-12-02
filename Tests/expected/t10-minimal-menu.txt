@@ -1,0 +1,15 @@
+Calendar Desk
+  About Calendar Desk
+  Settings & More…   [⌘,]
+  ------
+  Hide Calendar Desk   [⌘h]
+  ------
+  Quit Calendar Desk   [⌘q]
+Edit
+  Cut   [⌘x]
+  Copy   [⌘c]
+  Paste   [⌘v]
+  Select All   [⌘a]
+Window
+  Minimize   [⌘m]
+  Close   [⌘w]

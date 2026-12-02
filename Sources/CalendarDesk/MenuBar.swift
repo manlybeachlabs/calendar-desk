@@ -83,6 +83,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     func applicationWillTerminate(_ n: Notification) { gateCleanup() }   // the page hashes do not stay on disk after quit
 
+    /// Set while this program is quitting or has just started the window app hidden (a "reopen" must not bring a window forward then).
+    var quitting = false
+    var hiddenStartUntil: Date?
+
     /// Posted to the copy that is already running when a second copy is started with --show-settings (see below).
     static let showSettingsName = Notification.Name("com.manlybeachlabs.calendar.show-settings")
 
@@ -96,6 +100,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             exit(0)
         }
         DistributedNotificationCenter.default().addObserver(forName: AppDelegate.showSettingsName, object: nil, queue: .main) { _ in SettingsWindow.show() }
+        // Settings and Welcome belong to a program with no menu of its own: while one of them is key it gets the small menu (Edit for the
+        // address field, ⌘Q, ⌘W), and the menu goes away when they close.
+        NotificationCenter.default.addObserver(forName: NSWindow.didBecomeKeyNotification, object: nil, queue: .main) { n in
+            if n.object is AppWindow { NSApp.mainMenu = MinimalMenu.build() }
+        }
+        NotificationCenter.default.addObserver(forName: NSWindow.willCloseNotification, object: nil, queue: .main) { n in
+            if n.object is AppWindow { NSApp.mainMenu = nil }
+        }
         menu.delegate = self
         item.menu = menu
         if let b = item.button {
@@ -121,6 +133,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         if !FirstRun.isDone { FirstRunWindow.show() }   // until the set-up is finished (a sign-in or a private address marks it done); the menu's "Set Up Calendar Desk…" opens it again
         else if FirstRun.installRequested, !ConnectFlow.isConnected() { FirstRunWindow.show() }   // the Terminal install ended and started Calendar Desk again
         let reason = launchReason(arguments: CommandLine.arguments, launchedAsLoginItem: launchedAsLoginItem())
+        if loginStartsWindowApp(reason, calendarAppSetUp: calendarAppIsSetUp()) {   // one switch starts both parts, the window hidden
+            hiddenStartUntil = Date().addingTimeInterval(20)
+            startCalendarAppHidden()
+        }
         if reason == .showSettings { SettingsWindow.show() }   // from the Calendar app's "Calendar Desk Settings…"
         // Opening Calendar Desk opens the app: the Calendar window (not at login, not for the settings, not before the Welcome window has set it up).
         if launchOpensCalendarWindow(reason, calendarAppSetUp: calendarAppIsSetUp()) { openInCalendarApp(nil) }   // (a cold start renames the Calendar app first)
@@ -138,6 +154,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     /// `open -b` while Calendar Desk already runs (the install script, or a double-click in Applications): bring the Welcome window
     /// back while setup is unfinished, otherwise bring the Calendar window to the front (Settings & More when there is no Calendar app).
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+        if quitting { return true }
+        if let t = hiddenStartUntil, Date() < t { return true }   // the hidden login start of the window app says hello with an `open`: stay hidden
         if !FirstRun.isDone { FirstRunWindow.show(); return true }   // set-up unfinished: a user launch shows the Welcome window again
         switch reopenAction(installRequested: FirstRun.installRequested, connected: ConnectFlow.isConnected(), hasVisibleWindows: flag, calendarAppSetUp: calendarAppIsSetUp()) {
         case .welcome: FirstRunWindow.show()
@@ -326,7 +344,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let settings = NSMenuItem(title: "Settings & More…", action: #selector(showSettings), keyEquivalent: ","); settings.target = self
         settings.image = symbol("gearshape")
         menu.addItem(settings)
-        menu.addItem(withTitle: "Quit Calendar Desk", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+        let quit = NSMenuItem(title: "Quit Calendar Desk", action: #selector(quitAll), keyEquivalent: "q"); quit.target = self
+        menu.addItem(quit)
+    }
+    /// One Quit for the whole app: the window app is asked to quit first, then this program quits.
+    @objc func quitAll() {
+        quitting = true
+        quitCalendarWindowApp()
+        NSApp.terminate(nil)
     }
     @objc func showSettings() { SettingsWindow.show() }
     @objc func signInAgain() { FirstRunWindow.show() }
@@ -357,4 +382,75 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         if let u = (sender.representedObject as? EventLinks)?.join { openJoinURL(u) }
     }
     @objc func openCalendar() { openInCalendarApp(nil) }
+}
+
+// MARK: - One app, one Quit
+
+/// Asks the Calendar window app (the Firefox web app) to quit, the same as its own Quit Calendar Desk. Does nothing when it is not running.
+/// Tests with NEXTCAL_OPEN_LOG record it instead.
+func quitCalendarWindowApp() {
+    if let log = openLogFile() { appendOpenLog("quit calendar-app", to: log); return }
+    guard let site = calendarSite(), let pid = runningPID(siteID: site.id) else { return }
+    NSRunningApplication(processIdentifier: pid)?.terminate()
+}
+
+/// `CalendarDesk --quit` (started by the window app's quit hook with `open -g -n`): quits the running copy of this program, never shows a window, then exits.
+func quitOtherCopies() {
+    if let id = Bundle.main.bundleIdentifier {
+        for a in NSRunningApplication.runningApplications(withBundleIdentifier: id) where a.processIdentifier != ProcessInfo.processInfo.processIdentifier { a.terminate() }
+    }
+}
+
+/// At login the window app starts too, hidden and not in front (`login item` start only).
+func loginStartsWindowApp(_ reason: LaunchReason, calendarAppSetUp: Bool) -> Bool { reason == .loginItem && calendarAppSetUp }
+func startCalendarAppHidden() {
+    if let log = openLogFile() { appendOpenLog("start calendar-app hidden", to: log); return }
+    guard let site = calendarSite(), runningPID(siteID: site.id) == nil, let app = calendarAppFile(name: site.name) else { return }
+    let c = NSWorkspace.OpenConfiguration()
+    c.activates = false; c.hides = true
+    NSWorkspace.shared.openApplication(at: app, configuration: c) { _, _ in }
+}
+
+// MARK: - The small menu of Settings and Welcome
+
+/// What `NSApp.mainMenu` is while a Settings or Welcome window is key (nil otherwise).
+enum MinimalMenu {
+    static let appName = "Calendar Desk"
+    /// The text outline of the menu, for the tests: "Menu > Item [key]".
+    static func outline() -> [String] {
+        var out: [String] = []
+        for top in build().items {
+            out.append(top.title.isEmpty ? (top.submenu?.title ?? "") : top.title)
+            for i in top.submenu?.items ?? [] { out.append("  " + (i.isSeparatorItem ? "------" : i.title + (i.keyEquivalent.isEmpty ? "" : "   [⌘\(i.keyEquivalent)]"))) }
+        }
+        return out
+    }
+    static func build() -> NSMenu {
+        let bar = NSMenu()
+        func add(_ title: String, _ items: [NSMenuItem]) {
+            let top = NSMenuItem(title: title, action: nil, keyEquivalent: "")
+            let sub = NSMenu(title: title); items.forEach { sub.addItem($0) }
+            top.submenu = sub; bar.addItem(top)
+        }
+        func item(_ title: String, _ action: Selector?, _ key: String = "", target: AnyObject? = nil) -> NSMenuItem {
+            let i = NSMenuItem(title: title, action: action, keyEquivalent: key); i.target = target; return i
+        }
+        let d = NSApp.delegate as? AppDelegate
+        add(appName, [
+            item("About \(appName)", #selector(AppDelegate.showSettings), target: d),
+            item("Settings & More…", #selector(AppDelegate.showSettings), ",", target: d),
+            .separator(),
+            item("Hide \(appName)", #selector(NSApplication.hide(_:)), "h"),
+            .separator(),
+            item("Quit \(appName)", #selector(AppDelegate.quitAll), "q", target: d),
+        ])
+        add("Edit", [
+            item("Cut", #selector(NSText.cut(_:)), "x"), item("Copy", #selector(NSText.copy(_:)), "c"),
+            item("Paste", #selector(NSText.paste(_:)), "v"), item("Select All", #selector(NSText.selectAll(_:)), "a"),
+        ])
+        add("Window", [
+            item("Minimize", #selector(NSWindow.performMiniaturize(_:)), "m"), item("Close", #selector(NSWindow.performClose(_:)), "w"),
+        ])
+        return bar
+    }
 }
