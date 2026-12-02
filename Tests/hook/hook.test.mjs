@@ -43,7 +43,7 @@ function menuBar() {   // the parts of Firefox's menu bar that the script touche
     menu("history-menu", item("menu_showAllHistory")), menu("bookmarksMenu", item("bookmarksShowAll")), menu("profiles-menu", item("menu_newProfile")),
     menu("tools-menu", item("menu_openDownloads"), item("menu_openAddons"), item("sync-setup"), item("menu_pageInfo")),
     menu("helpMenu", item("menu_openHelp"), item("help_reportBrokenSite")),
-    new El("menu", "mac-application-menu-items", [item("menu_settings"), item("menu_preferences"), item("menu_setAsDefault"), item("menu_referralsPage"), item("menu_mac_touch_bar"), item("menu_mac_hide_app"), item("aboutName")]),
+    new El("menu", "mac-application-menu-items", [item("menu_settings"), item("menu_preferences"), item("menu_setAsDefault"), item("menu_referralsPage"), item("menu_mac_touch_bar"), item("menu_mac_hide_app"), item("aboutName"), item("openFileKb"), item("key_privatebrowsing"), item("key_sanitize")]),
     item("menu_FileQuitItem"),
   ]);
 }
@@ -58,7 +58,7 @@ const Services = {
 const Cc = { "@mozilla.org/file/local;1": { createInstance: () => ({ initWithPath(p) { this.path = p; } }) },
   "@mozilla.org/process/util;1": { createInstance: () => ({ init(f) { this.file = f; }, runAsync(args, n) { launched.push({ file: this.file.path, args, n }); } }) } };
 const ChromeUtils = { importESModule: () => ({ setInterval: (f, ms) => timers.push({ f, ms }), setTimeout: (f, ms) => { timers.push({ f, ms, once: true }); return 0; } }) };
-const api = new Function("ChromeUtils", "Services", "PathUtils", "IOUtils", "Cc", "Ci", source + "\nreturn { trim, hideMenu, tweak, guardPreferences, dockMenu, settingsOpenArgs, calendarDeskArgs, openSettings, startCalendarDesk, startTimers, fixAppMenu };")(
+const api = new Function("ChromeUtils", "Services", "PathUtils", "IOUtils", "Cc", "Ci", source + "\nreturn { trim, hideMenu, tweak, guardPreferences, dockMenu, settingsOpenArgs, calendarDeskArgs, openSettings, startCalendarDesk, startTimers, fixAppMenu, brandWindow, windowTitleFor, tabLabelFor };")(
   ChromeUtils, Services, { join: (...p) => p.join("/") }, { stat: async () => ({ lastModified: 1 }) }, Cc, { nsIFile: {} });
 
 // ---- checks ------------------------------------------------------------------------------------------------------
@@ -97,10 +97,12 @@ check("the Calendar window starts the menu bar program in the background (no win
   const bar = menuBar(); const d = fakeDocument(bar); d.documentElement.add(bar);
   const win = { document: d, addEventListener() {}, openPreferences() { win.opened = (win.opened || 0) + 1; } };
   api.tweak(win);
-  check("the application menu's Settings… is renamed for Calendar Desk", bar.find("menu_settings").getAttribute("label") === "Calendar Desk Settings…" && bar.find("menu_preferences").getAttribute("label") === "Calendar Desk Settings…");
-  check("Set as Default Browser, Share Firefox, Touch Bar and About Firefox are removed", ["menu_setAsDefault", "menu_referralsPage", "menu_mac_touch_bar", "aboutName"].every((id) => !bar.find(id)));
+  check("the application menu's Settings is 'Settings & About…'", bar.find("menu_settings").getAttribute("label") === "Settings & About…" && bar.find("menu_preferences").getAttribute("label") === "Settings & About…");
+  check("the application menu has 'About Calendar Desk', 'Hide Calendar Desk' and 'Quit Calendar Desk'", bar.find("aboutName").getAttribute("label") === "About Calendar Desk" && bar.find("menu_mac_hide_app").getAttribute("label") === "Hide Calendar Desk" && bar.find("menu_FileQuitItem").getAttribute("label") === "Quit Calendar Desk");
+  check("Set as Default Browser, Share Firefox and Touch Bar are removed", ["menu_setAsDefault", "menu_referralsPage", "menu_mac_touch_bar"].every((id) => !bar.find(id)));
+  check("the shortcuts of the hidden menus are disabled (an id that is not there is ignored)", ["openFileKb", "key_privatebrowsing", "key_sanitize"].every((id) => bar.find(id).getAttribute("disabled") === "true"));
   check("History, Bookmarks, Profiles and Help are hidden", ["history-menu", "bookmarksMenu", "profiles-menu", "helpMenu"].every((id) => bar.find(id).hidden));
-  check("Tools gets 'Browser Settings (advanced)…' (the only way to Firefox's own settings)", visible(bar.find("tools-menu")).includes("calendar-desk-browser-settings") && bar.find("calendar-desk-browser-settings").getAttribute("label") === "Browser Settings (advanced)…");
+  check("Tools gets 'Advanced Browser Settings…' (the only way to Firefox's own settings)", visible(bar.find("tools-menu")).includes("calendar-desk-browser-settings") && bar.find("calendar-desk-browser-settings").getAttribute("label") === "Advanced Browser Settings…");
   check("Tools keeps exactly Downloads, Page Info and the advanced item", JSON.stringify(visible(bar.find("tools-menu")).filter((x) => x !== "-")) === JSON.stringify(["menu_openDownloads", "menu_pageInfo", "calendar-desk-browser-settings"]), JSON.stringify(visible(bar.find("tools-menu"))));
   check("View keeps Zoom and Full Screen only", JSON.stringify(visible(bar.find("view-menu")).filter((x) => x !== "-")) === JSON.stringify(["viewFullZoomMenu", "enterFullScreenItem"]), JSON.stringify(visible(bar.find("view-menu"))));
   const before = JSON.stringify(visible(bar.find("tools-menu")));
@@ -133,7 +135,40 @@ check("the Calendar window starts the menu bar program in the background (no win
   const hidden = new El("window"); const dockMenu = new El("menupopup", "menu_mac_dockmenu", [item("macDockMenuNewWindow"), item("macDockMenuNewPrivateWindow")]); hidden.add(dockMenu);
   Services.appShell.hiddenDOMWindow.document = { getElementById: (id) => hidden.find(id), createXULElement: (n) => new El(n) };
   api.dockMenu(); api.dockMenu();
-  check("the Dock menu gets 'Calendar Desk Settings…' first, once", dockMenu.children[0].id === "calendar-desk-dock-settings" && dockMenu.children.filter((c) => c.id === "calendar-desk-dock-settings").length === 1);
+  check("the Dock menu gets 'Settings & About…' first, once", dockMenu.children[0].id === "calendar-desk-dock-settings" && dockMenu.children.filter((c) => c.id === "calendar-desk-dock-settings").length === 1);
+  check("the Dock menu item is named 'Settings & About…'", dockMenu.children[0].getAttribute("label") === "Settings & About…");
   check("the Dock menu loses 'New Private Window'", dockMenu.find("macDockMenuNewPrivateWindow").hidden === true);
+}
+{ // the About item and the Settings item open Calendar Desk's Settings & About
+  const bar = menuBar(); const d = fakeDocument(bar); d.documentElement.add(bar);
+  const handlers = []; const win = { document: d, addEventListener: (t, f) => { if (t === "command") handlers.push(f); } };
+  api.tweak(win); const n = launched.length;
+  let stopped = 0; handlers.forEach((h) => h({ target: { id: "aboutName" }, stopImmediatePropagation() { stopped++; }, preventDefault() {} }));
+  check("the About item opens Settings & About (Firefox's About window does not open)", launched.length === n + 1 && stopped === 1 && JSON.stringify(launched[n].args) === JSON.stringify(api.settingsOpenArgs()));
+}
+{ // names
+  const t = api.tabLabelFor, w = api.windowTitleFor, cal = "https://calendar.google.com/calendar/u/0/r/week";
+  check("tab label, personal account", t(cal, "Google Calendar - Week of November 30, 2026") === "Week of November 30, 2026", t(cal, "Google Calendar - Week of November 30, 2026"));
+  check("tab label, Workspace account", t(cal, "Acme Ltd - Calendar - Week of November 30, 2026") === "Week of November 30, 2026", t(cal, "Acme Ltd - Calendar - Week of November 30, 2026"));
+  check("tab label, event page", t("https://calendar.google.com/calendar/u/0/r/eventedit", "Calendar - Event details") === "Event details");
+  check("tab label, settings page", t("https://calendar.google.com/calendar/u/0/r/settings", "Google Calendar - Settings") === "Settings");
+  check("tab label with nothing to match is 'Calendar'", t(cal, "Loading") === "Calendar" && t(cal, "") === "Calendar");
+  check("tab label of the sign-in page is unchanged", t("https://accounts.google.com/signin", "Sign in - Google Accounts") === "Sign in - Google Accounts");
+  check("tab label of a Meet tab is unchanged", t("https://meet.google.com/abc-defg-hij", "Meet - abc-defg-hij") === "Meet - abc-defg-hij");
+  check("window title on calendar.google.com is 'Calendar Desk'", w(cal, "Acme Ltd - Calendar - Week of November 30, 2026") === "Calendar Desk");
+  check("window title elsewhere is '<page title> — Calendar Desk'", w("https://meet.google.com/abc", "Meet – abc") === "Meet – abc — Calendar Desk" && w("https://meet.google.com/abc", "") === "Calendar Desk");
+}
+{ // brandWindow: the Firefox functions are wrapped, and a missing one is left alone
+  const tab = { linkedBrowser: { currentURI: { spec: "https://calendar.google.com/" }, contentTitle: "Google Calendar - Week of November 30, 2026" }, attrs: {}, getAttribute(k) { return this.attrs[k] ?? null; }, setAttribute(k, v) { this.attrs[k] = v; } };
+  const listeners = {}; let titlebar = 0;
+  const gb = { tabs: [tab], tabContainer: { addEventListener: (t, f) => { listeners[t] = f; } }, addTabsProgressListener() {}, getWindowTitleForBrowser: () => "Google Calendar", updateTitlebar() { titlebar++; } };
+  const win = { gBrowser: gb, addEventListener() {} };
+  api.brandWindow(win);
+  check("the tab is labelled with the week", tab.attrs.label === "Week of November 30, 2026", JSON.stringify(tab.attrs));
+  check("the window title of the calendar tab is 'Calendar Desk' and the title bar is refreshed", gb.getWindowTitleForBrowser(tab.linkedBrowser) === "Calendar Desk" && titlebar > 0);
+  tab.linkedBrowser.contentTitle = "Acme - Calendar - Week of December 7, 2026"; listeners.TabAttrModified({ target: tab });
+  check("a new title relabels the tab on TabAttrModified", tab.attrs.label === "Week of December 7, 2026");
+  const bare = { gBrowser: { tabs: [], addTabsProgressListener() {} }, addEventListener() {} };
+  check("with no title function and no tab strip nothing fails (Google's own title stays)", (() => { try { api.brandWindow(bare); return bare.gBrowser.getWindowTitleForBrowser === undefined; } catch (_) { return false; } })());
 }
 process.exit(failed ? 1 : 0);
