@@ -205,6 +205,54 @@ if CommandLine.arguments.contains("--r3f-lines") {   // the two pure decisions, 
     print("sign-in-again, no cookie, live read ok: \(welcomeConnected(cookiePresent: false, fingerprint: nil, stale: "a", liveReadOK: true) ? "signed in" : "still signed out")")
     exit(0)
 }
+if let i = CommandLine.arguments.firstIndex(of: "--setup-pty-test"), i + 1 < CommandLine.arguments.count {   // runs a script in the window's pseudo-terminal without any window (tests)
+    let runner = SetupRunner.shared
+    var asked = 0
+    let cancelAfter = Double(ProcessInfo.processInfo.environment["PTY_TEST_CANCEL_AFTER"] ?? "")
+    runner.onExit = { code, cancelled in
+        print("exit status \(code)\(cancelled ? " (cancelled)" : "")")
+        print("password asked for: \(asked) time(s); the typed word is in the pane: \(runner.console.text.contains("hunter2") ? "YES" : "no")")
+        print("machine lines in the pane: \(runner.console.text.contains("@@") ? "YES" : "no")")
+        print("state: done \(runner.state.done.map { $0.rawValue }.sorted().joined(separator: ",")), current \(runner.state.current?.rawValue ?? "-"), failure \(runner.state.failure ?? "-"), overall \(runner.state.overallPercent) %")
+        print("--- pane\n" + runner.console.text)
+        exit(0)
+    }
+    do { try runner.start(script: CommandLine.arguments[i + 1], items: Requirement.allCases) } catch { print("could not start: \(error)"); exit(1) }
+    Timer.scheduledTimer(withTimeInterval: 0.1, repeats: true) { _ in if runner.wantsHiddenLine { asked += 1; runner.send("hunter2") } }
+    if let c = cancelAfter { DispatchQueue.main.asyncAfter(deadline: .now() + c) { runner.cancel() } }
+    RunLoop.main.run()
+}
+if CommandLine.arguments.contains("--i1-lines") {   // the pure parts of the setup inside the window: console text, machine lines, progress
+    func show(_ s: String) -> String { s.replacingOccurrences(of: "\n", with: "⏎") }
+    var b = ConsoleBuffer(); b.feed("one\r\ntwo\n"); print("lf and crlf end lines: [\(show(b.text))]")
+    b = ConsoleBuffer(); b.feed("Downloading 10 %\rDownloading 50 %\rDone       "); print("carriage return rewrites the line: [\(show(b.text))]")
+    b = ConsoleBuffer(); b.feed("abc\u{08}\u{08}X"); print("backspace steps back: [\(show(b.text))]")
+    b = ConsoleBuffer(); b.feed("\u{1B}[1;32mgreen\u{1B}[0m \u{1B}[?25lhidden\u{1B}[?25h \u{1B}]0;title\u{07}ok"); print("ansi removed: [\(show(b.text))]")
+    b = ConsoleBuffer(); b.feed("abcdef\r\u{1B}[Kxy"); print("erase line: [\(show(b.text))]")
+    b = ConsoleBuffer(); let euro = Array("€ é".utf8); b.feed(Data(euro[0..<1])); b.feed(Data(euro[1..<2])); b.feed(Data(euro[2...])); print("utf-8 split in reads: [\(show(b.text))]")
+    b = ConsoleBuffer(); let e = Array("a\u{1B}[1;3".utf8); b.feed(Data(e)); b.feed("2mb\u{1B}"); b.feed("[0mc"); print("escape split in reads: [\(show(b.text))]")
+    b = ConsoleBuffer(); for i in 1...2500 { b.feed("line \(i)\n") }; print("line cap: \(b.lines.count) lines kept, first [\(b.lines.first ?? "")], last [\(b.lines.last ?? "")]")
+    for l in ["@@step clt", "@@percent runtime 42", "@@percent runtime 250", "@@done brew", "@@fail network", "@@step nothing", "@@percent runtime x", "@@fail Bad Reason", "plain text", "@@"] {
+        print("machine line \(l): \(parseMachineLine(l).map { "\($0)" } ?? "ignored")")
+    }
+    var sp = LineSplitter(); print("split lines: \(sp.feed(Data("@@step c".utf8))) \(sp.feed(Data("lt\n@@done clt\n@@per".utf8)))")
+    func pct(_ items: [Requirement], _ events: [SetupEvent]) -> Int { var s = SetupState(items: items); events.forEach { s.apply($0) }; return s.overallPercent }
+    let all = Requirement.allCases
+    print("weights: " + all.map { "\($0.rawValue)=\(SetupState.weights[$0] ?? 0)" }.joined(separator: " "))
+    print("all four, nothing yet: \(pct(all, []))")
+    print("all four, Apple tools done: \(pct(all, [.step(.clt), .done(.clt)]))")
+    print("all four, Apple and Homebrew done: \(pct(all, [.done(.clt), .done(.brew)]))")
+    print("all four, engine 50 % but not its turn: \(pct(all, [.done(.clt), .step(.brew), .percent(.runtime, 50)]))")
+    print("all four, at the engine step, 50 %: \(pct(all, [.done(.clt), .done(.brew), .done(.firefoxpwa), .step(.runtime), .percent(.runtime, 50)]))")
+    print("all four, everything done: \(pct(all, all.map { .done($0) }))")
+    for p in [0, 25, 50, 100] { print("only the engine, \(p) %: \(pct([.runtime], [.step(.runtime), .percent(.runtime, p)]))") }
+    print("only Homebrew and Firefox PWA, Homebrew done: \(pct([.brew, .firefoxpwa], [.done(.brew)]))")
+    print("engine step at its start (no percent yet): \(pct([.firefoxpwa, .runtime], [.done(.firefoxpwa), .step(.runtime)]))")
+    for (item, p, apple) in [(nil, nil, false), (.clt, nil, false), (.clt, nil, true), (.brew, nil, false), (.firefoxpwa, nil, false), (.runtime, nil, false), (.runtime, 42, false), (.runtime, 100, false)] as [(Requirement?, Int?, Bool)] {
+        print("status \(item?.rawValue ?? "none") \(p.map { "\($0) %" } ?? "-")\(apple ? " apple window" : ""): \(Strings.installStatus(item: item, percent: p, appleWindow: apple))")
+    }
+    exit(0)
+}
 if CommandLine.arguments.contains("--first-run-text") {   // every visible string of the Welcome window, per stage, with word counts
     let m = Requirements.missing()
     print("requirements missing: " + (m.isEmpty ? "none" : m.map { $0.rawValue }.joined(separator: ",")))
@@ -213,11 +261,11 @@ if CommandLine.arguments.contains("--first-run-text") {   // every visible strin
     _ = NSApplication.shared
     print(FirstRunWindow().stackOrder())
     for stage in WelcomeStage.allCases {
-        let installStages: [WelcomeStage] = [.install, .installFailed, .lowSpace, .waiting]
+        let installStages: [WelcomeStage] = [.install, .installFailed, .lowSpace, .installing, .waiting]
         if stage != .moveFirst, m.isEmpty == installStages.contains(stage) { continue }    // with requirements missing only the install stages occur, otherwise only the others
         let l = Strings.look(stage, missing: m)
         print("-- \(stage.rawValue)")
-        print("   title: \(Strings.welcomeTitle)")
+        print("   title: \(l.title ?? Strings.welcomeTitle)")
         if let x = l.line { print("   line: \(x)") }
         if let x = l.button { print("   button: \(x)" + (l.buttonEnabled ? "" : " (disabled)")) }
         if let x = l.note { print("   note: \(x)" + (l.busy ? " (spinner)" : "")) }
@@ -234,7 +282,7 @@ if CommandLine.arguments.contains("--first-run-text") {   // every visible strin
 if CommandLine.arguments.contains("--clipping") {   // Welcome (every stage) and Settings: any text that needs more height than its box has
     _ = NSApplication.shared
     let m = Requirements.missing()
-    let installStages: [WelcomeStage] = [.install, .installFailed, .lowSpace, .waiting]
+    let installStages: [WelcomeStage] = [.install, .installFailed, .lowSpace, .installing, .waiting]
     let stages = WelcomeStage.allCases.filter { $0 == .moveFirst || m.isEmpty != installStages.contains($0) }
     let lines = FirstRunWindow().clippingReport(stages: stages) + (m.isEmpty ? SettingsWindow.shared.clippingReport() : [])
     lines.forEach { print($0) }

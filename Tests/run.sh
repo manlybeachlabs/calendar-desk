@@ -89,17 +89,29 @@ install_script_run() {
   printf '#!/bin/bash\nif [ "$1 $2" = "runtime install" ]; then echo "fake: downloading the engine"; mkdir -p "%s/runtime/Firefox.app"; fi\n' "$t/pwa" > "$t/bin/firefoxpwa"
   printf '#!/bin/bash\necho "fake open $*" >> "%s/open.log"\n' "$t" > "$t/bin/open"
   printf '#!/bin/bash\necho staff admin\n' > "$t/bin/id"       # the script's admin check and network check must not depend on this Mac
-  printf '#!/bin/bash\nexit 0\n' > "$t/bin/curl"
+  # fake curl: the resolved address, the size header, a 1000-byte download; anything else just succeeds. Fake hdiutil: the file cannot be attached.
+  cat > "$t/bin/curl" <<'CURL'
+#!/bin/bash
+case "$*" in
+  *url_effective*) printf 'https://example.invalid/firefox.dmg' ;;
+  *) case "$1" in
+       -sIL) printf 'HTTP/2 200\r\ncontent-length: 1000\r\n\r\n' ;;
+       -fsSL) while [ $# -gt 0 ]; do [ "$1" = -o ] && head -c 1000 /dev/zero > "$2"; shift; done ;;
+     esac ;;
+esac
+exit 0
+CURL
+  printf '#!/bin/bash\nexit 1\n' > "$t/bin/hdiutil"
   chmod +x "$t/bin/"*
   NEXTCAL_HOME="$t/home" NEXTCAL_PWA_DIR="$t/pwa" NEXTCAL_FAKE_DEPS=missing:runtime "$BIN" --print-install-script > "$t/install.command"
   echo "bash -n: $(bash -n "$t/install.command" && echo ok)"
   echo "header lists: $(grep -c '^#   - ' "$t/install.command") item(s)"
   echo "waits for the Command Line Tools at most: $(grep -E 'waited" -ge' "$t/install.command" | grep -oE -e '-ge [0-9]+' | head -1 | cut -d' ' -f2) seconds, then stops"
-  for w in 'sudo -v' 'NONINTERACTIVE=1' 'pgrep' '.step' '.failed'; do echo "script contains $w: $(grep -cF -e "$w" "$t/install.command" | sed 's/^[1-9][0-9]*$/yes/;s/^0$/NO/')"; done
+  for w in 'sudo -v' 'NONINTERACTIVE=1' 'pgrep' '.step' '.failed' 'softwareupdate' 'hdiutil attach' 'firefoxpwa runtime install'; do echo "script contains $w: $(grep -cF -e "$w" "$t/install.command" | sed 's/^[1-9][0-9]*$/yes/;s/^0$/NO/')"; done
   echo "last line: $(tail -n 1 "$t/install.command" | sed 's/^ *//')"
   for run in 1 2; do
     echo "== run $run"
-    PATH="$t/bin:/usr/bin:/bin" bash "$t/install.command" 2>&1 | grep -E '^(Setting up|Step|All set|That did)'
+    mkdir -p "$t/h"; HOME="$t/h" PATH="$t/bin:/usr/bin:/bin" bash "$t/install.command" 2>&1 | grep -E '^(Setting up|Step|All set|That did)'
     echo "marker removed at the end: $([ -e "$t/home/CalendarDesk-install.running" ] && echo no || echo yes)"
     echo "step marker at the end: $(cat "$t/home/CalendarDesk-install.step"); failed marker: $([ -e "$t/home/CalendarDesk-install.failed" ] && echo yes || echo no)"
   done

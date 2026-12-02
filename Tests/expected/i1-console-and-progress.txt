@@ -1,0 +1,40 @@
+lf and crlf end lines: [one⏎two⏎]
+carriage return rewrites the line: [Done        50 %]
+backspace steps back: [aXc]
+ansi removed: [green hidden ok]
+erase line: [xy]
+utf-8 split in reads: [€ é]
+escape split in reads: [abc]
+line cap: 2000 lines kept, first [line 501], last [line 2500]
+machine line @@step clt: step(CalendarDesk.Requirement.clt)
+machine line @@percent runtime 42: percent(CalendarDesk.Requirement.runtime, 42)
+machine line @@percent runtime 250: percent(CalendarDesk.Requirement.runtime, 100)
+machine line @@done brew: done(CalendarDesk.Requirement.brew)
+machine line @@fail network: fail("network")
+machine line @@step nothing: ignored
+machine line @@percent runtime x: ignored
+machine line @@fail Bad Reason: ignored
+machine line plain text: ignored
+machine line @@: ignored
+split lines: [] ["@@step clt", "@@done clt"]
+weights: clt=35 brew=25 firefoxpwa=15 runtime=25
+all four, nothing yet: 0
+all four, Apple tools done: 35
+all four, Apple and Homebrew done: 60
+all four, engine 50 % but not its turn: 35
+all four, at the engine step, 50 %: 87
+all four, everything done: 100
+only the engine, 0 %: 0
+only the engine, 25 %: 25
+only the engine, 50 %: 50
+only the engine, 100 %: 100
+only Homebrew and Firefox PWA, Homebrew done: 62
+engine step at its start (no percent yet): 37
+status none -: Getting started…
+status clt -: Installing Apple's developer tools…
+status clt - apple window: Apple's own installer is open. Click Install there.
+status brew -: Installing Homebrew…
+status firefoxpwa -: Installing Firefox PWA…
+status runtime -: Downloading the Firefox engine…
+status runtime 42 %: Downloading the Firefox engine… 42 %
+status runtime 100 %: Installing the Firefox engine…

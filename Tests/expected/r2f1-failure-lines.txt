@@ -1,4 +1,4 @@
-   note: The Terminal window shows what went wrong.
+   note: The setup log in the settings folder shows what went wrong.
    reason admin: This needs a Mac administrator account.
    reason network: No internet connection. Connect and try again.
    reason clt-cancelled: Apple's installer was closed. Try again and click Install.
@@ -6,3 +6,4 @@
    reason brew: Homebrew did not install. + note
    reason pwa: Firefox PWA did not install. + note
    reason runtime: The Firefox engine did not download. Try again. + note
+   reason stopped: The setup was stopped. Press Install to start again.

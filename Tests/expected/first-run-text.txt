@@ -53,8 +53,8 @@ ORDER: icon title line primary note tiles small made
 -- install
    title: Welcome to Calendar Desk!
    line: First, a few free tools.
-   button: Install in Terminal
-   note: Opens Terminal and Apple's installer. Can take a while.
+   button: Install
+   note: Can take a while. Apple's own installer may open.
    tile: Apple Developer Tools | From Apple | icon hammer.fill
    tile: Homebrew | Installs Mac tools | icon shippingbox.fill
    tile: Firefox PWA | Calendar window | icon macwindow
@@ -64,8 +64,8 @@ ORDER: icon title line primary note tiles small made
 -- installFailed
    title: Welcome to Calendar Desk!
    line: That did not finish. Try again.
-   button: Install in Terminal
-   note: The Terminal window shows what went wrong.
+   button: Install
+   note: The setup log in the settings folder shows what went wrong.
    tile: Apple Developer Tools | From Apple | icon hammer.fill
    tile: Homebrew | Installs Mac tools | icon shippingbox.fill
    tile: Firefox PWA | Calendar window | icon macwindow
@@ -77,13 +77,17 @@ ORDER: icon title line primary note tiles small made
    reason brew: Homebrew did not install. + note
    reason pwa: Firefox PWA did not install. + note
    reason runtime: The Firefox engine did not download. Try again. + note
-   visible words: 34 (BUDGET installFailed ≤ 45)
+   reason stopped: The setup was stopped. Press Install to start again.
+   visible words: 38 (BUDGET installFailed ≤ 45)
 -- lowSpace
    title: Welcome to Calendar Desk!
    line: Your Mac is almost out of space.
    button: Open Storage Settings…
    note: Calendar Desk continues by itself when there's room.
    visible words: 19 (BUDGET lowSpace ≤ 45)
+-- installing
+   title: Setting up Calendar Desk
+   visible words: 4 (BUDGET installing ≤ 45)
 -- waiting
    title: Welcome to Calendar Desk!
    line: Installing in Terminal…
@@ -105,8 +109,8 @@ ORDER: icon title line primary note tiles small made
 -- install
    title: Welcome to Calendar Desk!
    line: First, a few free tools.
-   button: Install in Terminal
-   note: Opens Terminal and Apple's installer. Can take a while.
+   button: Install
+   note: Can take a while. Apple's own installer may open.
    tile: Firefox PWA | Calendar window | icon macwindow
    tile: Firefox engine | From Mozilla | icon globe
    small print: All open source and well known. Your password stays hidden as you type.
@@ -114,8 +118,8 @@ ORDER: icon title line primary note tiles small made
 -- installFailed
    title: Welcome to Calendar Desk!
    line: That did not finish. Try again.
-   button: Install in Terminal
-   note: The Terminal window shows what went wrong.
+   button: Install
+   note: The setup log in the settings folder shows what went wrong.
    tile: Firefox PWA | Calendar window | icon macwindow
    tile: Firefox engine | From Mozilla | icon globe
    reason admin: This needs a Mac administrator account.
@@ -125,13 +129,17 @@ ORDER: icon title line primary note tiles small made
    reason brew: Homebrew did not install. + note
    reason pwa: Firefox PWA did not install. + note
    reason runtime: The Firefox engine did not download. Try again. + note
-   visible words: 25 (BUDGET installFailed ≤ 45)
+   reason stopped: The setup was stopped. Press Install to start again.
+   visible words: 29 (BUDGET installFailed ≤ 45)
 -- lowSpace
    title: Welcome to Calendar Desk!
    line: Your Mac is almost out of space.
    button: Open Storage Settings…
    note: Calendar Desk continues by itself when there's room.
    visible words: 19 (BUDGET lowSpace ≤ 45)
+-- installing
+   title: Setting up Calendar Desk
+   visible words: 4 (BUDGET installing ≤ 45)
 -- waiting
    title: Welcome to Calendar Desk!
    line: Installing in Terminal…
@@ -151,16 +159,16 @@ ORDER: icon title line primary note tiles small made
 -- install
    title: Welcome to Calendar Desk!
    line: First, a few free tools.
-   button: Install in Terminal
-   note: Opens Terminal and Apple's installer. Can take a while.
+   button: Install
+   note: Can take a while. Apple's own installer may open.
    tile: Firefox engine | From Mozilla | icon globe
    small print: All open source and well known. Your password stays hidden as you type.
    visible words: 35 (BUDGET install ≤ 45)
 -- installFailed
    title: Welcome to Calendar Desk!
    line: That did not finish. Try again.
-   button: Install in Terminal
-   note: The Terminal window shows what went wrong.
+   button: Install
+   note: The setup log in the settings folder shows what went wrong.
    tile: Firefox engine | From Mozilla | icon globe
    reason admin: This needs a Mac administrator account.
    reason network: No internet connection. Connect and try again.
@@ -169,13 +177,17 @@ ORDER: icon title line primary note tiles small made
    reason brew: Homebrew did not install. + note
    reason pwa: Firefox PWA did not install. + note
    reason runtime: The Firefox engine did not download. Try again. + note
-   visible words: 21 (BUDGET installFailed ≤ 45)
+   reason stopped: The setup was stopped. Press Install to start again.
+   visible words: 25 (BUDGET installFailed ≤ 45)
 -- lowSpace
    title: Welcome to Calendar Desk!
    line: Your Mac is almost out of space.
    button: Open Storage Settings…
    note: Calendar Desk continues by itself when there's room.
    visible words: 19 (BUDGET lowSpace ≤ 45)
+-- installing
+   title: Setting up Calendar Desk
+   visible words: 4 (BUDGET installing ≤ 45)
 -- waiting
    title: Welcome to Calendar Desk!
    line: Installing in Terminal…
@@ -194,8 +206,8 @@ ORDER: icon title line primary note tiles small made
 -- install
    title: Welcome to Calendar Desk!
    line: First, a few free tools.
-   button: Install in Terminal
-   note: Opens Terminal and Apple's installer. Can take a while.
+   button: Install
+   note: Can take a while. Apple's own installer may open.
    tile: Apple Developer Tools | From Apple | icon hammer.fill
    tile: Homebrew | Installs Mac tools | icon shippingbox.fill
    tile: Firefox PWA | Calendar window | icon macwindow
@@ -205,8 +217,8 @@ ORDER: icon title line primary note tiles small made
 -- installFailed
    title: Welcome to Calendar Desk!
    line: That did not finish. Try again.
-   button: Install in Terminal
-   note: The Terminal window shows what went wrong.
+   button: Install
+   note: The setup log in the settings folder shows what went wrong.
    tile: Apple Developer Tools | From Apple | icon hammer.fill
    tile: Homebrew | Installs Mac tools | icon shippingbox.fill
    tile: Firefox PWA | Calendar window | icon macwindow
@@ -218,13 +230,17 @@ ORDER: icon title line primary note tiles small made
    reason brew: Homebrew did not install. + note
    reason pwa: Firefox PWA did not install. + note
    reason runtime: The Firefox engine did not download. Try again. + note
-   visible words: 34 (BUDGET installFailed ≤ 45)
+   reason stopped: The setup was stopped. Press Install to start again.
+   visible words: 38 (BUDGET installFailed ≤ 45)
 -- lowSpace
    title: Welcome to Calendar Desk!
    line: Your Mac is almost out of space.
    button: Open Storage Settings…
    note: Calendar Desk continues by itself when there's room.
    visible words: 19 (BUDGET lowSpace ≤ 45)
+-- installing
+   title: Setting up Calendar Desk
+   visible words: 4 (BUDGET installing ≤ 45)
 -- waiting
    title: Welcome to Calendar Desk!
    line: Installing in Terminal…

@@ -1,6 +1,6 @@
 # Install Calendar Desk
 
-Calendar Desk is a normal Mac app. You download one file, drag the app into Applications and open it. You do not need Python, Xcode or a copy of this repo. Live mode needs a few free tools; the welcome window installs them for you in a Terminal window that you click open (see [Requirements](#requirements-and-how-to-remove-them)).
+Calendar Desk is a normal Mac app. You download one file, drag the app into Applications and open it. You do not need Python, Xcode or a copy of this repo. Live mode needs a few free tools; the welcome window installs them for you, inside the window, when you click **Install** (see [Requirements](#requirements-and-how-to-remove-them)).
 
 Needs macOS 13 (Ventura) or later. Works on Apple silicon and Intel Macs.
 
@@ -50,7 +50,15 @@ xattr -dr com.apple.quarantine "/Applications/Calendar Desk.app"
 
 One window, one button. The button changes by itself:
 
-1. **Welcome, button and tiles.** Shown only when something is missing. The window says "First, a few free tools." and puts the big **Install in Terminal** button first, with "Opens Terminal and Apple's installer. Can take a while." Below the button is one small tile for each missing tool, built from the check, so the tiles are exactly what will be installed: **Apple Developer Tools** ("From Apple"; these are Apple's Command Line Tools), **Homebrew** ("Installs Mac tools"), **Firefox PWA** ("Calendar window") and **Firefox engine** ("From Mozilla"). The tiles are our own drawings, not the tools' logos. The small print says "All well known. Your password stays hidden as you type." (when Apple's tools are not in the list it says "All open source and well known. ..."). The window shows no sizes; the sizes are in the table below, and the Terminal window prints what it downloads. The button opens a new Terminal window that runs the install script (below). While it runs the window says "Step 2 of 4: Homebrew. Follow the steps in Terminal.", ticks each finished tool, and the button is **Show Terminal**. When the script ends, Calendar Desk comes to the front by itself and shows the next step. If it stopped, the window says why: "This needs a Mac administrator account.", "No internet connection. Connect and try again.", "Apple's installer was closed. Try again and click Install.", "Apple's installer did not finish. Try again.", "Homebrew did not install.", "Firefox PWA did not install." or "The Firefox engine did not download. Try again.", and, for the Homebrew, Firefox PWA, engine and timeout cases (and any other), the note "The Terminal window shows what went wrong.", and the button is **Install in Terminal** again. At Apple's step the window says "Click Install in Apple's window." and the button is **Show Apple's Installer** (it brings Apple's window forward) If Calendar Desk runs from the disk image (or from where macOS put it without moving it), the window says "Drag Calendar Desk to Applications first, then open it from there." and offers no button until you do; closing that window quits the copy on the disk image so it can be ejected, and opening the copy in Applications takes over from it. If your Mac is almost out of space, the window says "Your Mac is almost out of space." and shows **Open Storage Settings…**; it carries on by itself when there is room.
+1. **Welcome, button and tiles.** Shown only when something is missing. The window says "First, a few free tools." and puts the big **Install** button first, with "Can take a while. Apple's own installer may open." Below the button is one small tile for each missing tool, built from the check, so the tiles are exactly what will be installed: **Apple Developer Tools** ("From Apple"; these are Apple's Command Line Tools), **Homebrew** ("Installs Mac tools"), **Firefox PWA** ("Calendar window") and **Firefox engine** ("From Mozilla"). The tiles are our own drawings, not the tools' logos. The small print says "All well known. Your password stays hidden as you type." (when Apple's tools are not in the list it says "All open source and well known. ..."). The window shows no sizes; the sizes are in the table below.
+   **Install** switches the same window to the **installing stage**, like a classic setup program, with no Terminal window:
+   - a title, "Setting up Calendar Desk", and a checklist of the missing tools in the order they install, each waiting, working (a small spinner), done (a tick) or failed;
+   - one progress bar for the whole setup with a percent, and one plain status line such as "Downloading the Firefox engine… 42 %". Apple's tools count for 35, Homebrew 25, Firefox PWA 15 and the Firefox engine 25, scaled to the tools that are missing; inside the engine step the bar follows the download;
+   - a small console below, read-only, that shows what the setup script prints, live. **Hide details** folds it away and **Show details** brings it back;
+   - when macOS asks for your Mac password, the status line says to type it below and a **Mac password** field appears under the console. The password goes straight to macOS (to `sudo`); Calendar Desk keeps it nowhere and writes it to no file;
+   - **Cancel** asks "Stop the setup?" once, then stops the script and everything it started. Finished steps are kept, and the window says "The setup was stopped. Press Install to start again.";
+   - **Open in Terminal instead** stops the run and runs the same script in a Terminal window (the old way). The window then says "Installing in Terminal…" and the button is **Show Terminal**.
+   Apple's tools install with the same `softwareupdate` route Homebrew's own installer uses first. If macOS has no such update to offer, Apple's own installer window opens (it cannot be put inside our window): the status line says "Apple's own installer is open. Click Install there." and a small **Show Apple's Installer** button next to it brings that window forward. Closing the window does not stop the setup; the menu bar item keeps it, and opening the welcome window again (**Settings & More…**, then **Set Up Calendar Desk…**) shows the same stage. When the script ends, Calendar Desk checks the tools and shows the next step by itself. If it stopped, the window says why: "This needs a Mac administrator account.", "No internet connection. Connect and try again.", "Apple's installer was closed. Try again and click Install.", "Apple's installer did not finish. Try again.", "Homebrew did not install.", "Firefox PWA did not install." or "The Firefox engine did not download. Try again.", and, for the Homebrew, Firefox PWA, engine and timeout cases (and any other), the note "The setup log in the settings folder shows what went wrong." (the file is `Calendar Desk Setup.log`), and the button is **Install** again. If Calendar Desk runs from the disk image (or from where macOS put it without moving it), the window says "Drag Calendar Desk to Applications first, then open it from there." and offers no button until you do; closing that window quits the copy on the disk image so it can be ejected, and opening the copy in Applications takes over from it. If your Mac is almost out of space, the window says "Your Mac is almost out of space." and shows **Open Storage Settings…**; it carries on by itself when there is room.
 2. **Sign In to Google…** Calendar Desk sets up its window, opens it on Google's sign-in page and watches for your sign-in. A line under the button says "Unofficial: Calendar Desk reads your calendar with this sign-in. It may stop working." When it sees the sign-in, the window says "You're all set. Calendar Desk is in your Dock, your next meeting in the menu bar." and waits for you to click **Done**.
 3. **You're set.**
 
@@ -58,12 +66,15 @@ Reopen the window any time: choose **Settings & More…** in the Calendar Desk m
 
 Live mode, with the Calendar window and your own sign-in, is the only route in the app, so Calendar Desk needs these tools. If you do not want to install them, do not use Calendar Desk.
 
-## Why Terminal?
+## Why inside the window, and why Terminal is still there
 
-Calendar Desk opens Terminal for the install on purpose:
+Calendar Desk runs the setup script in a small console inside its own window, so you can watch every line it prints and read the script first (below).
 
-- You see exactly what runs, step by step, and you can read the script first (below).
-- The installers ask for your Mac password in Terminal, as they normally do. Calendar Desk never asks for it, never sees it, and never runs the install in the background.
+- The installers ask for your Mac password through a hidden **Mac password** field. Calendar Desk passes that line straight to macOS and keeps nothing; it never installs anything in the background on its own.
+- The console is read-only. It is not a shell: you cannot type commands into it.
+- **Open in Terminal instead** runs the same script in Terminal.app, where you can type as usual. Use it if you prefer Terminal or want to see the output in your own window.
+
+Downloads are built to survive a bad connection. The Firefox engine starts downloading at the start of the setup, in the background, while Apple's tools and Homebrew install. A dropped connection resumes the same file where it stopped (up to six tries in a row with no progress, with growing waits), and the file is checked (Mozilla's signature) before it is copied into place. Homebrew downloads use its own parallel and retry settings, and `brew install` and the engine install are tried up to three times. If everything still fails on the network, the window says "No internet connection. Connect and try again."
 
 ## Requirements and how to remove them
 
@@ -76,102 +87,282 @@ Per feature (the first-run window shows these as tiles, without sizes):
 | | **Firefox PWA** (`firefoxpwa`), free and open source: runs Google Calendar as its own Mac app | small | `brew uninstall firefoxpwa` |
 | | **Firefox engine**, downloaded from Mozilla by Firefox PWA | about 530 MB | delete the folder `~/Library/Application Support/firefoxpwa` (this also removes the Calendar Desk window's profile, your Google sign-in in it, and its settings) |
 
-Nothing else is installed. Calendar Desk itself never runs these steps in the background and never sees your password: the steps run in the Terminal window that you open with the button.
+Nothing else is installed. Calendar Desk itself never runs these steps in the background and keeps your password nowhere: the steps run in the setup console of the welcome window, which you start with the button.
 
 To remove the Calendar Desk window but keep the tools: `firefoxpwa site list` shows its id, then `firefoxpwa site uninstall <id>`.
 
 ## What the install script does
 
-When you click **Install in Terminal**, Calendar Desk writes `Calendar Desk Setup.command` into its settings folder (`~/.config/manly-calendar/`, mode 755) and opens it with Terminal. It is plain bash. This is the version for a Mac that has none of the tools; on yours, only the missing steps are listed in the header, and each step is skipped when it is already done, so running it twice is safe. The real file has your full folder path where this copy has `$HOME`. `CalendarDesk --print-install-script` prints the current version.
+When you click **Install**, Calendar Desk writes `Calendar Desk Setup.command` into its settings folder (`~/.config/manly-calendar/`, mode 755) and runs it in the console of the welcome window (**Open in Terminal instead** opens the same file with Terminal). It is plain bash. This is the version for a Mac that has none of the tools; on yours, only the missing steps are listed in the header, and each step is skipped when it is already done, so running it twice is safe. The real file has your full folder path where this copy has `$HOME`. `CalendarDesk --print-install-script` prints the current version.
+
+Two things to know when you read it. The lines starting with `emit` write short machine lines (`@@step`, `@@percent`, `@@done`, `@@fail`) to file descriptor 3, which the welcome window reads to draw the checklist and the bar; in Terminal that descriptor is closed and they are skipped. And the Apple tools step follows the `softwareupdate` route of [Homebrew's install.sh](https://github.com/Homebrew/install/blob/HEAD/install.sh) (BSD 2-Clause; the notice is in [THIRD-PARTY-NOTICES.md](../THIRD-PARTY-NOTICES.md)).
 
 ```bash
 #!/bin/bash
-# Calendar Desk: installs what the Calendar window needs. Written by Calendar Desk and opened in a new Terminal window.
+# Calendar Desk: installs what the Calendar window needs. Written by Calendar Desk; it runs in the Welcome window (or in Terminal).
 # It installs only this:
 #   - Apple Developer Tools: From Apple
 #   - Homebrew: Installs Mac tools
 #   - Firefox PWA: Calendar window
 #   - Firefox engine: From Mozilla
-# Nothing else is installed. Terminal may ask for your password.
+# Nothing else is installed. It may ask for your Mac password (it is passed to macOS and kept nowhere).
 # Safe to run again: steps that are already done are skipped.
+# The Apple tools step follows the softwareupdate route of Homebrew's install.sh (BSD 2-Clause, Copyright Homebrew contributors;
+# the notice is in THIRD-PARTY-NOTICES.md).
 SETUP='$HOME/.config/manly-calendar/Calendar Desk Setup.command'
 MARKER='$HOME/.config/manly-calendar/CalendarDesk-install.running'
 STEP='$HOME/.config/manly-calendar/CalendarDesk-install.step'
 FAILED='$HOME/.config/manly-calendar/CalendarDesk-install.failed'
-trap 'rm -f "$MARKER"' EXIT
+trap 'exit 130' INT TERM HUP
+trap cleanup EXIT
 rm -f "$STEP" "$FAILED"
 touch "$MARKER" '$HOME/.config/manly-calendar/CalendarDesk-install.started'
 export PATH="$PATH:/opt/homebrew/bin:/usr/local/bin"
+export HOMEBREW_DOWNLOAD_CONCURRENCY=auto HOMEBREW_CURL_RETRIES=5 HOMEBREW_NO_ENV_HINTS=1 HOMEBREW_NO_ASK=1 HOMEBREW_NO_COLOR=1
+
+CACHE="$HOME/Library/Caches/CalendarDesk"
+DMG="$CACHE/firefox.dmg"
+PART="$DMG.part"
+PARTURL="$PART.url"
+SIZEFILE="$PART.size"
+MOZ_URL='https://download.mozilla.org/?product=firefox-latest-ssl&os=osx'
+MOZ_TEAM=43AQ936H96
+RUNTIME_APP="$HOME/Library/Application Support/firefoxpwa/runtime/Firefox.app"
+RUNTIME_DIR=$(dirname "$RUNTIME_APP")
+DL_PID=""; MON_PID=""; KEEP_PID=""
+
+# Descriptor 3 carries the machine lines to the Welcome window. In Terminal it is closed: they are skipped.
+if { true >&3; } 2>/dev/null; then FD3=1; else FD3=0; fi
+emit() { if [ "$FD3" = 1 ]; then { printf '@@%s\n' "$*" >&3; } 2>/dev/null; fi; return 0; }
+
+cleanup() {
+  for p in $DL_PID $MON_PID $KEEP_PID; do
+    [ -n "$p" ] || continue
+    pkill -P "$p" 2>/dev/null
+    kill "$p" 2>/dev/null
+  done
+  rm -f "$MARKER"
+}
 
 stop() {
+  # a network step that failed for want of a network says so, whatever it was
+  case "$1" in brew|pwa|runtime)
+    curl -fsI https://github.com --connect-timeout 10 >/dev/null 2>&1 || set -- network "No internet connection. Connect and try again." ;;
+  esac
   echo "$1" > "$FAILED"
+  emit "fail $1"
   echo
   echo "$2"
-  echo "Close this window, then press Install in Terminal in Calendar Desk to try again."
+  echo "In Calendar Desk, press Install to try again."
   echo
-  echo "(For experts: bash "$SETUP")"
+  echo "(For experts: bash \"$SETUP\")"
   exit 1
+}
+# pause_for N: the waits between tries, 5 s, then 15 s
+pause_for() { case "$1" in 1) sleep 5 ;; *) sleep 15 ;; esac; }
+
+# ---- the Firefox engine download: in the background, resumed after a drop, retried ----
+engine_percent() {
+  local size have
+  size=$(cat "$SIZEFILE" 2>/dev/null); have=0
+  [ -f "$DMG" ] && { echo 100; return; }
+  [ -f "$PART" ] && have=$(stat -f %z "$PART" 2>/dev/null || echo 0)
+  if [ -n "$size" ] && [ "$size" -gt 0 ] 2>/dev/null; then
+    local p=$((have * 100 / size)); [ "$p" -gt 99 ] && p=99; echo "$p"
+  else echo 0; fi
+}
+engine_download() {   # exit 0: the whole file is at $DMG
+  mkdir -p "$CACHE" || return 1
+  [ -f "$DMG" ] && return 0
+  local url="" size="" have after code fails=0 n=0 delays="2 4 8 15 30" d
+  # resolve the address once (so every resume asks for the same file); a different file than last time starts over
+  while [ -z "$url" ] && [ "$n" -lt 6 ]; do
+    url=$(curl -sIL -o /dev/null -w '%{url_effective}' --connect-timeout 15 --max-time 60 "$MOZ_URL" 2>/dev/null)
+    case "$url" in https://*) ;; *) url=""; n=$((n + 1)); set -- $delays; shift $(( n > 4 ? 4 : n - 1 )); sleep "${1:-2}" ;; esac
+  done
+  [ -n "$url" ] || return 1
+  if [ "$(cat "$PARTURL" 2>/dev/null)" != "$url" ]; then rm -f "$PART" "$SIZEFILE"; printf '%s' "$url" > "$PARTURL"; fi
+  n=0
+  while [ -z "$size" ] && [ "$n" -lt 6 ]; do
+    size=$(curl -sIL --connect-timeout 15 --max-time 60 "$url" 2>/dev/null | tr -d '\r' | awk 'tolower($1)=="content-length:" {v=$2} END {print v}')
+    case "$size" in ''|*[!0-9]*) size=""; n=$((n + 1)); sleep 2 ;; esac
+  done
+  [ -n "$size" ] || return 1
+  printf '%s' "$size" > "$SIZEFILE"
+  while :; do
+    have=0; [ -f "$PART" ] && have=$(stat -f %z "$PART")
+    [ "$have" -gt "$size" ] && { rm -f "$PART"; have=0; }
+    if [ "$have" -eq "$size" ]; then mv -f "$PART" "$DMG"; rm -f "$PARTURL" "$SIZEFILE"; return 0; fi
+    curl -fsSL -C - --connect-timeout 15 --speed-limit 2048 --speed-time 30 -o "$PART" "$url" 2>/dev/null
+    code=$?
+    after=0; [ -f "$PART" ] && after=$(stat -f %z "$PART")
+    if [ "$code" -eq 33 ] || [ "$after" -gt "$size" ]; then rm -f "$PART"; after=0; fi   # the server refused the range: start over
+    if [ "$after" -eq "$size" ]; then mv -f "$PART" "$DMG"; rm -f "$PARTURL" "$SIZEFILE"; return 0; fi
+    if [ "$after" -gt "$have" ]; then fails=0; else fails=$((fails + 1)); fi
+    [ "$fails" -ge 6 ] && return 1
+    set -- $delays; shift $(( fails > 4 ? 4 : fails )); sleep "$1"
+  done
+}
+engine_monitor() {   # reports the percent of the download once a second
+  local last=-1 p
+  while :; do
+    p=$(engine_percent)
+    [ "$p" != "$last" ] && { emit "percent runtime $p"; last=$p; }
+    [ "$p" = 100 ] && return 0
+    sleep 1
+  done
+}
+start_engine_download() {
+  engine_download & DL_PID=$!
+  engine_monitor & MON_PID=$!
+}
+wait_engine_download() {   # in Terminal: a one-line text bar while the download goes on
+  local shown=0
+  while kill -0 "$DL_PID" 2>/dev/null; do
+    if [ "$FD3" = 0 ]; then printf '\r  Downloading the Firefox engine… %s %%   ' "$(engine_percent)"; shown=1; fi
+    sleep 1
+  done
+  [ "$shown" = 1 ] && printf '\n'
+  wait "$DL_PID"; local rc=$?
+  DL_PID=""
+  [ -n "$MON_PID" ] && { kill "$MON_PID" 2>/dev/null; MON_PID=""; }
+  return $rc
+}
+# Installs the engine from the downloaded file the way `firefoxpwa runtime install` does: attach read-only, empty the runtime
+# folder, copy Firefox.app, detach. 0 = done, 2 = the file is broken or not Mozilla's, 1 = anything else.
+install_engine_from_file() {
+  local mnt rc=1
+  mnt=$(mktemp -d "${TMPDIR:-/tmp}/calendar-desk-firefox.XXXXXX") || return 1
+  if hdiutil attach -readonly -nobrowse -noverify -noautoopen -mountpoint "$mnt" "$DMG" >/dev/null 2>&1; then
+    if [ -d "$mnt/Firefox.app" ] && codesign --verify --deep --strict "$mnt/Firefox.app" >/dev/null 2>&1 \
+       && codesign -dv "$mnt/Firefox.app" 2>&1 | grep -q "^TeamIdentifier=$MOZ_TEAM\$"; then
+      if mkdir -p "$RUNTIME_DIR" && find "$RUNTIME_DIR" -mindepth 1 -maxdepth 1 -exec rm -rf {} + \
+         && ditto "$mnt/Firefox.app" "$RUNTIME_DIR/Firefox.app.part" && mv "$RUNTIME_DIR/Firefox.app.part" "$RUNTIME_APP" && [ -d "$RUNTIME_APP" ]; then rc=0
+      else rm -rf "$RUNTIME_DIR/Firefox.app.part"; fi
+    else rc=2; fi
+    hdiutil detach "$mnt" -quiet >/dev/null 2>&1 || hdiutil detach -force "$mnt" -quiet >/dev/null 2>&1
+  else rc=2; fi
+  rmdir "$mnt" 2>/dev/null
+  return $rc
+}
+engine_from_download() {
+  wait_engine_download || return 1
+  install_engine_from_file; local rc=$?
+  if [ "$rc" = 2 ]; then   # a broken file: delete it and download once more
+    rm -f "$DMG"
+    start_engine_download
+    wait_engine_download || return 1
+    install_engine_from_file; rc=$?
+  fi
+  [ "$rc" = 0 ] && rm -f "$DMG" "$PARTURL" "$SIZEFILE"
+  return $rc
+}
+engine_with_firefoxpwa() {   # the old way, up to 3 tries
+  local n=1
+  while [ "$n" -le 3 ]; do
+    firefoxpwa runtime install && [ -d "$RUNTIME_APP" ] && return 0
+    [ "$n" -lt 3 ] && pause_for "$n"
+    n=$((n + 1))
+  done
+  return 1
 }
 
 echo 'Setting up Calendar Desk. This takes a while. You can leave it running.'
 echo
 
 id -Gn | grep -qw admin || stop admin "This needs a Mac administrator account."
-curl -fsI https://github.com >/dev/null || stop network "No internet connection. Connect and try again."
+curl -fsI https://github.com --connect-timeout 15 >/dev/null || stop network "No internet connection. Connect and try again."
 
-echo clt > "$STEP"
+# The password, once, now: the Apple tools and Homebrew steps need it. The ticket is kept alive while the setup runs.
+if ! xcode-select -p >/dev/null 2>&1 || ! command -v brew >/dev/null 2>&1; then
+  echo "Type your Mac password and press Return. Nothing shows while you type; that is normal."
+  sudo -v || stop admin "This needs a Mac administrator account and its password."
+  ( while :; do sleep 50; sudo -n -v 2>/dev/null || exit 0; done ) & KEEP_PID=$!
+fi
+
+# The Firefox engine downloads in the background while the other steps run.
+[ -d "$RUNTIME_APP" ] || start_engine_download
+
+emit "step clt"; echo clt > "$STEP"
 if xcode-select -p >/dev/null 2>&1; then
   echo 'Apple Developer Tools: already installed. Skipping.'
 else
-  echo 'Step 1 of 4: Apple Developer Tools (Apple'\''s command line tools). macOS opens its own installer window: click Install (not Get Xcode) and wait.'
-  echo "Not visible? It can hide behind this window: click its icon in the Dock."
-  xcode-select --install >/dev/null 2>&1
-  # Apple's dialog opens behind Terminal; asking its app to open again brings it to the front (it is already running: no second install)
-  sleep 2; open -b com.apple.dt.CommandLineTools.installondemand >/dev/null 2>&1 || true
-  waited=0; gone=0
-  until xcode-select -p >/dev/null 2>&1; do
-    sleep 5; waited=$((waited + 5))
-    # closed without installing: no installer process for 15 seconds in a row
-    if pgrep -f "Install Command Line Developer Tools" >/dev/null 2>&1 || pgrep -x installondemand >/dev/null 2>&1; then gone=0; else gone=$((gone + 5)); fi
-    if [ "$gone" -ge 15 ] && ! xcode-select -p >/dev/null 2>&1; then stop clt-cancelled "Apple's installer was closed before it finished."; fi
-    [ "$waited" -ge 1800 ] && stop clt-timeout "Apple's Command Line Tools did not finish installing."
-  done
+  echo 'Step 1 of 4: Apple Developer Tools (Apple'\''s command line tools).'
+  # Homebrew's own route (softwareupdate), without Apple's window
+  CLT_PLACEHOLDER=/tmp/.com.apple.dt.CommandLineTools.installondemand.in-progress
+  sudo -n /usr/bin/touch "$CLT_PLACEHOLDER" 2>/dev/null
+  CLT_LABEL=$(/usr/sbin/softwareupdate -l 2>&1 | grep -B 1 -E 'Command Line Tools' | awk -F'*' '/^ *\*/ {print $2}' | sed -e 's/^ *Label: //' -e 's/^ *//' | sort -V | tail -n1)
+  if [ -n "$CLT_LABEL" ]; then
+    echo "Installing $CLT_LABEL"
+    sudo -n /usr/sbin/softwareupdate -i --verbose "$CLT_LABEL"
+    sudo -n /usr/bin/xcode-select --switch /Library/Developer/CommandLineTools 2>/dev/null
+  fi
+  sudo -n /bin/rm -f "$CLT_PLACEHOLDER" 2>/dev/null
+  if ! xcode-select -p >/dev/null 2>&1; then
+    echo "macOS opens its own installer window: click Install (not Get Xcode) and wait."
+    echo "Not visible? It can hide behind this window: click its icon in the Dock."
+    xcode-select --install >/dev/null 2>&1
+    # Apple's dialog opens behind Terminal; asking its app to open again brings it to the front (it is already running: no second install)
+    sleep 2; open -b com.apple.dt.CommandLineTools.installondemand >/dev/null 2>&1 || true
+    waited=0; gone=0
+    until xcode-select -p >/dev/null 2>&1; do
+      sleep 5; waited=$((waited + 5))
+      # closed without installing: no installer process for 15 seconds in a row
+      if pgrep -f "Install Command Line Developer Tools" >/dev/null 2>&1 || pgrep -x installondemand >/dev/null 2>&1; then gone=0; else gone=$((gone + 5)); fi
+      if [ "$gone" -ge 15 ] && ! xcode-select -p >/dev/null 2>&1; then stop clt-cancelled "Apple's installer was closed before it finished."; fi
+      [ "$waited" -ge 1800 ] && stop clt-timeout "Apple's Command Line Tools did not finish installing."
+    done
+  fi
 fi
+emit "done clt"
 
-echo brew > "$STEP"
+emit "step brew"; echo brew > "$STEP"
 if command -v brew >/dev/null 2>&1; then
   echo 'Homebrew: already installed. Skipping.'
 else
-  echo "Type your Mac password and press Return. Nothing shows while you type; that is normal."
-  sudo -v || stop admin "This needs a Mac administrator account and its password."
   echo 'Step 2 of 4: installing Homebrew with Homebrew'\''s own installer.'
-  NONINTERACTIVE=1 /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)" || stop brew "Homebrew did not install."
+  BREW_INSTALLER=$(mktemp "${TMPDIR:-/tmp}/calendar-desk-brew.XXXXXX") || stop brew "Homebrew did not install."
+  curl -fsSL --retry 5 --retry-all-errors --connect-timeout 15 -o "$BREW_INSTALLER" https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh \
+    || { rm -f "$BREW_INSTALLER"; stop brew "Homebrew did not install."; }
+  NONINTERACTIVE=1 /bin/bash "$BREW_INSTALLER" || { rm -f "$BREW_INSTALLER"; stop brew "Homebrew did not install."; }
+  rm -f "$BREW_INSTALLER"
   if ! command -v brew >/dev/null 2>&1; then
     for b in /opt/homebrew/bin/brew /usr/local/bin/brew; do [ -x "$b" ] && eval "$("$b" shellenv)"; done
   fi
   command -v brew >/dev/null 2>&1 || stop brew "Homebrew did not install."
+  export HOMEBREW_NO_AUTO_UPDATE=1   # Homebrew was just installed: it is up to date
   echo 'Calendar Desk does not need the "Next steps" or the note above. You can ignore them.'
 fi
+emit "done brew"
 
-echo firefoxpwa > "$STEP"
+emit "step firefoxpwa"; echo firefoxpwa > "$STEP"
 if command -v firefoxpwa >/dev/null 2>&1; then
   echo 'Firefox PWA: already installed. Skipping.'
 else
   echo 'Step 3 of 4: installing Firefox PWA with Homebrew.'
-  brew install firefoxpwa || stop pwa "Firefox PWA did not install."
+  n=1
+  until brew install firefoxpwa; do
+    [ "$n" -ge 3 ] && stop pwa "Firefox PWA did not install."
+    pause_for "$n"; n=$((n + 1))
+  done
   echo 'Calendar Desk does not need the "Next steps" or the note above. You can ignore them.'
 fi
+emit "done firefoxpwa"
 
-echo runtime > "$STEP"
-if [ -d "$HOME/Library/Application Support/firefoxpwa/runtime/Firefox.app" ]; then
+emit "step runtime"; echo runtime > "$STEP"
+if [ -d "$RUNTIME_APP" ]; then
   echo 'Firefox engine: already installed. Skipping.'
 else
   echo 'Step 4 of 4: downloading the Firefox engine from Mozilla.'
-  firefoxpwa runtime install || stop runtime "The Firefox engine did not download."
+  [ -n "$DL_PID" ] || start_engine_download
+  engine_from_download || engine_with_firefoxpwa || stop runtime "The Firefox engine did not download."
 fi
+[ -d "$RUNTIME_APP" ] || stop runtime "The Firefox engine did not download."
+emit "percent runtime 100"
+emit "done runtime"
 
 echo
-echo "All set. You can close this Terminal window. Returning to Calendar Desk…"
+echo "All set. Returning to Calendar Desk…"
 open -b com.manlybeachlabs.calendar
 ```
 

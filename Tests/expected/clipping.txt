@@ -46,7 +46,7 @@ welcome[moveFirst] "Drag Calendar Desk to Appli…": needs 34 pt, box 34 pt
 welcome[moveFirst] "Made by Manly Beach Labs": needs 14 pt, box 14 pt
 welcome[install] "Welcome to Calendar Desk!": needs 28 pt, box 28 pt
 welcome[install] "First, a few free tools.": needs 17 pt, box 17 pt
-welcome[install] "Opens Terminal and Apple's …": needs 15 pt, box 15 pt
+welcome[install] "Can take a while. Apple's o…": needs 15 pt, box 15 pt
 welcome[install] "Apple Developer Tools": needs 28 pt, box 28 pt
 welcome[install] "From Apple": needs 14 pt, box 14 pt
 welcome[install] "Homebrew": needs 14 pt, box 28 pt
@@ -59,7 +59,7 @@ welcome[install] "All well known. Your passwo…": needs 14 pt, box 14 pt
 welcome[install] "Made by Manly Beach Labs": needs 14 pt, box 14 pt
 welcome[installFailed] "Welcome to Calendar Desk!": needs 28 pt, box 28 pt
 welcome[installFailed] "That did not finish. Try ag…": needs 17 pt, box 17 pt
-welcome[installFailed] "The Terminal window shows w…": needs 15 pt, box 15 pt
+welcome[installFailed] "The setup log in the settin…": needs 15 pt, box 15 pt
 welcome[installFailed] "Apple Developer Tools": needs 28 pt, box 28 pt
 welcome[installFailed] "From Apple": needs 14 pt, box 14 pt
 welcome[installFailed] "Homebrew": needs 14 pt, box 28 pt
@@ -73,6 +73,13 @@ welcome[lowSpace] "Welcome to Calendar Desk!": needs 28 pt, box 28 pt
 welcome[lowSpace] "Your Mac is almost out of s…": needs 17 pt, box 17 pt
 welcome[lowSpace] "Calendar Desk continues by …": needs 15 pt, box 15 pt
 welcome[lowSpace] "Made by Manly Beach Labs": needs 14 pt, box 14 pt
+welcome[installing] "Setting up Calendar Desk": needs 28 pt, box 28 pt
+welcome[installing] "0 %": needs 15 pt, box 15 pt
+welcome[installing] "Getting started…": needs 15 pt, box 15 pt
+welcome[installing] "Hide details": needs 14 pt, box 14 pt
+welcome[installing] "Open in Terminal instead": needs 14 pt, box 14 pt
+welcome[installing] "Cancel": needs 16 pt, box 16 pt
+welcome[installing] "Made by Manly Beach Labs": needs 14 pt, box 14 pt
 welcome[waiting] "Welcome to Calendar Desk!": needs 28 pt, box 28 pt
 welcome[waiting] "Installing in Terminal…": needs 17 pt, box 17 pt
 welcome[waiting] "Follow the steps in Termina…": needs 15 pt, box 15 pt

@@ -25,17 +25,19 @@ macOS hides menu bar items that do not fit. If your menu bar is crowded (a notch
 
 Calendar Desk has no calendar to read yet.
 
-- Choose **Settings & More…** in the Calendar Desk menu, then **Set Up Calendar Desk…**. The welcome window shows the next step: **Install in Terminal** (if tools are missing) or **Sign In to Google…**. Until set-up is finished the menu bar says "Set up", and the menu starts with **Set Up Calendar Desk…**.
+- Choose **Settings & More…** in the Calendar Desk menu, then **Set Up Calendar Desk…**. The welcome window shows the next step: **Install** (if tools are missing) or **Sign In to Google…**. Until set-up is finished the menu bar says "Set up", and the menu starts with **Set Up Calendar Desk…**.
 - If the menu says "Live updates are off.", choose **Turn On Live Updates** right under it (or switch **Live updates (unofficial)** back on in Settings & More).
 
-## The install in Terminal did not finish
+## The install did not finish
 
-- The button in the welcome window is available again if you close the Terminal window early. Press **Install in Terminal** again: steps that are already done are skipped.
-- If the script stops, it prints one line saying what failed and "press Install in Terminal in Calendar Desk to try again." Close that window and press the button again.
-- If the script ended and something is still missing, the welcome window says why, for example "This needs a Mac administrator account.", "No internet connection. Connect and try again.", "Apple's installer was closed. Try again and click Install." or "That did not finish. Try again." Press **Install in Terminal** again.
-- **Command Line Tools:** macOS opens its own installer window. Click **Install** there and wait; the script continues when it is done. This download can take a while. The window can open behind Terminal: Calendar Desk's script asks it to come forward; if you still do not see it, click its icon in the Dock.
+- The setup runs inside the welcome window. If it stopped, the window says why and the button is **Install** again: press it, and steps that are already done are skipped. A half-downloaded Firefox engine continues where it stopped.
+- If the script stops, it prints one line saying what failed and "press Install in Calendar Desk to try again." in the console; the whole output is saved in `Calendar Desk Setup.log` in the settings folder (`~/.config/manly-calendar/`).
+- If the script ended and something is still missing, the welcome window says why, for example "This needs a Mac administrator account.", "No internet connection. Connect and try again.", "Apple's installer was closed. Try again and click Install." or "That did not finish. Try again." Press **Install** again.
+- **Stopped on purpose:** **Cancel** stops the setup and the window says "The setup was stopped. Press Install to start again."
+- **Prefer Terminal?** **Open in Terminal instead** (in the installing stage) runs the same script in a Terminal window.
+- **Command Line Tools:** Calendar Desk first asks macOS for them the way Homebrew's installer does, with no window. If macOS does not offer them that way, Apple's own installer window opens: click **Install** there and wait; the setup continues when it is done. This download can take a while. The status line says "Apple's own installer is open. Click Install there." and **Show Apple's Installer** brings the window forward; if you still do not see it, click its icon in the Dock.
 - **"Your Mac is almost out of space."** The welcome window shows this when the Mac is very low on free disk space. Press **Open Storage Settings…**, free some space (empty the Trash, remove large files); the window carries on by itself.
-- **Homebrew** asks for your Mac password in Terminal (nothing shows while you type; that is normal). You need an administrator account.
+- **Your Mac password:** when macOS needs it, a **Mac password** field appears under the console (nothing shows while you type; that is normal). You need an administrator account.
 - No internet or a firewall that blocks `raw.githubusercontent.com`, GitHub or Mozilla's download servers stops the install. Try another network.
 - You can read the script before you run it: [install.md](install.md#what-the-install-script-does).
 

@@ -3,7 +3,7 @@
 # the button comes before the tiles in the layout and in the text of the install stage
 t6_order() {
   local t; t=$(NEXTCAL_FAKE_FREE_SPACE=ok NEXTCAL_FAKE_DEPS=missing "$BIN" --first-run-text | sed -n '/^-- install$/,/^-- installFailed$/p')
-  local b; b=$(printf '%s\n' "$t" | grep -n 'button: Install in Terminal' | head -1 | cut -d: -f1)
+  local b; b=$(printf '%s\n' "$t" | grep -n 'button: Install$' | head -1 | cut -d: -f1)
   local f; f=$(printf '%s\n' "$t" | grep -n '   tile:' | head -1 | cut -d: -f1)
   if [ -n "$b" ] && [ -n "$f" ] && [ "$b" -lt "$f" ]; then echo "button line before the first tile line: yes"; else echo "button line before the first tile line: NO"; fi
   printf '%s\n' "$t" | grep -c 'tile:' | sed 's/^/tiles: /'
