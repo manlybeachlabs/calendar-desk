@@ -4,6 +4,9 @@ ok       then the icon and the application menu are looked at on timers (5 s and
 ok       looking at the application menu with no Cocoa available does nothing and does not fail
 ok       Calendar Desk's settings are opened by starting it with --show-settings (a copy that finds another one running hands over to it)
 ok       openSettings runs /usr/bin/open with those arguments
+ok       when `open` of the menu bar program succeeds, nothing more is opened
+ok       when it fails (no such program), the removal steps on GitHub are opened with /usr/bin/open
+ok       the quit request has no fallback (nothing is opened when it fails)
 ok       the Calendar window starts the menu bar program in the background (no window of its own, not in front)
 ok       quit asks the menu bar part to quit (when the window app's quit is granted)
 ok       the quit request is: open -g -n -b <menu bar app> --args --quit (a short-lived copy quits the running one, nothing is shown)
@@ -17,6 +20,7 @@ ok       the application menu's Settings is 'Settings & More…'
 ok       the application menu has 'About Calendar Desk', 'Hide Calendar Desk' and 'Quit Calendar Desk'
 ok       Set as Default Browser, Share Firefox and Touch Bar are removed
 ok       the shortcuts of the hidden menus are disabled (an id that is not there is ignored)
+ok       the shortcuts of the items trimmed from Tools and View are disabled too (Add-ons, developer tools, source, console, screenshots, reader)
 ok       History, Bookmarks, Profiles and Help are hidden
 ok       Tools gets 'Advanced Browser Settings…' (the only way to Firefox's own settings)
 ok       Tools keeps exactly Downloads, Page Info and the advanced item
@@ -29,6 +33,8 @@ ok       the tab opened by the advanced item stays
 ok       moving around inside that tab does not close it
 ok       a second settings tab, not asked for, is closed again
 ok       other pages are never touched
+ok       Mozilla's add-ons page (about:addons) is closed at once and never opens Calendar Desk's Settings
+ok       about:addons in the only tab is left (closing it would close the window)
 ok       the Dock menu gets 'Settings & More…' first, once
 ok       the Dock menu item is named 'Settings & More…'
 ok       the Dock menu loses 'New Private Window'

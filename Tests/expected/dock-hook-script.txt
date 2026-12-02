@@ -18,16 +18,23 @@ const BUNDLE_ID = "com.manlybeachlabs.calendar";
 // is there.
 const calendarDeskArgs = (extra) => ["-g", "-b", BUNDLE_ID, "--args", extra];
 const settingsOpenArgs = () => ["-b", BUNDLE_ID, "--args", "--show-settings"];
-const runOpen = (args) => {
+const REMOVAL_URL = "https://github.com/manlybeachlabs/calendar-desk/blob/main/docs/install.md";
+// `onFail` runs when `open` ends with an error (for example, no program with that bundle id is left on this Mac).
+const runOpen = (args, onFail) => {
   try {
     const file = Cc["@mozilla.org/file/local;1"].createInstance(Ci.nsIFile);
     file.initWithPath("/usr/bin/open");
     const proc = Cc["@mozilla.org/process/util;1"].createInstance(Ci.nsIProcess);
     proc.init(file);
-    proc.runAsync(args, args.length);
+    if (!onFail) { proc.runAsync(args, args.length); return; }
+    proc.runAsync(args, args.length, { observe(subject, topic) {
+      try { if (topic === "process-failed" || (topic === "process-finished" && proc.exitValue !== 0)) onFail(); } catch (_) {}
+    } });
   } catch (_) {}
 };
-function openSettings() { runOpen(settingsOpenArgs()); }
+// When the menu bar program is gone (the person trashed it and kept this window app), "Settings & More…" opens the steps for
+// removing the rest, on GitHub, in the default browser, instead of doing nothing.
+function openSettings() { runOpen(settingsOpenArgs(), () => runOpen([REMOVAL_URL])); }
 function startCalendarDesk() { runOpen(calendarDeskArgs("--background")); }
 // One Quit: when this window app quits (Cmd-Q, Dock menu, Quit Calendar Desk), the menu bar program is told to quit too.
 // -n starts a short-lived copy that quits the running one; a plain `open` of a running program would only pass the arguments by.
@@ -183,7 +190,10 @@ function tweak(win) {
     for (const id of ["history-menu", "bookmarksMenu", "profiles-menu", "helpMenu"]) hideMenu(d, id);
     // the shortcuts of the hidden menus stay off too (an id that does not exist is ignored)
     for (const id of ["openFileKb", "addBookmarkAsKb", "bookmarkAllTabsKb", "manBookmarkKb", "viewBookmarksSidebarKb", "viewBookmarksToolbarKb",
-      "key_privatebrowsing", "showAllHistoryKb", "key_gotoHistory", "key_sanitize"]) {
+      "key_privatebrowsing", "showAllHistoryKb", "key_gotoHistory", "key_sanitize",
+      // the shortcuts of items trimmed from Tools and View: Firefox's Add-ons, developer tools, source, console, screenshots, reader
+      "key_openAddons", "key_toggleToolbox", "key_viewSource", "key_browserConsole", "key_screenshot", "key_toggleReaderMode",
+      "key_responsiveDesignMode"]) {
       const k = d.getElementById(id);
       if (k) k.setAttribute("disabled", "true");
     }
@@ -193,7 +203,7 @@ function tweak(win) {
   } catch (_) {}
 }
 
-// Firefox's own settings page (about:preferences) never opens by itself: whatever asks for it (the application menu's
+// Firefox's own settings page (about:preferences) never opens by itself (nor does about:addons): whatever asks for it (the application menu's
 // Settings…, a shortcut) gets Calendar Desk's Settings instead. Only "Advanced Browser Settings…" in the Tools menu reaches it.
 function guardPreferences(win) {
   try {
@@ -209,7 +219,13 @@ function guardPreferences(win) {
     gb.addTabsProgressListener({
       onLocationChange(browser, webProgress, request, location) {
         try {
-          if (!webProgress.isTopLevel || !location || !location.spec.startsWith("about:preferences")) return;
+          if (!webProgress.isTopLevel || !location) return;
+          if (location.spec.startsWith("about:addons")) {   // Mozilla's add-ons page has no way in; it never stays open
+            const t = gb.getTabForBrowser(browser);
+            if (t && (gb.tabs || [t, t]).length > 1) gb.removeTab(t);
+            return;
+          }
+          if (!location.spec.startsWith("about:preferences")) return;
           const tab = gb.getTabForBrowser(browser);
           if (!tab || tab._calendarDeskAllowed) return;
           if (allow) { tab._calendarDeskAllowed = true; allow = false; return; }
@@ -275,7 +291,7 @@ Services.ww.registerNotification({
     if (topic === "domwindowopened") subject.addEventListener("DOMContentLoaded", () => tweak(subject), { once: true });
   },
 });
-Services.obs.addObserver({ observe(subject) { setTimeout(() => { tweak(subject); guardPreferences(subject); brandWindow(subject); dockMenu(); startTimers(); startCalendarDesk(); }, 1500); } }, "browser-delayed-startup-finished");
+Services.obs.addObserver({ observe(subject) { applyDockIcon(); setTimeout(() => { tweak(subject); guardPreferences(subject); brandWindow(subject); dockMenu(); startTimers(); startCalendarDesk(); }, 1500); } }, "browser-delayed-startup-finished");
 Services.obs.addObserver({ observe() { quitCalendarDesk(); } }, "quit-application-granted");
 for (const win of Services.wm.getEnumerator("navigator:browser")) setTimeout(() => { tweak(win); guardPreferences(win); brandWindow(win); startTimers(); }, 500);
 setTimeout(dockMenu, 8000);

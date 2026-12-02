@@ -1,16 +1,20 @@
 date: Wed 02 DEC
-ok   light: band hue 250 degrees, logo purple (assets/AppIcon.svg) 249 degrees, difference 0.2 (limit 10)
+ok   light: band hue 250 degrees, logo purple (assets/brand/calendar-desk/svg/calendar-desk-light-logo.svg) 249 degrees, difference 0.2 (limit 10)
 ok   light: nearest pixel to Google blue #1A73E8: delta E 18.5 (must be above 5)
 ok   light: nearest pixel to red #FF3B30: delta E 92.4 (must be above 5)
-ok   light: day number height at 1024: 170 of 848 = 20% of the tile (at least 15%)
-ok   light: day number height at 32: 5 px of 26.5 = 19% of the tile (at least 4 px)
+ok   light: day number height at 1024: 170 of 848 = 20% of the tile (at least 19%)
+ok   light: day number height at 32: 5 px of 26.5 = 19% of the tile (at least 5 px)
+info light: day number height at 64: 10 px of 53.0 = 19% of the tile
+info light: day number height at 128: 21 px of 106.0 = 20% of the tile
 png 1024 light Wed 02 DEC: 07ca304d7e388b4e
 png 32 light Wed 02 DEC: cb53351c868c69db
-ok   dark: band hue 251 degrees, logo purple (brand dark palette) 251 degrees, difference 0.3 (limit 10)
+ok   dark: band hue 251 degrees, logo purple (assets/brand/calendar-desk/svg/calendar-desk-dark-logo.svg) 251 degrees, difference 0.3 (limit 10)
 ok   dark: nearest pixel to Google blue #1A73E8: delta E 19.3 (must be above 5)
 ok   dark: nearest pixel to red #FF3B30: delta E 90.2 (must be above 5)
-ok   dark: day number height at 1024: 170 of 848 = 20% of the tile (at least 15%)
-ok   dark: day number height at 32: 5 px of 26.5 = 19% of the tile (at least 4 px)
+ok   dark: day number height at 1024: 170 of 848 = 20% of the tile (at least 19%)
+ok   dark: day number height at 32: 5 px of 26.5 = 19% of the tile (at least 5 px)
+info dark: day number height at 64: 11 px of 53.0 = 21% of the tile
+info dark: day number height at 128: 21 px of 106.0 = 20% of the tile
 png 1024 dark Wed 02 DEC: d6028f4e30955be8
 png 32 dark Wed 02 DEC: df4bf7cb7b693983
 date icon check: all good

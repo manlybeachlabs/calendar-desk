@@ -166,21 +166,32 @@ enum DateIcon {
         guard let site = calendarSite(), FileManager.default.fileExists(atPath: site.profile.path),
               let data = icns(date: date, dark: systemIsDark) else { return }
         _ = try? DockIcon.install(profile: site.profile, icns: data)
+        writeClosedAppIcon(data, site: site)   // the closed app follows the Mac's appearance too
+    }
+
+    /// The icon of the closed Calendar app (Dock when kept there, Launchpad, Spotlight): its `app.icns`, in the Mac's appearance.
+    private static func writeClosedAppIcon(_ data: Data, site: (id: String, profile: URL, name: String)) {
+        let app = Config.appsDir.appendingPathComponent("\(site.name).app")
+        let file = app.appendingPathComponent("Contents/Resources/app.icns")
+        guard FileManager.default.fileExists(atPath: file.deletingLastPathComponent().path), (try? Data(contentsOf: file)) != data else { return }
+        guard (try? data.write(to: file, options: .atomic)) != nil else { return }
+        if let image = NSImage(data: data) { _ = NSWorkspace.shared.setIcon(image, forFile: app.path, options: []) }
+        try? FileManager.default.setAttributes([.modificationDate: Date()], ofItemAtPath: app.path)
     }
 
     /// Writes today's icon into the Calendar app and touches the app so Finder and the Dock notice. Returns a short message.
     @discardableResult
     static func updateCalendarAppIcon(date: Date = now()) throws -> String {
-        guard let site = calendarSite() else { throw fail("No Calendar app found. Open Calendar Desk, Settings & More, Set up Google Calendar.") }
+        guard let site = calendarSite() else { throw fail("No Calendar app found. Open Calendar Desk, Settings & More, Set Up Calendar Desk.") }
         let app = Config.appsDir.appendingPathComponent("\(site.name).app")
         let resources = app.appendingPathComponent("Contents/Resources")
         guard FileManager.default.fileExists(atPath: resources.path) else { throw fail("\(app.path) not found.") }
-        guard let data = icns(date: date) else { throw fail("Could not draw the icon.") }   // the closed app: the light art
+        guard let data = icns(date: date, dark: systemIsDark) else { throw fail("Could not draw the icon.") }   // the closed app: the Mac's appearance
         try data.write(to: resources.appendingPathComponent("app.icns"), options: .atomic)
         // Finder and the Dock cache the icon of a closed app by its file; setting it through NSWorkspace makes them show today's date.
         if let image = NSImage(data: data) { _ = NSWorkspace.shared.setIcon(image, forFile: app.path, options: []) }
         // The running app's Dock icon (see DockIcon.swift) follows the Mac's appearance, so it changes without a restart.
-        if FileManager.default.fileExists(atPath: site.profile.path) { _ = try? DockIcon.install(profile: site.profile, icns: icns(date: date, dark: systemIsDark) ?? data) }
+        if FileManager.default.fileExists(atPath: site.profile.path) { _ = try? DockIcon.install(profile: site.profile, icns: data) }
         try? FileManager.default.setAttributes([.modificationDate: Date()], ofItemAtPath: app.path)
         let (wd, day, _) = parts(for: date)
         return "Icon updated: \(wd) \(day)"
@@ -195,7 +206,7 @@ final class DateIconKeeper {
     func start() {
         refresh()
         NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.didWakeNotification, object: nil, queue: .main) { [weak self] _ in self?.refresh() }
-        // The Mac switched between light and dark: the Dock icon follows (the closed app's file stays the light art).
+        // The Mac switched between light and dark: the Dock icon follows (the closed app's file too).
         DistributedNotificationCenter.default().addObserver(forName: Notification.Name("AppleInterfaceThemeChangedNotification"), object: nil, queue: .main) { _ in
             DispatchQueue.global(qos: .utility).async { DateIcon.updateDockIcon() }
         }
@@ -251,16 +262,18 @@ extension DateIcon {
         h *= 60; if h < 0 { h += 360 }
         return h
     }
-    /// The two stops of the purple gradient of the logo (read from assets/AppIcon.svg when it is found, else the built-in colours).
-    private static func logoPurpleStops() -> (UInt32, UInt32, String) {
-        let fallback: (UInt32, UInt32, String) = (0x6450D5, 0x34218F, "built-in colours")
+    /// The two stops of the purple gradient of the light or dark logo (read from the owner's SVG in assets/brand/calendar-desk/svg when
+    /// it is found, else the built-in colours of that appearance).
+    private static func logoPurpleStops(dark: Bool) -> (UInt32, UInt32, String) {
+        let fallback: (UInt32, UInt32, String) = dark ? (0x7961E3, 0x4D36B6, "built-in dark colours") : (0x6450D5, 0x34218F, "built-in colours")
+        let file = "/assets/brand/calendar-desk/svg/calendar-desk-\(dark ? "dark" : "light")-logo.svg"
         let dirs = [FileManager.default.currentDirectoryPath, URL(fileURLWithPath: CommandLine.arguments[0]).deletingLastPathComponent().path + "/../.."]
         for d in dirs {
-            guard let svg = try? String(contentsOfFile: d + "/assets/AppIcon.svg", encoding: .utf8),
+            guard let svg = try? String(contentsOfFile: d + file, encoding: .utf8),
                   let r = svg.range(of: "id=\"purple\"") else { continue }
             let rest = String(svg[r.upperBound...].prefix(200))
             let stops = rest.components(separatedBy: "stop-color=\"#").dropFirst().prefix(2).compactMap { UInt32($0.prefix(6), radix: 16) }
-            if stops.count == 2 { return (stops[0], stops[1], "assets/AppIcon.svg") }
+            if stops.count == 2 { return (stops[0], stops[1], "assets/brand/calendar-desk/svg/calendar-desk-\(dark ? "dark" : "light")-logo.svg") }
         }
         return fallback
     }
@@ -291,7 +304,7 @@ extension DateIcon {
             let px = pixels(big)
 
             // 1. the band is the purple of the logo (same place on the gradient), within 10 degrees of hue
-            let (s0, s1, src) = dark ? (0x7961E3, 0x4D36B6, "brand dark palette") : logoPurpleStops()
+            let (s0, s1, src) = logoPurpleStops(dark: dark)
             let y = 300, t = Double(y - 214) / 240      // the band runs from y 214 to 454
             let a = hex(s0), b = hex(s1)
             let ref = (a.0 + (b.0 - a.0) * t, a.1 + (b.1 - a.1) * t, a.2 + (b.2 - a.2) * t)
@@ -322,10 +335,15 @@ extension DateIcon {
                 }
                 return rows
             }
-            // The owner's artwork sets the digits at 234 pt: about a fifth of the tile (848) in height.
+            // The owner's artwork sets the digits at 234 pt: a fifth of the tile (848) in height. The floors below are that geometry, so a
+            // change that makes the digits smaller fails; they are not a claim that the date is legible in a small Dock (owner question).
             let h1024 = inkRows(big, 1024, tolerance: 12), h32 = inkRows(render(date: date, size: 32, dark: dark), 32, tolerance: 30)
-            line(Double(h1024) >= 0.15 * 848, String(format: "%@: day number height at 1024: %d of 848 = %.0f%% of the tile (at least 15%%)", name, h1024, Double(h1024) / 848 * 100))
-            line(h32 >= 4, String(format: "%@: day number height at 32: %d px of %.1f = %.0f%% of the tile (at least 4 px)", name, h32, 848.0 * 32 / 1024, Double(h32) / (848.0 * 32 / 1024) * 100))
+            line(Double(h1024) >= 0.19 * 848, String(format: "%@: day number height at 1024: %d of 848 = %.0f%% of the tile (at least 19%%)", name, h1024, Double(h1024) / 848 * 100))
+            line(h32 >= 5, String(format: "%@: day number height at 32: %d px of %.1f = %.0f%% of the tile (at least 5 px)", name, h32, 848.0 * 32 / 1024, Double(h32) / (848.0 * 32 / 1024) * 100))
+            for size in [64, 128] {   // what the Dock draws at common sizes (information, no limit: the art is the owner's)
+                let h = inkRows(render(date: date, size: size, dark: dark), size, tolerance: 30)
+                print(String(format: "info %@: day number height at %d: %d px of %.1f = %.0f%% of the tile", name, size, h, 848.0 * Double(size) / 1024, Double(h) / (848.0 * Double(size) / 1024) * 100))
+            }
 
             // 4. the pictures themselves, for a fixed date
             print("png 1024 \(name) \(p.weekday) \(p.day) \(p.month): \(sha(png(of: big, size: 1024)))")

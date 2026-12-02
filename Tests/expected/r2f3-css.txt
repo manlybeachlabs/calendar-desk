@@ -1,0 +1,6 @@
+header icon is a 28 px background: yes
+header icon is not an image in content: yes
+header text takes Google's own colour: yes
+no fixed header text colours: yes
+dark tab icon in the dark appearance: yes
+no dark header logo: yes

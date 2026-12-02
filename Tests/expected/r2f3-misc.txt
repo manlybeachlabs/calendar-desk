@@ -1,0 +1,6 @@
+closed app icon follows the Mac's appearance: yes
+no old setup wording: yes
+dark hue check reads the dark SVG: yes
+links use the text accent: yes
+Dock icon applied at once at start-up: yes
+removal steps link in the script: yes
