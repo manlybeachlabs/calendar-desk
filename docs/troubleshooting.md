@@ -1,5 +1,15 @@
 # Troubleshooting
 
+## Where are Calendar Desk's settings?
+
+Any of these opens **Settings & About**:
+
+- Click the Calendar Desk item in the menu bar, then **Settings & About…** (⌘,).
+- In the Calendar window: the menu named after the app (next to the Apple menu), then **Calendar Desk Settings…** (⌘,). The same item is first in the Dock menu of the Calendar app (right-click its Dock icon).
+- Open **Calendar Desk** again from Applications or Launchpad while it is running.
+
+If Calendar Desk is not running, the first two start it and open the settings. The settings of the browser that runs the Calendar app are in the Calendar window's **Tools** menu, named **Browser Settings (advanced)…**; you should rarely need them.
+
 ## I cannot see Calendar Desk in the menu bar
 
 macOS hides menu bar items that do not fit. If your menu bar is crowded (a notch makes this common), Calendar Desk can sit behind the **«** chevron or not show at all.

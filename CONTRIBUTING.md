@@ -12,7 +12,7 @@ You need macOS 13 or later and the Xcode command line tools (`xcode-select --ins
 
 ```bash
 swift build -c release     # build
-Tests/run.sh               # golden-file tests (no network, no Google account)
+Tests/run.sh               # golden-file tests (no network, no Google account); with node installed it also runs Tests/hook/hook.test.mjs
 UPDATE=1 Tests/run.sh      # accept new output; read the diff of Tests/expected before committing
 scripts/check-repo.sh      # repo gate: links, utm tags, secrets, placeholders, shell syntax
 ```
@@ -21,7 +21,7 @@ Run all three before you open a pull request. CI runs the same.
 
 ## How to work on it
 
-- Start with [docs/how-it-works.md](docs/how-it-works.md). Anything that opens a page or changes the menu list follows [docs/spec-calendar-browsing.md](docs/spec-calendar-browsing.md); add or update its case in [docs/test-cases-calendar-browsing.md](docs/test-cases-calendar-browsing.md).
+- Start with [docs/how-it-works.md](docs/how-it-works.md). Anything that opens a page or changes the menu list follows [docs/spec-calendar-browsing.md](docs/spec-calendar-browsing.md); add or update its case in [docs/test-cases-calendar-browsing.md](docs/test-cases-calendar-browsing.md). A change to the script inside the Calendar app (`DockIcon.swift`) needs a case in [docs/test-cases-calendar-window.md](docs/test-cases-calendar-window.md) and a check in `Tests/hook/hook.test.mjs`.
 - The test hooks keep their original prefix (`NEXTCAL_*`); renaming them would only be churn.
 - Tests run against `Tests/fixtures/sample.ics` with a fake clock (`NEXTCAL_NOW`) and a fixed time zone (`NEXTCAL_TZ`).
   Add a fixture event and a `check` line in `Tests/run.sh` for any parsing, menu or idle-icon change.

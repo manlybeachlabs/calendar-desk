@@ -202,6 +202,12 @@ check open-table            "$BIN" --open-table
 # The Dock icon of the running Calendar app (DockIcon.swift): the script that goes into the app, and how it is installed.
 check dock-hook-script      "$BIN" --dock-hook-script
 check dock-hook-install     "$BIN" --dock-hook-test
+# The script inside the Calendar app, run against stand-ins for Firefox (needs node; skipped without it).
+if command -v node >/dev/null 2>&1; then
+  check hook-menus            node Tests/hook/hook.test.mjs "$BIN"
+else
+  echo "skipped  hook-menus (node is not installed)"
+fi
 if "$BIN" --open-table | grep -E '^running, (window on screen|window minimised|window on another desktop|window closed).*stop the app' | grep -q .; then
   echo "FAILED   never-stop-an-app-with-a-window"; fail=1; else echo "ok       never-stop-an-app-with-a-window"; fi
 # a link opens a NEW tab in the running window: the settings that make it so are written, and the launch command carries the page
@@ -310,17 +316,20 @@ check launch-gate-table     "$BIN" --gate-table
 gate_storm() {
   local t; t=$(mktemp -d); local B="$PWD/$BIN"
   count() { grep -c "^$1" "$t/sim-events.log" 2>/dev/null || true; }
+  # A request that starts late (the machine is busy) may find the app already running and only asks for its window: that is not a
+  # second start either, so "dropped" and "only brought to the front" are counted together.
+  quiet() { echo $(( $(count dropped) + $(count front) )); }
   echo "== cold start, ten requests with no page at once"
   for i in $(seq 10); do NEXTCAL_HOME="$t" "$B" --gate-sim - & done; wait
-  echo "app starts: $(count launch); tabs: $(count tab); dropped: $(count dropped)"
+  echo "app starts: $(count launch); tabs: $(count tab); dropped or only brought to the front: $(quiet)"
   rm -rf "$t"; t=$(mktemp -d)
   echo "== cold start, ten requests with the same page at once"
   for i in $(seq 10); do NEXTCAL_HOME="$t" "$B" --gate-sim https://x.example/a & done; wait
-  echo "app starts: $(count launch); tabs: $(count tab); dropped: $(count dropped)"
+  echo "app starts: $(count launch); tabs: $(count tab); dropped or only brought to the front: $(quiet)"
   rm -rf "$t"; t=$(mktemp -d)
   echo "== cold start, three different pages at once: one start, then the latest waiting page opens once"
   for u in a b c; do NEXTCAL_HOME="$t" "$B" --gate-sim https://x.example/$u & done; wait
-  echo "app starts: $(count launch); tabs: $(count tab); dropped: $(count dropped)"
+  echo "app starts: $(count launch); tabs: $(count tab); dropped or only brought to the front: $(quiet)"
   sleep 0.3
   echo "== app running: the same page five times quickly, then another page"
   for i in 1 2 3 4 5; do NEXTCAL_HOME="$t" "$B" --gate-sim https://x.example/same; done

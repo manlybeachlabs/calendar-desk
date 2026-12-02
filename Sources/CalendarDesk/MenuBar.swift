@@ -44,7 +44,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     func applicationWillTerminate(_ n: Notification) { gateCleanup() }   // the page hashes do not stay on disk after quit
 
+    /// Posted to the copy that is already running when a second copy is started with --show-settings (see below).
+    static let showSettingsName = Notification.Name("com.manlybeachlabs.calendar.show-settings")
+
     func applicationDidFinishLaunching(_ n: Notification) {
+        // One copy only: a second one (another copy of the app, or a start from the Calendar app's menu) hands over and quits.
+        if let id = Bundle.main.bundleIdentifier,
+           NSRunningApplication.runningApplications(withBundleIdentifier: id).contains(where: { $0.processIdentifier != ProcessInfo.processInfo.processIdentifier }) {
+            if CommandLine.arguments.contains("--show-settings") {
+                DistributedNotificationCenter.default().postNotificationName(AppDelegate.showSettingsName, object: nil, userInfo: nil, deliverImmediately: true)
+            }
+            exit(0)
+        }
+        DistributedNotificationCenter.default().addObserver(forName: AppDelegate.showSettingsName, object: nil, queue: .main) { _ in SettingsWindow.show() }
         menu.delegate = self
         item.menu = menu
         if let b = item.button {
@@ -65,6 +77,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         SettingsWindow.shared.onChanged = { [weak self] in self?.poll(.setup) }
         if !FirstRun.isDone { FirstRun.markDone(); FirstRunWindow.show() }   // the first time only; Settings & About… opens it again
         else if FirstRun.installRequested, !ConnectFlow.isConnected() { FirstRunWindow.show() }   // the Terminal install ended and started Calendar Desk again
+        if CommandLine.arguments.contains("--show-settings") { SettingsWindow.show() }   // from the Calendar app's "Calendar Desk Settings…" while Calendar Desk was not running
         if ProcessInfo.processInfo.environment["NEXTCAL_DEBUG"] != nil {
             for t in [1.0, 4.0, 8.0] { DispatchQueue.main.asyncAfter(deadline: .now() + t) {
                 let w = self.item.button?.window
@@ -75,9 +88,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         Timer.scheduledTimer(withTimeInterval: 20, repeats: true) { [weak self] _ in self?.updateTitle() }
     }
 
-    /// `open -b` from the install script (or a click on the app icon): bring the Welcome window back while setup is unfinished.
+    /// `open -b` while Calendar Desk already runs (the install script, a double-click in Applications, or "Calendar Desk Settings…"
+    /// in the Calendar app): bring the Welcome window back while setup is unfinished, otherwise open Settings & About.
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
         if FirstRun.installRequested, !flag, !ConnectFlow.isConnected() { FirstRunWindow.show() }
+        else if !flag { SettingsWindow.show() }
         return true
     }
 

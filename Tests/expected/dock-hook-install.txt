@@ -1,5 +1,8 @@
-first install: boot.sys.mjs, dock-icon.icns
+first install: boot.sys.mjs, dock-icon.icns, userContent.css, user.js
 same again: nothing written
 next day's icon: dock-icon.icns
 script is current: true
-files: boot.sys.mjs, dock-icon.icns
+files: chrome/user/boot.sys.mjs, chrome/user/dock-icon.icns, chrome/userContent.css, user.js
+user.js sets the stylesheet preference: yes
+a style file that is not ours stays: yes
+not ours, so the profile is not current: true

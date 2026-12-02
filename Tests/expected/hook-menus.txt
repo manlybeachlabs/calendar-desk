@@ -1,0 +1,27 @@
+ok       the script loads and registers for new windows and for the end of start-up
+ok       the icon and the application menu are looked at on timers (5 s and 0.25 s)
+ok       opening the settings of Calendar Desk when it runs: open -b, no arguments
+ok       opening the settings when it does not run: started with --show-settings
+ok       openSettings runs /usr/bin/open
+ok       File keeps New Tab, New Window, Close Tab, Close Window, Print
+ok       File shows no separator at an end or two in a row
+ok       Tools loses Extensions and Sign In (Sync)
+ok       an item that Firefox shows again is hidden again
+ok       History and Help are hidden; a menu that does not exist is ignored
+ok       a hidden menu that Firefox shows again is hidden again
+ok       the application menu's Settings… is renamed for Calendar Desk
+ok       Set as Default Browser, Share Firefox, Touch Bar and About Firefox are removed
+ok       History, Bookmarks, Profiles and Help are hidden
+ok       Tools gets 'Browser Settings (advanced)…' (the only way to Firefox's own settings)
+ok       Tools keeps exactly Downloads, Page Info and the advanced item
+ok       View keeps Zoom and Full Screen only
+ok       tweaking the same window twice changes nothing more
+ok       a settings tab that nobody asked for through the advanced item is closed
+ok       each such request opens Calendar Desk's Settings
+ok       the advanced item asks the window to open the settings page
+ok       the tab opened by the advanced item stays
+ok       moving around inside that tab does not close it
+ok       a second settings tab, not asked for, is closed again
+ok       other pages are never touched
+ok       the Dock menu gets 'Calendar Desk Settings…' first, once
+ok       the Dock menu loses 'New Private Window'

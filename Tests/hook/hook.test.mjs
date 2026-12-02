@@ -1,0 +1,135 @@
+// Tests of the script that Calendar Desk puts inside the Calendar app (CalendarDesk --dock-hook-script).
+// It is Firefox chrome code, so it cannot run here as it is: it is loaded with small stand-ins for what Firefox gives it
+// (Services, a menu tree, tabs) and its own functions are called. No Firefox, no window, nothing of this Mac is touched.
+//   node Tests/hook/hook.test.mjs [path to the CalendarDesk program]
+// Prints one line per check ("ok ..." or "FAILED ...") and exits 1 if any failed.
+import { execFileSync } from "node:child_process";
+
+const bin = process.argv[2] || ".build/release/CalendarDesk";
+import { readFileSync } from "node:fs";
+// HOOK_SOURCE=<file> tests another copy of the script (used to prove that a changed rule makes a check fail)
+const source = process.env.HOOK_SOURCE ? readFileSync(process.env.HOOK_SOURCE, "utf8") : execFileSync(bin, ["--dock-hook-script"], { encoding: "utf8" });
+let failed = 0;
+const check = (name, ok, detail = "") => { console.log((ok ? "ok       " : "FAILED   ") + name + (ok ? "" : "  " + detail)); if (!ok) failed++; };
+
+// ---- stand-ins -------------------------------------------------------------------------------------------------
+class El {
+  constructor(localName, id = "", children = []) { this.localName = localName; this.id = id; this.hidden = false; this.children = []; this.attrs = {}; this.listeners = {}; children.forEach((c) => this.add(c)); }
+  add(c) { c.parent = this; this.children.push(c); return c; }
+  appendChild(c) { return this.add(c); }
+  insertBefore(c, ref) { c.parent = this; this.children.splice(Math.max(0, this.children.indexOf(ref)), 0, c); return c; }
+  remove() { if (this.parent) this.parent.children = this.parent.children.filter((c) => c !== this); }
+  setAttribute(k, v) { this.attrs[k] = v; } getAttribute(k) { return this.attrs[k] ?? null; } removeAttribute(k) { delete this.attrs[k]; }
+  addEventListener(t, f) { (this.listeners[t] ||= []).push(f); }
+  querySelector(name) { for (const c of this.children) { if (c.localName === name) return c; const r = c.querySelector(name); if (r) return r; } return null; }
+  find(id) { if (this.id === id) return this; for (const c of this.children) { const r = c.find(id); if (r) return r; } return null; }
+}
+const observers = [];
+class FakeMutationObserver { constructor(cb) { this.cb = cb; observers.push(this); } observe() {} }
+const item = (id, sep = false) => new El(sep ? "menuseparator" : "menuitem", id);
+function fakeDocument(root) {
+  const d = {
+    documentURI: "chrome://browser/content/browser.xhtml", documentElement: new El("window"),
+    defaultView: { MutationObserver: FakeMutationObserver },
+    getElementById: (id) => root.find(id) || d.documentElement.find(id), createXULElement: (n) => new El(n),
+  };
+  return d;
+}
+function menuBar() {   // the parts of Firefox's menu bar that the script touches, with a few extra items in each menu
+  const menu = (id, ...items) => new El("menu", id, [new El("menupopup", id + "-popup", items)]);
+  return new El("menubar", "main-menubar", [
+    menu("file-menu", item("menu_newNavigatorTab"), item("menu_newNavigator"), item("", true), item("menu_newPrivateWindow"), item("menu_openFile"), item("", true), item("menu_close"), item("menu_closeWindow"), item("menu_print"), item("goOfflineMenuitem")),
+    menu("view-menu", item("viewToolbarsMenu"), item("", true), item("viewFullZoomMenu"), item("pageStyleMenu"), item("", true), item("enterFullScreenItem")),
+    menu("history-menu", item("menu_showAllHistory")), menu("bookmarksMenu", item("bookmarksShowAll")), menu("profiles-menu", item("menu_newProfile")),
+    menu("tools-menu", item("menu_openDownloads"), item("menu_openAddons"), item("sync-setup"), item("menu_pageInfo")),
+    menu("helpMenu", item("menu_openHelp"), item("help_reportBrokenSite")),
+    new El("menu", "mac-application-menu-items", [item("menu_settings"), item("menu_preferences"), item("menu_setAsDefault"), item("menu_referralsPage"), item("menu_mac_touch_bar"), item("menu_mac_hide_app"), item("aboutName")]),
+    item("menu_FileQuitItem"),
+  ]);
+}
+const visible = (el) => el.querySelector("menupopup").children.filter((c) => !c.hidden).map((c) => (c.localName === "menuseparator" ? "-" : c.id));
+
+const launched = [], timers = [], registered = [];
+const Services = {
+  ww: { registerNotification: (o) => registered.push(o) }, obs: { addObserver: (o, t) => registered.push({ topic: t }) },
+  wm: { getEnumerator: () => [] }, appShell: { hiddenDOMWindow: { document: null } },
+  dirsvc: { get: () => ({ path: "/profile" }) },
+};
+const Cc = { "@mozilla.org/file/local;1": { createInstance: () => ({ initWithPath(p) { this.path = p; } }) },
+  "@mozilla.org/process/util;1": { createInstance: () => ({ init(f) { this.file = f; }, runAsync(args, n) { launched.push({ file: this.file.path, args, n }); } }) } };
+const ChromeUtils = { importESModule: () => ({ setInterval: (f, ms) => timers.push({ f, ms }), setTimeout: (f, ms) => { timers.push({ f, ms, once: true }); return 0; } }) };
+const api = new Function("ChromeUtils", "Services", "PathUtils", "IOUtils", "Cc", "Ci", source + "\nreturn { trim, hideMenu, tweak, guardPreferences, dockMenu, settingsOpenArgs, openSettings };")(
+  ChromeUtils, Services, { join: (...p) => p.join("/") }, { stat: async () => ({ lastModified: 1 }) }, Cc, { nsIFile: {} });
+
+// ---- checks ------------------------------------------------------------------------------------------------------
+check("the script loads and registers for new windows and for the end of start-up", registered.some((r) => r.observe && !r.topic) && registered.some((r) => r.topic === "browser-delayed-startup-finished"));
+check("the icon and the application menu are looked at on timers (5 s and 0.25 s)", timers.some((t) => t.ms === 5000) && timers.some((t) => t.ms === 250));
+
+check("opening the settings of Calendar Desk when it runs: open -b, no arguments", JSON.stringify(api.settingsOpenArgs(true)) === JSON.stringify(["-b", "com.manlybeachlabs.calendar"]));
+check("opening the settings when it does not run: started with --show-settings", JSON.stringify(api.settingsOpenArgs(false)) === JSON.stringify(["-b", "com.manlybeachlabs.calendar", "--args", "--show-settings"]));
+api.openSettings();
+check("openSettings runs /usr/bin/open", launched.length === 1 && launched[0].file === "/usr/bin/open" && launched[0].args[0] === "-b", JSON.stringify(launched));
+
+{ // trim: only the listed items stay, separators only between two visible items
+  const bar = menuBar(); const d = fakeDocument(bar);
+  api.trim(d, "file-menu", ["menu_newNavigatorTab", "menu_newNavigator", "menu_close", "menu_closeWindow", "menu_print"]);
+  const v = visible(bar.find("file-menu"));
+  check("File keeps New Tab, New Window, Close Tab, Close Window, Print", JSON.stringify(v.filter((x) => x !== "-")) === JSON.stringify(["menu_newNavigatorTab", "menu_newNavigator", "menu_close", "menu_closeWindow", "menu_print"]), JSON.stringify(v));
+  check("File shows no separator at an end or two in a row", v[0] !== "-" && v[v.length - 1] !== "-" && !v.join(",").includes("-,-"), JSON.stringify(v));
+  api.trim(d, "tools-menu", ["menu_openDownloads", "menu_pageInfo"]);
+  check("Tools loses Extensions and Sign In (Sync)", JSON.stringify(visible(bar.find("tools-menu"))) === JSON.stringify(["menu_openDownloads", "menu_pageInfo"]), JSON.stringify(visible(bar.find("tools-menu"))));
+  // Firefox shows an item again when a menu opens: the watcher hides it again
+  bar.find("sync-setup").hidden = false; observers.forEach((o) => o.cb());
+  check("an item that Firefox shows again is hidden again", bar.find("sync-setup").hidden === true);
+}
+{ // hideMenu
+  const bar = menuBar(); const d = fakeDocument(bar);
+  api.hideMenu(d, "history-menu"); api.hideMenu(d, "helpMenu"); api.hideMenu(d, "no-such-menu");
+  check("History and Help are hidden; a menu that does not exist is ignored", bar.find("history-menu").hidden && bar.find("helpMenu").hidden);
+  bar.find("history-menu").hidden = false; observers.forEach((o) => o.cb());
+  check("a hidden menu that Firefox shows again is hidden again", bar.find("history-menu").hidden === true);
+}
+{ // tweak: the whole window
+  const bar = menuBar(); const d = fakeDocument(bar); d.documentElement.add(bar);
+  const win = { document: d, addEventListener() {}, openPreferences() { win.opened = (win.opened || 0) + 1; } };
+  api.tweak(win);
+  check("the application menu's Settings… is renamed for Calendar Desk", bar.find("menu_settings").getAttribute("label") === "Calendar Desk Settings…" && bar.find("menu_preferences").getAttribute("label") === "Calendar Desk Settings…");
+  check("Set as Default Browser, Share Firefox, Touch Bar and About Firefox are removed", ["menu_setAsDefault", "menu_referralsPage", "menu_mac_touch_bar", "aboutName"].every((id) => !bar.find(id)));
+  check("History, Bookmarks, Profiles and Help are hidden", ["history-menu", "bookmarksMenu", "profiles-menu", "helpMenu"].every((id) => bar.find(id).hidden));
+  check("Tools gets 'Browser Settings (advanced)…' (the only way to Firefox's own settings)", visible(bar.find("tools-menu")).includes("calendar-desk-browser-settings") && bar.find("calendar-desk-browser-settings").getAttribute("label") === "Browser Settings (advanced)…");
+  check("Tools keeps exactly Downloads, Page Info and the advanced item", JSON.stringify(visible(bar.find("tools-menu")).filter((x) => x !== "-")) === JSON.stringify(["menu_openDownloads", "menu_pageInfo", "calendar-desk-browser-settings"]), JSON.stringify(visible(bar.find("tools-menu"))));
+  check("View keeps Zoom and Full Screen only", JSON.stringify(visible(bar.find("view-menu")).filter((x) => x !== "-")) === JSON.stringify(["viewFullZoomMenu", "enterFullScreenItem"]), JSON.stringify(visible(bar.find("view-menu"))));
+  const before = JSON.stringify(visible(bar.find("tools-menu")));
+  api.tweak(win);
+  check("tweaking the same window twice changes nothing more", JSON.stringify(visible(bar.find("tools-menu"))) === before);
+}
+{ // guardPreferences: Firefox's settings page opens only from the advanced item
+  const closed = []; let listener = null;
+  const gb = { addTabsProgressListener: (l) => { listener = l; }, getTabForBrowser: (b) => b.tab, removeTab: (t) => closed.push(t.name) };
+  const win = { gBrowser: gb, openPreferences() { win.openedPrefs = true; } };
+  api.guardPreferences(win);
+  const tabs = {}; const open = (name, url) => { const browser = { tab: (tabs[name] ||= { name }) }; listener.onLocationChange(browser, { isTopLevel: true }, null, { spec: url }); };
+  open("t1", "about:preferences#webApps");
+  check("a settings tab that nobody asked for through the advanced item is closed", closed.join() === "t1", closed.join());
+  const launchedBefore = launched.length;
+  open("t1b", "about:preferences"); // the same kind of request again
+  check("each such request opens Calendar Desk's Settings", launched.length === launchedBefore + 1 && closed.join() === "t1,t1b", closed.join());
+  win.calendarDeskAdvancedSettings();
+  check("the advanced item asks the window to open the settings page", win.openedPrefs === true);
+  open("t2", "about:preferences#privacy");
+  check("the tab opened by the advanced item stays", !closed.includes("t2"));
+  open("t2", "about:preferences#appearance");
+  check("moving around inside that tab does not close it", !closed.includes("t2"));
+  open("t3", "about:preferences");
+  check("a second settings tab, not asked for, is closed again", closed.includes("t3"));
+  open("t4", "https://calendar.google.com/");
+  check("other pages are never touched", !closed.includes("t4"));
+}
+{ // the Dock menu
+  const hidden = new El("window"); const dockMenu = new El("menupopup", "menu_mac_dockmenu", [item("macDockMenuNewWindow"), item("macDockMenuNewPrivateWindow")]); hidden.add(dockMenu);
+  Services.appShell.hiddenDOMWindow.document = { getElementById: (id) => hidden.find(id), createXULElement: (n) => new El(n) };
+  api.dockMenu(); api.dockMenu();
+  check("the Dock menu gets 'Calendar Desk Settings…' first, once", dockMenu.children[0].id === "calendar-desk-dock-settings" && dockMenu.children.filter((c) => c.id === "calendar-desk-dock-settings").length === 1);
+  check("the Dock menu loses 'New Private Window'", dockMenu.find("macDockMenuNewPrivateWindow").hidden === true);
+}
+process.exit(failed ? 1 : 0);
