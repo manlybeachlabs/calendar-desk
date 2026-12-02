@@ -222,11 +222,22 @@ function tweak(win) {
 
 // Firefox's own settings page (about:preferences) never opens by itself (nor does about:addons): whatever asks for it (the application menu's
 // Settings…, a shortcut) gets Calendar Desk's Settings instead. Only "Advanced Browser Settings…" in the Tools menu reaches it.
+// Loads Google's sign-in for Calendar in place of the Workspace sales page; true when it did.
+function toSignIn(browser, spec) {
+  const signIn = signInInsteadOf(spec);
+  if (!signIn) return false;
+  const sys = Services.scriptSecurityManager.getSystemPrincipal();
+  try { browser.loadURI(Services.io.newURI(signIn), { triggeringPrincipal: sys }); }
+  catch (_) { try { browser.fixupAndLoadURIString(signIn, { triggeringPrincipal: sys }); } catch (_) {} }
+  return true;
+}
 function guardPreferences(win) {
   try {
     const gb = win.gBrowser;
     if (!gb || win.calendarDeskGuard) return;
     win.calendarDeskGuard = true;
+    // a page that finished loading before this ran (the start page loads fast) is looked at too
+    setTimeout(() => { try { for (const b of Array.from(gb.browsers || [])) toSignIn(b, b.currentURI && b.currentURI.spec); } catch (_) {} }, 0);
     let allow = false;
     win.calendarDeskAdvancedSettings = () => {
       allow = true;
@@ -237,13 +248,7 @@ function guardPreferences(win) {
       onLocationChange(browser, webProgress, request, location) {
         try {
           if (!webProgress.isTopLevel || !location) return;
-          const signIn = signInInsteadOf(location.spec);
-          if (signIn) {
-            const sys = Services.scriptSecurityManager.getSystemPrincipal();
-            try { browser.loadURI(Services.io.newURI(signIn), { triggeringPrincipal: sys }); }
-            catch (_) { try { browser.fixupAndLoadURIString(signIn, { triggeringPrincipal: sys }); } catch (_) {} }
-            return;
-          }
+          if (toSignIn(browser, location.spec)) return;
           if (location.spec.startsWith("about:addons")) {   // Mozilla's add-ons page has no way in; it never stays open
             const t = gb.getTabForBrowser(browser);
             if (t && (gb.tabs || [t, t]).length > 1) gb.removeTab(t);
@@ -315,7 +320,7 @@ Services.ww.registerNotification({
     if (topic === "domwindowopened") subject.addEventListener("DOMContentLoaded", () => tweak(subject), { once: true });
   },
 });
-Services.obs.addObserver({ observe(subject) { applyDockIcon(); setTimeout(() => { tweak(subject); guardPreferences(subject); brandWindow(subject); dockMenu(); startTimers(); startCalendarDesk(); }, 1500); } }, "browser-delayed-startup-finished");
+Services.obs.addObserver({ observe(subject) { applyDockIcon(); guardPreferences(subject); setTimeout(() => { tweak(subject); guardPreferences(subject); brandWindow(subject); dockMenu(); startTimers(); startCalendarDesk(); }, 1500); } }, "browser-delayed-startup-finished");
 Services.obs.addObserver({ observe() { quitCalendarDesk(); } }, "quit-application-granted");
 for (const win of Services.wm.getEnumerator("navigator:browser")) setTimeout(() => { tweak(win); guardPreferences(win); brandWindow(win); startTimers(); }, 500);
 setTimeout(dockMenu, 8000);
