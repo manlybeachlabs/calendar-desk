@@ -9,10 +9,10 @@ Calendar Desk is two programs that work as one app. Open **Calendar Desk** from 
 Any of these opens **Settings & About**:
 
 - Click the Calendar Desk item in the menu bar, then **Settings & About…** (⌘,).
-- In the Calendar window: the menu named after the app (next to the Apple menu), then **Calendar Desk Settings…** (⌘,). The same item is first in the Dock menu of the Calendar app (right-click its Dock icon).
+- In the Calendar window: the menu named after the app (next to the Apple menu), then **Calendar Desk Settings…** (⌘,). The same item is first in the Dock menu of the Calendar Desk window (right-click its Dock icon).
 - Open **Calendar Desk** again from Applications or Launchpad while it is running.
 
-If Calendar Desk is not running, the first two start it and open the settings. The settings of the browser that runs the Calendar app are in the Calendar window's **Tools** menu, named **Browser Settings (advanced)…**; you should rarely need them.
+If Calendar Desk is not running, the first two start it and open the settings. The settings of the browser that runs the Calendar Desk window are in the Calendar window's **Tools** menu, named **Browser Settings (advanced)…**; you should rarely need them.
 
 ## I cannot see Calendar Desk in the menu bar
 
@@ -42,7 +42,7 @@ Calendar Desk has no calendar to read yet.
 
 ## "Sign-in expired" or "Not signed in"
 
-Live mode reads the sign-in of the Calendar app. When Google signs you out there, Calendar Desk cannot read your calendar.
+Live mode reads the sign-in of the Calendar Desk window. When Google signs you out there, Calendar Desk cannot read your calendar.
 
 1. Choose **Settings & About…**, then **Set up Google Calendar…** and **Sign in to Google Calendar** (or **Open Google Calendar** in the menu, then sign in).
 2. Choose **Refresh now** in the Calendar Desk menu.
@@ -51,7 +51,7 @@ Until then Calendar Desk uses your private calendar address if you set one, whic
 
 ## Calendar Desk says live mode is paused
 
-Live mode is unofficial. If Google refuses three requests in a row (HTTP 401, 403 or 429), Calendar Desk pauses live mode for an hour so it does not keep knocking, uses your private calendar address if you set one, and says so in one line in the menu. Nothing is wrong with your Mac. Try again after the hour, sign in again in the Calendar app, or use the private address. If it keeps happening, Google may have changed or blocked the endpoint: check the [releases page](https://github.com/manlybeachlabs/manly-calendar/releases) and open an [issue](https://github.com/manlybeachlabs/manly-calendar/issues).
+Live mode is unofficial. If Google refuses three requests in a row (HTTP 401, 403 or 429), Calendar Desk pauses live mode for an hour so it does not keep knocking, uses your private calendar address if you set one, and says so in one line in the menu. Nothing is wrong with your Mac. Try again after the hour, sign in again in the Calendar Desk window, or use the private address. If it keeps happening, Google may have changed or blocked the endpoint: check the [releases page](https://github.com/manlybeachlabs/manly-calendar/releases) and open an [issue](https://github.com/manlybeachlabs/manly-calendar/issues).
 
 ## Calendar Desk says Google changed something
 
@@ -59,19 +59,19 @@ Calendar Desk uses Google's web endpoint, not the official Calendar API. It is u
 
 ## The Join button does nothing
 
-- With the Calendar app set up, Google Meet calls and Google documents open in its window (as a new tab). Zoom, Teams, Webex, Whereby calls and pages on other sites open in your default browser. Use **Settings & About…**, then **Set up Google Calendar…**, if you have not done that yet.
-- With no Calendar app (not set up, or Firefox PWA missing), every click opens your default browser: Join, documents, the event page and **Open Google Calendar**.
-- If the Calendar app is open but has no window at all, Calendar Desk restarts it. If you only minimised its window or moved it to another desktop, Calendar Desk brings that window back and does not restart anything. Give it a few seconds.
+- With the Calendar Desk window set up, Google Meet calls and Google documents open in its window (as a new tab). Zoom, Teams, Webex, Whereby calls and pages on other sites open in your default browser. Use **Settings & About…**, then **Set up Google Calendar…**, if you have not done that yet.
+- With no Calendar Desk window (not set up, or Firefox PWA missing), every click opens your default browser: Join, documents, the event page and **Open Google Calendar**.
+- If Calendar Desk is running but its Calendar window is closed, Calendar Desk restarts it. If you only minimised its window or moved it to another desktop, Calendar Desk brings that window back and does not restart anything. Give it a few seconds.
 - The call may not be a Meet, Zoom, Teams, Webex or Whereby link. Other links are listed as normal links under the event.
 - If your browser or the meeting app asks for permission, allow it once.
 
-## The Calendar app has no window
+## The Calendar window is gone
 
-Closing the last window of the Calendar app can leave it running without a window. Click **Open Google Calendar** in the Calendar Desk menu: Calendar Desk restarts the app and a window opens. If that does not help, quit the app from the Dock and try again.
+Closing the last Calendar window can leave Calendar Desk running without one. Click **Open Google Calendar** in the Calendar Desk menu: Calendar Desk restarts the app and a window opens. If that does not help, quit the app from the Dock and try again.
 
-## ⌘Q in the Calendar app asks "Quit Firefox or close current tab?"
+## ⌘Q in the Calendar Desk window asks "Quit Firefox or close current tab?"
 
-That question comes from Firefox, which runs the Calendar app. It is not a Calendar Desk message and nothing is wrong. Choose **Quit Firefox** to quit the Calendar app (or **Close current tab** to keep it). Calendar Desk cannot change this.
+That question comes from Firefox, which runs the Calendar Desk window. It is not a Calendar Desk message and nothing is wrong. Choose **Quit Firefox** to quit the Calendar Desk window (or **Close current tab** to keep it). If Firefox asks whether to quit, update Calendar Desk.
 
 ## Events are missing or late
 
