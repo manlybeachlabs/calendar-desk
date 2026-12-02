@@ -128,6 +128,8 @@ if CommandLine.arguments.contains("--window-table") {   // the Calendar-window d
 }
 if CommandLine.arguments.contains("--week-view-table") { BrowseTables.weekViews().forEach { print($0) }; exit(0) }
 if CommandLine.arguments.contains("--link-routes") { BrowseTables.linkRoutes().forEach { print($0) }; exit(0) }
+if CommandLine.arguments.contains("--launch-table") { CalendarWindowFlowTables.launchTable().forEach { print($0) }; exit(0) }
+if CommandLine.arguments.contains("--rename-table") { CalendarWindowFlowTables.renameTable().forEach { print($0) }; exit(0) }
 if CommandLine.arguments.contains("--open-table") { BrowseTables.openTable().forEach { print($0) }; exit(0) }
 if let i = CommandLine.arguments.firstIndex(of: "--open-link") {   // the click on a document link: with NEXTCAL_OPEN_LOG it only records where it would go
     if let u = CommandLine.arguments.dropFirst(i + 1).first.flatMap({ URL(string: $0) }) { openLinkURL(u) }

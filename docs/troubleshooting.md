@@ -1,5 +1,9 @@
 # Troubleshooting
 
+## Where is the Calendar Desk app?
+
+Calendar Desk is two programs that work as one app. Open **Calendar Desk** from Applications, Launchpad or Spotlight: the Calendar window opens, its icon (today's date) is in the Dock, and the menu bar item shows the next meeting. If only the menu bar item is there, open Calendar Desk again (or choose **Open Google Calendar** in its menu). Quitting the Calendar window (⌘Q) leaves the menu bar item; quit that from its menu. Spotlight lists two "Calendar Desk" apps (the Calendar window and the menu bar program); either one opens the same app.
+
 ## Where are Calendar Desk's settings?
 
 Any of these opens **Settings & About**:

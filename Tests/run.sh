@@ -200,6 +200,9 @@ if open_link_clicks | grep -E '^(javascript|JAVASCRIPT|file|data|slack|https:///
 # What happens for each state of the machine and of the Calendar window; the app is stopped only when it has no window at all.
 check open-table            "$BIN" --open-table
 # The Dock icon of the running Calendar app (DockIcon.swift): the script that goes into the app, and how it is installed.
+# Calendar Desk is the Calendar app: the name of the Calendar app and what each way of opening Calendar Desk does.
+check rename-table          "$BIN" --rename-table
+check launch-table          "$BIN" --launch-table
 check dock-hook-script      "$BIN" --dock-hook-script
 check dock-hook-install     "$BIN" --dock-hook-test
 # The script inside the Calendar app, run against stand-ins for Firefox (needs node; skipped without it).

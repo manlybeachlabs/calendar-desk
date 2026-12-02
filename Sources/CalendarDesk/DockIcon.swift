@@ -21,26 +21,22 @@ enum DockIcon {
     const SETTINGS = "Calendar Desk Settings…";
     const BUNDLE_ID = "com.manlybeachlabs.calendar";
 
-    // Calendar Desk already running: `open -b` makes it open its Settings. Not running: it is started with --show-settings.
-    // (Arguments would start a second copy of a running app, so they are only given when it is not running.)
-    function calendarDeskRunning() {
-      try {
-        const { getClass, sel, send1, sendLong } = cocoa;
-        const apps = send1(getClass("NSRunningApplication"), sel("runningApplicationsWithBundleIdentifier:"), nsstr(BUNDLE_ID));
-        return sendLong(apps, sel("count")) > 0;
-      } catch (_) { return false; }
-    }
-    const settingsOpenArgs = (running) => running ? ["-b", BUNDLE_ID] : ["-b", BUNDLE_ID, "--args", "--show-settings"];
-    function openSettings() {
+    // Calendar Desk's own program is a second app in the menu bar. Started with --show-settings it opens Settings & About (a copy
+    // that finds another one running hands over to it and quits); started with --background it only makes sure the menu bar item
+    // is there.
+    const calendarDeskArgs = (extra) => ["-g", "-b", BUNDLE_ID, "--args", extra];
+    const settingsOpenArgs = () => ["-b", BUNDLE_ID, "--args", "--show-settings"];
+    const runOpen = (args) => {
       try {
         const file = Cc["@mozilla.org/file/local;1"].createInstance(Ci.nsIFile);
         file.initWithPath("/usr/bin/open");
         const proc = Cc["@mozilla.org/process/util;1"].createInstance(Ci.nsIProcess);
         proc.init(file);
-        const args = settingsOpenArgs(calendarDeskRunning());
         proc.runAsync(args, args.length);
       } catch (_) {}
-    }
+    };
+    function openSettings() { runOpen(settingsOpenArgs()); }
+    function startCalendarDesk() { runOpen(calendarDeskArgs("--background")); }
 
     // ---- Cocoa through ctypes: the Dock icon and the native application menu
     let cocoa = null;
@@ -90,8 +86,13 @@ enum DockIcon {
       try {
         const { getClass, sel, send0, send1, sendAt, sendLong, sendBool, sendIsTrue } = cocoa;
         const app = send0(getClass("NSApplication"), sel("sharedApplication"));
-        const appItem = sendAt(send0(app, sel("mainMenu")), sel("itemAtIndex:"), 0);
+        // Asking Cocoa for an item that is not there raises an exception that closes Firefox, so every step is checked first.
+        const mainMenu = send0(app, sel("mainMenu"));
+        if (mainMenu.isNull() || sendLong(mainMenu, sel("numberOfItems")) < 1) return;
+        const appItem = sendAt(mainMenu, sel("itemAtIndex:"), 0);
+        if (appItem.isNull()) return;
         const sub = send0(appItem, sel("submenu"));
+        if (sub.isNull() || sendLong(sub, sel("numberOfItems")) < 1) return;
         if (sendIsTrue(sendAt(sub, sel("itemAtIndex:"), 0), sel("isHidden"))) return;   // already done: the first item (About) stays hidden
         if (!appMenuName) appMenuName = appName();
         const n = sendLong(sub, sel("numberOfItems"));
@@ -223,11 +224,16 @@ enum DockIcon {
         if (topic === "domwindowopened") subject.addEventListener("DOMContentLoaded", () => tweak(subject), { once: true });
       },
     });
-    Services.obs.addObserver({ observe(subject) { setTimeout(() => { tweak(subject); guardPreferences(subject); dockMenu(); fixAppMenu(); }, 1500); } }, "browser-delayed-startup-finished");
-    for (const win of Services.wm.getEnumerator("navigator:browser")) setTimeout(() => { tweak(win); guardPreferences(win); }, 500);
+    Services.obs.addObserver({ observe(subject) { setTimeout(() => { tweak(subject); guardPreferences(subject); dockMenu(); startTimers(); startCalendarDesk(); }, 1500); } }, "browser-delayed-startup-finished");
+    for (const win of Services.wm.getEnumerator("navigator:browser")) setTimeout(() => { tweak(win); guardPreferences(win); startTimers(); }, 500);
     setTimeout(dockMenu, 8000);
-    setInterval(fixAppMenu, 250);
-    setInterval(applyDockIcon, 5000);
+    let timersStarted = false;
+    function startTimers() {   // not before the window is up: the menu bar does not exist yet
+      if (timersStarted) return;
+      timersStarted = true;
+      setInterval(fixAppMenu, 250);
+      setInterval(applyDockIcon, 5000);
+    }
     """#
 
     /// Makes the browser's own settings page (about:preferences) short and plain: only what a calendar app may need, and a line that
@@ -251,6 +257,14 @@ enum DockIcon {
       }
     }
     """#
+    /// Takes the browser's buttons out of the Calendar window (site information, tracking, extensions, the menu button, the list of
+    /// tabs): what is left is the tab strip, so the window looks like an app. Lives in the profile as chrome/userChrome.css.
+    static let chromeStyles = #"""
+    /* Calendar Desk: the Calendar window without the browser's buttons (safe to delete). */
+    @namespace url("http://www.mozilla.org/keymaster/gatekeeper/there.is.only.xul");
+    #alltabs-button, #permissions-button, #tracking-protection-button, #identity-button, #unified-extensions-button,
+    #nav-bar-overflow-button, #PanelUI-menu-button, #identity-permission-box { display: none !important; }
+    """#
     static let stylesMarker = "/* Calendar Desk:"
     static let stylesPref = "toolkit.legacyUserProfileCustomizations.stylesheets"
 
@@ -271,11 +285,13 @@ enum DockIcon {
         let icon = dir.appendingPathComponent("dock-icon.icns")
         if (try? Data(contentsOf: icon)) != icns { try icns.write(to: icon, options: .atomic); wrote.append("dock-icon.icns") }
         // the settings page style (never over a file that is not ours) and the preference that lets Firefox read it
-        let css = profile.appendingPathComponent("chrome/userContent.css")
-        let cssBody = Data((styles + "\n").utf8)
-        let existing = try? String(contentsOf: css, encoding: .utf8)
-        if existing == nil || existing!.hasPrefix(stylesMarker) || existing!.contains("Calendar Desk:") {
-            if (existing.map { Data($0.utf8) }) != cssBody { try cssBody.write(to: css, options: .atomic); wrote.append("userContent.css") }
+        for (name, text) in [("userContent.css", styles), ("userChrome.css", chromeStyles)] {
+            let css = profile.appendingPathComponent("chrome/\(name)")
+            let body = Data((text + "\n").utf8)
+            let existing = try? String(contentsOf: css, encoding: .utf8)
+            if existing == nil || existing!.contains(stylesMarker) {   // never over a file that is not ours
+                if (existing.map { Data($0.utf8) }) != body { try body.write(to: css, options: .atomic); wrote.append(name) }
+            }
         }
         let userJS = profile.appendingPathComponent("user.js")
         if !((try? String(contentsOf: userJS, encoding: .utf8)) ?? "").contains("\"\(stylesPref)\"") {
@@ -289,6 +305,7 @@ enum DockIcon {
         let dir = folder(profile: profile)
         guard (try? Data(contentsOf: dir.appendingPathComponent("boot.sys.mjs"))) == Data((script + "\n").utf8),
               (try? Data(contentsOf: profile.appendingPathComponent("chrome/userContent.css"))) == Data((styles + "\n").utf8),
+              (try? Data(contentsOf: profile.appendingPathComponent("chrome/userChrome.css"))) == Data((chromeStyles + "\n").utf8),
               let m = (try? FileManager.default.attributesOfItem(atPath: dir.appendingPathComponent("dock-icon.icns").path))?[.modificationDate] as? Date
         else { return false }
         return m >= Calendar.current.startOfDay(for: today)

@@ -27,10 +27,24 @@ What the Calendar app's window does besides showing Google Calendar (the code is
 | CASE-WIN-18 | A second copy of Calendar Desk hands over and quits; with `--show-settings` it asks the first to open its settings | Calendar Desk | VM (copy started while another ran) | Real app, pass |
 | CASE-WIN-19 | **Browser Settings (advanced)…** opens the browser's settings and keeps the tab | Calendar app | VM screenshot | Real app, pass |
 | CASE-WIN-20 | The shortcut ⌘, in the Calendar window | Calendar app | not run (the test tool cannot press the comma key) | Not run |
+| CASE-WIN-21 | The Calendar app is renamed to Calendar Desk once: not when it already has the name, not while it runs, not when another app (Calendar Desk's own program copied there) already has that name in the same Applications folder | `--rename-table` | `rename-table` | Auto, pass |
+| CASE-WIN-22 | Opening Calendar Desk opens the Calendar window; not at login, not for the settings, not in the background, not before the Calendar app is set up | `--launch-table` | `launch-table` | Auto, pass |
+| CASE-WIN-23 | Opening Calendar Desk again: the Welcome window while setup is unfinished, else the Calendar window, else the settings | `--launch-table` | `launch-table` | Auto, pass |
+| CASE-WIN-24 | The Calendar window starts the menu bar program in the background (`-g`, `--background`) | script with stand-ins | `hook-menus` | Auto, pass |
+| CASE-WIN-25 | No timer runs before the window is up; then the 5 s and 0.25 s timers start once; looking at the application menu without Cocoa does nothing | script with stand-ins | `hook-menus` | Auto, pass |
+| CASE-WIN-26 | Open Calendar Desk: the Calendar window opens named Calendar Desk, with the date icon in the Dock, the menu bar item, lean menus and no browser buttons in the title bar | Calendar Desk + Calendar app | VM screenshot | Real app, pass |
+| CASE-WIN-27 | Start only the Calendar app: the menu bar item appears | Calendar app | VM run: three cold starts, no crash, menu bar item each time | Real app, pass |
+| CASE-WIN-28 | Calendar app closed, Calendar Desk running: opening Calendar Desk again opens the Calendar window | Calendar Desk | VM | Real app, pass |
+| CASE-WIN-29 | The Calendar app survives repeated cold starts (an earlier build closed Firefox when the menu timer ran before the menu bar existed) | Calendar app | VM loop (3 cold starts) | Real app, pass |
 
 ## Proofs that the Auto checks can fail
 
 Each rule was changed on purpose in a copy of the script (`HOOK_SOURCE=<file> node Tests/hook/hook.test.mjs`) and the run showed the matching check red: Help no longer hidden, a request not closing the unasked settings tab, the not-running start without `--show-settings`, an extra item kept in Tools (this one first slipped through; the exact-list check was added), New Private Window kept in the Dock menu, and the menu label not set.
+
+## Found while testing
+
+- The menu timer ran 0.25 s after the script loaded, before the application menu had items; asking Cocoa for item 0 raised an exception that closed Firefox. The timers now start after the window is up and every Cocoa step is checked first (CASE-WIN-25).
+- After a crash at start Firefox asks to open in Troubleshoot Mode, which switches the script off. That only happened after the crash above.
 
 ## Known limits
 

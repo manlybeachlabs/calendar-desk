@@ -119,8 +119,10 @@ func openInCalendarApp(_ url: URL?, completion: (() -> Void)? = nil) {
     DispatchQueue.global(qos: .userInitiated).async {
         func windowUp() -> Bool { runningPID(siteID: site.id).map { calendarWindowState(pid: $0) == .visible } ?? false }
         func launch(cold: Bool = false) {
-            let start = calendarColdStart(hasAppFile: calendarAppFile(name: site.name) != nil, hasURL: url != nil)
-            if cold, start.viaApp, let app = calendarAppFile(name: site.name) {
+            if cold { CalendarAppName.ensure() }   // not running: it may be renamed to the product's name first
+            let appName = calendarSite()?.name ?? site.name
+            let start = calendarColdStart(hasAppFile: calendarAppFile(name: appName) != nil, hasURL: url != nil)
+            if cold, start.viaApp, let app = calendarAppFile(name: appName) {
                 if !DateIconKeeper.iconIsCurrent() { _ = try? DateIcon.updateCalendarAppIcon() }   // it opens showing today's date
                 let o = Process()
                 o.executableURL = URL(fileURLWithPath: "/usr/bin/open")

@@ -1,16 +1,16 @@
 Step 1: looking for firefoxpwa
   found /test/bin/firefoxpwa
 Step 2: creating the Calendar app (once)
-  $ /test/bin/firefoxpwa profile create --name "Google Calendar"
-  $ /test/bin/firefoxpwa site install "data:application/manifest+json;base64,eyJuYW1lIjoiR29vZ2xlIENhbGVuZGFyIiwic2hvcnRfbmFtZSI6Ikdvb2dsZSBDYWxlbmRhciIsInN0YXJ0X3VybCI6Imh0dHBzOi8vY2FsZW5kYXIuZ29vZ2xlLmNvbS9jYWxlbmRhci91LzAvciIsInNjb3BlIjoiaHR0cHM6Ly9jYWxlbmRhci5nb29nbGUuY29tLyIsImRpc3BsYXkiOiJzdGFuZGFsb25lIn0=" --document-url https://calendar.google.com/calendar/u/0/r --name "Google Calendar" --profile "<profile id>"
-  installed Google Calendar
+  $ /test/bin/firefoxpwa profile create --name "Calendar Desk"
+  $ /test/bin/firefoxpwa site install "data:application/manifest+json;base64,eyJuYW1lIjoiQ2FsZW5kYXIgRGVzayIsInNob3J0X25hbWUiOiJDYWxlbmRhciBEZXNrIiwic3RhcnRfdXJsIjoiaHR0cHM6Ly9jYWxlbmRhci5nb29nbGUuY29tL2NhbGVuZGFyL3UvMC9yIiwic2NvcGUiOiJodHRwczovL2NhbGVuZGFyLmdvb2dsZS5jb20vIiwiZGlzcGxheSI6InN0YW5kYWxvbmUifQ==" --document-url https://calendar.google.com/calendar/u/0/r --name "Calendar Desk" --profile "<profile id>"
+  installed Calendar Desk
 Step 3: applying the settings of the app (tabs on, links in new tabs)
   /nonexistent-manly-calendar-test/firefoxpwa/profiles/<profile id>/user.js: user_pref("firefoxpwa.enableTabsMode", true);   // tab bar
   /nonexistent-manly-calendar-test/firefoxpwa/profiles/<profile id>/user.js: user_pref("firefoxpwa.linksTarget", 3);   // links open in a new tab
   /nonexistent-manly-calendar-test/firefoxpwa/profiles/<profile id>/user.js: user_pref("firefoxpwa.launchType", 1);   // pages opened from the menu bar use a new tab of the running window
   /nonexistent-manly-calendar-test/firefoxpwa/profiles/<profile id>/chrome/user/boot.sys.mjs and dock-icon.icns   // keeps today's date on the Dock icon while the app runs
 Step 4: starting the app once (a profile is only complete after its first start)
-  $ open "/nonexistent-manly-calendar-test/Applications/Google Calendar.app"   (only if it is not running; then waits up to 20 seconds; started through its own app so the Dock shows its own icon)
+  $ open "/nonexistent-manly-calendar-test/Applications/Calendar Desk.app"   (only if it is not running; then waits up to 20 seconds; started through its own app so the Dock shows its own icon)
 Step 5: putting today's date on the icon
-  draws TUE 1 into /nonexistent-manly-calendar-test/Applications/Google Calendar.app/Contents/Resources/app.icns
+  draws TUE 1 into /nonexistent-manly-calendar-test/Applications/Calendar Desk.app/Contents/Resources/app.icns
 Dry run finished: nothing was changed.

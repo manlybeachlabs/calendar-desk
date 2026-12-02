@@ -77,7 +77,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         SettingsWindow.shared.onChanged = { [weak self] in self?.poll(.setup) }
         if !FirstRun.isDone { FirstRun.markDone(); FirstRunWindow.show() }   // the first time only; Settings & About… opens it again
         else if FirstRun.installRequested, !ConnectFlow.isConnected() { FirstRunWindow.show() }   // the Terminal install ended and started Calendar Desk again
-        if CommandLine.arguments.contains("--show-settings") { SettingsWindow.show() }   // from the Calendar app's "Calendar Desk Settings…" while Calendar Desk was not running
+        let reason = launchReason(arguments: CommandLine.arguments, launchedAsLoginItem: launchedAsLoginItem())
+        if reason == .showSettings { SettingsWindow.show() }   // from the Calendar app's "Calendar Desk Settings…"
+        // Opening Calendar Desk opens the app: the Calendar window (not at login, not for the settings, not before the Welcome window has set it up).
+        if launchOpensCalendarWindow(reason, calendarAppSetUp: calendarAppIsSetUp()) { openInCalendarApp(nil) }   // (a cold start renames the Calendar app first)
+        else { DispatchQueue.global(qos: .utility).async { CalendarAppName.ensure() } }   // an earlier build named it "Google Calendar"
         if ProcessInfo.processInfo.environment["NEXTCAL_DEBUG"] != nil {
             for t in [1.0, 4.0, 8.0] { DispatchQueue.main.asyncAfter(deadline: .now() + t) {
                 let w = self.item.button?.window
@@ -88,11 +92,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         Timer.scheduledTimer(withTimeInterval: 20, repeats: true) { [weak self] _ in self?.updateTitle() }
     }
 
-    /// `open -b` while Calendar Desk already runs (the install script, a double-click in Applications, or "Calendar Desk Settings…"
-    /// in the Calendar app): bring the Welcome window back while setup is unfinished, otherwise open Settings & About.
+    /// `open -b` while Calendar Desk already runs (the install script, or a double-click in Applications): bring the Welcome window
+    /// back while setup is unfinished, otherwise bring the Calendar window to the front (Settings & About when there is no Calendar app).
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
-        if FirstRun.installRequested, !flag, !ConnectFlow.isConnected() { FirstRunWindow.show() }
-        else if !flag { SettingsWindow.show() }
+        switch reopenAction(installRequested: FirstRun.installRequested, connected: ConnectFlow.isConnected(), hasVisibleWindows: flag, calendarAppSetUp: calendarAppIsSetUp()) {
+        case .welcome: FirstRunWindow.show()
+        case .calendarWindow: openInCalendarApp(nil)
+        case .settings: SettingsWindow.show()
+        }
         return true
     }
 

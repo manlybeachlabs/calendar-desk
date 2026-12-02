@@ -56,7 +56,7 @@ func runStreaming(_ path: String, _ args: [String], log: @escaping (String) -> V
 }
 
 final class CalendarSetup {
-    static let appName = "Google Calendar"
+    static let appName = CalendarAppName.wanted   // the Calendar app is called like the product
     static let startURL = "https://calendar.google.com/calendar/u/0/r"
 
     let dryRun: Bool

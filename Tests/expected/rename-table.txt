@@ -1,0 +1,13 @@
+# the Calendar app's name (wanted: Calendar Desk)
+named "Google Calendar", not running, name free: rename to "Calendar Desk"
+named "Google Calendar", not running, another app has the new name in the Applications folder: leave as it is
+named "Google Calendar", running, name free: leave as it is
+named "Google Calendar", running, another app has the new name in the Applications folder: leave as it is
+named "Calendar", not running, name free: rename to "Calendar Desk"
+named "Calendar", not running, another app has the new name in the Applications folder: leave as it is
+named "Calendar", running, name free: leave as it is
+named "Calendar", running, another app has the new name in the Applications folder: leave as it is
+named "Calendar Desk", not running, name free: leave as it is
+named "Calendar Desk", not running, another app has the new name in the Applications folder: leave as it is
+named "Calendar Desk", running, name free: leave as it is
+named "Calendar Desk", running, another app has the new name in the Applications folder: leave as it is

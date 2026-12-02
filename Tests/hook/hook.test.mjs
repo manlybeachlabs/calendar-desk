@@ -58,17 +58,21 @@ const Services = {
 const Cc = { "@mozilla.org/file/local;1": { createInstance: () => ({ initWithPath(p) { this.path = p; } }) },
   "@mozilla.org/process/util;1": { createInstance: () => ({ init(f) { this.file = f; }, runAsync(args, n) { launched.push({ file: this.file.path, args, n }); } }) } };
 const ChromeUtils = { importESModule: () => ({ setInterval: (f, ms) => timers.push({ f, ms }), setTimeout: (f, ms) => { timers.push({ f, ms, once: true }); return 0; } }) };
-const api = new Function("ChromeUtils", "Services", "PathUtils", "IOUtils", "Cc", "Ci", source + "\nreturn { trim, hideMenu, tweak, guardPreferences, dockMenu, settingsOpenArgs, openSettings };")(
+const api = new Function("ChromeUtils", "Services", "PathUtils", "IOUtils", "Cc", "Ci", source + "\nreturn { trim, hideMenu, tweak, guardPreferences, dockMenu, settingsOpenArgs, calendarDeskArgs, openSettings, startCalendarDesk, startTimers, fixAppMenu };")(
   ChromeUtils, Services, { join: (...p) => p.join("/") }, { stat: async () => ({ lastModified: 1 }) }, Cc, { nsIFile: {} });
 
 // ---- checks ------------------------------------------------------------------------------------------------------
 check("the script loads and registers for new windows and for the end of start-up", registered.some((r) => r.observe && !r.topic) && registered.some((r) => r.topic === "browser-delayed-startup-finished"));
-check("the icon and the application menu are looked at on timers (5 s and 0.25 s)", timers.some((t) => t.ms === 5000) && timers.some((t) => t.ms === 250));
+check("no timer runs before the window is up (the menu bar does not exist yet)", !timers.some((t) => t.ms === 5000 || t.ms === 250));
+api.startTimers(); api.startTimers();
+check("then the icon and the application menu are looked at on timers (5 s and 0.25 s), started once", timers.filter((t) => t.ms === 5000).length === 1 && timers.filter((t) => t.ms === 250).length === 1);
+check("looking at the application menu with no Cocoa available does nothing and does not fail", (() => { try { api.fixAppMenu(); return true; } catch (_) { return false; } })());
 
-check("opening the settings of Calendar Desk when it runs: open -b, no arguments", JSON.stringify(api.settingsOpenArgs(true)) === JSON.stringify(["-b", "com.manlybeachlabs.calendar"]));
-check("opening the settings when it does not run: started with --show-settings", JSON.stringify(api.settingsOpenArgs(false)) === JSON.stringify(["-b", "com.manlybeachlabs.calendar", "--args", "--show-settings"]));
+check("Calendar Desk's settings are opened by starting it with --show-settings (a copy that finds another one running hands over to it)", JSON.stringify(api.settingsOpenArgs()) === JSON.stringify(["-b", "com.manlybeachlabs.calendar", "--args", "--show-settings"]));
 api.openSettings();
-check("openSettings runs /usr/bin/open", launched.length === 1 && launched[0].file === "/usr/bin/open" && launched[0].args[0] === "-b", JSON.stringify(launched));
+check("openSettings runs /usr/bin/open with those arguments", launched.length === 1 && launched[0].file === "/usr/bin/open" && JSON.stringify(launched[0].args) === JSON.stringify(api.settingsOpenArgs()), JSON.stringify(launched));
+api.startCalendarDesk();
+check("the Calendar window starts the menu bar program in the background (no window of its own, not in front)", launched.length === 2 && JSON.stringify(launched[1].args) === JSON.stringify(["-g", "-b", "com.manlybeachlabs.calendar", "--args", "--background"]), JSON.stringify(launched[1]));
 
 { // trim: only the listed items stay, separators only between two visible items
   const bar = menuBar(); const d = fakeDocument(bar);

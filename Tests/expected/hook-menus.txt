@@ -1,8 +1,10 @@
 ok       the script loads and registers for new windows and for the end of start-up
-ok       the icon and the application menu are looked at on timers (5 s and 0.25 s)
-ok       opening the settings of Calendar Desk when it runs: open -b, no arguments
-ok       opening the settings when it does not run: started with --show-settings
-ok       openSettings runs /usr/bin/open
+ok       no timer runs before the window is up (the menu bar does not exist yet)
+ok       then the icon and the application menu are looked at on timers (5 s and 0.25 s), started once
+ok       looking at the application menu with no Cocoa available does nothing and does not fail
+ok       Calendar Desk's settings are opened by starting it with --show-settings (a copy that finds another one running hands over to it)
+ok       openSettings runs /usr/bin/open with those arguments
+ok       the Calendar window starts the menu bar program in the background (no window of its own, not in front)
 ok       File keeps New Tab, New Window, Close Tab, Close Window, Print
 ok       File shows no separator at an end or two in a row
 ok       Tools loses Extensions and Sign In (Sync)
