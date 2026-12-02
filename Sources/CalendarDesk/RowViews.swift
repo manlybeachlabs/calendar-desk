@@ -47,12 +47,31 @@ final class JoinPill: NSView {
 
 /// The "Updated …" line: quiet, readable text in a row of its own (an enabled item, so VoiceOver reads it).
 final class StatusRowView: NSView {
-    init(text: String) {
+    init(text: String, inset: CGFloat = 14) {
         super.init(frame: NSRect(x: 0, y: 0, width: 400, height: 22))
         autoresizingMask = [.width]
         let l = PassthroughLabel(labelWithString: text)
         l.font = NSFont.menuFont(ofSize: 12)
         l.textColor = .secondaryLabelColor
+        l.lineBreakMode = .byTruncatingTail
+        l.frame = NSRect(x: inset, y: 3, width: 384 - inset, height: 16)
+        l.autoresizingMask = [.width]
+        addSubview(l)
+        setAccessibilityElement(true)
+        setAccessibilityRole(.staticText)
+        setAccessibilityLabel(text)
+    }
+    required init?(coder: NSCoder) { fatalError("not used") }
+}
+
+/// "Today · Tue, Dec 1": the day header. Bold, in a darker grey than a disabled plain item (that was 1.9:1 on the menu), left edge like the event rows.
+final class DayHeaderView: NSView {
+    init(text: String) {
+        super.init(frame: NSRect(x: 0, y: 0, width: 400, height: 22))
+        autoresizingMask = [.width]
+        let l = PassthroughLabel(labelWithString: text)
+        l.font = NSFont.boldSystemFont(ofSize: 12)
+        l.textColor = NSColor.labelColor.withAlphaComponent(0.7)
         l.lineBreakMode = .byTruncatingTail
         l.frame = NSRect(x: 14, y: 3, width: 370, height: 16)
         l.autoresizingMask = [.width]

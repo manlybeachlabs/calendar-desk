@@ -15,7 +15,34 @@ func makeTimeFormatter() -> DateFormatter { let f = DateFormatter(); f.locale = 
 let barTimeFormatter: DateFormatter = makeTimeFormatter()
 func menuTime(_ d: Date) -> String { barTimeFormatter.string(from: d) }
 let idleTooltip = "No more meetings today"
-let defaultSymbol = "calendar"
+let defaultSymbol = "calendar-desk"   // not an SF Symbol: the Calendar Desk mark, drawn by `brandBarImage`
+/// The menu bar picture for a symbol name: the brand mark for `defaultSymbol`, an SF Symbol (the idle umbrella and moon) otherwise. Always a template image.
+func barImage(_ name: String, description: String?) -> NSImage? {
+    let img = name == defaultSymbol ? brandBarImage(description: description) : NSImage(systemSymbolName: name, accessibilityDescription: description)
+    img?.isTemplate = true
+    return img
+}
+/// Outline of the Calendar Desk logo (a calendar with a lightning bolt), 18 pt, one colour: macOS tints it for light, dark and tinted menu bars.
+func brandBarImage(description: String?) -> NSImage {
+    let img = NSImage(size: NSSize(width: 18, height: 18), flipped: false) { _ in
+        NSColor.black.setStroke(); NSColor.black.setFill()
+        let body = NSBezierPath(roundedRect: NSRect(x: 2.5, y: 1.5, width: 13, height: 12.5), xRadius: 3, yRadius: 3)
+        body.lineWidth = 1.3; body.stroke()
+        let band = NSBezierPath(); band.move(to: NSPoint(x: 2.5, y: 10.6)); band.line(to: NSPoint(x: 15.5, y: 10.6)); band.lineWidth = 1.3; band.stroke()
+        for x in [6.0, 12.0] {   // the two rings
+            let ring = NSBezierPath(); ring.move(to: NSPoint(x: x, y: 12.6)); ring.line(to: NSPoint(x: x, y: 16.4))
+            ring.lineWidth = 1.4; ring.lineCapStyle = .round; ring.stroke()
+        }
+        let bolt = NSBezierPath()   // the lightning bolt, filled
+        bolt.move(to: NSPoint(x: 10.1, y: 9.3)); bolt.line(to: NSPoint(x: 6.7, y: 5.5)); bolt.line(to: NSPoint(x: 8.7, y: 5.5))
+        bolt.line(to: NSPoint(x: 7.9, y: 2.8)); bolt.line(to: NSPoint(x: 11.3, y: 6.7)); bolt.line(to: NSPoint(x: 9.3, y: 6.7)); bolt.close()
+        bolt.fill()
+        return true
+    }
+    img.isTemplate = true
+    img.accessibilityDescription = description
+    return img
+}
 let barMaxWidth: CGFloat = 140
 let isolateStart = "\u{2068}", isolateEnd = "\u{2069}"   // keeps a right-to-left title from reordering the numbers around it
 
@@ -109,11 +136,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             if n.object is AppWindow { NSApp.mainMenu = nil }
         }
         menu.delegate = self
+        useRealScreen = true
         item.menu = menu
         if let b = item.button {
-            let img = NSImage(systemSymbolName: defaultSymbol, accessibilityDescription: "Calendar Desk")
-            img?.isTemplate = true
-            b.image = img
+            b.image = barImage(defaultSymbol, description: "Calendar Desk")
             b.imagePosition = .imageLeading
         }
         item.autosaveName = "manly-calendar"
@@ -199,11 +225,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     func updateTitle() {
         look = barLook(loaded: lastUpdated != nil, failed: lastError != nil, current: current, next: next, at: now(), setUp: setUpPending)
         guard let b = item.button else { return }
-        // the symbol is a template image, so it follows light, dark and tinted menu bars
+        // the picture is a template image, so it follows light, dark and tinted menu bars
         if b.image == nil || shownSymbol != look.symbol {
-            let img = NSImage(systemSymbolName: look.symbol, accessibilityDescription: look.tooltip ?? "Calendar Desk")
-            img?.isTemplate = true
-            b.image = img
+            b.image = barImage(look.symbol, description: look.tooltip ?? "Calendar Desk")
             shownSymbol = look.symbol
         }
         b.imagePosition = look.text.isEmpty ? .imageOnly : .imageLeading
@@ -239,6 +263,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         case .signIn?:
             let it = NSMenuItem(title: Plain.signInItem, action: #selector(signInAgain), keyEquivalent: ""); it.target = self
             menu.addItem(it)
+        case .turnOnLive?:
+            let it = NSMenuItem(title: Plain.turnOnLiveItem, action: #selector(turnOnLive), keyEquivalent: ""); it.target = self
+            menu.addItem(it)
+        case .setUp?:
+            let it = NSMenuItem(title: Plain.setUpItem, action: #selector(signInAgain), keyEquivalent: ""); it.target = self
+            menu.addItem(it)
         case nil: break
         }
     }
@@ -267,18 +297,23 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
         let cal = Calendar.current
         let days = [now(), cal.date(byAdding: .day, value: 1, to: now())!]
+        // what each day lists (today also lists a meeting that began before midnight and is still running: the bar shows it as running too)
+        var lists: [[Event]] = []
         for (i, day) in days.enumerated() {
-            // today also lists a meeting that began before midnight and is still running (the bar shows it as running too)
             let dayEvents = events.filter { cal.isDate($0.start, inSameDayAs: day) || ($0.allDay && $0.start <= day && $0.end > cal.startOfDay(for: day))
                                             || (i == 0 && !$0.allDay && $0.start <= now() && $0.end > now()) }
-            let list = dayEvents
+            var seen = Set<String>()
+            lists.append(dayEvents
                 .filter { $0.allDay || $0.end > now() }   // upcoming (or running) only: finished meetings are hidden
                 .sorted { ($0.allDay ? 0 : 1, $0.start) < ($1.allDay ? 0 : 1, $1.start) }
-            let head = NSMenuItem(title: (i == 0 ? "Today" : "Tomorrow") + " · " + dayFmt.string(from: day), action: nil, keyEquivalent: "")
-            head.attributedTitle = NSAttributedString(string: head.title, attributes: [.font: NSFont.boldSystemFont(ofSize: 12), .foregroundColor: NSColor.secondaryLabelColor])
-            menu.addItem(head)
-            var seen = Set<String>()
-            for e in list where seen.insert("\(e.uid)|\(e.start)").inserted {
+                .filter { seen.insert("\($0.uid)|\($0.start)").inserted })
+        }
+        let shown = MenuFit.plan(lists, budget: menuHeightBudget() - footHeight())
+        for (i, day) in days.enumerated() {
+            menu.addItem(headerItem((i == 0 ? "Today" : "Tomorrow") + " · " + dayFmt.string(from: day)))
+            let list = lists[i]
+            for entry in shown.days[i].entries {
+                let e = entry.event
                 let live = !e.allDay && e.start <= now() && e.end > now()
                 let when = e.allDay ? "All day" : rangeFmt.string(from: e.start, to: e.end)
                 let spokenWhen = e.allDay ? "All day" : "\(timeFmt.string(from: e.start)) to \(timeFmt.string(from: e.end))"
@@ -295,22 +330,27 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                                       onJoin: { if let j = e.joinURL { openJoinURL(j) } })
                 menu.addItem(m)
                 if let url = e.joinURL {   // holding ⌥ turns the row into its Join action (keyboard and VoiceOver users reach Join without the pill)
-                    let alt = NSMenuItem(title: "Join \"\(short(e.title, 36))\"", action: #selector(joinEvent(_:)), keyEquivalent: "")
+                    let alt = NSMenuItem(title: "Join “\(short(e.title, 36))”", action: #selector(joinEvent(_:)), keyEquivalent: "")
                     alt.target = self; alt.representedObject = EventLinks(join: url, page: nil)
                     alt.isAlternate = true; alt.keyEquivalentModifierMask = .option
                     menu.addItem(alt)
                 }
-                for l in e.links.prefix(3) { menu.addItem(linkItem(l)) }   // documents and links of the event, one click away
-                if e.links.count > 3 {
-                    let more = NSMenuItem(title: "+\(e.links.count - 3) more", action: #selector(openEvent(_:)), keyEquivalent: "")
+                for l in e.links.prefix(entry.links) { menu.addItem(linkItem(l)) }   // documents and links of the event, one click away
+                if e.links.count > entry.links {
+                    let more = NSMenuItem(title: "+\(e.links.count - entry.links) more", action: #selector(openEvent(_:)), keyEquivalent: "")
                     more.target = self; more.representedObject = EventLinks(join: nil, page: page); more.indentationLevel = 2
-                    more.attributedTitle = NSAttributedString(string: more.title, attributes: [.font: NSFont.systemFont(ofSize: 12), .foregroundColor: NSColor.tertiaryLabelColor])
+                    more.attributedTitle = NSAttributedString(string: more.title, attributes: [.font: NSFont.systemFont(ofSize: 12), .foregroundColor: NSColor.secondaryLabelColor])
                     menu.addItem(more)
                 }
             }
-            if !list.contains(where: { !$0.allDay }) {
+            if shown.days[i].cut > 0 {   // a short screen: the rest of the day is one row that opens that day in the Calendar window
+                let n = shown.days[i].cut
+                let more = NSMenuItem(title: "\(n) more \(i == 0 ? "today" : "tomorrow")", action: #selector(openEvent(_:)), keyEquivalent: "")
+                more.target = self; more.representedObject = EventLinks(join: nil, page: weekViewURL(eid: nil, start: day))
+                menu.addItem(more)
+            } else if !list.contains(where: { !$0.allDay }) {
                 // "No more" only when the day had meetings and they are over
-                let hadMeetings = dayEvents.contains { !$0.allDay }
+                let hadMeetings = events.contains { cal.isDate($0.start, inSameDayAs: day) && !$0.allDay }
                 menu.addItem(withTitle: i == 0 ? (hadMeetings ? "  No more meetings today" : "  No meetings today") : "  No meetings", action: nil, keyEquivalent: "")
             }
             menu.addItem(.separator())
@@ -318,6 +358,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         if let e = current ?? next, let url = e.joinURL {
             let j = NSMenuItem(title: "Join “\(short(e.title, 28))”", action: #selector(joinEvent(_:)), keyEquivalent: "j")
             j.target = self; j.representedObject = EventLinks(join: url, page: nil)
+            j.image = symbol("video")
             menu.addItem(j)
         }
         addRefreshAndOpen()
@@ -325,15 +366,39 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             menu.addItem(withTitle: "⚠︎ \(short(err, 64))", action: nil, keyEquivalent: "")
             addStatusAction(for: err)
         } else {
-            let src = source == "ics" ? "private address" : "live updates"
+            let src = source == "ics" ? " · private address" : ""   // live is the normal source: no words for it
             let t = timeFmt.string(from: lastUpdated ?? now())
-            let text = refusedRefresh ? Plain.upToDate(t) : "Updated \(t) · \(src)"
+            let text = refusedRefresh ? Plain.upToDate(t) : "Updated \(t)\(src)"
             let u = NSMenuItem(title: text, action: #selector(statusTapped), keyEquivalent: ""); u.target = self
-            u.view = StatusRowView(text: text)
+            u.view = StatusRowView(text: text, inset: 37)   // lines up with the foot's rows, which all carry a symbol
             menu.addItem(u)
         }
         menu.addItem(.separator())
         addFooter()
+    }
+
+    /// A day header: a small view, so its text starts where the event rows' text starts (macOS keeps an image column per section for plain items)
+    /// and stays readable (a disabled plain item is drawn at 1.9:1).
+    func headerItem(_ title: String) -> NSMenuItem {
+        let h = NSMenuItem(title: title, action: nil, keyEquivalent: "")
+        h.view = DayHeaderView(text: title)
+        return h
+    }
+
+    /// The height macOS can give the menu: the usable screen (no menu bar, no Dock). Only the running app looks at the screen;
+    /// the tests set NEXTCAL_SCREEN_HEIGHT (or leave the menu uncut).
+    var useRealScreen = false
+    func menuHeightBudget() -> CGFloat {
+        if let t = ProcessInfo.processInfo.environment["NEXTCAL_SCREEN_HEIGHT"], let h = Double(t) { return CGFloat(h) }
+        if useRealScreen, let h = NSScreen.main?.visibleFrame.height { return h }
+        return .greatestFiniteMagnitude
+    }
+    /// The foot of the menu (Join, Refresh, Open, Updated, Settings, the three links, Quit) is never cut: its height comes off the budget first.
+    func footHeight() -> CGFloat {
+        var items = 1 + 1 + 1 + 3 + 1 + 1   // Refresh, Open, Updated (or the error line), Settings, the three links, Quit
+        if (current ?? next)?.joinURL != nil { items += 1 }
+        if lastError != nil, Plain.action(for: lastError!) != nil { items += 1 }
+        return CGFloat(items) * MenuFit.item + 3 * MenuFit.separator + MenuFit.margin
     }
 
     /// The end of every menu: Settings & More… (⌘,) and Quit. Everything else lives in the Settings page.
@@ -344,14 +409,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         // Manly Beach Labs: the website, X and the project on GitHub (a short section of its own, like the footer of other menu bar apps)
         menu.addItem(.separator())
         for (title, icon, url) in [("Visit Manly Beach Labs", "globe", BrandLinks.menuWebsite),
-                                   ("Follow Manly Beach Labs on X", "at", BrandLinks.menuX),
-                                   ("Calendar Desk on GitHub", "chevron.left.forwardslash.chevron.right", BrandLinks.menuGitHub)] {
+                                   ("Follow Manly Beach Labs on X", "person.badge.plus", BrandLinks.menuX),
+                                   ("View Calendar Desk on GitHub", "chevron.left.forwardslash.chevron.right", BrandLinks.menuGitHub)] {
             let it = NSMenuItem(title: title, action: #selector(openLink(_:)), keyEquivalent: ""); it.target = self
             it.representedObject = url; it.toolTip = linkTooltip(url); it.image = symbol(icon)
             menu.addItem(it)
         }
         menu.addItem(.separator())
         let quit = NSMenuItem(title: "Quit Calendar Desk", action: #selector(quitAll), keyEquivalent: "q"); quit.target = self
+        quit.image = symbol("power")
         menu.addItem(quit)
     }
     /// One Quit for the whole app: the window app is asked to quit first, then this program quits.
@@ -362,6 +428,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
     @objc func showSettings() { SettingsWindow.show() }
     @objc func signInAgain() { FirstRunWindow.show(forceSignIn: true) }   // always the sign-in, even when an old cookie is still on disk
+    @objc func turnOnLive() { LiveSetting.set(true); poll(.setup) }
     @objc func statusTapped() {}   // the "Updated" line is a plain, readable row; a click only closes the menu
 
     func linkItem(_ l: EventLink) -> NSMenuItem {
@@ -389,6 +456,46 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         if let u = (sender.representedObject as? EventLinks)?.join { openJoinURL(u) }
     }
     @objc func openCalendar() { openInCalendarApp(nil) }
+}
+
+// MARK: - A menu that fits the screen
+
+/// What the event part of the menu lists when the screen is short. The foot is never cut; here only the events give way.
+/// Order of giving way: the documents of every meeting after the first, then the last meetings of tomorrow, then the last of today.
+enum MenuFit {
+    // Row heights in points, a little generous: a menu taller than the screen scrolls, one a little shorter does not.
+    static let item: CGFloat = 22, event: CGFloat = 28, header: CGFloat = 22, separator: CGFloat = 10, margin: CGFloat = 12
+
+    struct Entry { let event: Event; var links: Int }
+    struct Day { var entries: [Entry]; var cut = 0 }
+    struct Plan { var days: [Day] }
+
+    static func height(_ plan: Plan, noMeetings: [Bool]) -> CGFloat {
+        var h: CGFloat = 0
+        for (i, d) in plan.days.enumerated() {
+            h += header + separator
+            for e in d.entries { h += event + CGFloat(e.links) * item + (e.event.links.count > e.links ? item : 0) }
+            if d.cut > 0 || (d.entries.isEmpty && noMeetings[i]) { h += item }
+        }
+        return h
+    }
+
+    static func plan(_ lists: [[Event]], budget: CGFloat) -> Plan {
+        var plan = Plan(days: lists.map { Day(entries: $0.map { Entry(event: $0, links: min(3, $0.links.count)) }) })
+        let empty = lists.map { !$0.contains { !$0.allDay } }
+        func fits() -> Bool { height(plan, noMeetings: empty) <= budget }
+        if fits() { return plan }
+        // 1. the documents of the meetings after the first one (their "+N more" row stays)
+        var first = true
+        var order: [(Int, Int)] = []
+        for (d, day) in plan.days.enumerated() { for k in day.entries.indices { if first { first = false } else { order.append((d, k)) } } }
+        for (d, k) in order.reversed() where !fits() { plan.days[d].entries[k].links = 0 }
+        // 2. the last meetings of tomorrow, then of today: each day keeps one row "N more tomorrow" for the rest
+        for d in [1, 0] {
+            while !fits(), !plan.days[d].entries.isEmpty { plan.days[d].entries.removeLast(); plan.days[d].cut += 1 }
+        }
+        return plan
+    }
 }
 
 // MARK: - One app, one Quit

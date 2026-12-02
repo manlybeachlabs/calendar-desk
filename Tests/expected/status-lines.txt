@@ -6,8 +6,8 @@
 29  Can't reach Google right now.
 40  Google asked Calendar Desk to slow down.
 38  Couldn't read your calendar right now.
-36  Couldn't read your calendar address.
-34  Can't reach your calendar address.
-42  Live updates are off. See Settings & More.
-38  No calendar yet. Open Settings & More…
+35  Couldn't read your private address.
+33  Can't reach your private address.
+21  Live updates are off.
+16  No calendar yet.
 29  Up to date · Updated 12:30 PM
