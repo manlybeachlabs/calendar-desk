@@ -94,6 +94,12 @@ final class CalendarSetup {
         ("firefoxpwa.enableTabsMode", "true", "tab bar"),
         ("firefoxpwa.linksTarget", "3", "links open in a new tab"),
         ("firefoxpwa.launchType", "1", "pages opened from the menu bar use a new tab of the running window"),
+        ("browser.warnOnQuitShortcut", "false", "⌘Q quits without asking \"Quit Firefox?\""),
+        ("browser.warnOnQuit", "false", "closing the window never asks a question that names Firefox"),
+        ("browser.tabs.warnOnClose", "false", "closing a window with several tabs does not ask"),
+        ("browser.sessionstore.resume_from_crash", "false", "after a crash or kill the app opens normally, with no Restore Session page"),
+        ("toolkit.startup.max_resumed_crashes", "-1", "after several crashes Firefox never offers Troubleshoot Mode"),
+        ("browser.startup.page", "3", "the tabs of a normal quit come back at the next start"),
     ]
 
     /// All the steps. Blocking: call it off the main thread. Throws `.needsFirefoxPWA` when the helper program is missing.

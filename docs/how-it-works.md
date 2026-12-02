@@ -111,7 +111,7 @@ One window, no tabs, opened from the menu item **Settings & About…** (`⌘,`).
 1. Find `firefoxpwa` (`/opt/homebrew/bin`, `/usr/local/bin`).
 2. Create a profile of its own. The shared "Default" profile of firefoxpwa is not initialised and fails with "Profile Missing".
 3. Install the web app. calendar.google.com has no web app manifest, so Calendar Desk supplies one as a `data:` URL.
-4. Write the profile prefs: tabs mode on, links open in a new tab of the existing window (`firefoxpwa.launchType = 1`).
+4. Write the profile prefs: tabs mode on, links open in a new tab of the existing window (`firefoxpwa.launchType = 1`), and the window behaves like an app: ⌘Q and closing ask nothing, a crash or `kill` brings no Restore Session page, and the tabs of a normal quit come back. A cold start happens only when no Calendar process runs, even if a stale profile lock is left; a second copy is never started. If the window is not on screen 15 seconds after a start, that is written to `calendar-open.log` in the settings folder.
 5. Start the app once and set the date icon.
 
 It is idempotent: running it again only re-applies the settings. Developers can run it from the command line: `CalendarDesk --setup-calendar-app` (add `--dry-run` to print the steps and commands without running them), and `CalendarDesk --update-icon` for the icon.

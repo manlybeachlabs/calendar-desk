@@ -93,6 +93,19 @@ func calendarColdStart(hasAppFile: Bool, hasURL: Bool) -> CalendarColdStart {
     CalendarColdStart(viaApp: hasAppFile, pageAfterStart: hasAppFile && hasURL)
 }
 
+/// Pure. A cold start happens only when no Calendar process runs, and then always: a `lock` / `.parentlock` file left in the profile by
+/// a killed app is no reason to wait or to ask (Firefox clears a stale lock itself). While a process runs, never start a second copy.
+func calendarMayStartCold(processRuns: Bool, lockFileExists: Bool) -> Bool { !processRuns }
+
+/// Set when the window was not on screen 15 seconds after a start (the status line of the Welcome / Settings window can read it).
+enum CalendarApp {
+    static let windowDeadline = 15.0
+    private static let flag = NSLock()
+    private static var failed = false
+    static var lastOpenFailed: Bool { flag.lock(); defer { flag.unlock() }; return failed }
+    static func setOpenFailed(_ v: Bool) { flag.lock(); failed = v; flag.unlock() }
+}
+
 /// The app file firefoxpwa wrote for the Calendar app (`~/Applications/<name>.app`), nil when it is not there.
 func calendarAppFile(name: String) -> URL? {
     let u = Config.appsDir.appendingPathComponent("\(name).app")
@@ -175,6 +188,8 @@ func openInCalendarApp(_ url: URL?, completion: (() -> Void)? = nil) {
                 } else { started = true; afterwards = { waitAndActivate() } }
                 return started
             }
+            // Nothing runs: start it, whatever a leftover lock file in the profile says.
+            guard calendarMayStartCold(processRuns: false, lockFileExists: true) else { return false }
             launch(cold: true)
             afterwards = { waitAndActivate() }
             return true
@@ -182,10 +197,18 @@ func openInCalendarApp(_ url: URL?, completion: (() -> Void)? = nil) {
         // A cold start leaves the window behind the app that was in front: bring it forward once it is on screen (calendarStartPlan).
         func waitAndActivate() {
             guard calendarStartPlan(hasURL: url != nil).activateWhenUp else { return }
-            for _ in 0..<50 {
-                if let p = runningPID(siteID: site.id), calendarWindowState(pid: p) == .visible { DispatchQueue.main.async { activate(p) }; return }
+            let deadline = Date().addingTimeInterval(CalendarApp.windowDeadline)
+            while Date() < deadline {
+                if let p = runningPID(siteID: site.id), calendarWindowState(pid: p) == .visible {
+                    CalendarApp.setOpenFailed(false)
+                    DispatchQueue.main.async { activate(p) }; return
+                }
                 Thread.sleep(forTimeInterval: 0.3)
             }
+            CalendarApp.setOpenFailed(true)
+            try? FileManager.default.createDirectory(at: Config.dir, withIntermediateDirectories: true)
+            appendOpenLog("\(ISO8601DateFormatter().string(from: Date())) the Calendar window was not on screen \(Int(CalendarApp.windowDeadline)) seconds after the start",
+                          to: Config.dir.appendingPathComponent("calendar-open.log"))
             if let p = runningPID(siteID: site.id) { DispatchQueue.main.async { activate(p) } }
         }
         afterwards?()
