@@ -3,3 +3,4 @@
 # scripts/check-repo.sh counts the last commit of this file as their date. Add a name only with that check done, in the commit message.
 menu-docs.png
 hero.png
+first-run.png
