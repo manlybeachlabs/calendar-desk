@@ -1,0 +1,37 @@
+plan: 1 events, settings lead=2 animate=on cover=off mic=on sound=No sound
+09:00:00 settings cover=on
+    settings saved and read back: lead=2 animate=on cover=on mic=on sound=No sound
+    notice: -
+    bar: none (usual title)   full: -
+    sound: -   next: 09:57:00 read
+09:58:00
+    notice: Design review (10:00 – 10:30) "in 2 min" [Join Google Meet]   [Dismiss]
+    bar: none (usual title)   full: -
+    sound: -   next: 09:59:00 countdown
+    why: notice shown: Design review (lead mark)
+09:58:00 notice dismiss 1
+    notice: -
+    bar: none (usual title)   full: -
+    sound: -   next: -
+    why: notice row closed: Design review (acted on)
+09:59:00
+    notice: -
+    bar: none (usual title)   full: -
+    sound: -   next: -
+10:00:00
+    notice: -
+    bar: none (usual title)   full: -
+    sound: -   next: -
+10:00:00 relaunch
+    relaunched: settings lead=2 animate=on cover=on mic=on sound=No sound, acted on 1
+    notice: -
+    bar: none (usual title)   full: -
+    sound: -   next: -
+10:00:30
+    notice: -
+    bar: none (usual title)   full: -
+    sound: -   next: -
+10:01:00
+    notice: -
+    bar: none (usual title)   full: -
+    sound: -   next: -

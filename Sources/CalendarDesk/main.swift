@@ -30,7 +30,7 @@ import Cocoa
 //                      NEXTCAL_ICS_FILE=<path or url> uses only that ICS source,
 //                      NEXTCAL_NOW=<ISO 8601> fakes the current time, NEXTCAL_TZ=<zone id> fixes the time zone, NEXTCAL_DEBUG=1 logs the status item frame,
 //                      NEXTCAL_HOME=<folder> keeps settings there instead of ~/.config/manly-calendar,
-//                      NEXTCAL_OPEN_LOG=<file> appends the URL of every page the app would open instead of opening it,
+//                      NEXTCAL_OPEN_LOG=<file> appends the URL of every page the app would open instead of opening it, NEXTCAL_ALLOW_CAPTURE=1 lets screenshots see the reminder panels,
 //                      NEXTCAL_FAKE_DEPS=ready|missing|missing:brew,clt,firefoxpwa,runtime forces the requirements check, NEXTCAL_FAKE_SESSION=<file> fakes a Google sign-in while the file exists,
 //                      NEXTCAL_FAKE_HTTP_STATUS=401,401,200 gives each live poll a fake answer (no network), NEXTCAL_NO_LOGIN_ITEM=1 never registers the app as a login item, NEXTCAL_PWA_DIR=<folder> / NEXTCAL_APPS_DIR=<folder> / NEXTCAL_FIREFOXPWA=<path> / NEXTCAL_BREW=<path> point the Calendar app code at scratch folders.
 
@@ -285,6 +285,12 @@ if CommandLine.arguments.contains("--first-run-text") {   // every visible strin
     }
     exit(over ? 1 : 0)
 }
+if CommandLine.arguments.contains("--clipping"), CommandLine.arguments.contains("reminders") {   // only the Reminders section of Settings & More
+    _ = NSApplication.shared
+    let lines = ReminderSettingsPane.clippingReport()
+    lines.forEach { print($0) }
+    exit(lines.contains { $0.hasSuffix("CLIPPED") } ? 1 : 0)
+}
 if CommandLine.arguments.contains("--clipping") {   // Welcome (every stage) and Settings: any text that needs more height than its box has
     _ = NSApplication.shared
     let m = Requirements.missing()
@@ -303,6 +309,12 @@ if CommandLine.arguments.contains("--status-lines") {   // every status sentence
     var long = false
     for t in Plain.all { print("\(String(format: "%2d", t.count))  \(t)" + (t.count > Plain.maxLength ? "  TOO LONG" : "")); if t.count > Plain.maxLength { long = true } }
     exit(long ? 1 : 0)
+}
+if CommandLine.arguments.contains("--settings-text"), CommandLine.arguments.contains("reminders") {   // the Reminders section has its own budget (45 words); the page keeps its 70
+    _ = NSApplication.shared
+    let r = ReminderSettingsPane.textReport()
+    r.lines.forEach { print($0) }
+    exit(r.over ? 1 : 0)
 }
 if CommandLine.arguments.contains("--settings-text") {   // every visible string of the Settings & More page, with the word count
     let version = Bundle.main.infoDictionary?["CFBundleShortVersionString"] == nil ? "dev build" : versionLine()
@@ -332,6 +344,9 @@ if CommandLine.arguments.contains("--settings-text") {   // every visible string
 if let i = CommandLine.arguments.firstIndex(of: "--reminder-preview"), i + 1 < CommandLine.arguments.count {   // design pictures of the reminders and accounts (early look), then exit
     ReminderPreview.run(CommandLine.arguments[i + 1]); exit(0)
 }
+if CommandLine.arguments.contains("--reminder-plan") { exit(ReminderPlanMode.run(arguments: CommandLine.arguments)) }   // the reminder rules as text (tests), no window
+if CommandLine.arguments.contains("--reminder-screens") { _ = NSApplication.shared; ReminderPlanMode.screenTable().forEach { print($0) }; exit(0) }   // which screen the notice goes to, on made-up screens
+if CommandLine.arguments.contains("--reminder-keys") { ReminderPlanMode.keyTable().forEach { print($0) }; exit(0) }   // the key table of the full-screen card
 if CommandLine.arguments.contains("--dock-hook-script") { print(DockIcon.script); exit(0) }
 if CommandLine.arguments.contains("--dock-hook-test") { DockIcon.selfTest().forEach { print($0) }; exit(0) }
 if CommandLine.arguments.contains("--date-icon-check") { DateIcon.dateIconCheck(); exit(0) }

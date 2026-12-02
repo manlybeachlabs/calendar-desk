@@ -1,0 +1,63 @@
+== Glass
+plan: 1 events, settings lead=2 animate=on cover=off mic=on sound=No sound
+09:00:00 settings sound=Glass
+    settings saved and read back: lead=2 animate=on cover=off mic=on sound=Glass
+    notice: -
+    bar: none (usual title)   full: -
+    sound: -   next: 09:57:00 read
+09:57:00
+    notice: -
+    bar: none (usual title)   full: -
+    sound: -   next: 09:58:00 lead
+09:58:00
+    notice: Design review (10:00 – 10:30) "in 2 min" [Join Google Meet]   [Dismiss]
+    bar: none (usual title)   full: -
+    sound: Glass   next: 09:59:00 countdown
+    why: notice shown: Design review (lead mark)
+09:59:00
+    notice: Design review (10:00 – 10:30) "in 1 min" [Join Google Meet]   [Dismiss]
+    bar: glow "Design review in 1m"   full: -
+    sound: -   next: 09:59:15 read
+    why: glow shown: Design review (minute 1)
+10:00:00
+    notice: Design review (10:00 – 10:30) "now" [Join Google Meet]   [Dismiss]
+    bar: nowBreathing "Design review · now"   full: -
+    sound: -   next: 10:01:00 started 1 min
+    why: red shown: Design review (minute 0)
+10:01:00
+    notice: Design review (10:00 – 10:30) "started 1 min ago" [Join Google Meet]   [Dismiss]
+    bar: nowSteady "Design review · now"   full: -
+    sound: -   next: 10:02:00 countdown
+== default
+plan: 1 events, settings lead=2 animate=on cover=off mic=on sound=No sound
+09:58:00
+    notice: Design review (10:00 – 10:30) "in 2 min" [Join Google Meet]   [Dismiss]
+    bar: none (usual title)   full: -
+    sound: -   next: 09:59:00 countdown
+    why: notice shown: Design review (lead mark)
+== a meeting added by a later read joins the open notice: its own sound
+plan: 1 events, settings lead=2 animate=on cover=off mic=on sound=No sound
+09:00:00 settings sound=Ping lead=5
+    settings saved and read back: lead=5 animate=on cover=off mic=on sound=Ping
+    notice: -
+    bar: none (usual title)   full: -
+    sound: -   next: 09:54:00 read
+09:55:00
+    notice: Design review (10:00 – 10:30) "in 5 min" [Join Google Meet]   [Dismiss]
+    bar: none (usual title)   full: -
+    sound: Ping   next: 09:56:00 countdown
+    why: notice shown: Design review (lead mark)
+09:55:00 reload reminders.ics
+    read reminders.ics: 7 events
+    notice: Design review (10:00 – 10:30) "in 5 min" [Join Google Meet] | Weekly sync with Acme (10:00 – 11:00) "in 5 min" [Join Zoom]   [Dismiss All]
+    bar: none (usual title)   full: -
+    sound: Ping   next: 09:56:00 countdown
+    why: notice shown: Weekly sync with Acme (lead mark)
+09:56:00
+    notice: Design review (10:00 – 10:30) "in 4 min" [Join Google Meet] | Weekly sync with Acme (10:00 – 11:00) "in 4 min" [Join Zoom]   [Dismiss All]
+    bar: none (usual title)   full: -
+    sound: -   next: 09:57:00 countdown
+09:57:00
+    notice: Design review (10:00 – 10:30) "in 3 min" [Join Google Meet] | Weekly sync with Acme (10:00 – 11:00) "in 3 min" [Join Zoom]   [Dismiss All]
+    bar: none (usual title)   full: -
+    sound: -   next: 09:58:00 countdown

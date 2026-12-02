@@ -166,6 +166,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         item.isVisible = true
         poll(.start)
         updateTitle()
+        let reminders = ReminderCenter.shared   // meeting reminders: events go in through update(events:), the bar signal comes back through updateTitle
+        reminders.requestRead = { [weak self] in self?.poll(.reminder) }
+        reminders.reread = { [weak self] in self?.poll(.setup) }
+        reminders.refreshBar = { [weak self] in self?.updateTitle() }
+        reminders.openMenu = { [weak self] in self?.item.button?.performClick(nil) }
+        reminders.start()
         dateIcon.start()
         let welcome = FirstRunWindow()
         welcome.onChanged = { [weak self] in self?.poll(.setup) }
@@ -246,6 +252,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     /// The one place that hands the shown events on: after a read and after a tick change (the reminders hook in here).
     func eventsChanged() {
+        ReminderCenter.shared.update(events: events)   // only ticked calendars remind (REQ-ACC-05)
         updateTitle()
         if menuOpen { rebuild() }   // the open menu shows the new data
     }
@@ -281,9 +288,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         b.title = look.text.isEmpty ? "" : " " + look.text
         b.toolTip = look.tooltip
         b.setAccessibilityLabel(look.spoken)
+        ReminderCenter.shared.decorate(b, usualTitle: look.text)   // the reminder signal, while it runs
     }
 
-    func menuWillOpen(_ menu: NSMenu) { menuOpen = true }
+    func menuWillOpen(_ menu: NSMenu) { menuOpen = true; ReminderCenter.shared.barClicked() }   // a click stops the reminder signal for good (REQ-REM-23)
     func menuDidClose(_ menu: NSMenu) { menuOpen = false }
 
     func menuNeedsUpdate(_ menu: NSMenu) {

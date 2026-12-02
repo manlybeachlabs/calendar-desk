@@ -1,0 +1,104 @@
+== click at minute 1: no red at minute 0
+plan: 1 events, settings lead=2 animate=on cover=off mic=on sound=No sound
+09:59:00
+    notice: Design review (10:00 – 10:30) "in 1 min" [Join Google Meet]   [Dismiss]
+    bar: glow "Design review in 1m"   full: -
+    sound: -   next: 09:59:15 read
+    why: notice shown: Design review (after wake or launch, lead mark passed)
+    why: glow shown: Design review (minute 1)
+09:59:10
+    notice: Design review (10:00 – 10:30) "in 1 min" [Join Google Meet]   [Dismiss]
+    bar: glow "Design review in 1m"   full: -
+    sound: -   next: 09:59:15 read
+09:59:10 click-bar@09:59:10
+    notice: Design review (10:00 – 10:30) "in 1 min" [Join Google Meet]   [Dismiss]
+    bar: none (usual title)   full: -
+    sound: -   next: 09:59:15 read
+10:00:00
+    notice: Design review (10:00 – 10:30) "now" [Join Google Meet]   [Dismiss]
+    bar: none (usual title)   full: -
+    sound: -   next: 10:01:00 started 1 min
+10:01:00
+    notice: Design review (10:00 – 10:30) "started 1 min ago" [Join Google Meet]   [Dismiss]
+    bar: none (usual title)   full: -
+    sound: -   next: 10:02:00 countdown
+== click at minute 0
+plan: 1 events, settings lead=2 animate=on cover=off mic=on sound=No sound
+10:00:00
+    notice: Design review (10:00 – 10:30) "now" [Join Google Meet]   [Dismiss]
+    bar: nowBreathing "Design review · now"   full: -
+    sound: -   next: 10:01:00 started 1 min
+    why: notice shown: Design review (after wake or launch, started 0 min ago)
+    why: red shown: Design review (minute 0)
+10:00:30
+    notice: Design review (10:00 – 10:30) "now" [Join Google Meet]   [Dismiss]
+    bar: nowBreathing "Design review · now"   full: -
+    sound: -   next: 10:01:00 started 1 min
+10:00:30 click-bar@10:00:30
+    notice: Design review (10:00 – 10:30) "now" [Join Google Meet]   [Dismiss]
+    bar: none (usual title)   full: -
+    sound: -   next: 10:01:00 started 1 min
+10:01:00
+    notice: Design review (10:00 – 10:30) "started 1 min ago" [Join Google Meet]   [Dismiss]
+    bar: none (usual title)   full: -
+    sound: -   next: 10:02:00 countdown
+== no click: breathes 60 s, steady, stops at +5 min
+plan: 1 events, settings lead=2 animate=on cover=off mic=on sound=No sound
+09:00:00 settings lead=off
+    settings saved and read back: lead=off animate=on cover=off mic=on sound=No sound
+    notice: -
+    bar: none (usual title)   full: -
+    sound: -   next: 09:59:00 minute 1
+10:00:00
+    notice: -
+    bar: nowBreathing "Design review · now"   full: -
+    sound: -   next: 10:01:00 started 1 min
+    why: red shown: Design review (minute 0)
+10:00:59
+    notice: -
+    bar: nowBreathing "Design review · now"   full: -
+    sound: -   next: 10:01:00 started 1 min
+10:01:00
+    notice: -
+    bar: nowSteady "Design review · now"   full: -
+    sound: -   next: 10:02:00 countdown
+10:04:59
+    notice: -
+    bar: nowSteady "Design review · now"   full: -
+    sound: -   next: 10:05:00 countdown
+10:05:00
+    notice: -
+    bar: none (usual title)   full: -
+    sound: -   next: 10:06:00 countdown
+== a click does not close the notice
+plan: 1 events, settings lead=2 animate=on cover=off mic=on sound=No sound
+09:59:00
+    notice: Design review (10:00 – 10:30) "in 1 min" [Join Google Meet]   [Dismiss]
+    bar: glow "Design review in 1m"   full: -
+    sound: -   next: 09:59:15 read
+    why: notice shown: Design review (after wake or launch, lead mark passed)
+    why: glow shown: Design review (minute 1)
+09:59:10
+    notice: Design review (10:00 – 10:30) "in 1 min" [Join Google Meet]   [Dismiss]
+    bar: glow "Design review in 1m"   full: -
+    sound: -   next: 09:59:15 read
+09:59:10 click-bar@09:59:10
+    notice: Design review (10:00 – 10:30) "in 1 min" [Join Google Meet]   [Dismiss]
+    bar: none (usual title)   full: -
+    sound: -   next: 09:59:15 read
+== animate off: no signal
+plan: 1 events, settings lead=2 animate=on cover=off mic=on sound=No sound
+09:00:00 settings animate=off
+    settings saved and read back: lead=2 animate=off cover=off mic=on sound=No sound
+    notice: -
+    bar: none (usual title)   full: -
+    sound: -   next: 09:57:00 read
+09:59:00
+    notice: Design review (10:00 – 10:30) "in 1 min" [Join Google Meet]   [Dismiss]
+    bar: none (usual title)   full: -
+    sound: -   next: 10:00:00 start
+    why: notice shown: Design review (after wake or launch, lead mark passed)
+10:00:00
+    notice: Design review (10:00 – 10:30) "now" [Join Google Meet]   [Dismiss]
+    bar: none (usual title)   full: -
+    sound: -   next: 10:01:00 started 1 min

@@ -141,6 +141,8 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
     private var loginBox = NSButton(checkboxWithTitle: SettingsText.openAtLoginToggle, target: nil, action: nil)
     private var liveBox = NSButton(checkboxWithTitle: SettingsText.liveToggle, target: nil, action: nil)
     private var result = NSTextField(wrappingLabelWithString: "")
+    private var reminderPane = ReminderSettingsPane()   // the Reminders section (ReminderSettings.swift)
+    private var reminderSection: NSView?
     private var approvalRow = NSStackView()   // "macOS needs your OK…" and the Open Login Items button; shown only while approval is needed
 
     static func show() { shared.show() }
@@ -148,6 +150,7 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
     /// Tests (`--clipping`): builds the page and measures every text with each possible result line.
     func clippingReport() -> [String] {
         let w = build(); var out: [String] = []
+        reminderSection?.isHidden = true   // the page's own text is measured here; the Reminders section is measured by `--clipping reminders`
         for (i, text) in ([""] + SettingsText.resultStrings()).enumerated() {
             result.stringValue = text; result.isHidden = text.isEmpty
             guard let stack = w.contentView?.subviews.first else { continue }
@@ -162,6 +165,7 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
         loginBox.state = LoginItem.isEnabled ? .on : .off   // off unless the user switched it on; never "mixed"
         approvalRow.isHidden = !LoginItem.needsApproval
         liveBox.state = LiveSetting.isOn ? .on : .off
+        reminderPane.show(ReminderSettingsStore.load())
         result.stringValue = ""; result.isHidden = true
         say("")   // the window fits what is shown (the approval note may be there)
         CalendarsSection.shared.reload()
@@ -233,6 +237,8 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
         settings.orientation = .vertical; settings.alignment = .leading; settings.spacing = 8
         settings.setCustomSpacing(2, after: liveBox); settings.setCustomSpacing(12, after: helpRow)
 
+        reminderSection = reminderPane.view()   // its own words and budget: `--settings-text reminders`, `--clipping reminders`
+
         // Made by Manly Beach Labs
         let more = label(SettingsText.moreTools, size: 12, color: .secondaryLabelColor); more.alignment = .left
         let urls = [BrandLinks.settingsWebsite, BrandLinks.settingsX, BrandLinks.settingsGitHub]
@@ -245,7 +251,7 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
         // (uninstalling: quit, then drag Calendar Desk to the Trash; docs/install.md).
         let cal = CalendarsSection.shared   // hidden until an account is known (REQ-ACC-03)
         if cal.block.superview != nil { cal.block.removeFromSuperview(); cal.rule.removeFromSuperview() }
-        let stack = NSStackView(views: [header, rule(), settings, rule(), cal.block, cal.rule, made])
+        let stack = NSStackView(views: [header, rule(), settings, rule(), reminderSection ?? NSView(), rule(), cal.block, cal.rule, made])
         stack.orientation = .vertical; stack.alignment = .leading; stack.spacing = 14
         stack.edgeInsets = NSEdgeInsets(top: 24, left: 28, bottom: 24, right: 28)
         stack.translatesAutoresizingMaskIntoConstraints = false

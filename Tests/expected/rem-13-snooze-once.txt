@@ -1,0 +1,42 @@
+plan: 1 events, settings lead=2 animate=on cover=off mic=on sound=No sound
+09:00:00 settings cover=on
+    settings saved and read back: lead=2 animate=on cover=on mic=on sound=No sound
+    notice: -
+    bar: none (usual title)   full: -
+    sound: -   next: 09:57:00 read
+10:00:00
+    notice: -
+    bar: nowBreathing "Design review · now"   full: STARTING NOW: return=Join Google Meet Design review; esc=Dismiss, s=Snooze 1 minute
+    sound: -   next: 10:01:00 started 1 min
+    why: full shown: Design review (minute 0)
+    why: red shown: Design review (minute 0)
+10:00:00 key s@0.9
+    key s: Snooze 1 minute
+    notice: -
+    bar: nowBreathing "Design review · now"   full: -
+    sound: -   next: 10:01:00 started 1 min
+    why: full screen closed: Design review (snoozed)
+10:00:30
+    notice: -
+    bar: nowBreathing "Design review · now"   full: -
+    sound: -   next: 10:01:00 started 1 min
+10:01:00
+    notice: -
+    bar: nowSteady "Design review · now"   full: STARTING NOW: return=Join Google Meet Design review; esc=Dismiss
+    sound: -   next: 10:02:00 countdown
+    why: full shown: Design review (snooze ended)
+10:01:00 key s@0.9
+    key s 0.9s after the card appeared: ignored
+    notice: -
+    bar: nowSteady "Design review · now"   full: STARTING NOW: return=Join Google Meet Design review; esc=Dismiss
+    sound: -   next: 10:02:00 countdown
+10:01:00 key esc@1.0
+    key esc: Dismiss
+    notice: -
+    bar: none (usual title)   full: -
+    sound: -   next: -
+    why: full screen closed: Design review (acted on)
+10:01:30
+    notice: -
+    bar: none (usual title)   full: -
+    sound: -   next: -

@@ -56,7 +56,7 @@ enum LiveGuardStore {
 /// Decides whether a refresh may go out now. The timer (every 5 minutes) and the start always pass; a menu opening or a
 /// click on "Refresh now" passes only when the last poll is at least a minute old.
 struct RefreshGate {
-    enum Trigger { case start, timer, menuOpen, manual, setup }
+    enum Trigger { case start, timer, menuOpen, manual, setup, reminder }   // reminder: the extra reads 60 s before a lead mark and 45 s before a start (REQ-REM-12)
     static let timerInterval: TimeInterval = 300
     static let minimumGap: TimeInterval = 60
 
@@ -65,7 +65,7 @@ struct RefreshGate {
     mutating func allow(_ trigger: Trigger, at t: Date) -> Bool {
         switch trigger {
         case .start, .timer, .setup: break
-        case .menuOpen, .manual:
+        case .menuOpen, .manual, .reminder:
             if let last = lastPoll, t.timeIntervalSince(last) < RefreshGate.minimumGap { return false }
         }
         lastPoll = t
