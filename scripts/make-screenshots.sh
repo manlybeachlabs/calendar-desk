@@ -201,8 +201,8 @@ make_settings() {
   echo "settings.png"
   launch_app settings NEXTCAL_NOW="$BUSY" NEXTCAL_FAKE_DEPS=ready
   open_status_menu
-  click_menu_item "Settings & About…"
-  local id; id="$(wait_window "Calendar Desk" 'Settings & About')" || return 1
+  click_menu_item "Settings & More…"
+  local id; id="$(wait_window "Calendar Desk" 'Settings & More')" || return 1
   sleep 0.8
   screencapture -x -o -l "$id" "$OUT/settings.png"; shrink "$OUT/settings.png"
 }

@@ -97,7 +97,7 @@ check("the Calendar window starts the menu bar program in the background (no win
   const bar = menuBar(); const d = fakeDocument(bar); d.documentElement.add(bar);
   const win = { document: d, addEventListener() {}, openPreferences() { win.opened = (win.opened || 0) + 1; } };
   api.tweak(win);
-  check("the application menu's Settings is 'Settings & About…'", bar.find("menu_settings").getAttribute("label") === "Settings & About…" && bar.find("menu_preferences").getAttribute("label") === "Settings & About…");
+  check("the application menu's Settings is 'Settings & More…'", bar.find("menu_settings").getAttribute("label") === "Settings & More…" && bar.find("menu_preferences").getAttribute("label") === "Settings & More…");
   check("the application menu has 'About Calendar Desk', 'Hide Calendar Desk' and 'Quit Calendar Desk'", bar.find("aboutName").getAttribute("label") === "About Calendar Desk" && bar.find("menu_mac_hide_app").getAttribute("label") === "Hide Calendar Desk" && bar.find("menu_FileQuitItem").getAttribute("label") === "Quit Calendar Desk");
   check("Set as Default Browser, Share Firefox and Touch Bar are removed", ["menu_setAsDefault", "menu_referralsPage", "menu_mac_touch_bar"].every((id) => !bar.find(id)));
   check("the shortcuts of the hidden menus are disabled (an id that is not there is ignored)", ["openFileKb", "key_privatebrowsing", "key_sanitize"].every((id) => bar.find(id).getAttribute("disabled") === "true"));
@@ -135,16 +135,16 @@ check("the Calendar window starts the menu bar program in the background (no win
   const hidden = new El("window"); const dockMenu = new El("menupopup", "menu_mac_dockmenu", [item("macDockMenuNewWindow"), item("macDockMenuNewPrivateWindow")]); hidden.add(dockMenu);
   Services.appShell.hiddenDOMWindow.document = { getElementById: (id) => hidden.find(id), createXULElement: (n) => new El(n) };
   api.dockMenu(); api.dockMenu();
-  check("the Dock menu gets 'Settings & About…' first, once", dockMenu.children[0].id === "calendar-desk-dock-settings" && dockMenu.children.filter((c) => c.id === "calendar-desk-dock-settings").length === 1);
-  check("the Dock menu item is named 'Settings & About…'", dockMenu.children[0].getAttribute("label") === "Settings & About…");
+  check("the Dock menu gets 'Settings & More…' first, once", dockMenu.children[0].id === "calendar-desk-dock-settings" && dockMenu.children.filter((c) => c.id === "calendar-desk-dock-settings").length === 1);
+  check("the Dock menu item is named 'Settings & More…'", dockMenu.children[0].getAttribute("label") === "Settings & More…");
   check("the Dock menu loses 'New Private Window'", dockMenu.find("macDockMenuNewPrivateWindow").hidden === true);
 }
-{ // the About item and the Settings item open Calendar Desk's Settings & About
+{ // the About item and the Settings item open Calendar Desk's Settings & More
   const bar = menuBar(); const d = fakeDocument(bar); d.documentElement.add(bar);
   const handlers = []; const win = { document: d, addEventListener: (t, f) => { if (t === "command") handlers.push(f); } };
   api.tweak(win); const n = launched.length;
   let stopped = 0; handlers.forEach((h) => h({ target: { id: "aboutName" }, stopImmediatePropagation() { stopped++; }, preventDefault() {} }));
-  check("the About item opens Settings & About (Firefox's About window does not open)", launched.length === n + 1 && stopped === 1 && JSON.stringify(launched[n].args) === JSON.stringify(api.settingsOpenArgs()));
+  check("the About item opens Settings & More (Firefox's About window does not open)", launched.length === n + 1 && stopped === 1 && JSON.stringify(launched[n].args) === JSON.stringify(api.settingsOpenArgs()));
 }
 { // names
   const t = api.tabLabelFor, w = api.windowTitleFor, cal = "https://calendar.google.com/calendar/u/0/r/week";

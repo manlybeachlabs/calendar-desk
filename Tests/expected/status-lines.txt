@@ -9,5 +9,5 @@
 36  Couldn't read your calendar address.
 34  Can't reach your calendar address.
 44  Live updates are off. Add a private address.
-39  No calendar yet. Open Settings & About…
+38  No calendar yet. Open Settings & More…
 29  Up to date · Updated 12:30 PM

@@ -5,6 +5,6 @@ ICON:calendar
   Refresh Now   [⌘r]
   Open Calendar Desk   [⌘o]
   ------
-  Settings & About…   [⌘,]
+  Settings & More…   [⌘,]
   Quit Calendar Desk   [⌘q]
 SPOKEN:Calendar Desk. Set up needed

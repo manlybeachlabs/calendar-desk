@@ -15,18 +15,18 @@ enum DockIcon {
     // Installed and refreshed by Calendar Desk; it is safe to delete (the app then looks like Firefox again).
     // It runs inside this app and does four things, without any network:
     //   1. shows today's date on the Dock icon, from dock-icon.icns next to this file (the way Apple Calendar does);
-    //   2. puts "About Calendar Desk" and "Settings & About…" in the app menu and "Settings & About…" first in the Dock menu;
-    //      both open Calendar Desk's Settings & About;
+    //   2. puts "About Calendar Desk" and "Settings & More…" in the app menu and "Settings & More…" first in the Dock menu;
+    //      both open Calendar Desk's Settings & More;
     //   3. trims the browser menus to what a calendar needs, so the Firefox settings are not mistaken for the app's settings;
     //   4. names the window and the tab "Calendar Desk" (the tab keeps the date range of the week it shows).
     const { setInterval, setTimeout } = ChromeUtils.importESModule("resource://gre/modules/Timer.sys.mjs");
     const APP = "Calendar Desk";
-    const SETTINGS = "Settings & About…";
+    const SETTINGS = "Settings & More…";
     const ABOUT = "About Calendar Desk";
     const CALENDAR_HOST = "calendar.google.com";
     const BUNDLE_ID = "com.manlybeachlabs.calendar";
 
-    // Calendar Desk's own program is a second app in the menu bar. Started with --show-settings it opens Settings & About (a copy
+    // Calendar Desk's own program is a second app in the menu bar. Started with --show-settings it opens Settings & More (a copy
     // that finds another one running hands over to it and quits); started with --background it only makes sure the menu bar item
     // is there.
     const calendarDeskArgs = (extra) => ["-g", "-b", BUNDLE_ID, "--args", extra];
@@ -164,7 +164,7 @@ enum DockIcon {
         const d = win.document;
         if (!d || d.documentURI !== "chrome://browser/content/browser.xhtml" || d.getElementById("calendar-desk-marker")) return;
         const marker = d.createXULElement("box"); marker.id = "calendar-desk-marker"; marker.hidden = true; d.documentElement.appendChild(marker);
-        // the application menu's Settings & About… and About are Calendar Desk's; the Firefox settings move to Tools, named
+        // the application menu's Settings & More… and About are Calendar Desk's; the Firefox settings move to Tools, named
         // "advanced" (the native menu is built from these, so they are changed before it is built; fixAppMenu is the second line)
         const setLabel = (id, label) => {
           const m = d.getElementById(id);
@@ -314,7 +314,7 @@ enum DockIcon {
       moz-page-nav-button:not([view]) { display: none !important; }   /* the links at the bottom: Extensions and themes, Firefox support */
       body { padding-top: 38px !important; }
       body::before {
-        content: "Advanced browser settings for the Calendar Desk window. Calendar Desk's own settings: Calendar Desk menu > Settings & About… (⌘,)";
+        content: "Advanced browser settings for the Calendar Desk window. Calendar Desk's own settings: Calendar Desk menu > Settings & More… (⌘,)";
         position: fixed; top: 0; left: 0; right: 0; z-index: 100000; box-sizing: border-box;
         padding: 9px 16px; background: #fff3cd; color: #3d3200; font: 13px system-ui, sans-serif; text-align: center;
       }

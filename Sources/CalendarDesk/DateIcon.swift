@@ -102,7 +102,7 @@ enum DateIcon {
     /// Writes today's icon into the Calendar app and touches the app so Finder and the Dock notice. Returns a short message.
     @discardableResult
     static func updateCalendarAppIcon(date: Date = now()) throws -> String {
-        guard let site = calendarSite() else { throw fail("No Calendar app found. Open Calendar Desk, Settings & About, Set up Google Calendar.") }
+        guard let site = calendarSite() else { throw fail("No Calendar app found. Open Calendar Desk, Settings & More, Set up Google Calendar.") }
         let app = Config.appsDir.appendingPathComponent("\(site.name).app")
         let resources = app.appendingPathComponent("Contents/Resources")
         guard FileManager.default.fileExists(atPath: resources.path) else { throw fail("\(app.path) not found.") }

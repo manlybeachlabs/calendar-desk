@@ -7,7 +7,7 @@ ICON:calendar
   Refresh Now   [⌘r]
   Open Calendar Desk   [⌘o]
   ------
-  Settings & About…   [⌘,]
+  Settings & More…   [⌘,]
   Quit Calendar Desk   [⌘q]
 SPOKEN:Calendar Desk. Not connected
 == live answers 403, no private address
@@ -19,6 +19,6 @@ ICON:calendar
   Refresh Now   [⌘r]
   Open Calendar Desk   [⌘o]
   ------
-  Settings & About…   [⌘,]
+  Settings & More…   [⌘,]
   Quit Calendar Desk   [⌘q]
 SPOKEN:Calendar Desk. Not connected

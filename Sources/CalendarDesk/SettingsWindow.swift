@@ -153,7 +153,7 @@ func clippingLines(in root: NSView, prefix: String) -> [String] {
     return out
 }
 
-// MARK: - Settings & About
+// MARK: - Settings & More
 // ONE page, no tabs: the settings, who made the app (the cross-sell) and the way out. Every link comes from `BrandLinks`
 // (see Links+Brand.swift); every visible string comes from `SettingsText` (word-counted by the tests).
 
@@ -267,7 +267,7 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
         for v in stack.arrangedSubviews where v is NSBox || v === footer { v.widthAnchor.constraint(equalTo: stack.widthAnchor, constant: -56).isActive = true }
 
         let w = AppWindow(contentRect: NSRect(x: 0, y: 0, width: 460, height: 400), styleMask: [.titled, .closable], backing: .buffered, defer: false)
-        w.title = "Settings & About"
+        w.title = "Settings & More"
         w.isReleasedWhenClosed = false
         w.delegate = self
         let content = NSView()

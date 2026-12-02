@@ -136,7 +136,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     /// `open -b` while Calendar Desk already runs (the install script, or a double-click in Applications): bring the Welcome window
-    /// back while setup is unfinished, otherwise bring the Calendar window to the front (Settings & About when there is no Calendar app).
+    /// back while setup is unfinished, otherwise bring the Calendar window to the front (Settings & More when there is no Calendar app).
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
         if !FirstRun.isDone { FirstRunWindow.show(); return true }   // set-up unfinished: a user launch shows the Welcome window again
         switch reopenAction(installRequested: FirstRun.installRequested, connected: ConnectFlow.isConnected(), hasVisibleWindows: flag, calendarAppSetUp: calendarAppIsSetUp()) {
@@ -321,9 +321,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         addFooter()
     }
 
-    /// The end of every menu: Settings & About… (⌘,) and Quit. Everything else lives in the Settings page.
+    /// The end of every menu: Settings & More… (⌘,) and Quit. Everything else lives in the Settings page.
     func addFooter() {
-        let settings = NSMenuItem(title: "Settings & About…", action: #selector(showSettings), keyEquivalent: ","); settings.target = self
+        let settings = NSMenuItem(title: "Settings & More…", action: #selector(showSettings), keyEquivalent: ","); settings.target = self
         settings.image = symbol("gearshape")
         menu.addItem(settings)
         menu.addItem(withTitle: "Quit Calendar Desk", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")

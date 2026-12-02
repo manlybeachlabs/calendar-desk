@@ -4,7 +4,7 @@ Calendar Desk is a normal Mac app. You download one file, drag the app into Appl
 
 Needs macOS 13 (Ventura) or later. Works on Apple silicon and Intel Macs.
 
-**Read this first.** Calendar Desk's live mode is unofficial: it uses Google's web endpoint with your own sign-in, may conflict with Google's API terms, may stop working at any time, and you use it at your own risk. The private iCal address is the alternative Google offers, and **Live updates (unofficial)** in Settings & About switches live mode off. Details: [README](../README.md#read-this-first).
+**Read this first.** Calendar Desk's live mode is unofficial: it uses Google's web endpoint with your own sign-in, may conflict with Google's API terms, may stop working at any time, and you use it at your own risk. The private iCal address is the alternative Google offers, and **Live updates (unofficial)** in Settings & More switches live mode off. Details: [README](../README.md#read-this-first).
 
 ## Install
 
@@ -31,9 +31,9 @@ One window, one button. The button changes by itself:
 2. **Sign In to Google…** Calendar Desk sets up its window, opens it on Google's sign-in page and watches for your sign-in. A line under the button says "Unofficial: Calendar Desk reads your calendar with this sign-in. It may stop working." When it sees the sign-in, the window says "You're all set. Calendar Desk is in your Dock, your next meeting in the menu bar." and waits for you to click **Done**.
 3. **You're set.**
 
-Reopen the window any time: choose **Settings & About…** in the Calendar Desk menu, then **Set up Google Calendar…**.
+Reopen the window any time: choose **Settings & More…** in the Calendar Desk menu, then **Set up Google Calendar…**.
 
-If you do not want any of this, skip the window and use the private address: copy the **Secret address in iCal format** from Google Calendar settings (your calendar > Integrate calendar), then choose **Settings & About…** in the Calendar Desk menu and **Use a private calendar address…**. This needs no installs and no sign-in. Google updates that address with a delay of up to a few hours.
+If you do not want any of this, skip the window and use the private address: copy the **Secret address in iCal format** from Google Calendar settings (your calendar > Integrate calendar), then choose **Settings & More…** in the Calendar Desk menu and **Use a private calendar address…**. This needs no installs and no sign-in. Google updates that address with a delay of up to a few hours.
 
 ## Why Terminal?
 
@@ -188,20 +188,20 @@ shasum -a 256 -c CalendarDesk-<version>.dmg.sha256
 
 It should print `CalendarDesk-<version>.dmg: OK`. This proves the file is the one that was published. The source code is in this repo, and you can build the app yourself: see [For developers](../README.md#for-developers).
 
-## Settings & About
+## Settings & More
 
-Choose **Settings & About…** in the Calendar Desk menu (`⌘,`). One page, no tabs:
+Choose **Settings & More…** in the Calendar Desk menu (`⌘,`). One page, no tabs:
 
 - **Open at login** (off by default) and **Live updates (unofficial)** (on by default; help line: "Asks Google's web service with your sign-in. May stop working.").
 - **Use a private calendar address…** and **Set up Google Calendar…**.
 - **Made by Manly Beach Labs**: Website, Follow on X, GitHub and AI Limiter.
 - **Uninstall Calendar Desk…**, and "Not affiliated with Google."
 
-The menu itself has only **Refresh Now**, **Open Calendar Desk**, **Settings & About…** and **Quit Calendar Desk**.
+The menu itself has only **Refresh Now**, **Open Calendar Desk**, **Settings & More…** and **Quit Calendar Desk**.
 
 ## Start at login
 
-Calendar Desk does not start at login by default, and nothing switches it on for you. To turn it on, choose **Settings & About…** in the Calendar Desk menu and switch on **Open at login**. If macOS refuses, Calendar Desk says so; you can also add it in **System Settings > General > Login Items**.
+Calendar Desk does not start at login by default, and nothing switches it on for you. To turn it on, choose **Settings & More…** in the Calendar Desk menu and switch on **Open at login**. If macOS refuses, Calendar Desk says so; you can also add it in **System Settings > General > Login Items**.
 
 ## Update
 
@@ -209,7 +209,7 @@ Download the new DMG and drag **Calendar Desk** onto **Applications** again (cho
 
 ## Uninstall
 
-Choose **Settings & About…** in the Calendar Desk menu, then **Uninstall Calendar Desk…** at the bottom of the page. Calendar Desk lists what it will remove and asks first:
+Choose **Settings & More…** in the Calendar Desk menu, then **Uninstall Calendar Desk…** at the bottom of the page. Calendar Desk lists what it will remove and asks first:
 
 - the login item (the "Open at login" setting), if it is on,
 - the Calendar Desk app itself, moved to the Trash (the button is **Move to Trash**),

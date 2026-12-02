@@ -63,7 +63,7 @@ Calendar Desk is a small, free app for people who live in Google Calendar on a M
 - **What does it install?** The app is a drag-and-drop DMG. For live mode, a welcome window shows what is missing (Homebrew, Apple's developer tools, Firefox PWA, the Firefox engine) and installs it in a Terminal window you can watch, after you click. With a private calendar address it installs nothing else.
 - **Does it work with other calendars?** It is built for Google Calendar. An iCal address from another calendar may work as a private address, but we have not promised it.
 - **What happens if Google changes something?** Live mode may stop working. The menu then says so and uses your private address if you set one, until an update. There is no auto-update: you download the new version.
-- **How do I remove it?** Settings & About…, then Uninstall Calendar Desk…. It lists what it removes before it does anything. The install guide shows how to remove the tools too.
+- **How do I remove it?** Settings & More…, then Uninstall Calendar Desk…. It lists what it removes before it does anything. The install guide shows how to remove the tools too.
 
 **What's coming** (plans, never promises): a Homebrew cask and a reminder shortly before a meeting are ideas. An extension mode that needs no private API requests is a plan we would like to look at if this early release works out; it is not started and has no date.
 
@@ -80,7 +80,7 @@ Calendar Desk is a small, free app for people who live in Google Calendar on a M
 - No Google Cloud project, no OAuth setup, no extra account.
 - Runs on your Mac. No server of ours, no analytics in the app.
 - Tests cover parsing, repeat rules, menu text and link extraction (golden files, no network).
-- A **Live updates (unofficial)** switch in Settings & About turns live mode off (on by default); its help line says: "Asks Google's web service with your sign-in. May stop working."
+- A **Live updates (unofficial)** switch in Settings & More turns live mode off (on by default); its help line says: "Asks Google's web service with your sign-in. May stop working."
 - Live mode asks Google at most every 5 minutes and pauses for an hour after three refusals in a row.
 - Honest limit, always said: live mode uses Google's web endpoint, which is unofficial, may conflict with Google's API terms and can change. The private iCal address is the alternative.
 
@@ -138,7 +138,7 @@ Your next meeting, in your menu bar. Calendar Desk shows what is next in your Go
 **Install in 3 steps**
 1. Download `CalendarDesk-0.2.0.dmg` below and open it.
 2. Drag **Calendar Desk** onto **Applications**, then open it.
-3. Follow the welcome window: it installs what live mode needs (in a Terminal window you can watch) and asks you to sign in to Google Calendar. Or skip it and use a private calendar address from Settings & About.
+3. Follow the welcome window: it installs what live mode needs (in a Terminal window you can watch) and asks you to sign in to Google Calendar. Or skip it and use a private calendar address from Settings & More.
 
 **What is in it**
 - The next meeting and the minutes left in the menu bar (`▸` while one is running).
@@ -146,11 +146,11 @@ Your next meeting, in your menu bar. Calendar Desk shows what is next in your Go
 - The documents and links of each meeting, one click away.
 - Google Calendar in a window of its own, with a date icon.
 - A beach umbrella (a moon at night) when nothing is left today.
-- One Settings & About page: Open at login (off until you switch it on), a Live updates (unofficial) switch, the private calendar address, Uninstall (it tells you what it removes first).
+- One Settings & More page: Open at login (off until you switch it on), a Live updates (unofficial) switch, the private calendar address, Uninstall (it tells you what it removes first).
 - Live mode asks Google at most every 5 minutes and pauses for an hour after three refusals in a row.
 
 **What is unofficial, and known limits**
-- Live mode is the unofficial part (see above). You can switch it off in Settings & About.
+- Live mode is the unofficial part (see above). You can switch it off in Settings & More.
 - It shows today and tomorrow, does not create or edit events, and works with one Google account (the first one in the Calendar app).
 - Live mode needs free tools (Homebrew, Apple's developer tools, Firefox PWA, the Firefox engine). The welcome window lists what is missing before you click.
 - Mac only, macOS 13 or later, Apple silicon and Intel. No auto-update: download the next version.

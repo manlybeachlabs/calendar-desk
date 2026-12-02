@@ -224,7 +224,7 @@ for name in hero menu-docs idle-beach idle-moon settings first-run dmg social-pr
   fi
 done
 [ "$missing_req" -gt 0 ] && note "$missing_req required screenshot(s) not made yet (allowed by CHECK_REPO_ALLOW_MISSING_IMAGES=1)"
-[ -e docs/images/about.png ] && fail images "docs/images/about.png is retired: the page is Settings & About, image settings.png"
+[ -e docs/images/about.png ] && fail images "docs/images/about.png is retired: the page is Settings & More, image settings.png"
 scan retired "$TMP/md.txt" 'images/about\.png|About window|About Calendar Desk|menu (item|footer)[^.]*(Set up…|Uninstall Calendar Desk)|(Set up…|Uninstall Calendar Desk…)\*{0,2} in the (Calendar Desk )?menu|Made by Manly Beach Labs ↗'
 scan retired "$TMP/md.txt" 'open at login\*{0,2} (is|gets|was) (switched|turned) on|(switch(es)?|turn(s)?) (on )?\*{0,2}open at login\*{0,2} (on )?(once|automatically|after|by itself)' -i
 # macOS 15 and later has no right-click-then-Open route: a line that tells people to right-click and Open fails (unless it says "no longer")

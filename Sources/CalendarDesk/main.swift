@@ -12,7 +12,7 @@ import Cocoa
 //   CalendarDesk --first-run-text         print every visible string of the Welcome window per stage, with word counts, then exit
 //   CalendarDesk --status-lines           print every status sentence of the menu with its length, then exit
 //   CalendarDesk --clipping               measure every text of the Welcome and Settings windows against its box (CLIPPED = cut off), then exit
-//   CalendarDesk --settings-text          print every visible string of the Settings & About page with its word count, then exit
+//   CalendarDesk --settings-text          print every visible string of the Settings & More page with its word count, then exit
 //   CalendarDesk --print-install-script   print the script the Welcome window opens in Terminal, then exit
 //   CalendarDesk --update-icon     draw today's date on the Calendar app's icon, then exit
 //   CalendarDesk --date-icon-check  measure the date icon (band hue, distance from Google's colours, readability at 32 px, PNG hashes), then exit
@@ -226,7 +226,7 @@ if CommandLine.arguments.contains("--status-lines") {   // every status sentence
     for t in Plain.all { print("\(String(format: "%2d", t.count))  \(t)" + (t.count > Plain.maxLength ? "  TOO LONG" : "")); if t.count > Plain.maxLength { long = true } }
     exit(long ? 1 : 0)
 }
-if CommandLine.arguments.contains("--settings-text") {   // every visible string of the Settings & About page, with the word count
+if CommandLine.arguments.contains("--settings-text") {   // every visible string of the Settings & More page, with the word count
     let version = Bundle.main.infoDictionary?["CFBundleShortVersionString"] == nil ? "dev build" : versionLine()
     let shown = SettingsText.visibleStrings(version: version)
     let results = SettingsText.resultStrings()
@@ -252,7 +252,7 @@ if CommandLine.arguments.contains("--setup-calendar-app") {
     let setup = CalendarSetup(dryRun: CommandLine.arguments.contains("--dry-run")) { print($0) }
     do { try setup.run(); exit(0) }
     catch SetupFailure.needsFirefoxPWA {
-        print("firefoxpwa is missing. Open the Welcome window (Settings & About, Set up Google Calendar…) and click \"Install in Terminal\"."); exit(1)
+        print("firefoxpwa is missing. Open the Welcome window (Settings & More, Set up Google Calendar…) and click \"Install in Terminal\"."); exit(1)
     } catch { print("error: \(error.localizedDescription)"); exit(1) }
 }
 if CommandLine.arguments.contains("--click-all") {

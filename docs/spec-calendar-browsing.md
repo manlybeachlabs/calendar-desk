@@ -330,7 +330,7 @@ Feature: The menu
 
   Scenario: FLOW-06-O4 Empty calendar
     Given no events at all
-    Then the menu says "No more meetings today" and "No meetings", the bar shows the idle icon, and Refresh Now, Open Calendar Desk, Settings & About… and Quit Calendar Desk are present
+    Then the menu says "No more meetings today" and "No meetings", the bar shows the idle icon, and Refresh Now, Open Calendar Desk, Settings & More… and Quit Calendar Desk are present
 
   Scenario: FLOW-06-O5 A meeting that began before midnight
     Given the clock is 00:10 and a meeting from 23:00 to 00:30 is running
@@ -338,7 +338,7 @@ Feature: The menu
 
   Scenario: FLOW-06-E1 Loading, not connected, an error
     Given the first load has not finished, or failed
-    Then the menu shows one plain line ("Loading…" or "⚠︎ " and a plain reason), Refresh Now, Open Calendar Desk, Settings & About… and Quit Calendar Desk
+    Then the menu shows one plain line ("Loading…" or "⚠︎ " and a plain reason), Refresh Now, Open Calendar Desk, Settings & More… and Quit Calendar Desk
     And the line never shows a file path, an address or a raw error
 
   Scenario: FLOW-06-E2 Live updates paused

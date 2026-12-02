@@ -1,5 +1,5 @@
 #!/bin/bash
-# For developers: removes Calendar Desk.app from ~/Applications (the "Uninstall Calendar Desk…" button on the Settings & About page does the same for
+# For developers: removes Calendar Desk.app from ~/Applications (the "Uninstall Calendar Desk…" button on the Settings & More page does the same for
 # users). The Calendar app (Google Calendar) is left alone.
 #   scripts/uninstall.sh            remove the app
 #   scripts/uninstall.sh --purge    also delete the settings folder (~/.config/manly-calendar)

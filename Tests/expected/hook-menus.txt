@@ -11,7 +11,7 @@ ok       Tools loses Extensions and Sign In (Sync)
 ok       an item that Firefox shows again is hidden again
 ok       History and Help are hidden; a menu that does not exist is ignored
 ok       a hidden menu that Firefox shows again is hidden again
-ok       the application menu's Settings is 'Settings & About…'
+ok       the application menu's Settings is 'Settings & More…'
 ok       the application menu has 'About Calendar Desk', 'Hide Calendar Desk' and 'Quit Calendar Desk'
 ok       Set as Default Browser, Share Firefox and Touch Bar are removed
 ok       the shortcuts of the hidden menus are disabled (an id that is not there is ignored)
@@ -27,10 +27,10 @@ ok       the tab opened by the advanced item stays
 ok       moving around inside that tab does not close it
 ok       a second settings tab, not asked for, is closed again
 ok       other pages are never touched
-ok       the Dock menu gets 'Settings & About…' first, once
-ok       the Dock menu item is named 'Settings & About…'
+ok       the Dock menu gets 'Settings & More…' first, once
+ok       the Dock menu item is named 'Settings & More…'
 ok       the Dock menu loses 'New Private Window'
-ok       the About item opens Settings & About (Firefox's About window does not open)
+ok       the About item opens Settings & More (Firefox's About window does not open)
 ok       tab label, personal account
 ok       tab label, Workspace account
 ok       tab label, event page

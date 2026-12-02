@@ -13,7 +13,7 @@
 | Date icon | The Calendar app's icon, drawn with AppKit in Calendar Desk's own look: the app icon's tile with its coral band (weekday in white), the day number in teal and the small chevron. It uses none of Google's colours. Calendar Desk refreshes it at midnight and when the Mac wakes, and also sets it through `NSWorkspace` so Finder and the Dock show it for the closed app. `CalendarDesk --date-icon-check` measures it | `DateIcon.swift` |
 | Dock icon of the running app | A running app's Dock icon can only be changed by that app itself (Apple Calendar and ChatGPT do it from inside). The Calendar app is a Firefox engine, so Calendar Desk puts a short script and the day's picture into its profile (`chrome/user/boot.sys.mjs` and `dock-icon.icns`, the place firefoxpwa provides for user code). The script runs inside the Calendar app, checks the picture every 5 seconds and sets it as the Dock icon. The Calendar app is also started through its own app file, so the Dock shows its own icon and not the Firefox logo | `DockIcon.swift`, `CalendarApp.swift` |
 | Menus and settings of the Calendar window | The Calendar window belongs to a Firefox engine, so its menus were Firefox's. The same script in the Calendar app's profile (see the row above) makes them the app's: the application menu has **Calendar Desk Settings…** (⌘,) first and the app's name instead of "Firefox", **Calendar Desk Settings…** is first in the Dock menu, and History, Bookmarks, Help and most items of File, View and Tools are hidden. **Settings…** never opens Firefox's own page: a settings tab that nobody asked for through **Tools, Browser Settings (advanced)…** is closed and Calendar Desk's Settings opens instead. A second style file (`chrome/userChrome.css`) takes the browser's buttons out of the window (site information, tracking, extensions, the tab list, the menu button), so what is left is the tab strip. The browser's settings page itself is shortened (a style file in the profile, `chrome/userContent.css`, hides Sync, Home, Search, passwords, languages, AI and Labs and adds one line that says where Calendar Desk's settings are). Calendar Desk's Settings open through `open -b com.manlybeachlabs.calendar` (the running copy opens them; when it is not running it is started with `--show-settings`). Only one copy of Calendar Desk runs: a second copy hands over and quits | `DockIcon.swift` (the script and the style), `MenuBar.swift` (`--show-settings`, one copy, reopen) |
-| Welcome, Settings & About, Uninstall, login item | Two small windows for a normal Mac app experience | `FirstRunWindow.swift`, `SettingsWindow.swift`, `Strings.swift`, `Uninstall.swift`, `LoginItem.swift` |
+| Welcome, Settings & More, Uninstall, login item | Two small windows for a normal Mac app experience | `FirstRunWindow.swift`, `SettingsWindow.swift`, `Strings.swift`, `Uninstall.swift`, `LoginItem.swift` |
 | Release script | Universal build, app bundle, DMG, checksum, optional signing | `scripts/build-release.sh` |
 
 Users never need Python, Xcode or a copy of this repo. The shell scripts that used to set up the Calendar app are gone; the same steps run inside the app.
@@ -30,8 +30,8 @@ Users never need Python, Xcode or a copy of this repo. The shell scripts that us
 | `CalendarApp.swift` | opens pages in the Calendar app: focus the window, new tab, restart when it has no window |
 | `Requirements.swift` | the requirements check and the `CalendarDesk-install.command` script |
 | `CalendarSetup.swift`, `CalendarWindowFlow.swift`, `DateIcon.swift`, `DockIcon.swift` | sets up the Calendar app (create the profile and web app, write the prefs) and draws its date icon |
-| `FirstRunWindow.swift`, `Strings.swift` | the welcome window (one screen, one button) and every visible string of it and of the Settings & About page, with word budgets |
-| `SettingsWindow.swift` | the Settings & About page: Open at login, Live updates (unofficial), private calendar address, Set up Google Calendar, the Manly Beach Labs links, Uninstall |
+| `FirstRunWindow.swift`, `Strings.swift` | the welcome window (one screen, one button) and every visible string of it and of the Settings & More page, with word budgets |
+| `SettingsWindow.swift` | the Settings & More page: Open at login, Live updates (unofficial), private calendar address, Set up Google Calendar, the Manly Beach Labs links, Uninstall |
 | `LoginItem.swift`, `Uninstall.swift` | Open at login (`SMAppService`, off by default) and Uninstall |
 | `Links+Brand.swift` | `utmURL(...)`: the one function that builds every tagged brand link |
 | `Links.swift` | documents and links of an event |
@@ -61,7 +61,7 @@ In plain words: Calendar Desk acts as the Calendar web page would, with the cred
 
 ### Gentle polling and stopping
 
-- **Live updates (unofficial)** is a switch on the Settings & About page, on by default. When it is off, live mode never calls Google: the private iCal address is used if there is one, and otherwise the status line says "Live updates are off. Add an address." The choice is stored in the settings folder.
+- **Live updates (unofficial)** is a switch on the Settings & More page, on by default. When it is off, live mode never calls Google: the private iCal address is used if there is one, and otherwise the status line says "Live updates are off. Add an address." The choice is stored in the settings folder.
 - Live mode asks Google at most every 5 minutes, and opening the menu does not trigger more than one refresh a minute.
 - After 3 refusals in a row (HTTP 401, 403 or 429) live mode pauses for 1 hour, uses the private iCal address if there is one, and shows one plain line in the menu. There are no retry storms.
 
@@ -83,7 +83,7 @@ An extension mode that reads the calendar page you already have open, so no priv
 - A running meeting shows `▸ title · minutes left`; the next meeting shows `title · minutes`.
 - "Set up" (until the Welcome window's set-up is finished), "Not connected" and "Loading…" are shown as text.
 - **Idle:** when events have loaded and nothing is running or upcoming today, the item has no text, only a template image (so it follows light, dark and tinted menu bars): `beach.umbrella.fill` from 05:00 to 18:59 and `moon.stars.fill` otherwise. The tooltip says "No more meetings today". The rule is a small pure function that uses `now()`, so tests can fake the time.
-- The menu footer: Refresh Now (`⌘R`), Open Calendar Desk (`⌘O`), Settings & About… (`⌘,`), Quit Calendar Desk (`⌘Q`). Everything else lives on the Settings & About page (below).
+- The menu footer: Refresh Now (`⌘R`), Open Calendar Desk (`⌘O`), Settings & More… (`⌘,`), Quit Calendar Desk (`⌘Q`). Everything else lives on the Settings & More page (below).
 
 ## The welcome window
 
@@ -91,13 +91,13 @@ One window, one primary button, chosen automatically by a requirements check tha
 
 1. **Requirements missing** (Homebrew, Command Line Tools, `firefoxpwa`, or the Firefox engine folder): a warm line ("First, a few free tools."), the button **Install in Terminal** (260 pt wide, filled with the accent colour, the default button) with a note, then one 32 pt tile (our own drawing, never the real logo) for each missing item with its name and a one-line caption, then small print ("All well known. Your password stays hidden as you type."). The tiles are built from the check result, so they are exactly the missing items. Nothing is collapsed and the window shows no sizes. While the script runs the window reads its step marker every 2 seconds ("Step 2 of 4: Homebrew. Follow the steps in Terminal."), ticks the finished tiles and the button is **Show Terminal**; when the script stopped it says the reason the script wrote (`admin`, `network`, `clt-cancelled`, or the plain default). If free space on the system volume is below a floor, the window shows "Your Mac is almost out of space." and **Open Storage Settings…**, and moves on by itself when there is room. The button writes `Calendar Desk Setup.command` (mode 755) into the settings folder and opens it, which opens a new Terminal window. The app never runs the install in the background and never sees a password.
 2. **Requirements ready, not signed in:** the button becomes **Sign In to Google…**, with the line "Unofficial: Calendar Desk reads your calendar with this sign-in. It may stop working." under it. It sets up the Calendar app if needed, opens its window on Google's sign-in page, and polls the Calendar app's session every 2 seconds until it sees the sign-in.
-3. **Signed in:** "You're all set. Your next meeting is in the menu bar. Enjoy!", and the window closes after 3 seconds. Nothing is switched on in the background: Open at login stays off unless you turn it on in Settings & About.
+3. **Signed in:** "You're all set. Your next meeting is in the menu bar. Enjoy!", and the window closes after 3 seconds. Nothing is switched on in the background: Open at login stays off unless you turn it on in Settings & More.
 
 The check only looks at what exists (`brew`, `firefoxpwa` in `/opt/homebrew/bin` or `/usr/local/bin`, the runtime folder of firefoxpwa, `xcode-select -p`). The script's header lists the same items as the window. Errors are one plain line in the window; details go to `manly-calendar.log` in the settings folder. Every visible string lives in `Strings.swift`, and `--first-run-text` prints them per state with word counts; the tests fail when the budget (45 visible words in the install state, 20 in the others) is exceeded.
 
-## The Settings & About page
+## The Settings & More page
 
-One window, no tabs, opened from the menu item **Settings & About…** (`⌘,`). Every string is in `Strings.swift`, with a budget of 70 visible words besides button and toggle labels, and none contains a path.
+One window, no tabs, opened from the menu item **Settings & More…** (`⌘,`). Every string is in `Strings.swift`, with a budget of 70 visible words besides button and toggle labels, and none contains a path.
 
 1. Header: app icon, "Calendar Desk", "Version <x> · Free and open source (MIT)" (the version comes from the app bundle; "dev build" when not bundled).
 2. **Settings:** the toggle **Open at login** (off by default, `SMAppService`, nothing switches it on by itself); the toggle **Live updates (unofficial)** (on by default) with the grey help line "Asks Google's web service with your sign-in. May stop working."; the button **Use a private calendar address…** (reads the clipboard, shows a one-line result); the button **Set up Google Calendar…** (reopens the welcome window, which never repeats finished work).
@@ -164,7 +164,7 @@ Event links use `calendar.google.com/calendar/u/0/r/week/<year>/<month>/<day>?ei
 `Tests/run.sh` runs `--dump`, `--menu`, `--brand-links`, `--first-run-text`, `--settings-text`, `--uninstall-plan` and others against `Tests/fixtures/sample.ics` with a fake clock and time zone and compares
 the output with `Tests/expected/`. The fixture covers repeat rules (weekly, monthly "first Tuesday", count), a moved occurrence,
 an excluded date, UTC and zoned times, all-day events, cancelled events, and links in plain text, HTML, attachments and redirects.
-The idle icon rule, every brand link, the text of the welcome window per state and of the Settings & About page (with its word budget) and the header and run of the install script (in a sandbox with fake `brew`, `firefoxpwa` and `open`) have golden files, so a change shows up in a diff. No test installs anything or touches your settings, your Applications folder or your Firefox PWA data.
+The idle icon rule, every brand link, the text of the welcome window per state and of the Settings & More page (with its word budget) and the header and run of the install script (in a sandbox with fake `brew`, `firefoxpwa` and `open`) have golden files, so a change shows up in a diff. No test installs anything or touches your settings, your Applications folder or your Firefox PWA data.
 
 Browsing has its own fixtures (`Tests/fixtures/browse.ics`, `empty.ics`) and checks: the page each event opens, where each link goes, what each state of the Calendar window does, and the menu at several times of day. `NEXTCAL_OPEN_LOG` records the page instead of opening it, and `--click-all` clicks every row of a menu. See [docs/test-cases-calendar-browsing.md](test-cases-calendar-browsing.md).
 

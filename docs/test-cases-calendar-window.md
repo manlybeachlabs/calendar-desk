@@ -11,18 +11,18 @@ What the Calendar app's window does besides showing Google Calendar (the code is
 | CASE-WIN-02 | First install writes the script, the picture, the style and the preference; the same again writes nothing; a new day writes only the picture | `--dock-hook-test` | `dock-hook-install` | Auto, pass |
 | CASE-WIN-03 | A style file that is not Calendar Desk's is never overwritten | `--dock-hook-test` | `dock-hook-install` ("a style file that is not ours stays") | Auto, pass |
 | CASE-WIN-04 | A profile with another style file is not reported as ready | `--dock-hook-test` | `dock-hook-install` | Auto, pass |
-| CASE-WIN-05 | The application menu has an About item and Settings & About…; Set as Default, Share and Touch Bar are removed | script with stand-ins | `hook-menus` | Auto, pass |
+| CASE-WIN-05 | The application menu has an About item and Settings & More…; Set as Default, Share and Touch Bar are removed | script with stand-ins | `hook-menus` | Auto, pass |
 | CASE-WIN-06 | History, Bookmarks, Profiles and Help are hidden, and stay hidden when Firefox shows them again | script with stand-ins | `hook-menus` | Auto, pass |
 | CASE-WIN-07 | File, View and Tools keep exactly the listed items; separators only between two visible items; a hidden item that Firefox shows again is hidden again | script with stand-ins | `hook-menus` | Auto, pass |
 | CASE-WIN-08 | Tools gets **Advanced Browser Settings…**; tweaking a window twice changes nothing more | script with stand-ins | `hook-menus` | Auto, pass |
 | CASE-WIN-09 | A settings tab of the browser that nobody asked for through the advanced item is closed and Calendar Desk's Settings open; the advanced item's tab stays; moving inside it does not close it; a second one is closed again; other pages are never touched | script with stand-ins | `hook-menus` | Auto, pass |
-| CASE-WIN-10 | The Dock menu gets **Settings & About…** first, once, and loses New Private Window | script with stand-ins | `hook-menus` | Auto, pass |
+| CASE-WIN-10 | The Dock menu gets **Settings & More…** first, once, and loses New Private Window | script with stand-ins | `hook-menus` | Auto, pass |
 | CASE-WIN-11 | Settings open with `open -b` when Calendar Desk runs, and with `--args --show-settings` when it does not (arguments would start a second copy) | script with stand-ins | `hook-menus` | Auto, pass |
 | CASE-WIN-12 | The Calendar app starts through its own app file (own icon, no Firefox logo) and the date icon is current before it starts | `--open-table` | `open-table` | Auto, pass |
 | CASE-WIN-13 | The shortened settings page: only Web applications, Privacy and security, Appearance, Downloads, Tabs and browsing, Accessibility, Permissions and data; the bottom links gone; one line about Calendar Desk's settings | Calendar app | VM screenshot | Real app, pass |
-| CASE-WIN-14 | Application menu: **Settings & About…** (⌘,), Services, Hide/Quit with the app's name; Edit, View, Tools, Window; no History, Bookmarks, Help | Calendar app | VM screenshots | Real app, pass |
-| CASE-WIN-15 | **Settings & About…** opens Settings & About when Calendar Desk runs, and starts Calendar Desk and opens it when it does not | Calendar app | VM screenshots | Real app, pass |
-| CASE-WIN-16 | Dock menu of the running Calendar app lists **Settings & About…** first | Calendar app | VM screenshot | Real app, pass |
+| CASE-WIN-14 | Application menu: **Settings & More…** (⌘,), Services, Hide/Quit with the app's name; Edit, View, Tools, Window; no History, Bookmarks, Help | Calendar app | VM screenshots | Real app, pass |
+| CASE-WIN-15 | **Settings & More…** opens Settings & More when Calendar Desk runs, and starts Calendar Desk and opens it when it does not | Calendar app | VM screenshots | Real app, pass |
+| CASE-WIN-16 | Dock menu of the running Calendar app lists **Settings & More…** first | Calendar app | VM screenshot | Real app, pass |
 | CASE-WIN-17 | Dock icon shows today's date at start and changes at midnight while running; survives a Dock restart | Calendar app | VM screenshots | Real app, pass |
 | CASE-WIN-18 | A second copy of Calendar Desk hands over and quits; with `--show-settings` it asks the first to open its settings | Calendar Desk | VM (copy started while another ran) | Real app, pass |
 | CASE-WIN-19 | **Advanced Browser Settings…** opens the browser's settings and keeps the tab | Calendar app | VM screenshot | Real app, pass |

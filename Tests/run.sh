@@ -74,7 +74,7 @@ if clipping | grep -q CLIPPED; then echo "FAILED   clipping-none-cut-off"; fail=
 if first_run_text | grep -q "OVER BUDGET"; then echo "FAILED   first-run-text-budget"; fail=1; else echo "ok       first-run-text-budget"; fi
 # no sizes and no paths in the window: no GB or MB, no slash, no digits at all in the text of any stage
 if first_run_text | grep -vE "^(==|requirements missing|free space|   visible words)" | grep -qE "[0-9]|GB|MB|/"; then echo "FAILED   first-run-text-no-sizes-no-paths"; fail=1; else echo "ok       first-run-text-no-sizes-no-paths"; fi
-# Settings & About page: every visible string, 70-word budget, no slash or path in any string; the login item shows OFF by default
+# Settings & More page: every visible string, 70-word budget, no slash or path in any string; the login item shows OFF by default
 settings_text() { NEXTCAL_NO_LOGIN_ITEM=1 NEXTCAL_HOME=/nonexistent-manly-calendar-test/home "$BIN" --settings-text || true; }
 check settings-text         settings_text
 if settings_text | grep -qE "OVER BUDGET|PATH IN TEXT"; then echo "FAILED   settings-text-budget"; fail=1; else echo "ok       settings-text-budget"; fi

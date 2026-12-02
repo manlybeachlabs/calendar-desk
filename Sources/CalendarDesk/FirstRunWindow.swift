@@ -6,7 +6,7 @@ import Cocoa
 //   2. Requirements there: the button is "Sign in to Google Calendar" (it opens the Calendar window on Google's sign-in page).
 //   3. Signed in: "You're all set. ..." and a Done button (the window stays until the user closes it).
 // The window checks every 2 seconds, so it moves on without any click. It opens by itself the first time the app runs and
-// from Settings & About ("Set up Google Calendar…"). Re-opening it never repeats work that is already done.
+// from Settings & More ("Set up Google Calendar…"). Re-opening it never repeats work that is already done.
 
 enum FirstRun {
     static var isDone: Bool { FileManager.default.fileExists(atPath: Config.firstRunFlag.path) }

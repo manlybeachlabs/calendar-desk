@@ -30,6 +30,6 @@ ICON:calendar
   Open Calendar Desk   [⌘o]
   Updated 9:00 AM · private address
   ------
-  Settings & About…   [⌘,]
+  Settings & More…   [⌘,]
   Quit Calendar Desk   [⌘q]
 SPOKEN:Calendar Desk. Next: 1:1 with Sam, in 45 minutes

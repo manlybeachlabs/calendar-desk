@@ -75,7 +75,7 @@ One function builds every link in the app: `utmURL(_ base: String, medium: Strin
 |---|---|---|
 | `utm_source` | `manly-calendar` | always this |
 | `utm_medium` | `app`, `github`, `release`, `social`, `community`, `newsletter` | where the link lives: inside the app, on GitHub (README, docs), in release notes, in a post on X or LinkedIn (`social`), in a post on a forum such as Hacker News, Reddit or Product Hunt (`community`), in an email (`newsletter`) |
-| `utm_campaign` | `settings`, `first_run`, `readme`, `release_notes`, `launch` | which place: the Settings & About page, the welcome window, README and docs, release notes, the launch posts (drafts in [launch-drafts.md](launch-drafts.md)) |
+| `utm_campaign` | `settings`, `first_run`, `readme`, `release_notes`, `launch` | which place: the Settings & More page, the welcome window, README and docs, release notes, the launch posts (drafts in [launch-drafts.md](launch-drafts.md)) |
 | `utm_content` | `website`, `x`, `github`, `apps`, `download` | which link: Manly Beach Labs site, X account, the Calendar Desk GitHub repo, "more free tools" (the site's apps or AI Limiter), a download link |
 
 Rules:
@@ -98,10 +98,10 @@ https://manlybeachlabs.com/?utm_source=manly-calendar&utm_medium=app&utm_campaig
 
 | Placement | medium | campaign | content | Link |
 |---|---|---|---|---|
-| Settings & About, Website button | `app` | `settings` | `website` | `https://manlybeachlabs.com/?utm_source=manly-calendar&utm_medium=app&utm_campaign=settings&utm_content=website` |
-| Settings & About, Follow on X button | `app` | `settings` | `x` | `https://x.com/manlybeachlabs?utm_source=manly-calendar&utm_medium=app&utm_campaign=settings&utm_content=x` |
-| Settings & About, GitHub button | `app` | `settings` | `github` | `https://github.com/manlybeachlabs/manly-calendar?utm_source=manly-calendar&utm_medium=app&utm_campaign=settings&utm_content=github` |
-| Settings & About, AI Limiter button | `app` | `settings` | `apps` | `https://github.com/manlybeachlabs/ai-limiter?utm_source=manly-calendar&utm_medium=app&utm_campaign=settings&utm_content=apps` |
+| Settings & More, Website button | `app` | `settings` | `website` | `https://manlybeachlabs.com/?utm_source=manly-calendar&utm_medium=app&utm_campaign=settings&utm_content=website` |
+| Settings & More, Follow on X button | `app` | `settings` | `x` | `https://x.com/manlybeachlabs?utm_source=manly-calendar&utm_medium=app&utm_campaign=settings&utm_content=x` |
+| Settings & More, GitHub button | `app` | `settings` | `github` | `https://github.com/manlybeachlabs/manly-calendar?utm_source=manly-calendar&utm_medium=app&utm_campaign=settings&utm_content=github` |
+| Settings & More, AI Limiter button | `app` | `settings` | `apps` | `https://github.com/manlybeachlabs/ai-limiter?utm_source=manly-calendar&utm_medium=app&utm_campaign=settings&utm_content=apps` |
 | Welcome window, "Made by Manly Beach Labs" line | `app` | `first_run` | `website` | `https://manlybeachlabs.com/?utm_source=manly-calendar&utm_medium=app&utm_campaign=first_run&utm_content=website` |
 | README, "Made by" (site) | `github` | `readme` | `website` | `https://manlybeachlabs.com/?utm_source=manly-calendar&utm_medium=github&utm_campaign=readme&utm_content=website` |
 | README, "Made by" (X) | `github` | `readme` | `x` | `https://x.com/manlybeachlabs?utm_source=manly-calendar&utm_medium=github&utm_campaign=readme&utm_content=x` |

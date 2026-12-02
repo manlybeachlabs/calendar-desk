@@ -4,7 +4,7 @@ Thank you for helping. Issues and pull requests are welcome. By taking part you 
 
 ## Report a problem or suggest something
 
-Use the issue templates. Say which macOS version and which Calendar Desk version you use (Settings & About shows it). Never paste cookies, API keys or your private calendar address into an issue, a screenshot or a log. For a security problem, read [SECURITY.md](SECURITY.md) first.
+Use the issue templates. Say which macOS version and which Calendar Desk version you use (Settings & More shows it). Never paste cookies, API keys or your private calendar address into an issue, a screenshot or a log. For a security problem, read [SECURITY.md](SECURITY.md) first.
 
 ## Build and test
 

@@ -1,6 +1,6 @@
 import Foundation
 
-// MARK: - Every word of the Welcome window and the Settings & About page, in one place
+// MARK: - Every word of the Welcome window and the Settings & More page, in one place
 // The windows must stay short, so the text is a budget: `--first-run-text` and `--settings-text` print every visible string
 // with its word count, and the tests fail when a count goes over its limit. Counted words: everything visible except the
 // window title, the tagline, button labels and the quiet "Made by Manly Beach Labs" line.
@@ -46,7 +46,7 @@ enum Strings {
     static let waitingLine = "Installing in Terminal…"
     static let waitingNoStep = "Follow the steps in Terminal."
     static func waitingStep(_ n: Int, of total: Int, _ name: String) -> String { "Step \(n) of \(total): \(name). Follow the steps in Terminal." }
-    static let installOrAddress = "Or use a private calendar address: Settings & About."
+    static let installOrAddress = "Or use a private calendar address: Settings & More."
     /// One line per reason the script wrote (T1); anything else: the plain default.
     static func failureLine(_ reason: String?) -> String {
         switch reason {
@@ -110,9 +110,9 @@ func stageAfterWaiting(missing: Bool, scriptSeen: Bool, scriptRunning: Bool, sec
     return nil
 }
 
-// MARK: Settings & About
+// MARK: Settings & More
 
-/// The one page "Settings & About". Counted: every visible string except button labels and toggle labels.
+/// The one page "Settings & More". Counted: every visible string except button labels and toggle labels.
 enum SettingsText {
     static let name = "Calendar Desk"
     static func versionLine(_ version: String) -> String { "\(version) · Free and open source (\(Brand.license))" }
@@ -160,7 +160,7 @@ enum Plain {
     static let addressUnreadable = "Couldn't read your calendar address."
     static let addressOffline = "Can't reach your calendar address."
     static let liveOff = "Live updates are off. Add a private address."
-    static let noSource = "No calendar yet. Open Settings & About…"
+    static let noSource = "No calendar yet. Open Settings & More…"
     static func upToDate(_ time: String) -> String { "Up to date · Updated \(time)" }
     static let maxLength = 44
 

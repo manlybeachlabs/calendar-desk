@@ -30,6 +30,6 @@ ICON:calendar
   Open Calendar Desk   [⌘o]
   Updated 08:00 · private address
   ------
-  Settings & About…   [⌘,]
+  Settings & More…   [⌘,]
   Quit Calendar Desk   [⌘q]
 SPOKEN:Calendar Desk. Next: A very long meeting title that goes on and on to see how the menu and the bar cope with 120 characters of text, ok done, at 11:00

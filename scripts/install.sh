@@ -3,7 +3,7 @@
 # (Users download the DMG from GitHub Releases instead; see docs/install.md.)
 #   scripts/install.sh              build for this Mac's chip, copy, open
 #   scripts/install.sh --no-open    build and copy only
-# Open at Login is switched on inside the app (Settings & About), not here.
+# Open at Login is switched on inside the app (Settings & More), not here.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 

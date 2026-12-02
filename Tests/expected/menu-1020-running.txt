@@ -28,6 +28,6 @@ ICON:calendar
   Open Calendar Desk   [⌘o]
   Updated 10:20 · private address
   ------
-  Settings & About…   [⌘,]
+  Settings & More…   [⌘,]
   Quit Calendar Desk   [⌘q]
 SPOKEN:Calendar Desk. Now: Team standup (moved), 10 minutes left
