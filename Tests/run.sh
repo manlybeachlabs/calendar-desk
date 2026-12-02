@@ -199,6 +199,9 @@ if open_link_clicks | grep -E '^(javascript|JAVASCRIPT|file|data|slack|https:///
 
 # What happens for each state of the machine and of the Calendar window; the app is stopped only when it has no window at all.
 check open-table            "$BIN" --open-table
+# The Dock icon of the running Calendar app (DockIcon.swift): the script that goes into the app, and how it is installed.
+check dock-hook-script      "$BIN" --dock-hook-script
+check dock-hook-install     "$BIN" --dock-hook-test
 if "$BIN" --open-table | grep -E '^running, (window on screen|window minimised|window on another desktop|window closed).*stop the app' | grep -q .; then
   echo "FAILED   never-stop-an-app-with-a-window"; fail=1; else echo "ok       never-stop-an-app-with-a-window"; fi
 # a link opens a NEW tab in the running window: the settings that make it so are written, and the launch command carries the page

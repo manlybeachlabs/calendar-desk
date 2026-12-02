@@ -89,6 +89,8 @@ enum DateIcon {
         guard FileManager.default.fileExists(atPath: resources.path) else { throw fail("\(app.path) not found.") }
         guard let data = icns(date: date) else { throw fail("Could not draw the icon.") }
         try data.write(to: resources.appendingPathComponent("app.icns"), options: .atomic)
+        // The same picture goes to the running app itself (see DockIcon.swift), so its Dock icon changes without a restart.
+        if FileManager.default.fileExists(atPath: site.profile.path) { _ = try? DockIcon.install(profile: site.profile, icns: data) }
         try? FileManager.default.setAttributes([.modificationDate: Date()], ofItemAtPath: app.path)
         let (wd, day) = parts(for: date)
         return "Icon updated: \(wd) \(day)"
@@ -117,6 +119,7 @@ final class DateIconKeeper {
     /// True when the icon file was already written today: drawing it again would only cost memory.
     static func iconIsCurrent() -> Bool {
         guard let site = calendarSite() else { return false }
+        if FileManager.default.fileExists(atPath: site.profile.path), !DockIcon.isCurrent(profile: site.profile, today: now()) { return false }
         let f = Config.appsDir.appendingPathComponent("\(site.name).app/Contents/Resources/app.icns")
         guard let m = (try? FileManager.default.attributesOfItem(atPath: f.path))?[.modificationDate] as? Date else { return false }
         return m >= Calendar.current.startOfDay(for: now())

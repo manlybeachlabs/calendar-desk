@@ -10,6 +10,7 @@
 | Calendar app | calendar.google.com as a Mac app, made with [Firefox PWA](https://pwasforfirefox.filips.si/). Needed for live mode; not needed for the private address | made by Calendar Desk itself (`CalendarSetup.swift`) |
 | Requirements check and install script | Looks for Command Line Tools, Homebrew, `firefoxpwa` and the Firefox engine; writes a script that installs what is missing and opens it in a new Terminal window | `Requirements.swift` |
 | Date icon | The Calendar app's icon, drawn with AppKit: weekday and day number. Calendar Desk refreshes it at midnight and when the Mac wakes | `DateIcon.swift` |
+| Dock icon of the running app | A running app's Dock icon can only be changed by that app itself (Apple Calendar and ChatGPT do it from inside). The Calendar app is a Firefox engine, so Calendar Desk puts a short script and the day's picture into its profile (`chrome/user/boot.sys.mjs` and `dock-icon.icns`, the place firefoxpwa provides for user code). The script runs inside the Calendar app, checks the picture every 5 seconds and sets it as the Dock icon. The Calendar app is also started through its own app file, so the Dock shows its own icon and not the Firefox logo | `DockIcon.swift`, `CalendarApp.swift` |
 | Welcome, Settings & About, Uninstall, login item | Two small windows for a normal Mac app experience | `FirstRunWindow.swift`, `SettingsWindow.swift`, `Strings.swift`, `Uninstall.swift`, `LoginItem.swift` |
 | Release script | Universal build, app bundle, DMG, checksum, optional signing | `scripts/build-release.sh` |
 
@@ -19,14 +20,14 @@ Users never need Python, Xcode or a copy of this repo. The shell scripts that us
 
 | File | Role |
 |---|---|
-| `main.swift` | command line modes (`--dump`, `--menu`, `--brand-links`, `--first-run-text`, `--settings-text`, `--check-requirements`, `--print-install-script`, `--uninstall-plan`, `--open-calendar`, `--setup-calendar-app [--dry-run]`, `--update-icon`) and app start |
+| `main.swift` | command line modes (`--dump`, `--menu`, `--brand-links`, `--first-run-text`, `--settings-text`, `--check-requirements`, `--print-install-script`, `--uninstall-plan`, `--open-calendar`, `--setup-calendar-app [--dry-run]`, `--update-icon`, `--dock-hook-script`, `--dock-hook-test`) and app start |
 | `MenuBar.swift` | status item, title text and idle icon, menu building |
 | `BrowseTables.swift` | text tables for the tests: the page of each event, where each link goes, what each window state does |
 | `RowViews.swift` | event row with its separate Join button (custom menu views) |
 | `GoogleSession.swift` | live mode: reads the Calendar app's session, finds the web client key, calls the endpoint |
 | `CalendarApp.swift` | opens pages in the Calendar app: focus the window, new tab, restart when it has no window |
 | `Requirements.swift` | the requirements check and the `CalendarDesk-install.command` script |
-| `CalendarSetup.swift`, `DateIcon.swift` | sets up the Calendar app (create the profile and web app, write the prefs) and draws its date icon |
+| `CalendarSetup.swift`, `DateIcon.swift`, `DockIcon.swift` | sets up the Calendar app (create the profile and web app, write the prefs) and draws its date icon |
 | `FirstRunWindow.swift`, `Strings.swift` | the welcome window (one screen, one button) and every visible string of it and of the Settings & About page, with word budgets |
 | `SettingsWindow.swift` | the Settings & About page: Open at login, Live updates (unofficial), private calendar address, Set up Google Calendar, the Manly Beach Labs links, Uninstall |
 | `LoginItem.swift`, `Uninstall.swift` | Open at login (`SMAppService`, off by default) and Uninstall |

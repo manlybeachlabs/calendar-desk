@@ -1,0 +1,31 @@
+// Calendar Desk: puts today's date on the Dock icon of this Calendar app.
+// Installed and refreshed by Calendar Desk; it is safe to delete (the icon then only changes when the app is opened).
+// It runs inside this app and sets this app's own Dock icon from dock-icon.icns next to it (the way Apple Calendar does).
+// It reads one file every few seconds, uses no network and changes nothing else.
+let timer = null;
+try {
+  let ct = typeof ctypes !== "undefined" ? ctypes : null;
+  if (!ct) ct = ChromeUtils.importESModule("resource://gre/modules/ctypes.sys.mjs").ctypes;
+  const { setInterval } = ChromeUtils.importESModule("resource://gre/modules/Timer.sys.mjs");
+  const objc = ct.open("/usr/lib/libobjc.A.dylib");
+  const D = ct.default_abi, P = ct.voidptr_t;
+  const getClass = objc.declare("objc_getClass", D, P, ct.char.ptr);
+  const sel = objc.declare("sel_registerName", D, P, ct.char.ptr);
+  const send0 = objc.declare("objc_msgSend", D, P, P, P);
+  const send1 = objc.declare("objc_msgSend", D, P, P, P, P);
+  const sendStr = objc.declare("objc_msgSend", D, P, P, P, ct.char.ptr);
+  const iconFile = PathUtils.join(Services.dirsvc.get("ProfD", Ci.nsIFile).path, "chrome", "user", "dock-icon.icns");
+  let last = 0;
+  const apply = async () => {
+    try {
+      const info = await IOUtils.stat(iconFile);
+      if (info.lastModified === last) return;
+      const path = sendStr(getClass("NSString"), sel("stringWithUTF8String:"), iconFile);
+      const image = send1(send0(getClass("NSImage"), sel("alloc")), sel("initWithContentsOfFile:"), path);
+      if (image.isNull()) return;
+      send1(send0(getClass("NSApplication"), sel("sharedApplication")), sel("setApplicationIconImage:"), image);
+      last = info.lastModified;
+    } catch (_) {}
+  };
+  timer = setInterval(apply, 5000);
+} catch (_) {}

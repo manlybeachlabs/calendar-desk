@@ -127,9 +127,11 @@ final class CalendarSetup {
         let profileDir = Config.pwaBase.appendingPathComponent("profiles/\(profileID)")
         if dryRun {
             for p in CalendarSetup.prefs { log("  \(profileDir.path)/user.js: user_pref(\"\(p.key)\", \(p.value));   // \(p.why)") }
+            log("  \(profileDir.path)/chrome/user/boot.sys.mjs and dock-icon.icns   // keeps today's date on the Dock icon while the app runs")
         } else {
             try FileManager.default.createDirectory(at: profileDir, withIntermediateDirectories: true)
             for p in CalendarSetup.prefs { try CalendarSetup.setPref(p.key, p.value, in: profileDir.appendingPathComponent("user.js")) }
+            if let icns = DateIcon.icns(date: now()) { _ = try? DockIcon.install(profile: profileDir, icns: icns) }   // so the very first start already has it
             log("  done")
         }
 

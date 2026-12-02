@@ -217,6 +217,8 @@ if CommandLine.arguments.contains("--settings-text") {   // every visible string
     for t in everything where t.contains("/") || t.contains("\\") { print("PATH IN TEXT: \(t)"); bad = true }
     exit(worst > SettingsText.budget || bad ? 1 : 0)
 }
+if CommandLine.arguments.contains("--dock-hook-script") { print(DockIcon.script); exit(0) }
+if CommandLine.arguments.contains("--dock-hook-test") { DockIcon.selfTest().forEach { print($0) }; exit(0) }
 if CommandLine.arguments.contains("--update-icon") {
     do { print(try DateIcon.updateCalendarAppIcon()); exit(0) } catch { print("error: \(error.localizedDescription)"); exit(1) }
 }

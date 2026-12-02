@@ -1,0 +1,5 @@
+first install: boot.sys.mjs, dock-icon.icns
+same again: nothing written
+next day's icon: dock-icon.icns
+script is current: true
+files: boot.sys.mjs, dock-icon.icns

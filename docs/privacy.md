@@ -35,7 +35,7 @@ Everything is in `~/.config/manly-calendar/` (folder mode 700) on your Mac:
 
 Outside that folder Calendar Desk keeps a few settings in macOS's own preferences (the defaults system) for the app: the menu bar item's position, and a note that the one-time copy from the early build ran.
 
-It also writes two things into the Calendar app, because that is how it gives the Calendar app its look: new-tab preferences in the Calendar app's Firefox profile (its `user.js` file), and the date icon in the Calendar app's own bundle. Neither holds any of your data.
+It also writes three things into the Calendar app, because that is how it gives the Calendar app its look: new-tab preferences in the Calendar app's Firefox profile (its `user.js` file), the date icon in the Calendar app's own bundle, and, in the same profile under `chrome/user`, a small script (`boot.sys.mjs`) with a picture (`dock-icon.icns`) that keeps today's date on the Dock icon while the Calendar app runs. The script reads that one picture and does nothing else (no network, no data). None of them holds any of your data; deleting the script is safe.
 
 Calendar Desk keeps no copy of your calendar on disk: events live in memory only. (Early builds wrote a `cache.ics` copy of the private-address feed. Nothing used it, and the app deletes it at launch.)
 

@@ -65,7 +65,7 @@ Step by step, with the SHA-256 check: [docs/install.md](docs/install.md).
 - **A fun icon when you are done for the day.** No more meetings today? The text goes away and a beach umbrella appears (a moon by night). Your menu bar stays calm.
 - **A Join button on every call.** Google Meet, Zoom, Microsoft Teams, Webex, Whereby and GoTo links get their own button. `⌘J` joins the current or next meeting.
 - **Documents and links of each event.** Drive attachments and links in the description (Google Docs, Sheets, Slides, Figma, Notion, GitHub and others) are listed under the event.
-- **Calendar as its own Mac app.** Google Calendar gets its own window, Dock icon and tabs, and an icon that shows today's weekday and day number.
+- **Calendar as its own Mac app.** Google Calendar gets its own window, Dock icon and tabs, and an icon that shows today's weekday and day number, also in the Dock while the app is open: it changes at midnight by itself.
 - **One Settings & About page.** Open at login (off until you switch it on), Live updates, the private calendar address, Set up Google Calendar and Uninstall are all in one place. Uninstall tells you what it will remove before it does anything.
 - **Free and open source (MIT).** It runs on your Mac and has no analytics. See [Privacy](#privacy).
 
@@ -165,7 +165,7 @@ scripts/install.sh            # build and copy Calendar Desk.app into ~/Applicat
 
 - **How it works:** [docs/how-it-works.md](docs/how-it-works.md). In live mode the app copies the cookie store of the Calendar app (a Firefox PWA profile), signs requests like the calendar web page does and asks Google's web endpoint for events. It falls back to the private iCal address. Read the data flow there before you decide to build on it.
 - **Testing without touching your own data:** the tests run on `Tests/fixtures/sample.ics` with a fake clock (`NEXTCAL_NOW`) and time zone (`NEXTCAL_TZ`). `NEXTCAL_HOME` points the app at a scratch settings folder, and `NEXTCAL_FAKE_DEPS` and `NEXTCAL_FAKE_SESSION` fake the first-run checks, so no software is installed.
-- **Command line modes:** `--dump`, `--menu`, `--brand-links`, `--first-run-text`, `--setup-calendar-app [--dry-run]`, `--update-icon`, `--menu`, `--status-lines`, `--settings-text`, `--live-sim`, `--window-table`, `--uninstall-plan`, `--print-install-script`, `--check-requirements`, `--open-calendar`.
+- **Command line modes:** `--dump`, `--menu`, `--brand-links`, `--first-run-text`, `--setup-calendar-app [--dry-run]`, `--update-icon`, `--dock-hook-script`, `--dock-hook-test`, `--menu`, `--status-lines`, `--settings-text`, `--live-sim`, `--window-table`, `--uninstall-plan`, `--print-install-script`, `--check-requirements`, `--open-calendar`.
 - **How clicks behave (spec and test cases):** [docs/spec-calendar-browsing.md](docs/spec-calendar-browsing.md) and [docs/test-cases-calendar-browsing.md](docs/test-cases-calendar-browsing.md): what a click on a meeting, Join, a document or Open Google Calendar does in every state of the Calendar window.
 - **Releasing:** [docs/releasing.md](docs/releasing.md).
 - **Contributing:** [CONTRIBUTING.md](CONTRIBUTING.md). Please read the [Code of Conduct](CODE_OF_CONDUCT.md). Security reports: [SECURITY.md](SECURITY.md).
