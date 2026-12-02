@@ -106,7 +106,7 @@ WORK="$(mktemp -d)"
 MNT="$WORK/mnt"
 cleanup() { hdiutil detach "$MNT" -quiet -force >/dev/null 2>&1 || true; rm -rf "$WORK"; }
 trap cleanup EXIT
-mkdir "$WORK/stage" "$MNT"
+mkdir "$WORK/stage"
 cp -R "$APP" "$WORK/stage/"
 ln -s /Applications "$WORK/stage/Applications"
 cp assets/AppIcon.icns "$WORK/stage/.VolumeIcon.icns"   # the brand light logo is the volume icon
@@ -119,10 +119,12 @@ tiffutil -cathidpicheck "$WORK/bg/background.png" "$WORK/bg/background-2x.png" -
 hdiutil create -volname "$APP_NAME" -srcfolder "$WORK/stage" -fs HFS+ -format UDRW -ov "$WORK/rw.dmg" >/dev/null
 # Mounted in the Finder's view (no -nobrowse) so that Finder can lay the window out: 540 x 360 of content, icons 96 px, the app at
 # (140,170) and Applications at (400,170). The window bounds are 22 pt taller than the content because they include the title bar.
-hdiutil attach "$WORK/rw.dmg" -mountpoint "$MNT" -noverify -quiet
+# It is mounted where macOS mounts disk images (/Volumes), not at a folder of our own: Finder finds a volume by its name only there.
+MNT="$(hdiutil attach "$WORK/rw.dmg" -noverify | awk -F'\t' 'END { print $NF }')"
+VOL="$(basename "$MNT")"   # normally "$APP_NAME"; "$APP_NAME 1" when a disk image of that name is already mounted
 if ! osascript <<OSA_EOF
 tell application "Finder"
-  tell disk "$APP_NAME"
+  tell disk "$VOL"
     open
     set current view of container window to icon view
     set toolbar visible of container window to false
