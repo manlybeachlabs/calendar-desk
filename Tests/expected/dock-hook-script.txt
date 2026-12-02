@@ -219,7 +219,9 @@ function tweak(win) {
     try {
       for (const k of Array.from(d.querySelectorAll("key"))) {
         const l = k.getAttribute("data-l10n-id") || "";
-        if (k.id === "key_search" || l === "search-focus-shortcut" || l === "search-focus-shortcut-alt" || l === "downloads-shortcut") k.setAttribute("disabled", "true");
+        const c = k.getAttribute("command") || "";
+        if (k.id === "key_search" || k.id === "key_openDownloads" || c === "Tools:Search" || c === "Tools:Downloads" ||
+            l === "search-focus-shortcut" || l === "search-focus-shortcut-alt" || l === "downloads-shortcut") k.setAttribute("disabled", "true");
       }
     } catch (_) {}   // on its own: a failure here must not stop the menu trimming below
     trim(d, "file-menu", ["menu_newNavigatorTab", "menu_newNavigator", "menu_close", "menu_closeWindow", "menu_print"]);

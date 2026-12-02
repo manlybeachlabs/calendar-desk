@@ -6,6 +6,7 @@ owner2_hook() {
   for l in search-focus-shortcut search-focus-shortcut-alt downloads-shortcut; do
     printf '%s' "$s" | grep -q "l === \"$l\"" && echo "key $l off: yes" || echo "key $l off: NO"
   done
+  printf '%s' "$s" | grep -q 'k.id === "key_openDownloads"' && echo "key key_openDownloads (⌘J) off: yes" || echo "key key_openDownloads (⌘J) off: NO"
   printf '%s' "$s" | grep -q 'String(current) !== String(ourImage)' && echo "Dock icon put back when replaced: yes" || echo "Dock icon put back when replaced: NO"
   printf '%s' "$s" | grep -q 'workspace.google.com' && echo "sales page goes to sign-in: yes" || echo "sales page goes to sign-in: NO"
 }
