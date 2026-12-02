@@ -1,2 +1,6 @@
-# Pictures retaken that came out byte for byte the same as before (scripts/check-repo.sh counts the last commit of this file as their date).
+# Pictures that are current although a file they depend on changed after they were taken: retaken byte for byte the same, or
+# checked: the change did not touch what they show (their text goldens, Tests/expected/menu-* and settings-text.txt, did not change).
+# scripts/check-repo.sh counts the last commit of this file as their date. Add a name only with that check done, in the commit message.
 menu-docs.png
+hero.png
+settings.png
