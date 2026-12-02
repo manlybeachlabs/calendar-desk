@@ -64,7 +64,7 @@ In plain words: Calendar Desk acts as the Calendar web page would, with the cred
 
 ### Gentle polling and stopping
 
-- **Live updates (unofficial)** is a switch on the Settings & More page, on by default. When it is off, live mode never calls Google: an address saved by an earlier build is used if there is one, and otherwise the status line says "Live updates are off. See Settings & More." The choice is stored in the settings folder.
+- **Live updates (unofficial)** is a switch on the Settings & More page, on by default. When it is off, live mode never calls Google: an address saved by an earlier build is used if there is one, and otherwise the status line says "Live updates are off.", with **Turn On Live Updates** right under it The choice is stored in the settings folder.
 - Live mode asks Google at most every 5 minutes, and opening the menu does not trigger more than one refresh a minute.
 - After 3 refusals in a row (HTTP 401, 403 or 429) live mode pauses for 1 hour, uses a saved iCal address if there is one, and shows one plain line in the menu. There are no retry storms.
 
