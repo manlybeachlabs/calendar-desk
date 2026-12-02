@@ -1,14 +1,14 @@
 TITLE: ⁨A very long …⁩ at 11:00
-ICON:calendar
+ICON:calendar-desk
   Today · Tue, Dec 1
   All day  Offsite (three days)
   11:00 – 12:00  A very long meeting title that goes on and …   [Join button]
-  ALT: Join "A very long meeting title that goes…"   [⌥]
+  ALT: Join “A very long meeting title that goes…”   [⌥]
   13:00 – 14:00  Họp kế hoạch quý – đội Việt 🌴
   15:00 – 15:30  Webex sync   [Join button]
-  ALT: Join "Webex sync"   [⌥]
+  ALT: Join “Webex sync”   [⌥]
   15:30 – 16:00  Whereby chat   [Join button]
-  ALT: Join "Whereby chat"   [⌥]
+  ALT: Join “Whereby chat”   [⌥]
   16:00 – 16:30  Unknown call tool
     example.com/call/123
   16:30 – 17:00  Room only
@@ -18,12 +18,12 @@ ICON:calendar
     org/repo
     +2 more
   01/12/2026, 23:00 – 02/12/2026, 00:30  Night release   [Join button]
-  ALT: Join "Night release"   [⌥]
+  ALT: Join “Night release”   [⌥]
   ------
   Tomorrow · Wed, Dec 2
   All day  Offsite (three days)
   08:00 – 09:00  Early tomorrow   [Join button]
-  ALT: Join "Early tomorrow"   [⌥]
+  ALT: Join “Early tomorrow”   [⌥]
   ------
   Join “A very long meeting title t…”   [⌘j]
   Refresh Now   [⌘r]
@@ -34,7 +34,7 @@ ICON:calendar
   ------
   Visit Manly Beach Labs
   Follow Manly Beach Labs on X
-  Calendar Desk on GitHub
+  View Calendar Desk on GitHub
   ------
   Quit Calendar Desk   [⌘q]
 SPOKEN:Calendar Desk. Next: A very long meeting title that goes on and on to see how the menu and the bar cope with 120 characters of text, ok done, at 11:00

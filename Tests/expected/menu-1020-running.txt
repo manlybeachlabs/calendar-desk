@@ -1,11 +1,11 @@
 TITLE: ▸ ⁨Team sta…⁩ · 10m left
-ICON:calendar
+ICON:calendar-desk
   Today · Tue, Dec 1
   ▸ 10:15 – 10:30  Team standup (moved)   [Join button]
-  ALT: Join "Team standup (moved)"   [⌥]
+  ALT: Join “Team standup (moved)”   [⌥]
   14:00 – 15:00  Monthly all-hands
   15:00 – 16:00  Planning review   [Join button]
-  ALT: Join "Planning review"   [⌥]
+  ALT: Join “Planning review”   [⌥]
     Roadmap Q1.pdf
     Home screen designs
     Google Doc
@@ -20,7 +20,7 @@ ICON:calendar
   Tomorrow · Wed, Dec 2
   All day  Company holiday
   10:00 – 11:00  Design review   [Join button]
-  ALT: Join "Design review"   [⌥]
+  ALT: Join “Design review”   [⌥]
   16:00 – 17:00  Focus time
   ------
   Join “Team standup (moved)”   [⌘j]
@@ -32,7 +32,7 @@ ICON:calendar
   ------
   Visit Manly Beach Labs
   Follow Manly Beach Labs on X
-  Calendar Desk on GitHub
+  View Calendar Desk on GitHub
   ------
   Quit Calendar Desk   [⌘q]
 SPOKEN:Calendar Desk. Now: Team standup (moved), 10 minutes left

@@ -1,14 +1,14 @@
 row  All day  Offsite (three days) -> calendar-app https://calendar.google.com/calendar/u/0/r/week/2026/12/1
 row  11:00 – 12:00  A very long meeting title that goes on and … -> calendar-app https://calendar.google.com/calendar/u/0/r/week/2026/12/1
 join 11:00 – 12:00  A very long meeting title that goes on and … -> https://teams.microsoft.com/l/meetup-join/abc
-menu Join "A very long meeting title that goes…" -> https://teams.microsoft.com/l/meetup-join/abc
+menu Join “A very long meeting title that goes…” -> https://teams.microsoft.com/l/meetup-join/abc
 row  13:00 – 14:00  Họp kế hoạch quý – đội Việt 🌴 -> calendar-app https://calendar.google.com/calendar/u/0/r/week/2026/12/1
 row  15:00 – 15:30  Webex sync -> calendar-app https://calendar.google.com/calendar/u/0/r/week/2026/12/1
 join 15:00 – 15:30  Webex sync -> https://acme.webex.com/meet/room
-menu Join "Webex sync" -> https://acme.webex.com/meet/room
+menu Join “Webex sync” -> https://acme.webex.com/meet/room
 row  15:30 – 16:00  Whereby chat -> calendar-app https://calendar.google.com/calendar/u/0/r/week/2026/12/1
 join 15:30 – 16:00  Whereby chat -> https://whereby.com/room
-menu Join "Whereby chat" -> https://whereby.com/room
+menu Join “Whereby chat” -> https://whereby.com/room
 row  16:00 – 16:30  Unknown call tool -> calendar-app https://calendar.google.com/calendar/u/0/r/week/2026/12/1
 link example.com/call/123 -> https://example.com/call/123
 row  16:30 – 17:00  Room only -> calendar-app https://calendar.google.com/calendar/u/0/r/week/2026/12/1
@@ -19,13 +19,13 @@ link org/repo -> https://github.com/org/repo
 more +2 more -> calendar-app https://calendar.google.com/calendar/u/0/r/week/2026/12/1
 row  01/12/2026, 23:00 – 02/12/2026, 00:30  Night release -> calendar-app https://calendar.google.com/calendar/u/0/r/week/2026/12/1
 join 01/12/2026, 23:00 – 02/12/2026, 00:30  Night release -> https://zoom.us/j/777
-menu Join "Night release" -> https://zoom.us/j/777
+menu Join “Night release” -> https://zoom.us/j/777
 row  All day  Offsite (three days) -> calendar-app https://calendar.google.com/calendar/u/0/r/week/2026/12/1
 row  08:00 – 09:00  Early tomorrow -> calendar-app https://calendar.google.com/calendar/u/0/r/week/2026/12/2
 join 08:00 – 09:00  Early tomorrow -> calendar-app https://meet.google.com/qqq-rrrr-sss
-menu Join "Early tomorrow" -> calendar-app https://meet.google.com/qqq-rrrr-sss
+menu Join “Early tomorrow” -> calendar-app https://meet.google.com/qqq-rrrr-sss
 menu Join “A very long meeting title t…” -> https://teams.microsoft.com/l/meetup-join/abc
 menu Open Calendar Desk -> calendar-app (bring to front)
 link Visit Manly Beach Labs -> https://manlybeachlabs.com/?utm_source=calendar-desk&utm_medium=app&utm_campaign=menu&utm_content=website
 link Follow Manly Beach Labs on X -> https://x.com/manlybeachlabs?utm_source=calendar-desk&utm_medium=app&utm_campaign=menu&utm_content=x
-link Calendar Desk on GitHub -> https://github.com/manlybeachlabs/calendar-desk?utm_source=calendar-desk&utm_medium=app&utm_campaign=menu&utm_content=github
+link View Calendar Desk on GitHub -> https://github.com/manlybeachlabs/calendar-desk?utm_source=calendar-desk&utm_medium=app&utm_campaign=menu&utm_content=github

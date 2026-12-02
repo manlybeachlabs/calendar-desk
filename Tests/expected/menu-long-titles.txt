@@ -1,11 +1,11 @@
 == 09:00
 TITLE: ⁨来期の四半期…⁩ in 45m
-ICON:calendar
+ICON:calendar-desk
   Today · Tue, Dec 1
   09:45 – 10:15  来期の四半期計画レビュー会議と全社キックオフの準備について   [Join button]
-  ALT: Join "来期の四半期計画レビュー会議と全社キックオフの準備について"   [⌥]
+  ALT: Join “来期の四半期計画レビュー会議と全社キックオフの準備について”   [⌥]
   10:15 – 11:30  פגישת תכנון רבעונית עם כל הצוות 12 לדצמבר   [Join button]
-  ALT: Join "פגישת תכנון רבעונית עם כל הצוות 12 …"   [⌥]
+  ALT: Join “פגישת תכנון רבעונית עם כל הצוות 12 …”   [⌥]
   ------
   Tomorrow · Wed, Dec 2
     No meetings
@@ -19,16 +19,16 @@ ICON:calendar
   ------
   Visit Manly Beach Labs
   Follow Manly Beach Labs on X
-  Calendar Desk on GitHub
+  View Calendar Desk on GitHub
   ------
   Quit Calendar Desk   [⌘q]
 SPOKEN:Calendar Desk. Next: 来期の四半期計画レビュー会議と全社キックオフの準備について, in 45 minutes
 == 10:20
 TITLE: ▸ ⁨פגישת …⁩ · 1h 10m left
-ICON:calendar
+ICON:calendar-desk
   Today · Tue, Dec 1
   ▸ 10:15 – 11:30  פגישת תכנון רבעונית עם כל הצוות 12 לדצמבר   [Join button]
-  ALT: Join "פגישת תכנון רבעונית עם כל הצוות 12 …"   [⌥]
+  ALT: Join “פגישת תכנון רבעונית עם כל הצוות 12 …”   [⌥]
   ------
   Tomorrow · Wed, Dec 2
     No meetings
@@ -42,7 +42,7 @@ ICON:calendar
   ------
   Visit Manly Beach Labs
   Follow Manly Beach Labs on X
-  Calendar Desk on GitHub
+  View Calendar Desk on GitHub
   ------
   Quit Calendar Desk   [⌘q]
 SPOKEN:Calendar Desk. Now: פגישת תכנון רבעונית עם כל הצוות 12 לדצמבר, 70 minutes left

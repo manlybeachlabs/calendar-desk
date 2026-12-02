@@ -83,10 +83,12 @@ An extension mode that reads the calendar page you already have open, so no priv
 
 ## The menu bar item
 
+- The item shows a one-colour outline of the Calendar Desk logo (a calendar with a lightning bolt), drawn in code as a template image so it follows light, dark and tinted menu bars.
 - A running meeting shows `▸ title · minutes left`; the next meeting shows `title · minutes`.
 - "Set up" (until the Welcome window's set-up is finished), "Not connected" and "Loading…" are shown as text.
 - **Idle:** when events have loaded and nothing is running or upcoming today, the item has no text, only a template image (so it follows light, dark and tinted menu bars): `beach.umbrella.fill` from 05:00 to 18:59 and `moon.stars.fill` otherwise. The tooltip says "No more meetings today". The rule is a small pure function that uses `now()`, so tests can fake the time.
-- The menu footer: Refresh Now (`⌘R`), Open Calendar Desk (`⌘O`), Settings & More… (`⌘,`), then Visit Manly Beach Labs, Follow Manly Beach Labs on X and Calendar Desk on GitHub, then Quit Calendar Desk (`⌘Q`). Everything else lives on the Settings & More page (below).
+- On a short screen the menu drops document rows, then the last meetings (one row "N more today" or "N more tomorrow" opens that day in the Calendar window); the foot from Refresh Now to Quit is never cut.
+- The menu footer: Refresh Now (`⌘R`), Open Calendar Desk (`⌘O`), Settings & More… (`⌘,`), then Visit Manly Beach Labs, Follow Manly Beach Labs on X and View Calendar Desk on GitHub, then Quit Calendar Desk (`⌘Q`). Everything else lives on the Settings & More page (below).
 
 ## The welcome window
 
@@ -106,7 +108,7 @@ One window, no tabs, opened from the menu item **Settings & More…** (`⌘,`). 
 2. **Settings:** the toggle **Open at login** (off by default, `SMAppService`, nothing switches it on by itself); the toggle **Live updates (unofficial)** (on by default) with the grey help line "Asks Google's web service with your sign-in. May stop working."; the button **Set Up Calendar Desk…** (reopens the welcome window, which never repeats finished work).
 3. **Made by Manly Beach Labs:** "More free apps from Manly Beach Labs." and the buttons Website, Follow on X and GitHub. All three are built by `utmURL` with `utm_campaign=settings`.
 
-There is no button to add a private calendar address, no footer line and no uninstall button. The menu bar menu has the same three links after **Settings & More…** (Visit Manly Beach Labs, Follow Manly Beach Labs on X, Calendar Desk on GitHub; `utm_campaign=menu`). The code that reads a saved address (`ics-url.txt`) stays, so an address saved earlier still works, but the app never asks for one. Uninstalling is done by hand: [install.md](install.md#uninstall).
+There is no button to add a private calendar address, no footer line and no uninstall button. The menu bar menu has the same three links after **Settings & More…** (Visit Manly Beach Labs, Follow Manly Beach Labs on X, View Calendar Desk on GitHub; `utm_campaign=menu`). The code that reads a saved address (`ics-url.txt`) stays, so an address saved earlier still works, but the app never asks for one. Uninstalling is done by hand: [install.md](install.md#uninstall).
 
 ## Setting up the Calendar app
 

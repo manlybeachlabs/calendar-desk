@@ -80,7 +80,7 @@ When nothing is left today, the menu bar shows a picture instead of text. By nig
 - **Settings:** **Open at login** (off by default), **Live updates (unofficial)** (on by default, with a help line) and **Set Up Calendar Desk…**.
 - **Made by Manly Beach Labs:** "More free apps from Manly Beach Labs." and buttons for the website, X and GitHub.
 
-The menu bar menu has the same links after **Settings & More…**: **Visit Manly Beach Labs**, **Follow Manly Beach Labs on X** and **Calendar Desk on GitHub**.
+The menu bar menu has the same links after **Settings & More…**: **Visit Manly Beach Labs**, **Follow Manly Beach Labs on X** and **View Calendar Desk on GitHub**.
 
 ## First run
 

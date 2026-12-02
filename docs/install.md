@@ -196,7 +196,7 @@ Choose **Settings & More…** in the Calendar Desk menu (`⌘,`). One page, no t
 - **Made by Manly Beach Labs** ("More free apps from Manly Beach Labs."): Website, Follow on X and GitHub.
 - At the top: the icon, the name, the version and a **What's new** link.
 
-The menu itself has **Refresh Now**, **Open Calendar Desk**, **Settings & More…**, then **Visit Manly Beach Labs**, **Follow Manly Beach Labs on X** and **Calendar Desk on GitHub**, and **Quit Calendar Desk**.
+The menu itself has **Refresh Now**, **Open Calendar Desk**, **Settings & More…**, then **Visit Manly Beach Labs**, **Follow Manly Beach Labs on X** and **View Calendar Desk on GitHub**, and **Quit Calendar Desk**.
 
 ## Start at login
 

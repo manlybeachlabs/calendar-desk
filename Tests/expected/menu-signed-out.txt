@@ -1,6 +1,6 @@
 == live answers 401, no private address
 TITLE: Not connected
-ICON:calendar
+ICON:calendar-desk
   ⚠︎ Signed out of Google.
   Sign In Again…
   ------
@@ -11,13 +11,13 @@ ICON:calendar
   ------
   Visit Manly Beach Labs
   Follow Manly Beach Labs on X
-  Calendar Desk on GitHub
+  View Calendar Desk on GitHub
   ------
   Quit Calendar Desk   [⌘q]
 SPOKEN:Calendar Desk. Not connected
 == live answers 403, no private address
 TITLE: Not connected
-ICON:calendar
+ICON:calendar-desk
   ⚠︎ Google refused. Try signing in again.
   Sign In Again…
   ------
@@ -28,7 +28,7 @@ ICON:calendar
   ------
   Visit Manly Beach Labs
   Follow Manly Beach Labs on X
-  Calendar Desk on GitHub
+  View Calendar Desk on GitHub
   ------
   Quit Calendar Desk   [⌘q]
 SPOKEN:Calendar Desk. Not connected

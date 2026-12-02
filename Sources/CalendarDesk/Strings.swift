@@ -149,18 +149,22 @@ enum Plain {
     static let googleOffline = "Can't reach Google right now."
     static let slowDown = "Google asked Calendar Desk to slow down."
     static let liveOther = "Couldn't read your calendar right now."
-    static let addressUnreadable = "Couldn't read your calendar address."
-    static let addressOffline = "Can't reach your calendar address."
-    static let liveOff = "Live updates are off. See Settings & More."
-    static let noSource = "No calendar yet. Open Settings & More…"
+    static let addressUnreadable = "Couldn't read your private address."
+    static let addressOffline = "Can't reach your private address."
+    static let liveOff = "Live updates are off."
+    static let noSource = "No calendar yet."
     static func upToDate(_ time: String) -> String { "Up to date · Updated \(time)" }
     static let maxLength = 44
 
     /// What the item under a status line offers.
-    enum Action { case signIn }
+    enum Action { case signIn, turnOnLive, setUp }
     static let signInItem = "Sign In Again…"
+    static let turnOnLiveItem = "Turn On Live Updates"
+    static let setUpItem = "Set Up Calendar Desk…"
     static func action(for line: String) -> Action? {
         if line == signedOut || line == googleRefused { return .signIn }
+        if line == liveOff { return .turnOnLive }
+        if line == noSource { return .setUp }
         return nil
     }
 
