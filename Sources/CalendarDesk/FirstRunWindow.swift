@@ -145,7 +145,9 @@ final class FirstRunWindow: NSObject, NSWindowDelegate {
         if shared == nil { shared = FirstRunWindow() }
         // A sign-in or a setup in progress is not started over by a reopen: the Calendar window says hello with an `open` when it
         // starts (that reopened Calendar Desk, rebuilt this window over Google's sign-in page and lost "Waiting for you to sign in").
-        if !forceSignIn, shared.panel != nil, keepsGoingOnReopen(shared.stage) {
+        // (while waiting for the sign-in, only as long as the Calendar window is up: closed, this window comes back as usual)
+        let calendarUp = calendarSite().flatMap { runningPID(siteID: $0.id) }.map { calendarWindowState(pid: $0) == .visible } ?? false
+        if !forceSignIn, shared.panel != nil, keepsGoingOnReopen(shared.stage), shared.stage != .watching || calendarUp {
             if shared.stage != .watching { (shared.panel as? AppWindow)?.presentInFront() }   // while waiting it stays out of the sign-in's way
             return
         }
