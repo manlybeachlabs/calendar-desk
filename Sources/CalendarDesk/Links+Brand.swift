@@ -40,6 +40,13 @@ func utmURL(_ base: String, medium: String, campaign: String, content: String) -
     return c.url ?? URL(string: base)!
 }
 
+/// Tooltip text for a link: host and path only, no query (the utm_ tags are not for people to read).
+func linkTooltip(_ url: URL) -> String {
+    guard var c = URLComponents(url: url, resolvingAgainstBaseURL: false) else { return url.absoluteString }
+    c.query = nil; c.fragment = nil
+    return (c.host ?? "") + c.path
+}
+
 /// A link the app shows, with the placement that identifies it in docs/marketing.md.
 struct BrandLink {
     let id: String
@@ -58,6 +65,7 @@ enum BrandLinks {
     static var settingsX: URL { settings(Brand.x, content: "x") }
     static var settingsGitHub: URL { settings(Brand.repo, content: "github") }
     static var settingsAILimiter: URL { settings(Brand.aiLimiter, content: "apps") }
+    static var settingsWhatsNew: URL { settings(Brand.repo + "/releases", content: "github") }
     static var firstRunWebsite: URL { utmURL(Brand.website, medium: "app", campaign: "first_run", content: "website") }
 
     /// Every brand link of the app, in a stable order (printed by `--brand-links`, compared with a golden file in the tests).
@@ -66,6 +74,7 @@ enum BrandLinks {
         BrandLink(id: "settings.x", url: settingsX),
         BrandLink(id: "settings.github", url: settingsGitHub),
         BrandLink(id: "settings.apps.ai-limiter", url: settingsAILimiter),
+        BrandLink(id: "settings.whats-new", url: settingsWhatsNew),
         BrandLink(id: "first_run.website", url: firstRunWebsite),
     ] }
 }

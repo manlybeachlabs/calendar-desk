@@ -120,23 +120,24 @@ enum SettingsText {
     static let openAtLoginToggle = "Open at login"              // toggle label (not counted)
     static let liveToggle = "Live updates (unofficial)"         // toggle label (not counted)
     static let liveHelp = "Asks Google's web service with your sign-in. May stop working."
-    static let addressButton = "Use a private calendar address…"
-    static let setupButton = "Set up Google Calendar…"
+    static let addressButton = "Paste Private Calendar Address"
+    static let setupButton = "Set Up Calendar Desk…"
     static let madeHeading = "Made by \(Brand.name)"
-    static let moreTools = "More free tools for builders."
+    static let moreTools = "More free apps from Manly Beach Labs."
     static let buttons = ["Website", "Follow on X", "GitHub", "AI Limiter"]
+    static let whatsNew = "What's new"
     static let notAffiliated = "Not affiliated with Google."
     static let uninstallButton = "Uninstall Calendar Desk…"
     // one-line results under the buttons
     static let addressChecking = "Checking the address…"
     static func addressConnected(_ n: Int) -> String { "Connected: \(eventCountText(n)) in the next 3 days." }
-    static let addressEmpty = "Copy your calendar's secret address first, then try again."
+    static let addressEmpty = "Copy your private calendar address first (in Google Calendar: Settings > your calendar > Secret address in iCal format), then press Paste again."
     static let addressFailed = "Couldn't read that address. Please try again."
     static let budget = 70
 
     /// Resting state of the page (what a user sees on opening it).
     static func visibleStrings(version: String) -> [String] {
-        [name, versionLine(version), settingsHeading, liveHelp, madeHeading, moreTools, notAffiliated]
+        [name, versionLine(version), whatsNew, settingsHeading, liveHelp, madeHeading, moreTools, notAffiliated]
     }
     /// Everything the page can say in its result line.
     static func resultStrings() -> [String] { [addressChecking, addressConnected(9), addressEmpty, addressFailed] }
