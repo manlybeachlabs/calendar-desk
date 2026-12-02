@@ -4,3 +4,4 @@
 menu-docs.png
 hero.png
 first-run.png
+# checked 2 Dec 17:30: Tests/expected/menu-* unchanged since 293324b; first-run-text install stage unchanged since e8ca659

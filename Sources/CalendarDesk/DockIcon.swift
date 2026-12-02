@@ -297,19 +297,6 @@ enum DockIcon {
         if (!gb || win.calendarDeskBrand) return;
         win.calendarDeskBrand = true;
         const urlOf = (browser) => (browser && browser.currentURI && browser.currentURI.spec) || "";
-        // Calendar Desk's tab icon (chrome/tab-icon.png, -dark in dark mode), read once as a data address: a calendar tab gets it,
-        // and gets it back whenever the page sets its own favicon (the style sheet alone did not reach the icon in Firefox 161)
-        let tabIcon = null;
-        (async () => {
-          try {
-            const dark = !!(win.matchMedia && win.matchMedia("(prefers-color-scheme: dark)").matches);
-            const file = PathUtils.join(Services.dirsvc.get("ProfD", Ci.nsIFile).path, "chrome", dark ? "tab-icon-dark.png" : "tab-icon.png");
-            const bytes = await IOUtils.read(file);
-            let bin = ""; for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
-            tabIcon = "data:image/png;base64," + win.btoa(bin);
-            all();
-          } catch (_) {}
-        })();
         if (typeof gb.getWindowTitleForBrowser === "function") {
           const original = gb.getWindowTitleForBrowser;
           gb.getWindowTitleForBrowser = function (browser) {
@@ -321,11 +308,6 @@ enum DockIcon {
           try {
             const browser = tab && tab.linkedBrowser;
             if (!browser) return;
-            // a tab on the calendar shows Calendar Desk's icon (userChrome.css): marked here, by the page's address, because the
-            // favicon's own address is not in the tab's attributes in every Firefox (Firefox 161 showed Google's icon)
-            const onCalendar = hostOf(urlOf(browser)) === CALENDAR_HOST;
-            try { if (tab.hasAttribute("calendar-desk") !== onCalendar) { if (onCalendar) tab.setAttribute("calendar-desk", "true"); else tab.removeAttribute("calendar-desk"); } } catch (_) {}
-            try { if (onCalendar && tabIcon && tab.getAttribute("image") !== tabIcon) tab.setAttribute("image", tabIcon); } catch (_) {}
             const label = tabLabelFor(urlOf(browser), browser.contentTitle);
             if (!label || tab.getAttribute("label") === label) return;
             if (typeof gb._setTabLabel === "function") gb._setTabLabel(tab, label); else tab.setAttribute("label", label);
@@ -423,24 +405,13 @@ enum DockIcon {
         return css
     }
     /// Takes the browser's buttons out of the Calendar window (site information, tracking, extensions, the menu button, the list of
-    /// tabs): what is left is the tab strip, so the window looks like an app. The tab shows Calendar Desk's icon in place of Google's
-    /// favicon (tab-icon.png next to this file; when the favicon's address changes, Google's favicon shows again). Lives in the
-    /// profile as chrome/userChrome.css.
+    /// tabs): what is left is the tab strip, so the window looks like an app. The tab keeps Google's favicon (the owner's choice,
+    /// 2 Dec). Lives in the profile as chrome/userChrome.css.
     static let chromeStyles = #"""
     /* Calendar Desk: the Calendar window without the browser's buttons (safe to delete). */
     @namespace url("http://www.mozilla.org/keymaster/gatekeeper/there.is.only.xul");
     #alltabs-button, #permissions-button, #tracking-protection-button, #identity-button, #unified-extensions-button,
     #nav-bar-overflow-button, #PanelUI-menu-button, #identity-permission-box { display: none !important; }
-    .tabbrowser-tab[calendar-desk] .tab-icon-image, .tabbrowser-tab[image*="calendar.google.com"] .tab-icon-image,
-    .tabbrowser-tab[image*="gstatic.com/calendar"] .tab-icon-image {
-      content: url("tab-icon.png") !important;
-    }
-    @media (prefers-color-scheme: dark) {
-      .tabbrowser-tab[calendar-desk] .tab-icon-image, .tabbrowser-tab[image*="calendar.google.com"] .tab-icon-image,
-      .tabbrowser-tab[image*="gstatic.com/calendar"] .tab-icon-image {
-        content: url("tab-icon-dark.png") !important;
-      }
-    }
     """#
     static let stylesMarker = "/* Calendar Desk:"
     static let stylesPref = "toolkit.legacyUserProfileCustomizations.stylesheets"
