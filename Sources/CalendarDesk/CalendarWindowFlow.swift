@@ -81,6 +81,12 @@ enum CalendarWindowFlowTables {
                 out.append("\(r.rawValue), Calendar app \(setUp ? "set up" : "not set up"): " + (launchOpensCalendarWindow(r, calendarAppSetUp: setUp) ? "open the Calendar window" : "do not open it"))
             }
         }
+        out.append("# starting Calendar Desk: does the Calendar window app start too (hidden, not in front)?")
+        for r in LaunchReason.allCases {
+            for setUp in [true, false] {
+                out.append("\(r.rawValue), Calendar app \(setUp ? "set up" : "not set up"): " + (loginStartsWindowApp(r, calendarAppSetUp: setUp) ? "start it hidden, not activated" : "do not start it"))
+            }
+        }
         out.append("# the reason, from the arguments")
         for (args, login) in [([String](), false), ([], true), (["--show-settings"], false), (["--background"], false), (["--show-settings", "--background"], true)] {
             out.append("arguments \(args.isEmpty ? "(none)" : args.joined(separator: " ")), login item \(login ? "yes" : "no"): \(launchReason(arguments: args, launchedAsLoginItem: login).rawValue)")

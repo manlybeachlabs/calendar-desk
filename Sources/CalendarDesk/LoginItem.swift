@@ -24,11 +24,20 @@ enum LoginItem {
             if on { try SMAppService.mainApp.register() } else { try SMAppService.mainApp.unregister() }
         } catch {
             logDetail("open at login: \(error.localizedDescription)")
-            return "macOS didn't allow it. You can switch Calendar Desk on in System Settings, General, Login Items."
+            return "macOS didn't allow it. You can switch Calendar Desk on in System Settings > General > \(paneName())."
         }
-        if on && needsApproval { return "macOS needs your OK. Switch Calendar Desk on in System Settings, General, Login Items." }
-        return nil
+        return nil   // when macOS wants the user's OK, Settings & More shows `approvalText` and the button (the box stays off)
     }
+
+    // MARK: Approval wording
+    // macOS 13 and 14 call the pane "Login Items"; macOS 15 and later "Login Items & Extensions".
+    static func paneName(osMajor: Int = ProcessInfo.processInfo.operatingSystemVersion.majorVersion) -> String { osMajor >= 15 ? "Login Items & Extensions" : "Login Items" }
+    static func approvalText(osMajor: Int = ProcessInfo.processInfo.operatingSystemVersion.majorVersion) -> String {
+        "macOS needs your OK. Open System Settings > General > \(paneName(osMajor: osMajor))."
+    }
+    static let approvalButton = "Open Login Items"
+    static let approvalURL = "x-apple.systempreferences:com.apple.LoginItems-Settings.extension"
+    static func openApprovalPane() { if let u = URL(string: approvalURL) { openExternal(u) } }
 
     static func openSettings() { SMAppService.openSystemSettingsLoginItems() }
 }

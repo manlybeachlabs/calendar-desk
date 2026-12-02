@@ -201,7 +201,7 @@ The menu itself has only **Refresh Now**, **Open Calendar Desk**, **Settings & M
 
 ## Start at login
 
-Calendar Desk does not start at login by default, and nothing switches it on for you. To turn it on, choose **Settings & More…** in the Calendar Desk menu and switch on **Open at login**. If macOS refuses, Calendar Desk says so; you can also add it in **System Settings > General > Login Items**.
+Calendar Desk does not start at login by default, and nothing switches it on for you. To turn it on, choose **Settings & More…** in the Calendar Desk menu and switch on **Open at login**. One switch starts both parts: the menu bar item and the Calendar window (the window starts hidden, not in front). Do not use the Dock's Options > Open at Login as well: that adds a second login item with the same name. If macOS needs your OK, the box stays off and Calendar Desk shows "macOS needs your OK" with an **Open Login Items** button; the pane is **System Settings > General > Login Items & Extensions** (**Login Items** on macOS 13 and 14).
 
 ## Update
 

@@ -42,6 +42,10 @@ enum DockIcon {
     };
     function openSettings() { runOpen(settingsOpenArgs()); }
     function startCalendarDesk() { runOpen(calendarDeskArgs("--background")); }
+    // One Quit: when this window app quits (Cmd-Q, Dock menu, Quit Calendar Desk), the menu bar program is told to quit too.
+    // -n starts a short-lived copy that quits the running one; a plain `open` of a running program would only pass the arguments by.
+    const quitArgs = () => ["-g", "-n", "-b", BUNDLE_ID, "--args", "--quit"];
+    function quitCalendarDesk() { runOpen(quitArgs()); }
 
     // ---- names (pure, so they can be tested without Firefox)
     const hostOf = (url) => { try { return new URL(String(url)).hostname; } catch (_) { return ""; } };
@@ -285,6 +289,7 @@ enum DockIcon {
       },
     });
     Services.obs.addObserver({ observe(subject) { setTimeout(() => { tweak(subject); guardPreferences(subject); brandWindow(subject); dockMenu(); startTimers(); startCalendarDesk(); }, 1500); } }, "browser-delayed-startup-finished");
+    Services.obs.addObserver({ observe() { quitCalendarDesk(); } }, "quit-application-granted");
     for (const win of Services.wm.getEnumerator("navigator:browser")) setTimeout(() => { tweak(win); guardPreferences(win); brandWindow(win); startTimers(); }, 500);
     setTimeout(dockMenu, 8000);
     let timersStarted = false;

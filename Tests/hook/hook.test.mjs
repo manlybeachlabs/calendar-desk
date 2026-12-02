@@ -58,7 +58,7 @@ const Services = {
 const Cc = { "@mozilla.org/file/local;1": { createInstance: () => ({ initWithPath(p) { this.path = p; } }) },
   "@mozilla.org/process/util;1": { createInstance: () => ({ init(f) { this.file = f; }, runAsync(args, n) { launched.push({ file: this.file.path, args, n }); } }) } };
 const ChromeUtils = { importESModule: () => ({ setInterval: (f, ms) => timers.push({ f, ms }), setTimeout: (f, ms) => { timers.push({ f, ms, once: true }); return 0; } }) };
-const api = new Function("ChromeUtils", "Services", "PathUtils", "IOUtils", "Cc", "Ci", source + "\nreturn { trim, hideMenu, tweak, guardPreferences, dockMenu, settingsOpenArgs, calendarDeskArgs, openSettings, startCalendarDesk, startTimers, fixAppMenu, brandWindow, windowTitleFor, tabLabelFor };")(
+const api = new Function("ChromeUtils", "Services", "PathUtils", "IOUtils", "Cc", "Ci", source + "\nreturn { trim, hideMenu, tweak, guardPreferences, dockMenu, settingsOpenArgs, calendarDeskArgs, openSettings, startCalendarDesk, quitArgs, quitCalendarDesk, startTimers, fixAppMenu, brandWindow, windowTitleFor, tabLabelFor };")(
   ChromeUtils, Services, { join: (...p) => p.join("/") }, { stat: async () => ({ lastModified: 1 }) }, Cc, { nsIFile: {} });
 
 // ---- checks ------------------------------------------------------------------------------------------------------
@@ -73,6 +73,12 @@ api.openSettings();
 check("openSettings runs /usr/bin/open with those arguments", launched.length === 1 && launched[0].file === "/usr/bin/open" && JSON.stringify(launched[0].args) === JSON.stringify(api.settingsOpenArgs()), JSON.stringify(launched));
 api.startCalendarDesk();
 check("the Calendar window starts the menu bar program in the background (no window of its own, not in front)", launched.length === 2 && JSON.stringify(launched[1].args) === JSON.stringify(["-g", "-b", "com.manlybeachlabs.calendar", "--args", "--background"]), JSON.stringify(launched[1]));
+check("quit asks the menu bar part to quit (when the window app's quit is granted)", registered.some((r) => r.topic === "quit-application-granted"));
+{
+  const n = launched.length; api.quitCalendarDesk();
+  check("the quit request is: open -g -n -b <menu bar app> --args --quit (a short-lived copy quits the running one, nothing is shown)", launched.length === n + 1 && launched[n].file === "/usr/bin/open" && JSON.stringify(launched[n].args) === JSON.stringify(["-g", "-n", "-b", "com.manlybeachlabs.calendar", "--args", "--quit"]), JSON.stringify(launched[n]));
+  launched.splice(n, 1);
+}
 
 { // trim: only the listed items stay, separators only between two visible items
   const bar = menuBar(); const d = fakeDocument(bar);

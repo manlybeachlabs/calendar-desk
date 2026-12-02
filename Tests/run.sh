@@ -401,8 +401,7 @@ launch_call() {   # 1 when Config.prepareForLaunch() is called within the 3 line
   grep -B3 -x 'app.run()' Sources/CalendarDesk/main.swift | grep -c '^Config.prepareForLaunch()' || true
 }
 check launch-path-call      launch_call
-quit_call() { grep -c 'func applicationWillTerminate.*gateCleanup()' Sources/CalendarDesk/MenuBar.swift || true; }   # the quit hook deletes the gate file
-check quit-cleanup-call     quit_call
+# quit-cleanup-call (the gate file is deleted at quit, and both parts quit) lives in Tests/checks/t10.sh
 
 # One file per fix task in Tests/checks/: each only calls `check` (loaded here so tasks never edit this file at the same time).
 for f in Tests/checks/*.sh; do [ -f "$f" ] && . "$f"; done
