@@ -147,6 +147,7 @@ then
   echo "==> Warning: Finder could not lay out the disk image window (the image still works, with the default look)."
 fi
 sleep 2
+cp assets/AppIcon.icns "$MNT/.VolumeIcon.icns"   # the Finder layout step above drops the one staged earlier (seen on macOS 26), so it is copied in again here
 # Tell Finder the volume has its own icon (the same flag `SetFile -a C` sets, without needing the developer tools).
 xattr -wx com.apple.FinderInfo "00 00 00 00 00 00 00 00 04 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00" "$MNT"
 sync

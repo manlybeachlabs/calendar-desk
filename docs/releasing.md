@@ -55,6 +55,7 @@ NOTARY_PROFILE="<profile-name>" \
 scripts/build-release.sh
 ```
 
+- The disk image's window (the arrow, "Drag Calendar Desk to Applications" and the icon positions) is laid out through Finder with AppleScript. The first time, macOS asks whether Terminal may control Finder: allow it, or the image keeps the plain default look (the build prints a warning and goes on). The layout was checked on a clean Mac virtual machine.
 - `SIGN_IDENTITY` set: signs the app (hardened runtime, `--options runtime`) and the disk image with that identity. Not set: ad-hoc.
 - `NOTARY_PROFILE` set (and `SIGN_IDENTITY` set, and `NO_NOTARIZE` not `1`): submits the DMG to Apple's notary service, waits for the result, and staples the ticket to the DMG and the app. If the profile is not found, the script says so and does not notarize. Set `NO_NOTARIZE=1` to sign without notarizing.
 - The checksum file is written after stapling, so it matches the final DMG.

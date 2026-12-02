@@ -17,6 +17,7 @@ func draw(scale: Int, to path: String) {
     rep.size = NSSize(width: w, height: h)                       // drawing is in points; the file is 72 dpi at 1x, 144 dpi at 2x
     NSGraphicsContext.saveGraphicsState()
     NSGraphicsContext.current = ctx
+    ctx.cgContext.scaleBy(x: CGFloat(scale), y: CGFloat(scale))   // a bitmap context counts in pixels: scale it, so 1 unit is 1 point at 1x and at 2x
     func Y(_ fromTop: CGFloat) -> CGFloat { CGFloat(h) - fromTop }   // Finder counts from the top, AppKit from the bottom
 
     // paper: a very light purple-grey, lighter toward the middle
@@ -26,6 +27,10 @@ func draw(scale: Int, to path: String) {
     let para = NSMutableParagraphStyle(); para.alignment = .center
     let title: [NSAttributedString.Key: Any] = [.font: NSFont.systemFont(ofSize: 20, weight: .semibold), .foregroundColor: color(0x34218F), .paragraphStyle: para]
     NSAttributedString(string: "Drag Calendar Desk to Applications", attributes: title).draw(in: NSRect(x: 0, y: Y(82), width: CGFloat(w), height: 30))
+
+    // the next step, small and quiet, under the two icons
+    let sub: [NSAttributedString.Key: Any] = [.font: NSFont.systemFont(ofSize: 13, weight: .regular), .foregroundColor: color(0x6B6A80), .paragraphStyle: para]
+    NSAttributedString(string: "Then open Calendar Desk from your Applications folder.", attributes: sub).draw(in: NSRect(x: 0, y: Y(318), width: CGFloat(w), height: 20))
 
     // the arrow, centred between the two icons at y = 170: a shaft and a head, in the brand gradient
     let shaft = NSBezierPath(); shaft.lineWidth = 8; shaft.lineCapStyle = .round
