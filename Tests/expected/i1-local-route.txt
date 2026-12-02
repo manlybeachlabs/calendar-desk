@@ -1,0 +1,6 @@
+Step 1 of 1: downloading the Firefox engine from Mozilla.
+All set. Returning to Calendar Desk…
+engine copied from the local file: yes
+runtime folder emptied first: yes
+downloaded file removed afterwards: yes
+firefoxpwa runtime install not needed: yes

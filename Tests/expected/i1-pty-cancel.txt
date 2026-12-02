@@ -1,0 +1,5 @@
+exit status 130 (cancelled)
+password asked for: 1 time(s); the typed word is in the pane: no
+machine lines in the pane: no
+state: done brew,clt, current firefoxpwa, failure -, overall 60 %
+fake setup still running: 0

@@ -1,13 +1,13 @@
 #!/bin/bash
-# Calendar Desk: installs what the Calendar window needs. Written by Calendar Desk and opened in a new Terminal window.
+# Calendar Desk: installs what the Calendar window needs. Written by Calendar Desk; it runs in the Welcome window (or in Terminal).
 # It installs only this:
 #   - Apple Developer Tools: From Apple
 #   - Homebrew: Installs Mac tools
 #   - Firefox PWA: Calendar window
 #   - Firefox engine: From Mozilla
-# Nothing else is installed. Terminal may ask for your password.
+# Nothing else is installed. It may ask for your Mac password (it is passed to macOS and kept nowhere).
 # Safe to run again: steps that are already done are skipped.
+# The Apple tools step follows the softwareupdate route of Homebrew's install.sh (BSD 2-Clause, Copyright Homebrew contributors;
+# the notice is in THIRD-PARTY-NOTICES.md).
 SETUP='/nonexistent-manly-calendar-test/home/Calendar Desk Setup.command'
-MARKER='/nonexistent-manly-calendar-test/home/CalendarDesk-install.running'
-STEP='/nonexistent-manly-calendar-test/home/CalendarDesk-install.step'
 open -b com.manlybeachlabs.calendar

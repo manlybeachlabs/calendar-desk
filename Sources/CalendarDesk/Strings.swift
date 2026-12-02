@@ -6,11 +6,12 @@ import Foundation
 // window title, the tagline, button labels and the quiet "Made by Manly Beach Labs" line.
 
 enum WelcomeStage: String, CaseIterable {
-    case moveFirst, install, installFailed, lowSpace, waiting, flash, signIn, preparing, watching, stillWaiting, done
+    case moveFirst, install, installFailed, lowSpace, installing, waiting, flash, signIn, preparing, watching, stillWaiting, done
 }
 
 /// What the Welcome window shows in one stage. No sizes (GB, MB) and no numbers anywhere in it, except "Step N of 4".
 struct WelcomeLook {
+    var title: String? = nil         // replaces the welcome title (the installing stage)
     var line: String? = nil          // the warm line under the title
     var tiles: [Requirement] = []    // one small tile per missing item (at most 4), below the button: the disclosure of what gets installed
     var button: String? = nil
@@ -22,7 +23,7 @@ struct WelcomeLook {
     /// Words a user sees: the title, the lines, tile names and captions. Button labels and the brand line do not count.
     var visibleWords: Int {
         let tileText = tiles.map { $0.name + " " + $0.caption }
-        return wordCount(([Strings.welcomeTitle] + [line, note, smallPrint].compactMap { $0 } + tileText).joined(separator: " "))
+        return wordCount(([title ?? Strings.welcomeTitle] + [line, note, smallPrint].compactMap { $0 } + tileText).joined(separator: " "))
     }
 }
 
@@ -31,7 +32,7 @@ func wordCount(_ s: String) -> Int { s.split(whereSeparator: { $0 == " " || $0 =
 enum Strings {
     static let welcomeTitle = "Welcome to Calendar Desk!"
     static let signInButton = "Sign In to Google…"
-    static let installButton = "Install in Terminal"
+    static let installButton = "Install"
     static let showTerminalButton = "Show Terminal"
     static let showAppleButton = "Show Apple's Installer"
     static let storageButton = "Open Storage Settings…"
@@ -39,7 +40,20 @@ enum Strings {
     static let storageURL = "x-apple.systempreferences:com.apple.settings.Storage"
 
     static let installLine = "First, a few free tools."
-    static let installNote = "Opens Terminal and Apple's installer. Can take a while."
+    static let installNote = "Can take a while. Apple's own installer may open."
+    // The installing stage: the setup runs inside the window.
+    static let installingTitle = "Setting up Calendar Desk"
+    static let hideDetails = "Hide details"
+    static let showDetails = "Show details"
+    static let openInTerminal = "Open in Terminal instead"
+    static let cancelButton = "Cancel"
+    static let stopQuestion = "Stop the setup?"
+    static let stopInfo = "Finished steps are kept. Press Install to start again."
+    static let stopButton = "Stop"
+    static let keepButton = "Keep Going"
+    static let passwordLabel = "Mac password"
+    static let passwordHint = "Type your Mac password below. Nothing shows while you type."
+    static let appleOwnWindowLine = "Apple's own installer is open. Click Install there."
     /// Apple's Developer Tools are free but not open source as a package, so "open source" is only said when they are not in the list.
     static func reassure(_ missing: [Requirement]) -> String {
         "All " + (missing.contains(.clt) ? "" : "open source and ") + "well known. Your password stays hidden as you type."
@@ -61,12 +75,13 @@ enum Strings {
         case "brew": return "Homebrew did not install."
         case "pwa": return "Firefox PWA did not install."
         case "runtime": return "The Firefox engine did not download. Try again."
+        case "stopped": return "The setup was stopped. Press Install to start again."
         default: return "That did not finish. Try again."
         }
     }
     /// The reasons the script can write, for the golden.
-    static let failureReasons = ["admin", "network", "clt-cancelled", "clt-timeout", "brew", "pwa", "runtime"]
-    static let failureNote = "The Terminal window shows what went wrong."
+    static let failureReasons = ["admin", "network", "clt-cancelled", "clt-timeout", "brew", "pwa", "runtime", "stopped"]
+    static let failureNote = "The setup log in the settings folder shows what went wrong."
     /// Only these reasons have something to read in Terminal (the others already say what to do).
     static func failureHasNote(_ reason: String?) -> Bool { ["brew", "pwa", "runtime", "clt-timeout"].contains(reason ?? "") || !failureReasons.contains(reason ?? "") }
     static let lowSpaceLine = "Your Mac is almost out of space."
@@ -94,6 +109,7 @@ enum Strings {
         case .install: return WelcomeLook(line: installLine, tiles: missing, button: installButton, note: installNote, smallPrint: reassure(missing))
         case .installFailed: return WelcomeLook(line: failureLine(failure), tiles: missing, button: installButton, note: failureHasNote(failure) ? failureNote : nil)
         case .lowSpace: return WelcomeLook(line: lowSpaceLine, button: storageButton, note: lowSpaceNote)
+        case .installing: return WelcomeLook(title: installingTitle, tiles: [], button: nil)
         case .waiting: return WelcomeLook(line: waitingLine, tiles: missing, button: appleStep ? showAppleButton : showTerminalButton, note: step ?? waitingNoStep, busy: true)
         case .flash: return WelcomeLook(line: installed)
         case .signIn: return WelcomeLook(line: signLine, button: signInButton, smallPrint: disclosure)
@@ -107,7 +123,7 @@ enum Strings {
     /// Install stages: at most 45 visible words; the sign-in stages 32; the others 20.
     static func budget(_ stage: WelcomeStage) -> Int {
         switch stage {
-        case .install, .installFailed, .lowSpace, .waiting: return 45
+        case .install, .installFailed, .lowSpace, .waiting, .installing: return 45
         case .moveFirst: return 20
         case .signIn, .preparing, .watching, .stillWaiting: return 32
         case .flash, .done: return 20

@@ -60,7 +60,7 @@ Calendar Desk is a small, free app for people who live in Google Calendar on a M
 - **Is it official?** No. Calendar Desk is an independent app from Manly Beach Labs and is not affiliated with Google. Live mode is unofficial.
 - **How does it read my calendar?** Live mode uses the sign-in of the Calendar Desk window on your Mac and asks the web endpoint that calendar.google.com uses, from your Mac. There is no Calendar Desk server.
 - **Is it free?** Yes: free, open source (MIT), no subscription. Live mode installs free tools; the install guide lists them.
-- **What does it install?** The app is a drag-and-drop DMG. For live mode, a welcome window shows what is missing (Homebrew, Apple's developer tools, Firefox PWA, the Firefox engine) and installs it in a Terminal window you can watch, after you click.
+- **What does it install?** The app is a drag-and-drop DMG. For live mode, a welcome window shows what is missing (Homebrew, Apple's developer tools, Firefox PWA, the Firefox engine) and installs it inside the same window, with a live console you can read, after you click.
 - **Does it work with other calendars?** No. It is built for Google Calendar.
 - **What happens if Google changes something?** Live mode may stop working. The menu then says so, until an update. There is no auto-update: you download the new version.
 - **How do I remove it?** By hand: quit with Quit Calendar Desk in the menu, drag Calendar Desk from Applications to the Trash and remove the Calendar Desk window app (`firefoxpwa site uninstall`). The install guide has every step and how to remove the tools too.
@@ -75,7 +75,7 @@ Calendar Desk is a small, free app for people who live in Google Calendar on a M
 - A separate Join button for Meet, Zoom, Teams, Webex, Whereby and GoTo links.
 - Lists Drive attachments and links of each event (up to 3 under a row).
 - Google Calendar as its own Mac app (using Firefox PWA, set up from the welcome window), with a date icon.
-- The welcome window installs only what is missing, shows it as a row of tiles, and runs the install in a Terminal window you can watch.
+- The welcome window installs only what is missing, shows it as a row of tiles, and runs the install inside the same window, with a live console you can read.
 - No Google Cloud project, no OAuth setup, no extra account.
 - Runs on your Mac. No server of ours, no analytics in the app.
 - Tests cover parsing, repeat rules, menu text and link extraction (golden files, no network).
@@ -137,7 +137,7 @@ Google Calendar on your desk. Calendar Desk gives your Google Calendar its own M
 **Install in 3 steps**
 1. Download `CalendarDesk-0.2.0.dmg` below and open it.
 2. Drag **Calendar Desk** onto **Applications**, then open it.
-3. Follow the welcome window: it installs what live mode needs (in a Terminal window you can watch) and asks you to sign in to Google Calendar.
+3. Follow the welcome window: it installs what live mode needs (inside the window, with a live console you can read) and asks you to sign in to Google Calendar.
 
 **What is in it**
 - The next meeting and the minutes left in the menu bar (`▸` while one is running).

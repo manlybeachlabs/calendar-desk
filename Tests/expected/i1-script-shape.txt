@@ -1,0 +1,15 @@
+bash -n: ok
+engine curl has -C -: yes
+engine curl has a connect timeout and a speed limit: yes
+engine curl has no --retry: yes
+--retry only on the Homebrew installer fetch: 1 line(s)
+the download starts before the clt step: yes
+sudo -v once, before the download starts: yes
+sudo -v lines: 1, keep-alive: 1
+script opens Terminal: no
+in-window path opens Terminal: no
+machine lines on fd 3 (step, percent, done, fail): 4 steps, 4 dones, 2 percent, 1 fail
+codesign check before copying: yes, team id check: yes
+Homebrew: HOMEBREW_DOWNLOAD_CONCURRENCY HOMEBREW_CURL_RETRIES HOMEBREW_NO_AUTO_UPDATE HOMEBREW_NO_ENV_HINTS HOMEBREW_NO_ASK HOMEBREW_NO_COLOR 
+installer saved to a file, not run from $(...): yes
+network failures stop with reason network: 1 place(s)
