@@ -1,0 +1,2 @@
+# Pictures retaken that came out byte for byte the same as before (scripts/check-repo.sh counts the last commit of this file as their date).
+menu-docs.png

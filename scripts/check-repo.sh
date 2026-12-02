@@ -417,6 +417,11 @@ if git rev-parse --is-inside-work-tree >/dev/null 2>&1; then
     [ -f "$img" ] || continue
     t=$(git log -1 --format=%ct -- "$img" 2>/dev/null); t=${t:-0}
     [ "$t" -eq 0 ] && continue   # not committed yet: its commit will be newer
+    # a retake that came out byte for byte the same leaves no commit on the picture: docs/images/retaken.txt names it, and the
+    # last commit of that list counts as the picture's date
+    if grep -qx "$(basename "$img")" docs/images/retaken.txt 2>/dev/null; then
+      tr=$(git log -1 --format=%ct -- docs/images/retaken.txt 2>/dev/null); tr=${tr:-0}; [ "$tr" -gt "$t" ] && t=$tr
+    fi
     newest=0; newest_file=""
     for src in $(sources_for "$img"); do
       ts=$(git log -1 --format=%ct -- "$src" 2>/dev/null); ts=${ts:-0}
