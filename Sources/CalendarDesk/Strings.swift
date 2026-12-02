@@ -9,21 +9,20 @@ enum WelcomeStage: String, CaseIterable {
     case install, installFailed, lowSpace, waiting, flash, signIn, preparing, watching, stillWaiting, done
 }
 
-/// What the Welcome window shows in one stage. No sizes (GB, MB) and no numbers anywhere in it.
+/// What the Welcome window shows in one stage. No sizes (GB, MB) and no numbers anywhere in it, except "Step N of 4".
 struct WelcomeLook {
     var line: String? = nil          // the warm line under the title
-    var tiles: [Requirement] = []    // one picture tile per missing item (at most 4): the disclosure of what gets installed
-    var reassure: String? = nil      // under the tiles
-    var footer: String? = nil        // time and password, under the tiles
+    var tiles: [Requirement] = []    // one small tile per missing item (at most 4), below the button: the disclosure of what gets installed
     var button: String? = nil
     var buttonEnabled = true
     var note: String? = nil          // quiet line under the button (or the free-space message when there is no button)
     var busy = false                 // spinner next to the note
+    var smallPrint: String? = nil    // 11 pt, under the tiles (install) or under the button (the sign-in disclosure)
 
     /// Words a user sees: the title, the lines, tile names and captions. Button labels and the brand line do not count.
     var visibleWords: Int {
         let tileText = tiles.map { $0.name + " " + $0.caption }
-        return wordCount(([Strings.welcomeTitle] + [line, reassure, footer, note].compactMap { $0 } + tileText).joined(separator: " "))
+        return wordCount(([Strings.welcomeTitle] + [line, note, smallPrint].compactMap { $0 } + tileText).joined(separator: " "))
     }
 }
 
@@ -31,48 +30,71 @@ func wordCount(_ s: String) -> Int { s.split(whereSeparator: { $0 == " " || $0 =
 
 enum Strings {
     static let welcomeTitle = "Welcome to Calendar Desk!"
-    static let signInButton = "Sign in to Google Calendar"
+    static let signInButton = "Sign In to Google…"
     static let installButton = "Install in Terminal"
-    static let checkAgainButton = "Check again"
+    static let showTerminalButton = "Show Terminal"
+    static let storageButton = "Open Storage Settings…"
+    static let doneButton = "Done"
+    static let storageURL = "x-apple.systempreferences:com.apple.settings.Storage"
 
-    static let installLine = "Let's get your meetings into your menu bar."
+    static let installLine = "First, a few free tools."
+    static let installNote = "Opens Terminal and Apple's installer. Can take a while."
     /// Apple's Developer Tools are free but not open source as a package, so "open source" is only said when they are not in the list.
     static func reassure(_ missing: [Requirement]) -> String {
-        missing.contains(.clt) ? "All free and well known." : "All free, open source and well known."
+        "All " + (missing.contains(.clt) ? "" : "open source and ") + "well known. Your password stays hidden as you type."
     }
-    static let installFooter = "A few minutes. Terminal may ask for your password."
-    static let installFailed = "That did not finish. Press Install in Terminal to try again."
-    static let lowSpace = "Please free up some space and try again."
-    static let waitingForInstall = "Waiting for the installation…"
+    static let waitingLine = "Installing in Terminal…"
+    static let waitingNoStep = "Follow the steps in Terminal."
+    static func waitingStep(_ n: Int, of total: Int, _ name: String) -> String { "Step \(n) of \(total): \(name). Follow the steps in Terminal." }
+    static let installOrAddress = "Or use a private calendar address: Settings & About."
+    /// One line per reason the script wrote (T1); anything else: the plain default.
+    static func failureLine(_ reason: String?) -> String {
+        switch reason {
+        case "admin": return "This needs a Mac administrator account."
+        case "network": return "No internet connection. Connect and try again."
+        case "clt-cancelled": return "Apple's installer was closed. Try again and click Install."
+        default: return "That did not finish. Try again."
+        }
+    }
+    static let lowSpaceLine = "Your Mac is almost out of space."
+    static let lowSpaceNote = "Calendar Desk continues by itself when there's room."
     static let installed = "All the tools are installed."
-    static let signInLine = "You're set up. One last step: sign in to Google."
+    static let signInLine = "One last step: sign in to Google."
+    static let disclosure = "Unofficial: Calendar Desk reads your calendar with this sign-in. It may stop working."
     static let preparing = "Getting things ready…"
     static let watching = "Waiting for you to sign in…"
-    static let stillWaiting = "Still waiting for your sign-in."
-    static let done = "You're all set. Your next meeting is in the menu bar. Enjoy!"
+    static let stillWaiting = "Window closed? Click Sign In to Google again."
+    static let done = "You're all set. Calendar Desk is in your Dock, your next meeting in the menu bar."
     // errors: one plain line, never a path or a technical word
-    static let errorOpen = "Couldn't open Google Calendar. Please try again."
+    static let errorOpen = "Couldn't open the Calendar Desk window. Please try again."
     static let errorInstaller = "Couldn't prepare the installer. Please try again."
     /// First line the Terminal window prints.
     static let terminalWelcome = "Setting up Calendar Desk. This takes a while. You can leave it running."
 
-    static func look(_ stage: WelcomeStage, missing: [Requirement]) -> WelcomeLook {
+    /// `step`: the line for the waiting note, already worked out from the step marker. `failure`: the reason word of the last run.
+    static func look(_ stage: WelcomeStage, missing: [Requirement], step: String? = nil, failure: String? = nil) -> WelcomeLook {
         switch stage {
-        case .install: return WelcomeLook(line: installLine, tiles: missing, reassure: reassure(missing), footer: installFooter, button: installButton)
-        case .installFailed: return WelcomeLook(line: installFailed, tiles: missing, button: installButton)   // no chevron, no sizes, no reassure/footer: it stays short
-        case .lowSpace: return WelcomeLook(line: installLine, button: checkAgainButton, note: lowSpace)
-        case .waiting: return WelcomeLook(button: installButton, buttonEnabled: false, note: waitingForInstall, busy: true)   // nothing else
+        case .install: return WelcomeLook(line: installLine, tiles: missing, button: installButton, note: installNote, smallPrint: reassure(missing))
+        case .installFailed: return WelcomeLook(line: failureLine(failure), tiles: missing, button: installButton, note: installOrAddress)
+        case .lowSpace: return WelcomeLook(line: lowSpaceLine, button: storageButton, note: lowSpaceNote)
+        case .waiting: return WelcomeLook(line: waitingLine, tiles: missing, button: showTerminalButton, note: step ?? waitingNoStep, busy: true)
         case .flash: return WelcomeLook(line: installed)
-        case .signIn: return WelcomeLook(line: signInLine, button: signInButton)
-        case .preparing: return WelcomeLook(line: signInLine, button: signInButton, buttonEnabled: false, note: preparing, busy: true)
-        case .watching: return WelcomeLook(line: signInLine, button: signInButton, note: watching, busy: true)
-        case .stillWaiting: return WelcomeLook(line: signInLine, button: signInButton, note: stillWaiting)
-        case .done: return WelcomeLook(line: done)
+        case .signIn: return WelcomeLook(line: signInLine, button: signInButton, smallPrint: disclosure)
+        case .preparing: return WelcomeLook(line: signInLine, button: signInButton, buttonEnabled: false, note: preparing, busy: true, smallPrint: disclosure)
+        case .watching: return WelcomeLook(line: signInLine, button: signInButton, note: watching, busy: true, smallPrint: disclosure)
+        case .stillWaiting: return WelcomeLook(line: signInLine, button: signInButton, note: stillWaiting, smallPrint: disclosure)
+        case .done: return WelcomeLook(line: done, button: doneButton)
         }
     }
 
-    /// Install stages: at most 45 visible words; the other stages at most 20.
-    static func budget(_ stage: WelcomeStage) -> Int { [.install, .installFailed, .lowSpace, .waiting].contains(stage) ? 45 : 20 }
+    /// Install stages: at most 45 visible words; the sign-in stages 32; the others 20.
+    static func budget(_ stage: WelcomeStage) -> Int {
+        switch stage {
+        case .install, .installFailed, .lowSpace, .waiting: return 45
+        case .signIn, .preparing, .watching, .stillWaiting: return 32
+        case .flash, .done: return 20
+        }
+    }
 }
 
 /// Pure. Whether the script is known to have started: it was seen, it runs now, or it left its "started" marker (a short script can

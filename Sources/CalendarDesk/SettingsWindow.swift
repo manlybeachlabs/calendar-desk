@@ -32,28 +32,63 @@ func scheduleMemoryRelief() {
 }
 
 /// A text button that looks like a link and opens `url` (through `openExternal`, so tests can record it).
+/// `quiet`: secondary colour, underlined only while the pointer is over it (the Welcome window).
 final class LinkButton: NSButton {
     private var url: URL?
-    convenience init(title: String, url: URL, id: String, size: CGFloat = 13) {
+    private var quiet = false
+    private var linkSize: CGFloat = 13
+    private var tracking: NSTrackingArea?
+    convenience init(title: String, url: URL, id: String, size: CGFloat = 13, quiet: Bool = false) {
         self.init(frame: .zero)
         self.url = url
+        self.quiet = quiet
+        self.linkSize = size
         self.title = title
         self.isBordered = false
         self.focusRingType = .none          // a window must never open with a highlighted link
         self.refusesFirstResponder = true
         self.setButtonType(.momentaryChange)
-        self.attributedTitle = NSAttributedString(string: title, attributes: [
-            .font: NSFont.systemFont(ofSize: size), .foregroundColor: NSColor.linkColor,
-            .underlineStyle: NSUnderlineStyle.single.rawValue,
-        ])
+        showTitle(underlined: !quiet)
         self.target = self
         self.action = #selector(go)
         self.toolTip = url.absoluteString
         self.setAccessibilityIdentifier(id)
         self.setAccessibilityLabel(title)
     }
+    private func showTitle(underlined: Bool) {
+        var attrs: [NSAttributedString.Key: Any] = [.font: NSFont.systemFont(ofSize: linkSize), .foregroundColor: quiet ? NSColor.secondaryLabelColor : NSColor.linkColor]
+        if underlined { attrs[.underlineStyle] = NSUnderlineStyle.single.rawValue }
+        attributedTitle = NSAttributedString(string: title, attributes: attrs)
+    }
     @objc private func go() { if let u = url { openExternal(u) } }
     override func resetCursorRects() { addCursorRect(bounds, cursor: .pointingHand) }
+    override func updateTrackingAreas() {
+        super.updateTrackingAreas()
+        if let t = tracking { removeTrackingArea(t); tracking = nil }
+        guard quiet else { return }
+        let t = NSTrackingArea(rect: bounds, options: [.mouseEnteredAndExited, .activeAlways, .inVisibleRect], owner: self, userInfo: nil)
+        addTrackingArea(t); tracking = t
+    }
+    override func mouseEntered(with event: NSEvent) { if quiet { showTitle(underlined: true) } }
+    override func mouseExited(with event: NSEvent) { if quiet { showTitle(underlined: false) } }
+}
+
+/// The main button of the Welcome window. It draws its own accent-coloured bezel, so it is filled whether or not the window is key
+/// (a system push button turns white in an inactive window).
+final class AccentButton: NSButton {
+    override var intrinsicContentSize: NSSize { NSSize(width: NSView.noIntrinsicMetric, height: 32) }
+    override var alignmentRectInsets: NSEdgeInsets { NSEdgeInsets() }   // the frame is the drawn button: 260 wide means 260 wide
+    override func draw(_ dirtyRect: NSRect) {
+        let path = NSBezierPath(roundedRect: bounds.insetBy(dx: 0.5, dy: 0.5), xRadius: 7, yRadius: 7)
+        (isEnabled ? NSColor.controlAccentColor.withAlphaComponent(isHighlighted ? 0.85 : 1) : NSColor.disabledControlTextColor.withAlphaComponent(0.3)).setFill()
+        path.fill()
+        let para = NSMutableParagraphStyle(); para.alignment = .center
+        let text = NSAttributedString(string: title, attributes: [.font: NSFont.systemFont(ofSize: 13, weight: .medium), .foregroundColor: NSColor.white, .paragraphStyle: para])
+        let h = text.size().height
+        text.draw(in: NSRect(x: 8, y: (bounds.height - h) / 2, width: bounds.width - 16, height: h))
+    }
+    override func drawFocusRingMask() { NSBezierPath(roundedRect: bounds, xRadius: 7, yRadius: 7).fill() }
+    override var focusRingMaskBounds: NSRect { bounds }
 }
 
 func label(_ text: String, size: CGFloat = 13, weight: NSFont.Weight = .regular, color: NSColor = .labelColor, wrap: Bool = false) -> NSTextField {

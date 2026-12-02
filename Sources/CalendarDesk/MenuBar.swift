@@ -41,7 +41,11 @@ func fitBarText(prefix: String, title: String, suffix: String) -> String {
 func minutesWord(_ m: Int) -> String { m == 1 ? "1 minute" : "\(m) minutes" }
 
 /// `loaded`: events were fetched at least once. `failed`: the last fetch failed. `current`/`next`: the running meeting, the next one today.
-func barLook(loaded: Bool, failed: Bool, current: Event?, next: Event?, at t: Date) -> BarLook {
+/// `setUp`: the Welcome window's set-up is not finished yet; the bar says "Set up" instead of "Not connected".
+func barLook(loaded: Bool, failed: Bool, current: Event?, next: Event?, at t: Date, setUp: Bool = false) -> BarLook {
+    if !loaded && setUp {
+        return BarLook(text: "Set up", symbol: defaultSymbol, tooltip: nil, spoken: "Calendar Desk. Set up needed")
+    }
     if !loaded {
         return BarLook(text: failed ? "Not connected" : "Loading…", symbol: defaultSymbol, tooltip: nil, spoken: "Calendar Desk. " + (failed ? "Not connected" : "Loading"))
     }
@@ -68,6 +72,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     var lastUpdated: Date?
     var lastError: String?
     var source: String?
+    /// Nil: follows the real state (the first-run flag). Tests (`--menu`): NEXTCAL_FAKE_SETUP=pending|done.
+    var setUpOverride: Bool?
+    var setUpPending: Bool { setUpOverride ?? !FirstRun.isDone }
     var refusedRefresh = false   // the last "Refresh Now" was turned away by the one-minute gate: the data is up to date
     var menuOpen = false
     let timeFmt: DateFormatter = makeTimeFormatter()
@@ -111,7 +118,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         welcome.currentSource = { [weak self] in self?.source }
         FirstRunWindow.shared = welcome
         SettingsWindow.shared.onChanged = { [weak self] in self?.poll(.setup) }
-        if !FirstRun.isDone { FirstRun.markDone(); FirstRunWindow.show() }   // the first time only; Settings & About… opens it again
+        if !FirstRun.isDone { FirstRunWindow.show() }   // until the set-up is finished (a sign-in or a private address marks it done); the menu's "Set Up Calendar Desk…" opens it again
         else if FirstRun.installRequested, !ConnectFlow.isConnected() { FirstRunWindow.show() }   // the Terminal install ended and started Calendar Desk again
         let reason = launchReason(arguments: CommandLine.arguments, launchedAsLoginItem: launchedAsLoginItem())
         if reason == .showSettings { SettingsWindow.show() }   // from the Calendar app's "Calendar Desk Settings…"
@@ -131,6 +138,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     /// `open -b` while Calendar Desk already runs (the install script, or a double-click in Applications): bring the Welcome window
     /// back while setup is unfinished, otherwise bring the Calendar window to the front (Settings & About when there is no Calendar app).
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+        if !FirstRun.isDone { FirstRunWindow.show(); return true }   // set-up unfinished: a user launch shows the Welcome window again
         switch reopenAction(installRequested: FirstRun.installRequested, connected: ConnectFlow.isConnected(), hasVisibleWindows: flag, calendarAppSetUp: calendarAppIsSetUp()) {
         case .welcome: FirstRunWindow.show()
         case .calendarWindow: openInCalendarApp(nil)
@@ -171,7 +179,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     let dateIcon = DateIconKeeper()
 
     func updateTitle() {
-        look = barLook(loaded: lastUpdated != nil, failed: lastError != nil, current: current, next: next, at: now())
+        look = barLook(loaded: lastUpdated != nil, failed: lastError != nil, current: current, next: next, at: now(), setUp: setUpPending)
         guard let b = item.button else { return }
         // the symbol is a template image, so it follows light, dark and tinted menu bars
         if b.image == nil || shownSymbol != look.symbol {
@@ -224,6 +232,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         menu.removeAllItems()
         menu.minimumWidth = 400
         guard lastUpdated != nil else {   // nothing loaded yet: explain why and offer a way out
+            if setUpPending {
+                let setUp = NSMenuItem(title: "Set Up Calendar Desk…", action: #selector(signInAgain), keyEquivalent: ""); setUp.target = self
+                menu.addItem(setUp)
+                menu.addItem(.separator())
+                addRefreshAndOpen()
+                menu.addItem(.separator())
+                addFooter()
+                return
+            }
             let line = lastError ?? "Loading…"
             menu.addItem(withTitle: lastError.map { "⚠︎ \(short($0, 60))" } ?? line, action: nil, keyEquivalent: "")
             if let e = lastError { addStatusAction(for: e) }
