@@ -187,10 +187,11 @@ Download the new DMG and drag **Calendar Desk** onto **Applications** again (cho
 
 Choose **Settings & About…** in the Calendar Desk menu, then **Uninstall Calendar Desk…** at the bottom of the page. Calendar Desk lists what it will remove and asks first:
 
-- the login item (the "Open at login" setting),
-- your Calendar Desk settings folder (`~/.config/manly-calendar`), only if you tick "also delete my settings",
-- the Calendar Desk app itself, moved to the Trash.
+- the login item (the "Open at login" setting), if it is on,
+- the Calendar Desk app itself, moved to the Trash (the button is **Move to Trash**),
+- the Calendar Desk window and its Google sign-in, unless you untick "Also remove the Calendar Desk window and its Google sign-in",
+- your Calendar Desk settings folder (`~/.config/manly-calendar`), only if you tick "Also delete my settings".
 
-The Calendar app (the separate Google Calendar window) and the tools from the table above are kept. To remove them too, see [Requirements and how to remove them](#requirements-and-how-to-remove-them).
+Your Google account and calendars, and the tools from the table above (Homebrew, Firefox PWA and the Firefox engine), are kept because other apps may use them. To remove them too, see [Requirements and how to remove them](#requirements-and-how-to-remove-them).
 
 If Calendar Desk does not open, you can remove it by hand: quit it from its menu, drag `Calendar Desk` from Applications to the Trash, and delete the folder `~/.config/manly-calendar` if you want your settings gone.

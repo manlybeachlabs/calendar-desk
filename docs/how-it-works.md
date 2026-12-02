@@ -102,7 +102,7 @@ One window, no tabs, opened from the menu item **Settings & About…** (`⌘,`).
 1. Header: app icon, "Calendar Desk", "Version <x> · Free and open source (MIT)" (the version comes from the app bundle; "dev build" when not bundled).
 2. **Settings:** the toggle **Open at login** (off by default, `SMAppService`, nothing switches it on by itself); the toggle **Live updates (unofficial)** (on by default) with the grey help line "Asks Google's web service with your sign-in. May stop working."; the button **Use a private calendar address…** (reads the clipboard, shows a one-line result); the button **Set up Google Calendar…** (reopens the welcome window, which never repeats finished work).
 3. **Made by Manly Beach Labs:** "More free tools for builders." and the buttons Website, Follow on X, GitHub and AI Limiter. All four are built by `utmURL` with `utm_campaign=settings`.
-4. Footer: "Not affiliated with Google." and the quiet button **Uninstall Calendar Desk…** (a confirmation alert lists what will be removed; the Calendar app and the installed tools are kept).
+4. Footer: "Not affiliated with Google." and the quiet button **Uninstall Calendar Desk…** (a confirmation alert lists what will be removed; the Google account and the installed tools are kept; the Calendar Desk window and its sign-in go too unless you untick that box).
 
 ## Setting up the Calendar app
 
