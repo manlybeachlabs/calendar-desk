@@ -186,6 +186,11 @@ final class FirstRunWindow: NSObject, NSWindowDelegate {
         if stage == .waiting { sawInstaller = true; installItems = Requirements.missing() } else { sawInstaller = false }
         render()
         panel?.center()
+        // From the disk image, the disk image's own window (Calendar Desk and Applications side by side) sits at the top left:
+        // the Welcome window goes to the right of the screen so the Applications folder stays free to drop on.
+        if stage == .moveFirst, let p = panel, let vis = (p.screen ?? NSScreen.main)?.visibleFrame {
+            p.setFrameOrigin(NSPoint(x: vis.maxX - p.frame.width - 48, y: vis.midY - p.frame.height / 2))
+        }
         (panel as? AppWindow)?.presentInFront()
         ticker?.invalidate()
         ticker = Timer.scheduledTimer(withTimeInterval: 2, repeats: true) { [weak self] _ in self?.tick() }

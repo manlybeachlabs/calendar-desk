@@ -40,7 +40,10 @@ enum Strings {
     static let storageURL = "x-apple.systempreferences:com.apple.settings.Storage"
 
     static let installLine = "First, a few free tools."
-    static let installNote = "Can take a while. Apple's own installer may open."
+    /// Apple's own installer can only open when Apple's tools are in the list.
+    static func installNote(_ missing: [Requirement]) -> String {
+        missing.contains(.clt) ? "Can take a while. Apple's own installer may open." : "Can take a while."
+    }
     // The installing stage: the setup runs inside the window.
     static let installingTitle = "Setting up Calendar Desk"
     static let hideDetails = "Hide details"
@@ -56,7 +59,9 @@ enum Strings {
     static let appleOwnWindowLine = "Apple's own installer is open. Click Install there."
     /// Apple's Developer Tools are free but not open source as a package, so "open source" is only said when they are not in the list.
     static func reassure(_ missing: [Requirement]) -> String {
-        "All " + (missing.contains(.clt) ? "" : "open source and ") + "well known. Your password stays hidden as you type."
+        // the Mac password is asked only for Apple's tools and Homebrew
+        "All " + (missing.contains(.clt) ? "" : "open source and ") + "well known."
+            + (missing.contains(.clt) || missing.contains(.brew) ? " Your password stays hidden as you type." : "")
     }
     static let waitingLine = "Installing in Terminal…"
     static let waitingNoStep = "Follow the steps in Terminal."
@@ -106,7 +111,7 @@ enum Strings {
         let signLine = returning ? signInAgainLine : signInLine
         switch stage {
         case .moveFirst: return WelcomeLook(line: moveFirstLine)
-        case .install: return WelcomeLook(line: installLine, tiles: missing, button: installButton, note: installNote, smallPrint: reassure(missing))
+        case .install: return WelcomeLook(line: installLine, tiles: missing, button: installButton, note: installNote(missing), smallPrint: reassure(missing))
         case .installFailed: return WelcomeLook(line: failureLine(failure), tiles: missing, button: installButton, note: failureHasNote(failure) ? failureNote : nil)
         case .lowSpace: return WelcomeLook(line: lowSpaceLine, button: storageButton, note: lowSpaceNote)
         case .installing: return WelcomeLook(title: installingTitle, tiles: [], button: nil)

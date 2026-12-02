@@ -110,11 +110,11 @@ ORDER: icon title line primary note tiles small made
    title: Welcome to Calendar Desk!
    line: First, a few free tools.
    button: Install
-   note: Can take a while. Apple's own installer may open.
+   note: Can take a while.
    tile: Firefox PWA | Calendar window | icon macwindow
    tile: Firefox engine | From Mozilla | icon globe
-   small print: All open source and well known. Your password stays hidden as you type.
-   visible words: 39 (BUDGET install ≤ 45)
+   small print: All open source and well known.
+   visible words: 27 (BUDGET install ≤ 45)
 -- installFailed
    title: Welcome to Calendar Desk!
    line: That did not finish. Try again.
@@ -160,10 +160,10 @@ ORDER: icon title line primary note tiles small made
    title: Welcome to Calendar Desk!
    line: First, a few free tools.
    button: Install
-   note: Can take a while. Apple's own installer may open.
+   note: Can take a while.
    tile: Firefox engine | From Mozilla | icon globe
-   small print: All open source and well known. Your password stays hidden as you type.
-   visible words: 35 (BUDGET install ≤ 45)
+   small print: All open source and well known.
+   visible words: 23 (BUDGET install ≤ 45)
 -- installFailed
    title: Welcome to Calendar Desk!
    line: That did not finish. Try again.
