@@ -16,7 +16,6 @@ enum Brand {
     static let website = "https://manlybeachlabs.com"
     static let x = "https://x.com/manlybeachlabs"
     static let repo = "https://github.com/manlybeachlabs/calendar-desk"
-    static let aiLimiter = "https://github.com/manlybeachlabs/ai-limiter"
     static let license = "MIT"
 }
 
@@ -64,7 +63,6 @@ enum BrandLinks {
     static var settingsWebsite: URL { settings(Brand.website, content: "website") }
     static var settingsX: URL { settings(Brand.x, content: "x") }
     static var settingsGitHub: URL { settings(Brand.repo, content: "github") }
-    static var settingsAILimiter: URL { settings(Brand.aiLimiter, content: "apps") }
     static var settingsWhatsNew: URL { settings(Brand.repo + "/releases", content: "github") }
     static func menu(_ base: String, content: String) -> URL { utmURL(base, medium: "app", campaign: "menu", content: content) }
     static var menuWebsite: URL { menu(Brand.website, content: "website") }
@@ -77,7 +75,6 @@ enum BrandLinks {
         BrandLink(id: "settings.website", url: settingsWebsite),
         BrandLink(id: "settings.x", url: settingsX),
         BrandLink(id: "settings.github", url: settingsGitHub),
-        BrandLink(id: "settings.apps.ai-limiter", url: settingsAILimiter),
         BrandLink(id: "settings.whats-new", url: settingsWhatsNew),
         BrandLink(id: "first_run.website", url: firstRunWebsite),
         BrandLink(id: "menu.website", url: menuWebsite),

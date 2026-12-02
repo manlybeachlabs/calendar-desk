@@ -46,7 +46,6 @@ enum Strings {
     static let waitingLine = "Installing in Terminal…"
     static let waitingNoStep = "Follow the steps in Terminal."
     static func waitingStep(_ n: Int, of total: Int, _ name: String) -> String { "Step \(n) of \(total): \(name). Follow the steps in Terminal." }
-    static let installOrAddress = "Or use a private calendar address: Settings & More."
     /// One line per reason the script wrote (T1); anything else: the plain default.
     static func failureLine(_ reason: String?) -> String {
         switch reason {
@@ -75,7 +74,7 @@ enum Strings {
     static func look(_ stage: WelcomeStage, missing: [Requirement], step: String? = nil, failure: String? = nil) -> WelcomeLook {
         switch stage {
         case .install: return WelcomeLook(line: installLine, tiles: missing, button: installButton, note: installNote, smallPrint: reassure(missing))
-        case .installFailed: return WelcomeLook(line: failureLine(failure), tiles: missing, button: installButton, note: installOrAddress)
+        case .installFailed: return WelcomeLook(line: failureLine(failure), tiles: missing, button: installButton, note: nil)
         case .lowSpace: return WelcomeLook(line: lowSpaceLine, button: storageButton, note: lowSpaceNote)
         case .waiting: return WelcomeLook(line: waitingLine, tiles: missing, button: showTerminalButton, note: step ?? waitingNoStep, busy: true)
         case .flash: return WelcomeLook(line: installed)
@@ -120,27 +119,19 @@ enum SettingsText {
     static let openAtLoginToggle = "Open at login"              // toggle label (not counted)
     static let liveToggle = "Live updates (unofficial)"         // toggle label (not counted)
     static let liveHelp = "Asks Google's web service with your sign-in. May stop working."
-    static let addressButton = "Paste Private Calendar Address"
     static let setupButton = "Set Up Calendar Desk…"
     static let madeHeading = "Made by \(Brand.name)"
     static let moreTools = "More free apps from Manly Beach Labs."
-    static let buttons = ["Website", "Follow on X", "GitHub", "AI Limiter"]
+    static let buttons = ["Website", "Follow on X", "GitHub"]
     static let whatsNew = "What's new"
-    static let notAffiliated = "Not affiliated with Google."
-    static let uninstallButton = "Uninstall Calendar Desk…"
-    // one-line results under the buttons
-    static let addressChecking = "Checking the address…"
-    static func addressConnected(_ n: Int) -> String { "Connected: \(eventCountText(n)) in the next 3 days." }
-    static let addressEmpty = "Copy your private calendar address first (in Google Calendar: Settings > your calendar > Secret address in iCal format), then press Paste again."
-    static let addressFailed = "Couldn't read that address. Please try again."
     static let budget = 70
 
     /// Resting state of the page (what a user sees on opening it).
     static func visibleStrings(version: String) -> [String] {
-        [name, versionLine(version), whatsNew, settingsHeading, liveHelp, madeHeading, moreTools, notAffiliated]
+        [name, versionLine(version), whatsNew, settingsHeading, liveHelp, madeHeading, moreTools]
     }
     /// Everything the page can say in its result line.
-    static func resultStrings() -> [String] { [addressChecking, addressConnected(9), addressEmpty, addressFailed] }
+    static func resultStrings() -> [String] { [] }   // the page has no result line of its own any more (only Open at login problems)
 }
 
 // MARK: Status line of the menu: one plain sentence, never a raw error, never a path
@@ -160,18 +151,16 @@ enum Plain {
     static let liveOther = "Couldn't read your calendar right now."
     static let addressUnreadable = "Couldn't read your calendar address."
     static let addressOffline = "Can't reach your calendar address."
-    static let liveOff = "Live updates are off. Add a private address."
+    static let liveOff = "Live updates are off. See Settings & More."
     static let noSource = "No calendar yet. Open Settings & More…"
     static func upToDate(_ time: String) -> String { "Up to date · Updated \(time)" }
     static let maxLength = 44
 
     /// What the item under a status line offers.
-    enum Action { case signIn, privateAddress }
+    enum Action { case signIn }
     static let signInItem = "Sign In Again…"
-    static let addressItem = "Use a Private Calendar Address…"
     static func action(for line: String) -> Action? {
         if line == signedOut || line == googleRefused { return .signIn }
-        if line.hasPrefix(pausedPrefix) || line.hasPrefix(downPrefix) { return .privateAddress }
         return nil
     }
 

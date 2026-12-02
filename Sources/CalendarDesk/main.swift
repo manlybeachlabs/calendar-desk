@@ -246,12 +246,12 @@ if CommandLine.arguments.contains("--settings-text") {   // every visible string
     var bad = false
     print("header and text:"); for t in shown { print("  " + t) }
     print("toggles (not counted): \(SettingsText.openAtLoginToggle): \(LoginItem.isEnabled ? "on" : "off"); \(SettingsText.liveToggle): \(LiveSetting.isOn ? "on" : "off")")
-    print("buttons (not counted): \(SettingsText.addressButton) | \(SettingsText.setupButton) | \(SettingsText.buttons.joined(separator: " | ")) | \(SettingsText.uninstallButton)")
+    print("buttons (not counted): \(SettingsText.setupButton) | \(SettingsText.buttons.joined(separator: " | "))")
     print("result line, one at a time:"); for t in results { print("  " + t) }
     let words = shown.reduce(0) { $0 + wordCount($1) }
     let worst = words + (results.map { wordCount($0) }.max() ?? 0)
     print("visible words: \(words) at rest, \(worst) with the longest result line (limit \(SettingsText.budget))" + (worst > SettingsText.budget ? "  OVER BUDGET" : ""))
-    let everything = shown + results + [SettingsText.liveToggle, SettingsText.openAtLoginToggle, SettingsText.addressButton, SettingsText.setupButton, SettingsText.uninstallButton] + SettingsText.buttons
+    let everything = shown + results + [SettingsText.liveToggle, SettingsText.openAtLoginToggle, SettingsText.setupButton] + SettingsText.buttons
     for t in everything where t.contains("/") || t.contains("\\") { print("PATH IN TEXT: \(t)"); bad = true }
     exit(worst > SettingsText.budget || bad ? 1 : 0)
 }

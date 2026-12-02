@@ -233,14 +233,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         menu.addItem(o)
     }
 
-    /// An enabled item under a status line that has a way out: sign in again, or add the private address.
+    /// An enabled item under a status line that has a way out: sign in again.
     func addStatusAction(for line: String) {
         switch Plain.action(for: line) {
         case .signIn?:
             let it = NSMenuItem(title: Plain.signInItem, action: #selector(signInAgain), keyEquivalent: ""); it.target = self
-            menu.addItem(it)
-        case .privateAddress?:
-            let it = NSMenuItem(title: Plain.addressItem, action: #selector(showSettings), keyEquivalent: ""); it.target = self
             menu.addItem(it)
         case nil: break
         }

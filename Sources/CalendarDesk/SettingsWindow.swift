@@ -140,7 +140,6 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
     private var targets: [LinkTarget] = []
     private var loginBox = NSButton(checkboxWithTitle: SettingsText.openAtLoginToggle, target: nil, action: nil)
     private var liveBox = NSButton(checkboxWithTitle: SettingsText.liveToggle, target: nil, action: nil)
-    private var addressButton: NSButton?
     private var result = NSTextField(wrappingLabelWithString: "")
     private var approvalRow = NSStackView()   // "macOS needs your OK…" and the Open Login Items button; shown only while approval is needed
 
@@ -214,10 +213,9 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
         let help = label(SettingsText.liveHelp, size: 11, color: .secondaryLabelColor, wrap: true); help.alignment = .left
         help.preferredMaxLayoutWidth = 340
         let helpRow = NSStackView(views: [help]); helpRow.edgeInsets = NSEdgeInsets(top: 0, left: 20, bottom: 0, right: 0)   // under the toggle label
-        let address = pill(SettingsText.addressButton, "use-address", target: self, action: #selector(useAddress))
-        addressButton = address
+        // The owner removed the "Paste Private Calendar Address" button from this page (a saved address still works).
         let setup = pill(SettingsText.setupButton, "setup-google", target: self, action: #selector(setupGoogle))
-        let actions = NSStackView(views: [address, setup]); actions.orientation = .horizontal; actions.spacing = 8
+        let actions = NSStackView(views: [setup]); actions.orientation = .horizontal; actions.spacing = 8
         result.font = .systemFont(ofSize: 12); result.textColor = .secondaryLabelColor; result.alignment = .left
         result.preferredMaxLayoutWidth = 380; result.isSelectable = false; result.isHidden = true
         result.setAccessibilityIdentifier("result")
@@ -234,26 +232,19 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
 
         // Made by Manly Beach Labs
         let more = label(SettingsText.moreTools, size: 12, color: .secondaryLabelColor); more.alignment = .left
-        let urls = [BrandLinks.settingsWebsite, BrandLinks.settingsX, BrandLinks.settingsGitHub, BrandLinks.settingsAILimiter]
-        let ids = ["brand-website", "brand-x", "brand-github", "brand-ai-limiter"]
+        let urls = [BrandLinks.settingsWebsite, BrandLinks.settingsX, BrandLinks.settingsGitHub]
+        let ids = ["brand-website", "brand-x", "brand-github"]
         let links = NSStackView(views: zip(zip(SettingsText.buttons, urls), ids).map { linkPill($0.0.0, $0.0.1, $0.1) })
         links.orientation = .horizontal; links.spacing = 8
         let made = NSStackView(views: [heading(SettingsText.madeHeading), more, links]); made.orientation = .vertical; made.alignment = .leading; made.spacing = 8
 
-        // Footer
-        let fine = label(SettingsText.notAffiliated, size: 11, color: .secondaryLabelColor); fine.alignment = .left
-        let un = NSButton(title: "", target: self, action: #selector(uninstall))
-        un.isBordered = false; un.setButtonType(.momentaryChange)
-        un.attributedTitle = NSAttributedString(string: SettingsText.uninstallButton, attributes: [.font: NSFont.systemFont(ofSize: 11), .foregroundColor: NSColor.secondaryLabelColor])
-        un.setAccessibilityIdentifier("uninstall")
-        let spacer = NSView(); spacer.setContentHuggingPriority(.defaultLow, for: .horizontal)
-        let footer = NSStackView(views: [fine, spacer, un]); footer.orientation = .horizontal; footer.alignment = .centerY
-
-        let stack = NSStackView(views: [header, rule(), settings, rule(), made, rule(), footer])
+        // No footer: the owner removed the "Not affiliated with Google." line and the Uninstall link from this page
+        // (uninstalling: quit, then drag Calendar Desk to the Trash; docs/install.md).
+        let stack = NSStackView(views: [header, rule(), settings, rule(), made])
         stack.orientation = .vertical; stack.alignment = .leading; stack.spacing = 14
         stack.edgeInsets = NSEdgeInsets(top: 24, left: 28, bottom: 16, right: 28)
         stack.translatesAutoresizingMaskIntoConstraints = false
-        for v in stack.arrangedSubviews where v is NSBox || v === footer { v.widthAnchor.constraint(equalTo: stack.widthAnchor, constant: -56).isActive = true }
+        for v in stack.arrangedSubviews where v is NSBox { v.widthAnchor.constraint(equalTo: stack.widthAnchor, constant: -56).isActive = true }
 
         let w = AppWindow(contentRect: NSRect(x: 0, y: 0, width: 460, height: 400), styleMask: [.titled, .closable, .miniaturizable], backing: .buffered, defer: false)
         w.title = "Settings & More"
@@ -302,23 +293,7 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
         onChanged()   // the menu bar asks again (or stops asking Google) right away
     }
 
-    /// The private address (secret iCal address) from the clipboard: checked, saved only if it works.
-    @objc private func useAddress() {
-        let s = NSPasteboard.general.string(forType: .string)?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-        guard isAcceptableICSAddress(s) else { say(SettingsText.addressEmpty); return }
-        say(SettingsText.addressChecking)
-        addressButton?.isEnabled = false   // one check at a time
-        connectAddress(s) { [weak self] r in
-            self?.addressButton?.isEnabled = true
-            switch r {
-            case .success(let n): self?.say(SettingsText.addressConnected(n)); self?.onChanged()
-            case .failure: self?.say(SettingsText.addressFailed)
-            }
-        }
-    }
-
     @objc private func setupGoogle() { FirstRunWindow.show() }
-    @objc private func uninstall() { Uninstaller.confirmAndRun() }
 }
 
 /// Target of a button: opens one URL.

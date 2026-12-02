@@ -31,88 +31,12 @@ settings[result 0] "Settings": needs 16 pt, box 16 pt
 settings[result 0] "Open at login": needs 16 pt, box 16 pt
 settings[result 0] "Live updates (unofficial)": needs 16 pt, box 16 pt
 settings[result 0] "Asks Google's web service w…": needs 14 pt, box 14 pt
-settings[result 0] "Paste Private Calendar Addr…": needs 16 pt, box 16 pt
 settings[result 0] "Set Up Calendar Desk…": needs 16 pt, box 16 pt
 settings[result 0] "Made by Manly Beach Labs": needs 16 pt, box 16 pt
 settings[result 0] "More free apps from Manly B…": needs 15 pt, box 15 pt
 settings[result 0] "Website": needs 16 pt, box 16 pt
 settings[result 0] "Follow on X": needs 16 pt, box 16 pt
 settings[result 0] "GitHub": needs 16 pt, box 16 pt
-settings[result 0] "AI Limiter": needs 16 pt, box 16 pt
-settings[result 0] "Not affiliated with Google.": needs 14 pt, box 14 pt
-settings[result 0] "Uninstall Calendar Desk…": needs 14 pt, box 14 pt
-settings[result 1] "Calendar Desk": needs 24 pt, box 24 pt
-settings[result 1] "dev build · Free and open s…": needs 15 pt, box 15 pt
-settings[result 1] "What's new": needs 15 pt, box 15 pt
-settings[result 1] "Settings": needs 16 pt, box 16 pt
-settings[result 1] "Open at login": needs 16 pt, box 16 pt
-settings[result 1] "Live updates (unofficial)": needs 16 pt, box 16 pt
-settings[result 1] "Asks Google's web service w…": needs 14 pt, box 14 pt
-settings[result 1] "Paste Private Calendar Addr…": needs 16 pt, box 16 pt
-settings[result 1] "Set Up Calendar Desk…": needs 16 pt, box 16 pt
-settings[result 1] "Checking the address…": needs 15 pt, box 15 pt
-settings[result 1] "Made by Manly Beach Labs": needs 16 pt, box 16 pt
-settings[result 1] "More free apps from Manly B…": needs 15 pt, box 15 pt
-settings[result 1] "Website": needs 16 pt, box 16 pt
-settings[result 1] "Follow on X": needs 16 pt, box 16 pt
-settings[result 1] "GitHub": needs 16 pt, box 16 pt
-settings[result 1] "AI Limiter": needs 16 pt, box 16 pt
-settings[result 1] "Not affiliated with Google.": needs 14 pt, box 14 pt
-settings[result 1] "Uninstall Calendar Desk…": needs 14 pt, box 14 pt
-settings[result 2] "Calendar Desk": needs 24 pt, box 24 pt
-settings[result 2] "dev build · Free and open s…": needs 15 pt, box 15 pt
-settings[result 2] "What's new": needs 15 pt, box 15 pt
-settings[result 2] "Settings": needs 16 pt, box 16 pt
-settings[result 2] "Open at login": needs 16 pt, box 16 pt
-settings[result 2] "Live updates (unofficial)": needs 16 pt, box 16 pt
-settings[result 2] "Asks Google's web service w…": needs 14 pt, box 14 pt
-settings[result 2] "Paste Private Calendar Addr…": needs 16 pt, box 16 pt
-settings[result 2] "Set Up Calendar Desk…": needs 16 pt, box 16 pt
-settings[result 2] "Connected: 9 events in the …": needs 15 pt, box 15 pt
-settings[result 2] "Made by Manly Beach Labs": needs 16 pt, box 16 pt
-settings[result 2] "More free apps from Manly B…": needs 15 pt, box 15 pt
-settings[result 2] "Website": needs 16 pt, box 16 pt
-settings[result 2] "Follow on X": needs 16 pt, box 16 pt
-settings[result 2] "GitHub": needs 16 pt, box 16 pt
-settings[result 2] "AI Limiter": needs 16 pt, box 16 pt
-settings[result 2] "Not affiliated with Google.": needs 14 pt, box 14 pt
-settings[result 2] "Uninstall Calendar Desk…": needs 14 pt, box 14 pt
-settings[result 3] "Calendar Desk": needs 24 pt, box 24 pt
-settings[result 3] "dev build · Free and open s…": needs 15 pt, box 15 pt
-settings[result 3] "What's new": needs 15 pt, box 15 pt
-settings[result 3] "Settings": needs 16 pt, box 16 pt
-settings[result 3] "Open at login": needs 16 pt, box 16 pt
-settings[result 3] "Live updates (unofficial)": needs 16 pt, box 16 pt
-settings[result 3] "Asks Google's web service w…": needs 14 pt, box 14 pt
-settings[result 3] "Paste Private Calendar Addr…": needs 16 pt, box 16 pt
-settings[result 3] "Set Up Calendar Desk…": needs 16 pt, box 16 pt
-settings[result 3] "Copy your private calendar …": needs 45 pt, box 45 pt
-settings[result 3] "Made by Manly Beach Labs": needs 16 pt, box 16 pt
-settings[result 3] "More free apps from Manly B…": needs 15 pt, box 15 pt
-settings[result 3] "Website": needs 16 pt, box 16 pt
-settings[result 3] "Follow on X": needs 16 pt, box 16 pt
-settings[result 3] "GitHub": needs 16 pt, box 16 pt
-settings[result 3] "AI Limiter": needs 16 pt, box 16 pt
-settings[result 3] "Not affiliated with Google.": needs 14 pt, box 14 pt
-settings[result 3] "Uninstall Calendar Desk…": needs 14 pt, box 14 pt
-settings[result 4] "Calendar Desk": needs 24 pt, box 24 pt
-settings[result 4] "dev build · Free and open s…": needs 15 pt, box 15 pt
-settings[result 4] "What's new": needs 15 pt, box 15 pt
-settings[result 4] "Settings": needs 16 pt, box 16 pt
-settings[result 4] "Open at login": needs 16 pt, box 16 pt
-settings[result 4] "Live updates (unofficial)": needs 16 pt, box 16 pt
-settings[result 4] "Asks Google's web service w…": needs 14 pt, box 14 pt
-settings[result 4] "Paste Private Calendar Addr…": needs 16 pt, box 16 pt
-settings[result 4] "Set Up Calendar Desk…": needs 16 pt, box 16 pt
-settings[result 4] "Couldn't read that address.…": needs 15 pt, box 15 pt
-settings[result 4] "Made by Manly Beach Labs": needs 16 pt, box 16 pt
-settings[result 4] "More free apps from Manly B…": needs 15 pt, box 15 pt
-settings[result 4] "Website": needs 16 pt, box 16 pt
-settings[result 4] "Follow on X": needs 16 pt, box 16 pt
-settings[result 4] "GitHub": needs 16 pt, box 16 pt
-settings[result 4] "AI Limiter": needs 16 pt, box 16 pt
-settings[result 4] "Not affiliated with Google.": needs 14 pt, box 14 pt
-settings[result 4] "Uninstall Calendar Desk…": needs 14 pt, box 14 pt
 == NEXTCAL_FAKE_DEPS=missing:brew,clt,firefoxpwa,runtime
 welcome[install] "Welcome to Calendar Desk!": needs 28 pt, box 28 pt
 welcome[install] "First, a few free tools.": needs 17 pt, box 17 pt
@@ -129,7 +53,6 @@ welcome[install] "All well known. Your passwo…": needs 14 pt, box 14 pt
 welcome[install] "Made by Manly Beach Labs": needs 14 pt, box 14 pt
 welcome[installFailed] "Welcome to Calendar Desk!": needs 28 pt, box 28 pt
 welcome[installFailed] "That did not finish. Try ag…": needs 17 pt, box 17 pt
-welcome[installFailed] "Or use a private calendar a…": needs 15 pt, box 15 pt
 welcome[installFailed] "Apple Developer Tools": needs 28 pt, box 28 pt
 welcome[installFailed] "From Apple": needs 14 pt, box 14 pt
 welcome[installFailed] "Homebrew": needs 14 pt, box 28 pt

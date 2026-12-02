@@ -56,12 +56,11 @@ ORDER: icon title line primary note tiles small made
    title: Welcome to Calendar Desk!
    line: That did not finish. Try again.
    button: Install in Terminal
-   note: Or use a private calendar address: Settings & More.
    tile: Apple Developer Tools | From Apple | icon hammer.fill
    tile: Homebrew | Installs Mac tools | icon shippingbox.fill
    tile: Firefox PWA | Calendar window | icon macwindow
    tile: Firefox engine | From Mozilla | icon globe
-   visible words: 36 (BUDGET installFailed ≤ 45)
+   visible words: 27 (BUDGET installFailed ≤ 45)
 -- lowSpace
    title: Welcome to Calendar Desk!
    line: Your Mac is almost out of space.
@@ -95,10 +94,9 @@ ORDER: icon title line primary note tiles small made
    title: Welcome to Calendar Desk!
    line: That did not finish. Try again.
    button: Install in Terminal
-   note: Or use a private calendar address: Settings & More.
    tile: Firefox PWA | Calendar window | icon macwindow
    tile: Firefox engine | From Mozilla | icon globe
-   visible words: 27 (BUDGET installFailed ≤ 45)
+   visible words: 18 (BUDGET installFailed ≤ 45)
 -- lowSpace
    title: Welcome to Calendar Desk!
    line: Your Mac is almost out of space.
@@ -129,9 +127,8 @@ ORDER: icon title line primary note tiles small made
    title: Welcome to Calendar Desk!
    line: That did not finish. Try again.
    button: Install in Terminal
-   note: Or use a private calendar address: Settings & More.
    tile: Firefox engine | From Mozilla | icon globe
-   visible words: 23 (BUDGET installFailed ≤ 45)
+   visible words: 14 (BUDGET installFailed ≤ 45)
 -- lowSpace
    title: Welcome to Calendar Desk!
    line: Your Mac is almost out of space.
@@ -164,12 +161,11 @@ ORDER: icon title line primary note tiles small made
    title: Welcome to Calendar Desk!
    line: That did not finish. Try again.
    button: Install in Terminal
-   note: Or use a private calendar address: Settings & More.
    tile: Apple Developer Tools | From Apple | icon hammer.fill
    tile: Homebrew | Installs Mac tools | icon shippingbox.fill
    tile: Firefox PWA | Calendar window | icon macwindow
    tile: Firefox engine | From Mozilla | icon globe
-   visible words: 36 (BUDGET installFailed ≤ 45)
+   visible words: 27 (BUDGET installFailed ≤ 45)
 -- lowSpace
    title: Welcome to Calendar Desk!
    line: Your Mac is almost out of space.

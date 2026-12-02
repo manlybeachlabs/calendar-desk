@@ -40,9 +40,9 @@
 +00:10:00 timer live asked: 401; source: none; failures: 2; paused: yes; line: Live updates paused until 10:10.
 +01:10:00 timer live asked: 403; source: none; failures: 2; paused: yes; line: Live updates paused until 11:10.
 == Live updates switched off in Settings, no address: Google is never called, plain line
-+00:00:00 timer live not asked; source: none; failures: 0; paused: no; line: Live updates are off. Add a private address.
-+00:05:00 timer live not asked; source: none; failures: 0; paused: no; line: Live updates are off. Add a private address.
-+00:10:00 timer live not asked; source: none; failures: 0; paused: no; line: Live updates are off. Add a private address.
++00:00:00 timer live not asked; source: none; failures: 0; paused: no; line: Live updates are off. See Settings & More.
++00:05:00 timer live not asked; source: none; failures: 0; paused: no; line: Live updates are off. See Settings & More.
++00:10:00 timer live not asked; source: none; failures: 0; paused: no; line: Live updates are off. See Settings & More.
 == Live updates switched off, with an address: the address is used, Google is never called
 +00:00:00 timer live not asked; source: ics; failures: 0; paused: no; line: (none)
 +00:05:00 timer live not asked; source: ics; failures: 0; paused: no; line: (none)
