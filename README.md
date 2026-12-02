@@ -6,7 +6,7 @@
 
 # Calendar Desk
 
-## Google Calendar on your desk.
+### Google Calendar on your desk.
 
 A free Mac app for people whose day is Google Calendar meetings: your next meeting in the menu bar with a one-click Join, and Google Calendar in its own Mac window, with today's date on its Dock icon.
 
@@ -24,44 +24,35 @@ A free Mac app for people whose day is Google Calendar meetings: your next meeti
 </p>
 
 <p align="center">
-  <img src="docs/images/hero-top.png" width="448" alt="Calendar Desk in the menu bar: the next meeting with its countdown, and the open menu with today's meetings, Join buttons and the documents of a meeting">
+  <a href="#download">Install</a> · <a href="#why-youll-like-it">Features</a> · <a href="#privacy">Privacy</a> · <a href="#faq">FAQ</a> · <a href="docs/roadmap.md">Roadmap</a> · <a href="#for-developers">Build from source</a>
 </p>
 
-<p align="center"><sub>Early release, open source, not affiliated with Google. Live mode is unofficial: <a href="#read-this-first">read this first</a>.</sub></p>
+<p align="center">
+  <a href="https://github.com/manlybeachlabs/calendar-desk/releases"><img src="docs/images/hero-top.png" width="448" alt="Calendar Desk in the menu bar: the next meeting with its countdown, and the open menu with today's meetings, Join buttons and the documents of a meeting"></a>
+</p>
 
----
+> [!NOTE]
+> **Early release**, open source, not affiliated with Google. Calendar Desk reads your calendar the way calendar.google.com does, with your own sign-in. That way is unofficial: [read this first](#read-this-first).
 
 ## Why you'll like it
 
 Built for the person with back-to-back calls who keeps a Google Calendar tab open all day just to see what is next.
 
-### Get to every call on time
+**⏱ Get to every call on time.** Your next meeting and the minutes left sit in the menu bar (`Design review in 45m`). Each call has a **Join** button, and `⌘J` joins the current or next one.
 
-Your next meeting and the minutes left sit in the menu bar: `Design review in 45m`. While a meeting runs it says `▸ Team standup · 10m left`. Every meeting with a call link gets its own **Join** button, and `⌘J` joins the current or next one. Google Meet, Zoom, Microsoft Teams, Webex, Whereby and GoTo links are found for you.
+**👀 See your day at a glance.** One click shows today and tomorrow: times, titles and Join buttons. Meet, Zoom, Teams, Webex, Whereby and GoTo links are found for you.
 
-### See your day at a glance
-
-One click on the menu bar shows today and tomorrow: times, titles and Join buttons, with the meetings you declined left out. Times follow your Mac's 12 or 24 hour setting, and the keyboard and VoiceOver work on every row.
-
-### Everything for the meeting, one click away
-
-The agenda doc, the deck, the Figma file: Drive attachments and links in the description (Google Docs, Sheets, Slides, Figma, Notion, GitHub and others) are listed right under the meeting.
+**📎 Everything for the meeting, one click away.** The agenda doc, the deck, the Figma file: attachments and links in the description are listed right under the meeting.
 
 <img src="docs/images/menu-docs.png" width="400" alt="One meeting zoomed in: its Join button and its documents">
 
-### Google Calendar as its own Mac app
+**🗓 Google Calendar as its own Mac app.** Its own window, tabs and menus, and a Dock icon with today's date. Find it in the Dock and with `⌘Tab`, not among your browser tabs.
 
-Google Calendar gets its own Calendar Desk window, with tabs, its own menus and a Dock icon that shows today's weekday and date (it changes at midnight by itself). Find it in the Dock and with `⌘Tab`, not lost among your browser tabs. A meeting you click opens there, and so does a Google Meet call.
-
-### A calm menu bar when the day is done
-
-No more meetings today? The text goes away and a little beach umbrella takes its place. By night, a moon with stars.
+**🏖 A calm menu bar when the day is done.** No more meetings today? The text gives way to a little beach umbrella, or a moon at night.
 
 <img src="docs/images/idle-beach.png" width="160" alt="The idle menu bar icon by day: a beach umbrella"> <img src="docs/images/idle-moon.png" width="160" alt="The idle menu bar icon by night: a moon with stars">
 
-### Private, free, and yours to read
-
-It runs on your Mac and talks only to Google, with your own sign-in. There is no Calendar Desk server, no account to make, no subscription and no analytics. The whole app is open source (MIT), so you can read every line. More in [Privacy](#privacy).
+**🔒 Private, free, and yours to read.** It runs on your Mac and talks only to Google. No server of ours, no account, no subscription, no analytics, and the code is open (MIT).
 
 ## Read this first
 
@@ -111,27 +102,13 @@ The first time Calendar Desk opens, it shows one small window with one button, a
 
 Reopen the window any time: **Settings & More…**, then **Set Up Calendar Desk…**.
 
-### What the live mode needs
-
-| You want | You need | Disk |
-|---|---|---|
-| **Live updates**, and Meet and documents in their own **Calendar Desk window** | [Homebrew](https://brew.sh) (the standard Mac package manager), Apple's Command Line Tools (needed by Homebrew; macOS shows its own installer), Firefox PWA (`firefoxpwa`), and the Firefox engine that Firefox PWA downloads from Mozilla | Command Line Tools about 1 GB, Firefox engine about 530 MB |
-
-The welcome window does not show these sizes, but the setup console prints what it downloads. Calendar Desk installs only what is missing, and only when you click **Install**. To remove it later: `brew uninstall firefoxpwa`, then delete the folder `~/Library/Application Support/firefoxpwa`. More in [docs/install.md](docs/install.md#requirements-and-how-to-remove-them).
-
-### Live mode is the only route in the app
-
-Calendar Desk reads your calendar with your own Google sign-in in the Calendar Desk window. There is no other way in the app to bring in a calendar, and nothing in the app asks you for a private calendar address.
+Live mode needs about 1.5 GB for Apple's tools and the Firefox engine; the console prints what it downloads. What each tool is, its size and how to remove it: [docs/install.md](docs/install.md#requirements-and-how-to-remove-them). Calendar Desk reads your calendar only with your own sign-in in the Calendar Desk window; nothing in the app asks for a private calendar address.
 
 ## Settings & More
 
-One page, opened from the menu (`⌘,`) or from the Calendar Desk window's app menu.
+One page, from the menu (`⌘,`) or the Calendar Desk window's app menu: **Open at login** (off by default), **Live updates** (on by default) and **Set Up Calendar Desk…**, the version with a **What's new** link, and links to Manly Beach Labs.
 
 <img src="docs/images/settings.png" width="460" alt="The Settings & More page: the app icon, name and version with a What's new link, the Open at login and Live updates switches, the Set Up Calendar Desk button, and links to Manly Beach Labs, X and GitHub">
-
-- **Open at login** (off by default), **Live updates** (on by default, with a help line) and **Set Up Calendar Desk…**.
-- The version, with a **What's new** link to the releases page.
-- **Made by Manly Beach Labs:** links to the website, X and GitHub.
 
 ## How it works, in plain words
 
@@ -154,7 +131,7 @@ The full list of what is read, stored and sent, and how to check it yourself: [d
 
 ## Limits you should know
 
-- **Live mode uses Google's web endpoint, not the official Calendar API.** That is why you need no Google Cloud project. It is unofficial: it may conflict with Google's API terms, and Google can change or block it without notice. When that happens Calendar Desk shows a warning until it is updated. Whether this suits Google's terms for your account is for you to judge, and you use it at your own risk.
+- **Live mode is unofficial** (see [Read this first](#read-this-first)). That is why you need no Google Cloud project, and also why Google can break it without notice. When that happens Calendar Desk shows a warning until it is updated.
 - It uses the first Google account of the Calendar Desk window. Calendars you switched off in Google Calendar are not shown.
 - It shows today and tomorrow. Events you declined and cancelled events are hidden.
 - It does not remind you before a meeting yet (see [What's next](#whats-next)).
@@ -181,7 +158,7 @@ The full list of what is read, stored and sent, and how to check it yourself: [d
 
 **How do I update?** Download the new DMG from the releases page and drag Calendar Desk onto Applications again. Your settings stay.
 
-**How do I remove it?** By hand, in four steps. (1) If you switched on **Open at login**, switch it off in Settings & More first. (2) Choose **Quit Calendar Desk** in the menu bar menu. (3) Drag **Calendar Desk** from Applications to the Trash. (4) Remove the Calendar Desk window, a small separate app in the Applications folder of your home folder: in Terminal run `firefoxpwa site list`, then `firefoxpwa site uninstall <id>` with the id of the one named Calendar Desk (address calendar.google.com; or drag **Calendar Desk** from the Applications folder of your home folder to the Trash). To delete your settings too: `rm -r "$HOME/.config/manly-calendar"`. Homebrew, Firefox PWA and the Firefox engine are kept; [docs/install.md](docs/install.md#uninstall) has every step and [how to remove the tools](docs/install.md#requirements-and-how-to-remove-them).
+**How do I remove it?** Switch **Open at login** off, choose **Quit Calendar Desk** in the menu, drag Calendar Desk from Applications to the Trash, and remove the Calendar Desk window app with `firefoxpwa site uninstall`. Every step, and how to remove the tools too: [docs/install.md](docs/install.md#uninstall).
 
 **Does it work with other calendars?** No. It is built for Google Calendar.
 
@@ -195,10 +172,10 @@ The full list of what is read, stored and sent, and how to check it yourself: [d
 
 Ideas we are working towards, in no fixed order and with no dates. Plans, never promises.
 
-- **Never miss a meeting.** A reminder shortly before each meeting (2 minutes by default, or 0, 1, 5 or 10, or off), a menu bar that gets your attention as a meeting starts, and an optional full-screen notice for the meetings you cannot miss.
+- **Never miss a meeting.** A Mac-style notice before each meeting (2 minutes by default, or 0, 1, 5 or 10, or off), a menu bar item that moves as a meeting starts and stops when you click it, and an optional full-screen notice for the meetings you cannot miss.
 - **Several calendars and accounts.** Work and personal side by side.
-- **Profiles and AI agents.** Switch between Google accounts like Slack workspaces, and let an AI agent help with your calendar through a small `cdesk` command line tool.
-- Planned: an extension mode that reads the calendar page you already have open, so no private API requests are needed (not started, no date).
+- **Profiles and AI agents.** Switch between Google accounts like Slack workspaces, and let an AI agent such as Claude help with your calendar through agent-browser and a small `cdesk` command line tool, with a guide we test on real agents.
+- An idea: an extension mode that reads the calendar page you already have open, so no private API requests are needed (not started, no date).
 
 The whole list, and how to ask for something: [docs/roadmap.md](docs/roadmap.md).
 
@@ -218,7 +195,7 @@ scripts/install.sh            # build and copy Calendar Desk.app into ~/Applicat
 
 - **How it works:** [docs/how-it-works.md](docs/how-it-works.md). In live mode the app copies the cookie store of the Calendar Desk window (a Firefox PWA profile), signs requests like the calendar web page does and asks Google's web endpoint for events. Read the data flow there before you decide to build on it.
 - **Testing without touching your own data:** the tests run on `Tests/fixtures/sample.ics` with a fake clock (`NEXTCAL_NOW`) and time zone (`NEXTCAL_TZ`). `NEXTCAL_HOME` points the app at a scratch settings folder, and `NEXTCAL_FAKE_DEPS` and `NEXTCAL_FAKE_SESSION` fake the first-run checks, so no software is installed.
-- **Command line modes:** `--dump`, `--menu`, `--brand-links`, `--first-run-text`, `--setup-calendar-app [--dry-run]`, `--update-icon`, `--date-icon-check`, `--dock-hook-script`, `--dock-hook-test`, `--launch-table`, `--rename-table`, `--status-lines`, `--settings-text`, `--live-sim`, `--window-table`, `--print-install-script`, `--check-requirements`, `--open-calendar`.
+- **Command line modes** for tests and set-up (`--menu`, `--dump`, `--first-run-text`, `--setup-calendar-app`, and more): listed in [docs/how-it-works.md](docs/how-it-works.md).
 - **How clicks behave (spec and test cases):** [docs/spec-calendar-browsing.md](docs/spec-calendar-browsing.md) and [docs/test-cases-calendar-browsing.md](docs/test-cases-calendar-browsing.md): what a click on a meeting, Join, a document or Open Calendar Desk does in every state of the Calendar window.
 - **The Calendar window's menus, settings and Dock icon (test cases):** [docs/test-cases-calendar-window.md](docs/test-cases-calendar-window.md).
 - **Contributing:** [CONTRIBUTING.md](CONTRIBUTING.md) has the first steps, the rules and the checks to run. Please read the [Code of Conduct](CODE_OF_CONDUCT.md). Security reports: [SECURITY.md](SECURITY.md). Ideas: [docs/roadmap.md](docs/roadmap.md).

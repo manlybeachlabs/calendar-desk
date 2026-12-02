@@ -22,7 +22,7 @@ Today Calendar Desk reads the first Google account of the Calendar Desk window. 
 
 ## Also on the list
 
-- Planned: an extension mode that reads the calendar page you already have open, so no private API requests are needed (not started, no date).
+- An idea: an extension mode that reads the calendar page you already have open, so no private API requests are needed (not started, no date).
 - A Homebrew cask, so one `brew install` line installs it.
 
 ## Ask for something
