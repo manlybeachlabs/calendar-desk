@@ -15,7 +15,7 @@ func findJoinURL(in text: String) -> URL? {
 
 /// `origin` carries the calendar and the account the file stands for (fake accounts, NEXTCAL_ICS_FILES). With an account address, the
 /// person's own answer is the PARTSTAT of the ATTENDEE with that `mailto:` address, ORGANIZER with it means organizerIsSelf.
-/// Google's event type comes from `X-GOOGLE-EVENT-TYPE` (default, focusTime, outOfOffice, workingLocation); a test file may also use `X-NEXTCAL-EVENT-TYPE`.
+/// Google's event type comes from `X-GOOGLE-EVENT-TYPE` (default, focusTime, outOfOffice, workingLocation); a test file may also use `X-TEST-EVENT-TYPE`.
 func buildEvents(_ raws: [RawEvent], from: Date, to: Date, source: String, origin base: EventOrigin = EventOrigin()) -> [Event] {
     var overridden: [String: Set<TimeInterval>] = [:]
     for r in raws {
@@ -37,7 +37,7 @@ func buildEvents(_ raws: [RawEvent], from: Date, to: Date, source: String, origi
                                  location: loc,
                                  attachments: (r["ATTACH"] ?? []).map { (title: $0.params["FILENAME"] ?? "", url: $0.value) })
         var origin = base
-        if let t = (r["X-GOOGLE-EVENT-TYPE"] ?? r["X-NEXTCAL-EVENT-TYPE"])?.first?.value, !t.isEmpty { origin.eventType = t }
+        if let t = (r["X-GOOGLE-EVENT-TYPE"] ?? r["X-TEST-EVENT-TYPE"])?.first?.value, !t.isEmpty { origin.eventType = t }
         if !base.account.isEmpty {
             let me = base.account.lowercased()
             func address(_ p: Prop) -> String { var v = p.value.lowercased(); if v.hasPrefix("mailto:") { v.removeFirst(7) }; return v }

@@ -1,0 +1,2 @@
+Add Google Account… -> calendar-app https://accounts.google.com/AddSession?continue=https://calendar.google.com/calendar/
+route: calendarApp

@@ -405,6 +405,99 @@ check launch-path-call      launch_call
 # One file per fix task in Tests/checks/: each only calls `check` (loaded here so tasks never edit this file at the same time).
 for f in Tests/checks/*.sh; do [ -f "$f" ] && . "$f"; done
 
+# --- Calendars and accounts (spec-reminders-accounts) ---
+# Fake accounts: NEXTCAL_ICS_FILES="path|Calendar|address|#rrggbb[|calendar id];..." (REQ-ACC-12), a fake clock, a scratch settings folder each.
+FX="$PWD/Tests/fixtures"
+ACC_A="$FX/account-a.ics|Work|work@example.com|#4285f4"
+ACC_B="$FX/account-b.ics|Personal|me@example.com|#0b8043"
+ACC_HOL="$FX/holidays-vn.ics|Holidays in Vietnam|me@example.com|#33b679|en.vietnamese#holiday@group.v.calendar.google.com"
+ACC_BDAY="$FX/birthdays.ics|Birthdays|me@example.com|#8e24aa|addressbook#contacts@group.v.calendar.google.com"
+ACC_C="$FX/account-c.ics|Family|me@example.org|#f4511e"
+acc() {   # files, then the command: a fresh settings folder unless ACC_HOME is set
+  local files=$1; shift
+  local h=${ACC_HOME:-$(mktemp -d "$SCRATCH/acc.XXXXXX")}
+  NEXTCAL_HOME="$h" NEXTCAL_ICS_FILES="$files" NEXTCAL_NOW=${ACC_NOW:-2026-12-01T09:00:00+07:00} "$@"
+}
+check acc-01-merged-list      acc "$ACC_A;$ACC_B;$ACC_HOL" "$BIN" --menu       # two accounts: colour dot and short name in each row; declined hidden; focus time and out of office listed
+check acc-01-merged-dump      acc "$ACC_A;$ACC_B;$ACC_HOL" "$BIN" --dump       # calendar, account, answer and event type of each meeting
+acc_settings_text() { acc "$ACC_A;$ACC_B;$ACC_HOL" env NEXTCAL_NO_LOGIN_ITEM=1 "$BIN" --settings-text || true; }
+check acc-01-settings-text    acc_settings_text                                # the section's own text, 25-word budget without names and addresses
+if acc_settings_text | grep -qE "OVER BUDGET|PATH IN TEXT"; then echo "FAILED   acc-01-settings-budget"; fail=1; else echo "ok       acc-01-settings-budget"; fi
+acc_clipping() { acc "$ACC_A;$ACC_B;$ACC_HOL" env NEXTCAL_NO_LOGIN_ITEM=1 NEXTCAL_FAKE_DEPS=ready "$BIN" --clipping | grep -c CLIPPED || true; }
+check acc-01-settings-not-clipped acc_clipping
+acc_off() {   # REQ-ACC-05: an unticked calendar is not read; Settings order and ticks live in calendars.json
+  local h; h=$(mktemp -d "$SCRATCH/acc.XXXXXX")
+  ACC_HOME=$h acc "$ACC_A;$ACC_B" "$BIN" --calendars-sim "untick Personal; tick Personal"
+  echo "-- Personal unticked in calendars.json, then a new start reads only Work:"
+  ACC_HOME=$h acc "$ACC_A;$ACC_B" "$BIN" --calendars-sim "untick Personal" >/dev/null
+  ACC_HOME=$h acc "$ACC_A;$ACC_B" "$BIN" --dump
+}
+check acc-02-untick           acc_off                                        # meetings leave at once from the loaded data; a tick asks a read (reads asked: 1)
+acc_first_seen() {
+  local h; h=$(mktemp -d "$SCRATCH/acc.XXXXXX")
+  echo "-- first time: holidays and birthdays off, the rest on"
+  ACC_HOME=$h acc "$ACC_A;$ACC_B;$ACC_HOL;$ACC_BDAY" "$BIN" --calendar-choices
+  echo "-- the person ticks the holidays; a later read does not undo it"
+  ACC_HOME=$h acc "$ACC_A;$ACC_B;$ACC_HOL;$ACC_BDAY" "$BIN" --calendars-sim "tick Holidays in Vietnam" >/dev/null
+  ACC_HOME=$h acc "$ACC_A;$ACC_B;$ACC_HOL;$ACC_BDAY" "$BIN" --calendar-choices
+}
+check acc-03-first-seen-ticks acc_first_seen
+check acc-04-same-meeting-once acc "$ACC_B;$ACC_A" "$BIN" --dump              # "Shared planning" is on both accounts: once
+acc_discovery() {
+  for answers in "200:a@example.com,200:b@example.org,401" "200:a@example.com,200:b@example.org,200:B@EXAMPLE.org,200:c@example.net" "200:a@example.com,401" "200:a@example.com,403" \
+                 "200:a@example.com,200:b@example.org,200:c@example.net,200:d@example.com,200:e@example.com,200:f@example.com,200:g@example.com" "200"; do
+    echo "== $answers"; NEXTCAL_FAKE_ACCOUNTS="$answers" "$BIN" --accounts-discover
+  done
+}
+check acc-05-discovery        acc_discovery                                   # no network: fake answers; stops at the first 401/403 or a repeated address; at most six
+acc_links() { acc "$ACC_A;$ACC_B" "$BIN" --click-all; }
+check acc-06-links-by-address acc_links                                       # event page and Meet join carry authuser=<address>
+if acc_links | grep -q "/u/[0-9]"; then echo "FAILED   acc-06-no-index-in-links"; fail=1; else echo "ok       acc-06-no-index-in-links"; fi
+acc_one_account() {   # REQ-ACC-07: with one account the menu is the one of today (only the "Updated" line names the source)
+  local a b
+  a=$(NEXTCAL_NOW=2026-12-01T09:00:00+07:00 NEXTCAL_HOME="$SCRATCH/acc-one" NEXTCAL_ICS_FILES="$FX/sample.ics|Calendar|me@example.com|#4285f4" "$BIN" --menu | grep -v '^  Updated')
+  b=$(NEXTCAL_NOW=2026-12-01T09:00:00+07:00 "$BIN" --menu | grep -v '^  Updated')
+  [ "$a" = "$b" ] && echo "one account: same menu as without accounts" || { echo "one account: DIFFERENT"; diff <(echo "$a") <(echo "$b") | head; }
+  NEXTCAL_NOW=2026-12-01T09:00:00+07:00 NEXTCAL_HOME="$SCRATCH/acc-one" NEXTCAL_ICS_FILES="$FX/sample.ics|Calendar|me@example.com|#4285f4" "$BIN" --click-all | diff - <(NEXTCAL_NOW=2026-12-01T09:00:00+07:00 "$BIN" --click-all) >/dev/null \
+    && echo "one account: same links as without accounts" || echo "one account: links DIFFER"
+}
+check acc-07-one-account-unchanged acc_one_account
+check acc-08-accepted-account acc "$ACC_A;$ACC_B" "$BIN" --dump              # accepted on B, not answered on A: shown as B (see its join in acc-06)
+acc_tie() {   # same meeting, nobody accepted: the organizer's account, then Settings order
+  local t="$SCRATCH/acc-tie"; mkdir -p "$t"
+  sed 's/ATTENDEE;PARTSTAT=ACCEPTED:mailto:me@example.com/ATTENDEE;PARTSTAT=NEEDS-ACTION:mailto:me@example.com/' "$FX/account-b.ics" > "$t/b.ics"
+  echo "-- both not answered, Settings order A, B:"; acc "$ACC_A;$t/b.ics|Personal|me@example.com|#0b8043" "$BIN" --dump | grep "Shared planning"
+  echo "-- both not answered, Settings order B, A:"; acc "$t/b.ics|Personal|me@example.com|#0b8043;$ACC_A" "$BIN" --dump | grep "Shared planning"
+  sed 's/ORGANIZER:mailto:boss@example.com/ORGANIZER:mailto:me@example.com/' "$t/b.ics" > "$t/c.ics"
+  echo "-- both not answered, B is the organizer, Settings order A, B:"; acc "$ACC_A;$t/c.ics|Personal|me@example.com|#0b8043" "$BIN" --dump | grep "Shared planning"
+  sed 's/PARTSTAT=ACCEPTED:mailto:me@example.com/PARTSTAT=DECLINED:mailto:me@example.com/' "$FX/account-b.ics" > "$t/d.ics"
+  echo "-- declined on B, not answered on A:"; acc "$ACC_A;$t/d.ics|Personal|me@example.com|#0b8043" "$BIN" --dump | grep "Shared planning"
+}
+check acc-08-account-choice-ties acc_tie
+acc_signed_out() {   # REQ-ACC-11: an account that is gone leaves the menu; its ticks stay for 30 days
+  local h; h=$(mktemp -d "$SCRATCH/acc.XXXXXX")
+  cat > "$h/calendars.json" <<'JSON'
+{"version":1,"accounts":{
+ "gone@example.net":{"lastSeen":1795917600,"calendars":{"Old":true,"Other":false}},
+ "ancient@example.net":{"lastSeen":1792634400,"calendars":{"Old":true}}}}
+JSON
+  ACC_HOME=$h acc "$ACC_A" "$BIN" --menu | grep -E "^  [●0-9▸]"
+  ACC_HOME=$h acc "$ACC_A" "$BIN" --calendar-choices
+  echo "calendars.json keeps gone@example.net: $(grep -c 'gone@example.net' "$h/calendars.json"); drops ancient@example.net (40 days): $(grep -c 'ancient@example.net' "$h/calendars.json")"
+}
+check acc-09-signed-out-keeps-ticks acc_signed_out
+check acc-10-add-account-route "$BIN" --add-account-route                    # AddSession page in the Calendar window, nothing else
+check acc-11-same-short-name  acc "$ACC_B;$ACC_C" "$BIN" --menu              # me@example.com and me@example.org: full addresses in the rows
+# REQ-ACC-06: Calendar Desk never writes to Google. No request in the code uses a method other than GET.
+acc_no_writes() {
+  grep -nE 'httpMethod *= *"(POST|PUT|PATCH|DELETE)"|"(POST|PUT|PATCH|DELETE)" *,? *forHTTPHeaderField|httpBody|uploadTask|\.upload\(' Sources/CalendarDesk/*.swift | grep -v "^Sources/CalendarDesk/ReminderPreview" || true
+  echo "writes to Google found above: none expected"
+}
+check acc-06-no-google-writes acc_no_writes
+# live discovery degrades safely: the pure rule on the fake answers of the real code path (index 1 not 200 = one account, as today)
+acc_degrade() { NEXTCAL_FAKE_ACCOUNTS="200:me@example.com,429" "$BIN" --accounts-discover; NEXTCAL_FAKE_ACCOUNTS="200:me@example.com,0" "$BIN" --accounts-discover; }
+check acc-05-live-degrades-to-one acc_degrade
+
 # Nothing in the suite touched the scratch HOME (every command ran with NEXTCAL_HOME set or its own home)
 if [ -z "$(find "$HOME" -mindepth 1 2>/dev/null | head -1)" ]; then echo "ok       suite-leaves-home-empty"; else echo "FAILED   suite-leaves-home-empty"; find "$HOME" | head; fail=1; fi
 

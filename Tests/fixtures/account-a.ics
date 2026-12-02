@@ -6,8 +6,8 @@ UID:design-review@test
 DTSTART;TZID=Asia/Ho_Chi_Minh:20261201T100000
 DTEND;TZID=Asia/Ho_Chi_Minh:20261201T103000
 SUMMARY:Design review: reminders
-ORGANIZER:mailto:work@acme.test
-ATTENDEE;PARTSTAT=ACCEPTED:mailto:work@acme.test
+ORGANIZER:mailto:work@example.com
+ATTENDEE;PARTSTAT=ACCEPTED:mailto:work@example.com
 X-GOOGLE-CONFERENCE:https://meet.google.com/aaa-design-rev
 END:VEVENT
 BEGIN:VEVENT
@@ -15,9 +15,9 @@ UID:shared-plan@test
 DTSTART;TZID=Asia/Ho_Chi_Minh:20261201T110000
 DTEND;TZID=Asia/Ho_Chi_Minh:20261201T113000
 SUMMARY:Shared planning
-ORGANIZER:mailto:boss@acme.test
-ATTENDEE;PARTSTAT=NEEDS-ACTION:mailto:work@acme.test
-ATTENDEE;PARTSTAT=ACCEPTED:mailto:me@home.test
+ORGANIZER:mailto:boss@example.com
+ATTENDEE;PARTSTAT=NEEDS-ACTION:mailto:work@example.com
+ATTENDEE;PARTSTAT=ACCEPTED:mailto:me@example.com
 X-GOOGLE-CONFERENCE:https://meet.google.com/ppp-plan-shared
 END:VEVENT
 BEGIN:VEVENT
@@ -25,7 +25,7 @@ UID:lunch@test
 DTSTART;TZID=Asia/Ho_Chi_Minh:20261201T120000
 DTEND;TZID=Asia/Ho_Chi_Minh:20261201T130000
 SUMMARY:Declined lunch
-ATTENDEE;PARTSTAT=DECLINED:mailto:work@acme.test
+ATTENDEE;PARTSTAT=DECLINED:mailto:work@example.com
 END:VEVENT
 BEGIN:VEVENT
 UID:focus-block@test

@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- **Several calendars and accounts.** Settings & More has a **Calendars and Accounts** section: each Google account signed in to the Calendar window (its address and "Signed in"), and under it every calendar with a tick, its colour dot and its name. A ticked calendar shows in the menu bar and reminds; an unticked one is not read, and its meetings leave the menu at once. Holidays and birthdays start unticked, the rest follow Google's own tick the first time; later changes in Google do not override your choice. The ticks are kept in `calendars.json` (an account that signs out keeps its ticks for 30 days). Calendar Desk never writes to Google.
+- **One list for all accounts.** With two or more accounts ticked, each menu row shows the calendar's colour dot and the account's short name after the time (the full address when two accounts share it); with one account the menu is as before. A meeting that is on two accounts shows once, with the account that accepted it (then tentative, then not answered; the organizer's on a tie; declined never).
+- **Links carry the account.** The event page and a Google Meet Join add `authuser=<address>` (never an account number), so a call opens in the account it belongs to. **Add Google Account…** opens Google's own sign-in in the Calendar window.
+- **Reading other accounts is unverified.** The live read of a second account follows the plan but was not tried against Google (it needs a sign-in); if Google does not answer for it, the app shows one account as before. Developers: `NEXTCAL_ICS_FILES="path|Calendar|address|#rrggbb[|id];..."` loads fake accounts, and `--accounts-discover`, `--calendar-choices`, `--calendars-sim` and `--add-account-route` print what the app decides.
+
 ## 0.2.0
 
 The first public release, marked as an early release: expect rough edges. Calendar Desk is now a free Mac app you can download.

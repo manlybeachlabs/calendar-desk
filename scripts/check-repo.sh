@@ -111,7 +111,7 @@ before=$FAILS
 scan personal-data "$TMP/text.txt" '/Users/[A-Za-z0-9._-]+/|/home/[a-z][A-Za-z0-9._-]+/|C:\\Users\\'
 # emails (examples and noreply addresses are fine)
 tr '\n' '\0' < "$TMP/text.txt" | xargs -0 -r grep -HnIE -e '[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}' 2>/dev/null \
-  | grep -vE '@(example\.(com|org|net)|users\.noreply\.github\.com)|noreply@' > "$TMP/emails.txt" || true
+  | grep -vE '@(example\.(com|org|net)|group\.v\.calendar\.google\.com|users\.noreply\.github\.com)|noreply@' > "$TMP/emails.txt" || true
 if [ -s "$TMP/emails.txt" ]; then
   while IFS= read -r line; do fail personal-data "email address: $(printf '%s' "$line" | cut -c1-140)"; done < "$TMP/emails.txt"
 fi

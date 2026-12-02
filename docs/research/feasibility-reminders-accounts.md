@@ -101,3 +101,35 @@ Read on 2026-12-02 from `origin/ux1-staging` (3b3578b). Labels: `[Code]` seen in
 | R10 | Display asleep or screen locked while the Mac is awake | Medium | Reminder fires unseen | Hold marks; show on unlock (REQ-REM-54) |
 | R11 | No public picture of Notion Calendar's notice | Certain | T1's side-by-side incomplete | Owner screenshot or accepted exception (card question) |
 | R9 | The feature cannot be shown with real data (rules: no owner data) | Certain | Evidence uses fake ICS only | `NEXTCAL_ICS_FILES` and `NEXTCAL_NOW`; the 2-account live read is checked with a test account only |
+
+## Go/no-go (job 2)
+
+**Not run.** REQ-ACC-00 needs a Google sign-in with a throwaway account, and job 2 was not allowed to sign in to anything or to call
+Google. So nothing in this section is verified against Google: it is code that follows the spec and degrades safely.
+
+What the code does (`GoogleSession.swift`, `Accounts.swift`):
+
+- Index 0 is read exactly as before (`X-Goog-AuthUser: 0`). The account address is the `id` of the calendarList entry with
+  `primary: true`.
+- Indexes 1 to 5 are tried with `X-Goog-AuthUser: N` through the same `clients6` call and the same page key, when the lists are
+  read (every 30 minutes, or when Settings & More opens or regains focus). The search stops at the first answer that is not 200,
+  has no primary address, or repeats an address (compared without case). Accounts are keyed by address, never by index.
+- If index 1 does not answer 200 (the likely result if the header does not work this way), the app has one account and behaves as
+  before. A 429 anywhere stops the poll as today (LiveGuard). A 401 or 403 on a later account's events means that account signed
+  out: it is skipped and the lists are read again next time.
+- Links add `authuser=<address>` only when two or more accounts are known, so a one-account app opens the same links as before.
+- Tested without Google: `CalendarDesk --accounts-discover` with `NEXTCAL_FAKE_ACCOUNTS="200:a@example.com,200:b@example.org,401"`
+  (case `acc-05-discovery`), and fake calendars with `NEXTCAL_ICS_FILES`.
+
+What the owner can check with a throwaway Google account (never the real one), in a scratch Calendar profile:
+
+1. Sign in to the throwaway account in the Calendar window, then add a second account (menu: Add Google Account…, or Google's own
+   account chooser). Keep both signed in.
+2. Run Calendar Desk against that profile (`NEXTCAL_PROFILE_DIR=<scratch profile>`), open Settings & More. Expected: two addresses
+   under "Calendars and Accounts", each with its calendars. If only one shows, `X-Goog-AuthUser: 1` does not answer 200 through
+   `clients6` with this key: the fallback in REQ-ACC-00 (page `calendar/u/1/r`, its own key) is needed.
+3. Put a meeting with a Google Meet link on the second account and click Join in the menu. Expected: the Meet page opens in the
+   second account (the address is in `authuser=`). If it opens in the first, `authuser=<address>` is not honoured and the link
+   form must change (try `authuser=<index>` for that one link only).
+4. Sign out of the second account in the Calendar window, wait for the next read (or reopen Settings). Expected: it leaves the
+   list and the menu; `calendars.json` in the settings folder still holds its ticks.

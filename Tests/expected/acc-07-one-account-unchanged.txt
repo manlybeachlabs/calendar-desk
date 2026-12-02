@@ -1,0 +1,2 @@
+one account: same menu as without accounts
+one account: same links as without accounts

@@ -23,9 +23,11 @@ import Cocoa
 //   CalendarDesk --quit            quit the running copy and exit (the Calendar window's Quit uses it)
 //   CalendarDesk --minimal-menu / --login-approval-text   print the small menu of Settings and Welcome / the login approval note, then exit
 //   CalendarDesk --reminder-preview DIR   draw the proposed reminder notice, menu bar signal, full-screen reminder and settings (light and dark) into DIR, then exit
+//   CalendarDesk --accounts-discover / --calendar-choices / --calendars-sim "untick Name; tick Name" / --add-account-route   print what the several-accounts code decides (fake accounts, no network), then exit
 //   CalendarDesk --brand-links     print every link to Manly Beach Labs the app can open (with its utm_ tags), then exit
 //
-// Environment (tests): NEXTCAL_ICS_FILE=<path or url> uses only that ICS source,
+// Environment (tests): NEXTCAL_ICS_FILES="path|Calendar|address|#rrggbb[|calendar id];..." loads fake accounts (overrides NEXTCAL_ICS_FILE), NEXTCAL_FAKE_ACCOUNTS="200:a@example.com,200:b@example.org,401" fakes the account discovery,
+//                      NEXTCAL_ICS_FILE=<path or url> uses only that ICS source,
 //                      NEXTCAL_NOW=<ISO 8601> fakes the current time, NEXTCAL_TZ=<zone id> fixes the time zone, NEXTCAL_DEBUG=1 logs the status item frame,
 //                      NEXTCAL_HOME=<folder> keeps settings there instead of ~/.config/manly-calendar,
 //                      NEXTCAL_OPEN_LOG=<file> appends the URL of every page the app would open instead of opening it,
@@ -388,7 +390,7 @@ if CommandLine.arguments.contains("--click-all") {
     try? FileManager.default.removeItem(at: log)
     exit(0)
 }
-// CalendarDesk --accounts-discover: account discovery on fake answers (NEXTCAL_FAKE_ACCOUNTS="200:a@x.test,200:b@y.test,401"), no network
+// CalendarDesk --accounts-discover: account discovery on fake answers (NEXTCAL_FAKE_ACCOUNTS="200:a@example.com,200:b@example.org,401"), no network
 if CommandLine.arguments.contains("--accounts-discover") {
     let answers = fakeAccountAnswers(ProcessInfo.processInfo.environment["NEXTCAL_FAKE_ACCOUNTS"] ?? "")
     let d = discoverAccounts { i in i < answers.count ? answers[i] : AccountAnswer(status: 401, address: nil) }

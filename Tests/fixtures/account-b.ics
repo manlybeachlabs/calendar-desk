@@ -6,7 +6,7 @@ UID:sync-acme@test
 DTSTART;TZID=Asia/Ho_Chi_Minh:20261201T100000
 DTEND;TZID=Asia/Ho_Chi_Minh:20261201T104500
 SUMMARY:Weekly sync with Acme
-ORGANIZER:mailto:me@home.test
+ORGANIZER:mailto:me@example.com
 X-GOOGLE-CONFERENCE:https://meet.google.com/bbb-sync-acme
 END:VEVENT
 BEGIN:VEVENT
@@ -14,9 +14,9 @@ UID:shared-plan@test
 DTSTART;TZID=Asia/Ho_Chi_Minh:20261201T110000
 DTEND;TZID=Asia/Ho_Chi_Minh:20261201T113000
 SUMMARY:Shared planning
-ORGANIZER:mailto:boss@acme.test
-ATTENDEE;PARTSTAT=ACCEPTED:mailto:me@home.test
-ATTENDEE;PARTSTAT=NEEDS-ACTION:mailto:work@acme.test
+ORGANIZER:mailto:boss@example.com
+ATTENDEE;PARTSTAT=ACCEPTED:mailto:me@example.com
+ATTENDEE;PARTSTAT=NEEDS-ACTION:mailto:work@example.com
 X-GOOGLE-CONFERENCE:https://meet.google.com/ppp-plan-shared
 END:VEVENT
 BEGIN:VEVENT

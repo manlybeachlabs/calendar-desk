@@ -1,0 +1,8 @@
+  10:00 – 10:30  Design review: reminders   [Join button]
+  11:00 – 11:30  Shared planning   [Join button]
+  13:30 – 15:00  Focus time
+  15:30 – 16:00  Out of office
+account work@example.com: signed in
+  [x] Work (Work) #4285f4
+account gone@example.net: signed out, ticks kept, 28 days left
+calendars.json keeps gone@example.net: 1; drops ancient@example.net (40 days): 0

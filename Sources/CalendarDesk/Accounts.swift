@@ -26,7 +26,7 @@ enum CalendarRules {
     static let keepDays = 30.0   // REQ-ACC-11
 }
 
-/// "a@x.test" -> "a". When two shown accounts share the short name, both show the full address (REQ-ACC-07).
+/// "a@example.com" -> "a". When two shown accounts share the short name, both show the full address (REQ-ACC-07).
 func accountLabels(_ addresses: [String]) -> [String: String] {
     func short(_ a: String) -> String { a.split(separator: "@", maxSplits: 1, omittingEmptySubsequences: false).first.map(String.init) ?? a }
     var count: [String: Int] = [:]
@@ -192,7 +192,7 @@ func discoverAccounts(maxIndex: Int = 6, ask: (Int) throws -> AccountAnswer) ret
     return Discovery(accounts: found, stoppedAt: nil, reason: "all \(maxIndex) indexes answered")
 }
 
-/// Tests: `NEXTCAL_FAKE_ACCOUNTS="200:a@x.test,200:b@y.test,401"` gives the answer of each index (no network). Past the end: 401.
+/// Tests: `NEXTCAL_FAKE_ACCOUNTS="200:a@example.com,200:b@example.org,401"` gives the answer of each index (no network). Past the end: 401.
 func fakeAccountAnswers(_ spec: String) -> [AccountAnswer] {
     spec.split(separator: ",").map { part in
         let f = part.split(separator: ":", maxSplits: 1).map { $0.trimmingCharacters(in: .whitespaces) }
