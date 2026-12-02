@@ -37,7 +37,7 @@ Calendar Desk has no calendar to read yet.
 - **Prefer Terminal?** **Open in Terminal instead** (in the installing stage) runs the same script in a Terminal window.
 - **Command Line Tools:** Calendar Desk first asks macOS for them the way Homebrew's installer does, with no window. If macOS does not offer them that way, Apple's own installer window opens: click **Install** there and wait; the setup continues when it is done. This download can take a while. The status line says "Apple's own installer is open. Click Install there." and **Show Apple's Installer** brings the window forward; if you still do not see it, click its icon in the Dock.
 - **"Your Mac is almost out of space."** The welcome window shows this when the Mac is very low on free disk space. Press **Open Storage Settings…**, free some space (empty the Trash, remove large files); the window carries on by itself.
-- **Your Mac password:** when macOS needs it, a **Mac password** field appears under the console (nothing shows while you type; that is normal). You need an administrator account.
+- **Your Mac password:** macOS asks for it in its own window ("Calendar Desk wants to make changes"). You need an administrator account. Clicked Cancel there? Press **Install** again.
 - No internet or a firewall that blocks `raw.githubusercontent.com`, GitHub or Mozilla's download servers stops the install. Try another network.
 - You can read the script before you run it: [install.md](install.md#what-the-install-script-does).
 

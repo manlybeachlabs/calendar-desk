@@ -97,6 +97,8 @@ struct ConsoleBuffer {
 /// What the script says to the window on file descriptor 3.
 enum SetupEvent: Equatable {
     case step(Requirement), percent(Requirement, Int), done(Requirement), fail(String)
+    /// The script needs an administrator's OK (Apple's tools, Homebrew): the app asks macOS with its own password window.
+    case admin
 }
 
 /// Pure. `@@step <item>`, `@@percent <item> <0-100>`, `@@done <item>`, `@@fail <reason>`; anything else is nil.
@@ -111,6 +113,7 @@ func parseMachineLine(_ line: String) -> SetupEvent? {
         guard let r = Requirement(rawValue: w[1]), let n = Int(w[2]), n >= 0 else { return nil }
         return .percent(r, min(n, 100))
     case ("fail", 2): return w[1].allSatisfy({ $0.isLetter || $0 == "-" }) ? .fail(w[1]) : nil
+    case ("admin", 1): return .admin
     default: return nil
     }
 }
@@ -138,15 +141,18 @@ struct SetupState: Equatable {
     var current: Requirement?
     var percents: [Requirement: Int] = [:]
     var failure: String?
+    /// True from `@@admin` until the next step: macOS's password window is (about to be) on screen.
+    var waitingForAdmin = false
 
     static let weights: [Requirement: Int] = [.clt: 35, .brew: 25, .firefoxpwa: 15, .runtime: 25]
 
     mutating func apply(_ e: SetupEvent) {
         switch e {
-        case .step(let r): if items.contains(r) { current = r }
+        case .step(let r): if items.contains(r) { current = r }; waitingForAdmin = false
         case .percent(let r, let n): percents[r] = n
-        case .done(let r): done.insert(r); percents[r] = 100
-        case .fail(let reason): failure = reason
+        case .done(let r): done.insert(r); percents[r] = 100; waitingForAdmin = false
+        case .fail(let reason): failure = reason; waitingForAdmin = false
+        case .admin: waitingForAdmin = true
         }
     }
 
@@ -177,7 +183,9 @@ extension Strings {
         guard let item = item else { return "Getting started…" }
         switch item {
         case .clt: return appleWindow ? appleOwnWindowLine : "Installing Apple's developer tools…"
-        case .brew: return "Installing Homebrew…"
+        case .brew:
+            if let p = percent, p < 100 { return "Downloading Homebrew… \(p) %" }
+            return "Installing Homebrew…"
         case .firefoxpwa: return "Installing Firefox PWA…"
         case .runtime:
             if let p = percent, p >= 100 { return "Installing the Firefox engine…" }
@@ -309,7 +317,11 @@ final class SetupRunner {
     private func drainEvents() {
         guard events >= 0 else { return }
         let r = readAll(events)
-        for l in lines.feed(r.data) { if let e = parseMachineLine(l) { state.apply(e) } }
+        for l in lines.feed(r.data) {
+            guard let e = parseMachineLine(l) else { continue }
+            state.apply(e)
+            if e == .admin { DispatchQueue.main.async { AdminSteps.request() } }
+        }
         if r.ended { eventSource?.cancel(); eventSource = nil }
     }
 
@@ -350,4 +362,84 @@ final class SetupRunner {
             }
         }
     }
+}
+
+
+// MARK: The administrator steps (macOS's own password window)
+
+/// Apple's tools and Homebrew need an administrator. In the Welcome window nobody types a password into Calendar Desk: the script
+/// says `@@admin`, and the app asks macOS to run a short, fixed script as an administrator (`do shell script ... with administrator
+/// privileges`). macOS shows its own window ("Calendar Desk wants to make changes"), takes the password or Touch ID itself and
+/// never gives it to the app. The root script installs Apple's tools with `softwareupdate` and Homebrew from Homebrew's signed
+/// installer package (downloaded, resumably, by the script beforehand), writes its output to a log the script shows in the pane,
+/// and its result to a file the script waits for. In Terminal (the fallback) the script uses `sudo` as before.
+enum AdminSteps {
+    static var logURL: URL { Config.dir.appendingPathComponent("CalendarDesk-admin.log") }
+    static var resultURL: URL { Config.dir.appendingPathComponent("CalendarDesk-admin.result") }
+    static var packageURL: URL { Requirements.cacheDir.appendingPathComponent("Homebrew.pkg") }
+    /// Homebrew signs its installer package with this Developer ID team. The package is for Apple silicon only: on an Intel Mac
+    /// the script installs Homebrew with Homebrew's install.sh, which asks for the password with sudo in the setup pane.
+    static let homebrewTeam = "927JGANW46"   // read from Homebrew.pkg 7.0.18 with pkgutil --check-signature (notarized)
+
+    /// The script run as root. Fixed text: only the paths and the user's short name go in, all quoted.
+    static func rootScript(user: String = NSUserName()) -> String {
+        let q = Requirements.shellQuote
+        return #"""
+        #!/bin/bash
+        # Calendar Desk: the administrator steps, run by macOS after you allowed them in its own password window.
+        # Installs only Apple's Command Line Tools (softwareupdate, the route of Homebrew's install.sh, BSD 2-Clause) and Homebrew
+        # (Homebrew's signed installer package). Nothing else.
+        LOG=\#(q(logURL.path)); RESULT=\#(q(resultURL.path)); PKG=\#(q(packageURL.path)); OWNER=\#(q(user))
+        exec >>"$LOG" 2>&1
+        rc=0
+        if ! /usr/bin/xcode-select -p >/dev/null 2>&1; then
+          echo "@@step clt"
+          echo "Installing Apple's developer tools with softwareupdate…"
+          P=/tmp/.com.apple.dt.CommandLineTools.installondemand.in-progress
+          /usr/bin/touch "$P"
+          L=$(/usr/sbin/softwareupdate -l 2>&1 | grep -B 1 -E 'Command Line Tools' | awk -F'*' '/^ *\*/ {print $2}' | sed -e 's/^ *Label: //' -e 's/^ *//' | sort -V | tail -n1)
+          if [ -n "$L" ]; then
+            echo "Installing $L"
+            /usr/sbin/softwareupdate -i --verbose "$L" && /usr/bin/xcode-select --switch /Library/Developer/CommandLineTools
+          fi
+          /bin/rm -f "$P"
+        fi
+        if [ ! -x /opt/homebrew/bin/brew ] && [ ! -x /usr/local/bin/brew ] && /usr/bin/xcode-select -p >/dev/null 2>&1 \
+           && { [ -f "$PKG" ] || [ -f "$PKG.part" ]; }; then
+          echo "@@step brew"
+          # the package may still be downloading (Calendar Desk does that as you, at the same time): wait for it, at most an hour
+          [ -f "$PKG" ] || echo "Waiting for Homebrew's installer to finish downloading…"
+          w=0; until [ -f "$PKG" ] || [ -f "$PKG.failed" ] || [ "$w" -ge 3600 ]; do sleep 2; w=$((w + 2)); done
+        fi
+        if [ ! -x /opt/homebrew/bin/brew ] && [ ! -x /usr/local/bin/brew ] && [ -f "$PKG" ]; then
+          echo "Installing Homebrew from Homebrew's installer package…"
+          if /usr/sbin/pkgutil --check-signature "$PKG" | grep -q "(\#(homebrewTeam))"; then
+            /usr/sbin/installer -pkg "$PKG" -target / || rc=2
+          else
+            echo "Homebrew's installer package is not signed by Homebrew. Not installed."; rc=3
+          fi
+        fi
+        echo "$rc" > "$RESULT.tmp"
+        /usr/sbin/chown "$OWNER" "$LOG" "$RESULT.tmp"
+        /bin/mv -f "$RESULT.tmp" "$RESULT"
+
+        """#
+    }
+
+    /// Asks macOS to run the root script. Returns at once: the script runs in the background and writes its result file.
+    /// No OK (Cancel in macOS's window): the result file says "cancelled".
+    static func request() {
+        try? FileManager.default.removeItem(at: resultURL)
+        if ProcessInfo.processInfo.environment["NEXTCAL_FAKE_ADMIN"] == "cancel" { writeResult("cancelled"); return }
+        let b64 = Data(rootScript().utf8).base64EncodedString()
+        let source = "do shell script \"/bin/echo \(b64) | /usr/bin/base64 -D | /bin/bash >/dev/null 2>&1 &\" with administrator privileges"
+        var error: NSDictionary?
+        NSAppleScript(source: source)?.executeAndReturnError(&error)
+        if let e = error {
+            let n = (e[NSAppleScript.errorNumber] as? Int) ?? 0
+            logDetail("setup: administrator steps not started (\(n))")
+            writeResult(n == -128 ? "cancelled" : "failed")
+        }
+    }
+    private static func writeResult(_ s: String) { try? Data((s + "\n").utf8).write(to: resultURL, options: .atomic) }
 }

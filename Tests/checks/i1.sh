@@ -17,8 +17,9 @@ i1_script_shape() {
   echo "--retry only on the Homebrew installer fetch: $(grep -c -e '--retry' "$f") line(s)"
   local dl step; dl=$(grep -n '^\[ -d "\$RUNTIME_APP" \] || start_engine_download' "$f" | head -1 | cut -d: -f1); step=$(grep -n 'emit "step clt"' "$f" | head -1 | cut -d: -f1)
   [ -n "$dl" ] && [ -n "$step" ] && [ "$dl" -lt "$step" ] && echo "the download starts before the clt step: yes" || echo "the download starts before the clt step: NO"
-  local sudo_line; sudo_line=$(grep -n '^  sudo -v' "$f" | head -1 | cut -d: -f1)
-  [ -n "$sudo_line" ] && [ "$sudo_line" -lt "$dl" ] && echo "sudo -v once, before the download starts: yes" || echo "sudo -v once, before the download starts: NO"
+  local sudo_line; sudo_line=$(grep -n '^ *sudo -v ||' "$f" | head -1 | cut -d: -f1)
+  local admin_line; admin_line=$(grep -n '^    admin_steps$' "$f" | head -1 | cut -d: -f1)
+  [ -n "$sudo_line" ] && [ -n "$admin_line" ] && [ "$dl" -lt "$admin_line" ] && [ "$dl" -lt "$sudo_line" ] && echo "the download starts first, then the password is asked (macOS's window in the Welcome window, sudo in Terminal): yes" || echo "the download starts first, then the password is asked: NO"
   echo "sudo -v lines: $(grep -c 'sudo -v' "$f"), keep-alive: $(grep -c 'sudo -n -v' "$f")"
   echo "script opens Terminal: $(grep -c 'open -a Terminal' "$f" | sed 's/^0$/no/;s/^[1-9].*$/YES/')"
   echo "in-window path opens Terminal: $(sed -n '/private func installInWindow/,/^    }/p' Sources/CalendarDesk/FirstRunWindow.swift | grep -c 'installInTerminal\|writeAndOpenInstaller\|NSWorkspace\|open -a' | sed 's/^0$/no/;s/^[1-9].*$/YES/')"
@@ -82,3 +83,17 @@ HDI
   rm -rf "$t"
 }
 check i1-local-route i1_local_route
+
+# the administrator steps: run as root by macOS after its own password window; fixed text, signed package only
+i1_admin_script() {
+  local f; f=$(mktemp); NEXTCAL_HOME=/nonexistent-manly-calendar-test/home "$BIN" --print-admin-script > "$f"
+  bash -n "$f" && echo "bash -n: ok"
+  echo "Homebrew package checked for Homebrew's team before installing: $(grep -c 'pkgutil --check-signature "$PKG" | grep -q "(927JGANW46)"' "$f" | sed 's/^1$/yes/;s/^0$/NO/')"
+  echo "installer -pkg only after that check: $(awk '/check-signature/ {c=NR} /installer -pkg/ {i=NR} END {print (c && i > c) ? "yes" : "NO"}' "$f")"
+  echo "Apple's tools through softwareupdate: $(grep -c '/usr/sbin/softwareupdate -i --verbose' "$f" | sed 's/^1$/yes/;s/^0$/NO/')"
+  echo "no curl, no download as root: $(grep -cE 'curl|wget' "$f" | sed 's/^0$/yes/;s/^[1-9].*$/NO/')"
+  echo "result and log given back to the user: $(grep -c 'chown "$OWNER" "$LOG" "$RESULT.tmp"' "$f" | sed 's/^1$/yes/;s/^0$/NO/')"
+  echo "the window's script asks for it only in the window, on Apple silicon: $(NEXTCAL_HOME=/nonexistent-manly-calendar-test/home NEXTCAL_PWA_DIR=/nonexistent-manly-calendar-test/firefoxpwa NEXTCAL_FAKE_DEPS=missing "$BIN" --print-install-script | grep -c 'uname -m)" = arm64 ]; then PKG_ROUTE=1' | sed 's/^1$/yes/;s/^0$/NO/')"
+  rm -f "$f"
+}
+check i1-admin-script i1_admin_script

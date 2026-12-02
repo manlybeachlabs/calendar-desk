@@ -148,6 +148,7 @@ if let i = CommandLine.arguments.firstIndex(of: "--open-link") {   // the click 
     if let u = CommandLine.arguments.dropFirst(i + 1).first.flatMap({ URL(string: $0) }) { openLinkURL(u) }
     exit(0)
 }
+if CommandLine.arguments.contains("--print-admin-script") { print(AdminSteps.rootScript(user: "someone"), terminator: ""); exit(0) }   // the administrator steps (root), to read
 if CommandLine.arguments.contains("--print-install-script") { print(Requirements.installScript(items: Requirements.missing()), terminator: ""); exit(0) }
 if CommandLine.arguments.contains("--check-requirements") {
     let m = Requirements.missing()

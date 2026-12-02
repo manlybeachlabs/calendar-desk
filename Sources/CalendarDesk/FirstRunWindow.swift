@@ -568,7 +568,7 @@ extension FirstRunWindow {
         bar.doubleValue = Double(overall); percentLabel.stringValue = "\(overall) %"
         let appleOpen = st.current == .clt && Requirements.appleInstallerApp() != nil
         let wantsPassword = runner.wantsHiddenLine
-        let status = wantsPassword ? Strings.passwordHint : Strings.installStatus(item: st.current, percent: st.current.flatMap { st.percents[$0] }, appleWindow: appleOpen)
+        let status = wantsPassword ? Strings.passwordHint : st.waitingForAdmin ? Strings.adminHint : Strings.installStatus(item: st.current, percent: st.current.flatMap { st.percents[$0] }, appleWindow: appleOpen)
         if status != statusLabel.stringValue { statusLabel.stringValue = status; announce(status, ""); changedLayout = true }
         if appleButton.isHidden == appleOpen { appleButton.isHidden = !appleOpen }
         if askedPassword != wantsPassword {   // macOS's own prompt waits in the terminal: show it, put the typing there, outline it

@@ -71,6 +71,7 @@ ORDER: icon title line primary note tiles small made
    tile: Firefox PWA | Calendar window | icon macwindow
    tile: Firefox engine | From Mozilla | icon globe
    reason admin: This needs a Mac administrator account.
+   reason admin-cancelled: macOS's password window was cancelled. Press Install to try again.
    reason network: No internet connection. Connect and try again.
    reason clt-cancelled: Apple's installer was closed. Try again and click Install.
    reason clt-timeout: Apple's installer did not finish. Try again. + note
@@ -123,6 +124,7 @@ ORDER: icon title line primary note tiles small made
    tile: Firefox PWA | Calendar window | icon macwindow
    tile: Firefox engine | From Mozilla | icon globe
    reason admin: This needs a Mac administrator account.
+   reason admin-cancelled: macOS's password window was cancelled. Press Install to try again.
    reason network: No internet connection. Connect and try again.
    reason clt-cancelled: Apple's installer was closed. Try again and click Install.
    reason clt-timeout: Apple's installer did not finish. Try again. + note
@@ -171,6 +173,7 @@ ORDER: icon title line primary note tiles small made
    note: The setup log in the settings folder shows what went wrong.
    tile: Firefox engine | From Mozilla | icon globe
    reason admin: This needs a Mac administrator account.
+   reason admin-cancelled: macOS's password window was cancelled. Press Install to try again.
    reason network: No internet connection. Connect and try again.
    reason clt-cancelled: Apple's installer was closed. Try again and click Install.
    reason clt-timeout: Apple's installer did not finish. Try again. + note
@@ -224,6 +227,7 @@ ORDER: icon title line primary note tiles small made
    tile: Firefox PWA | Calendar window | icon macwindow
    tile: Firefox engine | From Mozilla | icon globe
    reason admin: This needs a Mac administrator account.
+   reason admin-cancelled: macOS's password window was cancelled. Press Install to try again.
    reason network: No internet connection. Connect and try again.
    reason clt-cancelled: Apple's installer was closed. Try again and click Install.
    reason clt-timeout: Apple's installer did not finish. Try again. + note

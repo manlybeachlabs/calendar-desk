@@ -55,7 +55,7 @@ One window, one button. The button changes by itself:
    - a title, "Setting up Calendar Desk", and a checklist of the missing tools in the order they install, each waiting, working (a small spinner), done (a tick) or failed;
    - one progress bar for the whole setup with a percent, and one plain status line such as "Downloading the Firefox engine… 42 %". Apple's tools count for 35, Homebrew 25, Firefox PWA 15 and the Firefox engine 25, scaled to the tools that are missing; inside the engine step the bar follows the download;
    - a small console below, read-only, that shows what the setup script prints, live. **Hide details** folds it away and **Show details** brings it back;
-   - when macOS asks for your Mac password, the status line says to type it below and a **Mac password** field appears under the console. The password goes straight to macOS (to `sudo`); Calendar Desk keeps it nowhere and writes it to no file;
+   - when Apple's tools or Homebrew are missing, macOS shows its own password window once ("Calendar Desk wants to make changes. Enter your password to allow this."). macOS takes the password (or Touch ID) itself; Calendar Desk never sees it. With that OK, macOS runs a short, fixed script as an administrator: Apple's Command Line Tools through `softwareupdate`, and Homebrew from Homebrew's own installer package after checking it is signed by Homebrew (Developer ID team 927JGANW46). The package downloads, resumably, while Apple's tools install. Cancel in that window stops the setup with "macOS's password window was cancelled. Press Install to try again."; on an Intel Mac (Homebrew's package is for Apple silicon) Homebrew's install.sh asks for the password in the console, as in Terminal;
    - **Cancel** asks "Stop the setup?" once, then stops the script and everything it started. Finished steps are kept, and the window says "The setup was stopped. Press Install to start again.";
    - **Open in Terminal instead** stops the run and runs the same script in a Terminal window (the old way). The window then says "Installing in Terminal…" and the button is **Show Terminal**.
    Apple's tools install with the same `softwareupdate` route Homebrew's own installer uses first. If macOS has no such update to offer, Apple's own installer window opens (it cannot be put inside our window): the status line says "Apple's own installer is open. Click Install there." and a small **Show Apple's Installer** button next to it brings that window forward. Closing the window does not stop the setup; the menu bar item keeps it, and opening the welcome window again (**Settings & More…**, then **Set Up Calendar Desk…**) shows the same stage. When the script ends, Calendar Desk checks the tools and shows the next step by itself. If it stopped, the window says why: "This needs a Mac administrator account.", "No internet connection. Connect and try again.", "Apple's installer was closed. Try again and click Install.", "Apple's installer did not finish. Try again.", "Homebrew did not install.", "Firefox PWA did not install." or "The Firefox engine did not download. Try again.", and, for the Homebrew, Firefox PWA, engine and timeout cases (and any other), the note "The setup log in the settings folder shows what went wrong." (the file is `Calendar Desk Setup.log`), and the button is **Install** again. If Calendar Desk runs from the disk image (or from where macOS put it without moving it), the window says "Drag Calendar Desk to Applications first, then open it from there." and offers no button until you do; closing that window quits the copy on the disk image so it can be ejected, and opening the copy in Applications takes over from it. If your Mac is almost out of space, the window says "Your Mac is almost out of space." and shows **Open Storage Settings…**; it carries on by itself when there is room.
@@ -70,7 +70,7 @@ Live mode, with the Calendar window and your own sign-in, is the only route in t
 
 Calendar Desk runs the setup script in a small console inside its own window, so you can watch every line it prints and read the script first (below).
 
-- The installers ask for your Mac password through a hidden **Mac password** field. Calendar Desk passes that line straight to macOS and keeps nothing; it never installs anything in the background on its own.
+- Your Mac password is asked by macOS in its own window (in Terminal, by `sudo`). Calendar Desk never sees it and never installs anything in the background on its own.
 - The console is read-only. It is not a shell: you cannot type commands into it.
 - **Open in Terminal instead** runs the same script in Terminal.app, where you can type as usual. Use it if you prefer Terminal or want to see the output in your own window.
 
@@ -105,7 +105,8 @@ Two things to know when you read it. The lines starting with `emit` write short 
 #   - Homebrew: Installs Mac tools
 #   - Firefox PWA: Calendar window
 #   - Firefox engine: From Mozilla
-# Nothing else is installed. It may ask for your Mac password (it is passed to macOS and kept nowhere).
+# Nothing else is installed. In the Welcome window macOS asks for your password in its own window (Calendar Desk never sees it);
+# in Terminal, sudo asks for it.
 # Safe to run again: steps that are already done are skipped.
 # The Apple tools step follows the softwareupdate route of Homebrew's install.sh (BSD 2-Clause, Copyright Homebrew contributors;
 # the notice is in THIRD-PARTY-NOTICES.md).
@@ -129,18 +130,27 @@ MOZ_URL='https://download.mozilla.org/?product=firefox-latest-ssl&os=osx'
 MOZ_TEAM=43AQ936H96
 RUNTIME_APP="$HOME/Library/Application Support/firefoxpwa/runtime/Firefox.app"
 RUNTIME_DIR=$(dirname "$RUNTIME_APP")
-DL_PID=""; MON_PID=""; KEEP_PID=""
+DL_PID=""; MON_PID=""; KEEP_PID=""; ENGINE_MNT=""; CLT_PLACEHOLDER=""
+BREW_PKG="$HOME/Library/Caches/CalendarDesk/Homebrew.pkg"
+BREW_PKG_URL='https://github.com/Homebrew/brew/releases/latest/download/Homebrew.pkg'
+ADMIN_LOG='$HOME/.config/manly-calendar/CalendarDesk-admin.log'
+ADMIN_RESULT='$HOME/.config/manly-calendar/CalendarDesk-admin.result'
+PKG_ROUTE=0   # Homebrew's package (Apple silicon only) through macOS's password window, in the Welcome window
+if { true >&3; } 2>/dev/null && [ "$(uname -m)" = arm64 ]; then PKG_ROUTE=1; fi
 
 # Descriptor 3 carries the machine lines to the Welcome window. In Terminal it is closed: they are skipped.
 if { true >&3; } 2>/dev/null; then FD3=1; else FD3=0; fi
 emit() { if [ "$FD3" = 1 ]; then { printf '@@%s\n' "$*" >&3; } 2>/dev/null; fi; return 0; }
 
 cleanup() {
-  for p in $DL_PID $MON_PID $KEEP_PID; do
+  for p in $DL_PID $MON_PID $KEEP_PID ${PKG_PID:-}; do
     [ -n "$p" ] || continue
     pkill -P "$p" 2>/dev/null
     kill "$p" 2>/dev/null
   done
+  # stopped half way: the Firefox disk image still attached, Apple's placeholder file still there
+  [ -n "${ENGINE_MNT:-}" ] && { hdiutil detach -force "$ENGINE_MNT" -quiet >/dev/null 2>&1; rmdir "$ENGINE_MNT" 2>/dev/null; }
+  [ -n "${CLT_PLACEHOLDER:-}" ] && sudo -n /bin/rm -f "$CLT_PLACEHOLDER" 2>/dev/null
   rm -f "$MARKER"
 }
 
@@ -234,6 +244,7 @@ install_engine_from_file() {
   local mnt rc=1
   mnt=$(mktemp -d "${TMPDIR:-/tmp}/calendar-desk-firefox.XXXXXX") || return 1
   if hdiutil attach -readonly -nobrowse -noverify -noautoopen -mountpoint "$mnt" "$DMG" >/dev/null 2>&1; then
+    ENGINE_MNT=$mnt
     if [ -d "$mnt/Firefox.app" ] && codesign --verify --deep --strict "$mnt/Firefox.app" >/dev/null 2>&1 \
        && codesign -dv "$mnt/Firefox.app" 2>&1 | grep -q "^TeamIdentifier=$MOZ_TEAM\$"; then
       if mkdir -p "$RUNTIME_DIR" && find "$RUNTIME_DIR" -mindepth 1 -maxdepth 1 -exec rm -rf {} + \
@@ -241,12 +252,14 @@ install_engine_from_file() {
       else rm -rf "$RUNTIME_DIR/Firefox.app.part"; fi
     else rc=2; fi
     hdiutil detach "$mnt" -quiet >/dev/null 2>&1 || hdiutil detach -force "$mnt" -quiet >/dev/null 2>&1
+    ENGINE_MNT=""
   else rc=2; fi
   rmdir "$mnt" 2>/dev/null
   return $rc
 }
 engine_from_download() {
-  wait_engine_download || return 1
+  # the background download may have given up (offline for minutes while Apple's tools installed): one more resumable go
+  wait_engine_download || { start_engine_download; wait_engine_download || return 1; }
   install_engine_from_file; local rc=$?
   if [ "$rc" = 2 ]; then   # a broken file: delete it and download once more
     rm -f "$DMG"
@@ -256,6 +269,57 @@ engine_from_download() {
   fi
   [ "$rc" = 0 ] && rm -f "$DMG" "$PARTURL" "$SIZEFILE"
   return $rc
+}
+# Homebrew's signed installer package, for the administrator steps of the Welcome window: resumed after a drop, retried
+brew_pkg_download() {
+  [ -f "$BREW_PKG" ] && return 0
+  mkdir -p "$CACHE" || return 1
+  local url="" size="" have after fails=0 n=0
+  while [ -z "$url" ] && [ "$n" -lt 6 ]; do
+    url=$(curl -sIL -o /dev/null -w '%{url_effective}' --connect-timeout 15 --max-time 60 "$BREW_PKG_URL" 2>/dev/null)
+    case "$url" in https://*) ;; *) url=""; n=$((n + 1)); sleep 3 ;; esac
+  done
+  [ -n "$url" ] || return 1
+  size=$(curl -sIL --connect-timeout 15 --max-time 60 "$url" 2>/dev/null | tr -d '\r' | awk 'tolower($1)=="content-length:" {v=$2} END {print v}')
+  case "$size" in ''|*[!0-9]*) return 1 ;; esac
+  printf '%s' "$size" > "$BREW_PKG.size"
+  while :; do
+    have=0; [ -f "$BREW_PKG.part" ] && have=$(stat -f %z "$BREW_PKG.part")
+    [ "$have" -gt "$size" ] && { rm -f "$BREW_PKG.part"; have=0; }
+    [ "$have" -eq "$size" ] && { mv -f "$BREW_PKG.part" "$BREW_PKG"; rm -f "$BREW_PKG.size"; return 0; }
+    curl -fsSL -C - --connect-timeout 15 --speed-limit 2048 --speed-time 30 -o "$BREW_PKG.part" "$url" 2>/dev/null
+    after=0; [ -f "$BREW_PKG.part" ] && after=$(stat -f %z "$BREW_PKG.part")
+    if [ "$after" -gt "$have" ]; then fails=0; else fails=$((fails + 1)); fi
+    [ "$fails" -ge 6 ] && return 1
+    sleep $(( fails > 3 ? 15 : 3 ))
+  done
+}
+# Asks the window for macOS's own password window; shows what the administrator steps print, waits for their result.
+admin_steps() {
+  rm -f "$ADMIN_RESULT" "$ADMIN_LOG"; : > "$ADMIN_LOG"
+  echo "macOS asks for your Mac password in its own window. Calendar Desk never sees it."
+  emit "admin"
+  local shown=0 total line
+  while :; do
+    total=$(wc -l < "$ADMIN_LOG" 2>/dev/null | tr -d ' '); total=${total:-0}
+    if [ "$total" -gt "$shown" ]; then
+      sed -n "$((shown + 1)),${total}p" "$ADMIN_LOG" | while IFS= read -r line; do
+        case "$line" in @@*) emit "${line#@@}" ;; *) printf '%s\n' "$line" ;; esac
+      done
+      shown=$total
+    fi
+    [ -f "$ADMIN_RESULT" ] && break
+    # Homebrew's package still downloading: its percent goes to the Homebrew line of the window
+    if [ -f "$BREW_PKG.part" ] && [ -s "$BREW_PKG.size" ]; then
+      emit "percent brew $(( $(stat -f %z "$BREW_PKG.part" 2>/dev/null || echo 0) * 99 / $(cat "$BREW_PKG.size") ))"
+    fi
+    sleep 1
+  done
+  case "$(cat "$ADMIN_RESULT")" in
+    cancelled) stop admin-cancelled "You did not allow it in the macOS window." ;;
+    failed) stop admin "macOS did not run the administrator steps." ;;
+  esac
+  return 0
 }
 engine_with_firefoxpwa() {   # the old way, up to 3 tries
   local n=1
@@ -273,32 +337,46 @@ echo
 id -Gn | grep -qw admin || stop admin "This needs a Mac administrator account."
 curl -fsI https://github.com --connect-timeout 15 >/dev/null || stop network "No internet connection. Connect and try again."
 
-# The password, once, now: the Apple tools and Homebrew steps need it. The ticket is kept alive while the setup runs.
-if ! xcode-select -p >/dev/null 2>&1 || ! command -v brew >/dev/null 2>&1; then
-  echo "Type your Mac password and press Return. Nothing shows while you type; that is normal."
-  sudo -v || stop admin "This needs a Mac administrator account and its password."
-  ( while :; do sleep 50; sudo -n -v 2>/dev/null || exit 0; done ) & KEEP_PID=$!
-fi
-
 # The Firefox engine downloads in the background while the other steps run.
 [ -d "$RUNTIME_APP" ] || start_engine_download
+
+# Apple's tools and Homebrew need an administrator. In the Welcome window: macOS's own password window, once (the app asks
+# for it); Homebrew's installer package is downloaded first. In Terminal: the password, once, for sudo, kept alive.
+if ! xcode-select -p >/dev/null 2>&1 || ! command -v brew >/dev/null 2>&1; then
+  if [ "$FD3" = 1 ]; then
+    if [ "$PKG_ROUTE" = 1 ] && ! command -v brew >/dev/null 2>&1; then
+      # Homebrew's package downloads while Apple's tools install; the administrator steps wait for it
+      rm -f "$BREW_PKG.failed"; ( brew_pkg_download || : > "$BREW_PKG.failed" ) & PKG_PID=$!
+    fi
+    admin_steps
+  fi
+  # Terminal, or an Intel Mac (Homebrew's package is for Apple silicon): Homebrew's install.sh needs sudo
+  if [ "$FD3" = 0 ] || { [ "$PKG_ROUTE" = 0 ] && ! command -v brew >/dev/null 2>&1; }; then
+    echo "Type your Mac password and press Return. Nothing shows while you type; that is normal."
+    sudo -v || stop admin "This needs a Mac administrator account and its password."
+    ( while :; do sleep 50; sudo -n -v 2>/dev/null || exit 0; done ) & KEEP_PID=$!
+  fi
+fi
 
 emit "step clt"; echo clt > "$STEP"
 if xcode-select -p >/dev/null 2>&1; then
   echo 'Apple Developer Tools: already installed. Skipping.'
 else
   echo 'Step 1 of 4: Apple Developer Tools (Apple'\''s command line tools).'
-  # Homebrew's own route (softwareupdate), without Apple's window
-  CLT_PLACEHOLDER=/tmp/.com.apple.dt.CommandLineTools.installondemand.in-progress
-  sudo -n /usr/bin/touch "$CLT_PLACEHOLDER" 2>/dev/null
-  CLT_LABEL=$(/usr/sbin/softwareupdate -l 2>&1 | grep -B 1 -E 'Command Line Tools' | awk -F'*' '/^ *\*/ {print $2}' | sed -e 's/^ *Label: //' -e 's/^ *//' | sort -V | tail -n1)
-  if [ -n "$CLT_LABEL" ]; then
-    echo "Installing $CLT_LABEL"
-    sudo -n /usr/sbin/softwareupdate -i --verbose "$CLT_LABEL"
-    sudo -n /usr/bin/xcode-select --switch /Library/Developer/CommandLineTools 2>/dev/null
+  # Homebrew's own route (softwareupdate), without Apple's window (in the Welcome window the administrator steps did it)
+  if [ "$FD3" = 0 ]; then
+    CLT_PLACEHOLDER=/tmp/.com.apple.dt.CommandLineTools.installondemand.in-progress
+    sudo -n /usr/bin/touch "$CLT_PLACEHOLDER" 2>/dev/null
+    CLT_LABEL=$(/usr/sbin/softwareupdate -l 2>&1 | grep -B 1 -E 'Command Line Tools' | awk -F'*' '/^ *\*/ {print $2}' | sed -e 's/^ *Label: //' -e 's/^ *//' | sort -V | tail -n1)
+    if [ -n "$CLT_LABEL" ]; then
+      echo "Installing $CLT_LABEL"
+      sudo -n /usr/sbin/softwareupdate -i --verbose "$CLT_LABEL"
+      sudo -n /usr/bin/xcode-select --switch /Library/Developer/CommandLineTools 2>/dev/null
+    fi
+    sudo -n /bin/rm -f "$CLT_PLACEHOLDER" 2>/dev/null; CLT_PLACEHOLDER=""
   fi
-  sudo -n /bin/rm -f "$CLT_PLACEHOLDER" 2>/dev/null
   if ! xcode-select -p >/dev/null 2>&1; then
+    echo clt-window > "$STEP"   # the window and the Terminal fallback say "Apple's installer" only now
     echo "macOS opens its own installer window: click Install (not Get Xcode) and wait."
     echo "Not visible? It can hide behind this window: click its icon in the Dock."
     xcode-select --install >/dev/null 2>&1
@@ -321,6 +399,16 @@ if command -v brew >/dev/null 2>&1; then
   echo 'Homebrew: already installed. Skipping.'
 else
   echo 'Step 2 of 4: installing Homebrew with Homebrew'\''s own installer.'
+  if [ "$PKG_ROUTE" = 1 ]; then
+    # Apple's tools came from Apple's window after the administrator steps: Homebrew's package needs one more OK
+    [ -n "${PKG_PID:-}" ] && { wait "$PKG_PID"; PKG_PID=""; }
+    [ -f "$BREW_PKG" ] || brew_pkg_download || stop brew "Homebrew's installer did not download."
+    admin_steps
+    for b in /opt/homebrew/bin/brew /usr/local/bin/brew; do [ -x "$b" ] && eval "$("$b" shellenv)"; done
+    command -v brew >/dev/null 2>&1 || stop brew "Homebrew did not install."
+  fi
+fi
+if ! command -v brew >/dev/null 2>&1; then
   BREW_INSTALLER=$(mktemp "${TMPDIR:-/tmp}/calendar-desk-brew.XXXXXX") || stop brew "Homebrew did not install."
   curl -fsSL --retry 5 --retry-all-errors --connect-timeout 15 -o "$BREW_INSTALLER" https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh \
     || { rm -f "$BREW_INSTALLER"; stop brew "Homebrew did not install."; }
@@ -333,6 +421,7 @@ else
   export HOMEBREW_NO_AUTO_UPDATE=1   # Homebrew was just installed: it is up to date
   echo 'Calendar Desk does not need the "Next steps" or the note above. You can ignore them.'
 fi
+rm -f "$BREW_PKG" "$BREW_PKG.part" "$BREW_PKG.size" "$BREW_PKG.failed"
 emit "done brew"
 
 emit "step firefoxpwa"; echo firefoxpwa > "$STEP"

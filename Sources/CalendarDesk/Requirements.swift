@@ -167,6 +167,9 @@ enum Requirements {
         for u in [stepMarker, failedMarker, startedMarker] { try? FileManager.default.removeItem(at: u) }
     }
 
+    /// Downloads of the setup (the Firefox engine, Homebrew's installer package): the user's Caches folder.
+    static var cacheDir: URL { FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Library/Caches/CalendarDesk") }
+
     static func shellQuote(_ s: String) -> String { "'" + s.replacingOccurrences(of: "'", with: "'\\''") + "'" }
 
     /// The script. Its header lists the same items as the window; every step first checks whether it is already done
@@ -188,7 +191,8 @@ enum Requirements {
         # Calendar Desk: installs what the Calendar window needs. Written by Calendar Desk; it runs in the Welcome window (or in Terminal).
         # It installs only this:
         \#(list.isEmpty ? "#   (nothing: everything is already there)" : list)
-        # Nothing else is installed. It may ask for your Mac password (it is passed to macOS and kept nowhere).
+        # Nothing else is installed. In the Welcome window macOS asks for your password in its own window (Calendar Desk never sees it);
+        # in Terminal, sudo asks for it.
         # Safe to run again: steps that are already done are skipped.
         # The Apple tools step follows the softwareupdate route of Homebrew's install.sh (BSD 2-Clause, Copyright Homebrew contributors;
         # the notice is in THIRD-PARTY-NOTICES.md).
@@ -213,13 +217,19 @@ enum Requirements {
         RUNTIME_APP=\#(runtime)
         RUNTIME_DIR=$(dirname "$RUNTIME_APP")
         DL_PID=""; MON_PID=""; KEEP_PID=""; ENGINE_MNT=""; CLT_PLACEHOLDER=""
+        BREW_PKG=\#(q(AdminSteps.packageURL.path))
+        BREW_PKG_URL='https://github.com/Homebrew/brew/releases/latest/download/Homebrew.pkg'
+        ADMIN_LOG=\#(q(AdminSteps.logURL.path))
+        ADMIN_RESULT=\#(q(AdminSteps.resultURL.path))
+        PKG_ROUTE=0   # Homebrew's package (Apple silicon only) through macOS's password window, in the Welcome window
+        if { true >&3; } 2>/dev/null && [ "$(uname -m)" = arm64 ]; then PKG_ROUTE=1; fi
 
         # Descriptor 3 carries the machine lines to the Welcome window. In Terminal it is closed: they are skipped.
         if { true >&3; } 2>/dev/null; then FD3=1; else FD3=0; fi
         emit() { if [ "$FD3" = 1 ]; then { printf '@@%s\n' "$*" >&3; } 2>/dev/null; fi; return 0; }
 
         cleanup() {
-          for p in $DL_PID $MON_PID $KEEP_PID; do
+          for p in $DL_PID $MON_PID $KEEP_PID ${PKG_PID:-}; do
             [ -n "$p" ] || continue
             pkill -P "$p" 2>/dev/null
             kill "$p" 2>/dev/null
@@ -346,6 +356,57 @@ enum Requirements {
           [ "$rc" = 0 ] && rm -f "$DMG" "$PARTURL" "$SIZEFILE"
           return $rc
         }
+        # Homebrew's signed installer package, for the administrator steps of the Welcome window: resumed after a drop, retried
+        brew_pkg_download() {
+          [ -f "$BREW_PKG" ] && return 0
+          mkdir -p "$CACHE" || return 1
+          local url="" size="" have after fails=0 n=0
+          while [ -z "$url" ] && [ "$n" -lt 6 ]; do
+            url=$(curl -sIL -o /dev/null -w '%{url_effective}' --connect-timeout 15 --max-time 60 "$BREW_PKG_URL" 2>/dev/null)
+            case "$url" in https://*) ;; *) url=""; n=$((n + 1)); sleep 3 ;; esac
+          done
+          [ -n "$url" ] || return 1
+          size=$(curl -sIL --connect-timeout 15 --max-time 60 "$url" 2>/dev/null | tr -d '\r' | awk 'tolower($1)=="content-length:" {v=$2} END {print v}')
+          case "$size" in ''|*[!0-9]*) return 1 ;; esac
+          printf '%s' "$size" > "$BREW_PKG.size"
+          while :; do
+            have=0; [ -f "$BREW_PKG.part" ] && have=$(stat -f %z "$BREW_PKG.part")
+            [ "$have" -gt "$size" ] && { rm -f "$BREW_PKG.part"; have=0; }
+            [ "$have" -eq "$size" ] && { mv -f "$BREW_PKG.part" "$BREW_PKG"; rm -f "$BREW_PKG.size"; return 0; }
+            curl -fsSL -C - --connect-timeout 15 --speed-limit 2048 --speed-time 30 -o "$BREW_PKG.part" "$url" 2>/dev/null
+            after=0; [ -f "$BREW_PKG.part" ] && after=$(stat -f %z "$BREW_PKG.part")
+            if [ "$after" -gt "$have" ]; then fails=0; else fails=$((fails + 1)); fi
+            [ "$fails" -ge 6 ] && return 1
+            sleep $(( fails > 3 ? 15 : 3 ))
+          done
+        }
+        # Asks the window for macOS's own password window; shows what the administrator steps print, waits for their result.
+        admin_steps() {
+          rm -f "$ADMIN_RESULT" "$ADMIN_LOG"; : > "$ADMIN_LOG"
+          echo "macOS asks for your Mac password in its own window. Calendar Desk never sees it."
+          emit "admin"
+          local shown=0 total line
+          while :; do
+            total=$(wc -l < "$ADMIN_LOG" 2>/dev/null | tr -d ' '); total=${total:-0}
+            if [ "$total" -gt "$shown" ]; then
+              sed -n "$((shown + 1)),${total}p" "$ADMIN_LOG" | while IFS= read -r line; do
+                case "$line" in @@*) emit "${line#@@}" ;; *) printf '%s\n' "$line" ;; esac
+              done
+              shown=$total
+            fi
+            [ -f "$ADMIN_RESULT" ] && break
+            # Homebrew's package still downloading: its percent goes to the Homebrew line of the window
+            if [ -f "$BREW_PKG.part" ] && [ -s "$BREW_PKG.size" ]; then
+              emit "percent brew $(( $(stat -f %z "$BREW_PKG.part" 2>/dev/null || echo 0) * 99 / $(cat "$BREW_PKG.size") ))"
+            fi
+            sleep 1
+          done
+          case "$(cat "$ADMIN_RESULT")" in
+            cancelled) stop admin-cancelled "You did not allow it in the macOS window." ;;
+            failed) stop admin "macOS did not run the administrator steps." ;;
+          esac
+          return 0
+        }
         engine_with_firefoxpwa() {   # the old way, up to 3 tries
           local n=1
           while [ "$n" -le 3 ]; do
@@ -362,31 +423,44 @@ enum Requirements {
         id -Gn | grep -qw admin || stop admin "This needs a Mac administrator account."
         curl -fsI https://github.com --connect-timeout 15 >/dev/null || stop network "No internet connection. Connect and try again."
 
-        # The password, once, now: the Apple tools and Homebrew steps need it. The ticket is kept alive while the setup runs.
-        if ! xcode-select -p >/dev/null 2>&1 || ! command -v brew >/dev/null 2>&1; then
-          echo "Type your Mac password and press Return. Nothing shows while you type; that is normal."
-          sudo -v || stop admin "This needs a Mac administrator account and its password."
-          ( while :; do sleep 50; sudo -n -v 2>/dev/null || exit 0; done ) & KEEP_PID=$!
-        fi
-
         # The Firefox engine downloads in the background while the other steps run.
         [ -d "$RUNTIME_APP" ] || start_engine_download
+
+        # Apple's tools and Homebrew need an administrator. In the Welcome window: macOS's own password window, once (the app asks
+        # for it); Homebrew's installer package is downloaded first. In Terminal: the password, once, for sudo, kept alive.
+        if ! xcode-select -p >/dev/null 2>&1 || ! command -v brew >/dev/null 2>&1; then
+          if [ "$FD3" = 1 ]; then
+            if [ "$PKG_ROUTE" = 1 ] && ! command -v brew >/dev/null 2>&1; then
+              # Homebrew's package downloads while Apple's tools install; the administrator steps wait for it
+              rm -f "$BREW_PKG.failed"; ( brew_pkg_download || : > "$BREW_PKG.failed" ) & PKG_PID=$!
+            fi
+            admin_steps
+          fi
+          # Terminal, or an Intel Mac (Homebrew's package is for Apple silicon): Homebrew's install.sh needs sudo
+          if [ "$FD3" = 0 ] || { [ "$PKG_ROUTE" = 0 ] && ! command -v brew >/dev/null 2>&1; }; then
+            echo "Type your Mac password and press Return. Nothing shows while you type; that is normal."
+            sudo -v || stop admin "This needs a Mac administrator account and its password."
+            ( while :; do sleep 50; sudo -n -v 2>/dev/null || exit 0; done ) & KEEP_PID=$!
+          fi
+        fi
 
         emit "step clt"; echo clt > "$STEP"
         if xcode-select -p >/dev/null 2>&1; then
           echo \#(q(skip(.clt)))
         else
           echo \#(q(say(.clt, "Apple Developer Tools (Apple's command line tools).")))
-          # Homebrew's own route (softwareupdate), without Apple's window
-          CLT_PLACEHOLDER=/tmp/.com.apple.dt.CommandLineTools.installondemand.in-progress
-          sudo -n /usr/bin/touch "$CLT_PLACEHOLDER" 2>/dev/null
-          CLT_LABEL=$(/usr/sbin/softwareupdate -l 2>&1 | grep -B 1 -E 'Command Line Tools' | awk -F'*' '/^ *\*/ {print $2}' | sed -e 's/^ *Label: //' -e 's/^ *//' | sort -V | tail -n1)
-          if [ -n "$CLT_LABEL" ]; then
-            echo "Installing $CLT_LABEL"
-            sudo -n /usr/sbin/softwareupdate -i --verbose "$CLT_LABEL"
-            sudo -n /usr/bin/xcode-select --switch /Library/Developer/CommandLineTools 2>/dev/null
+          # Homebrew's own route (softwareupdate), without Apple's window (in the Welcome window the administrator steps did it)
+          if [ "$FD3" = 0 ]; then
+            CLT_PLACEHOLDER=/tmp/.com.apple.dt.CommandLineTools.installondemand.in-progress
+            sudo -n /usr/bin/touch "$CLT_PLACEHOLDER" 2>/dev/null
+            CLT_LABEL=$(/usr/sbin/softwareupdate -l 2>&1 | grep -B 1 -E 'Command Line Tools' | awk -F'*' '/^ *\*/ {print $2}' | sed -e 's/^ *Label: //' -e 's/^ *//' | sort -V | tail -n1)
+            if [ -n "$CLT_LABEL" ]; then
+              echo "Installing $CLT_LABEL"
+              sudo -n /usr/sbin/softwareupdate -i --verbose "$CLT_LABEL"
+              sudo -n /usr/bin/xcode-select --switch /Library/Developer/CommandLineTools 2>/dev/null
+            fi
+            sudo -n /bin/rm -f "$CLT_PLACEHOLDER" 2>/dev/null; CLT_PLACEHOLDER=""
           fi
-          sudo -n /bin/rm -f "$CLT_PLACEHOLDER" 2>/dev/null; CLT_PLACEHOLDER=""
           if ! xcode-select -p >/dev/null 2>&1; then
             echo clt-window > "$STEP"   # the window and the Terminal fallback say "Apple's installer" only now
             echo "macOS opens its own installer window: click Install (not Get Xcode) and wait."
@@ -411,6 +485,16 @@ enum Requirements {
           echo \#(q(skip(.brew)))
         else
           echo \#(q(say(.brew, "installing Homebrew with Homebrew's own installer.")))
+          if [ "$PKG_ROUTE" = 1 ]; then
+            # Apple's tools came from Apple's window after the administrator steps: Homebrew's package needs one more OK
+            [ -n "${PKG_PID:-}" ] && { wait "$PKG_PID"; PKG_PID=""; }
+            [ -f "$BREW_PKG" ] || brew_pkg_download || stop brew "Homebrew's installer did not download."
+            admin_steps
+            for b in /opt/homebrew/bin/brew /usr/local/bin/brew; do [ -x "$b" ] && eval "$("$b" shellenv)"; done
+            command -v brew >/dev/null 2>&1 || stop brew "Homebrew did not install."
+          fi
+        fi
+        if ! command -v brew >/dev/null 2>&1; then
           BREW_INSTALLER=$(mktemp "${TMPDIR:-/tmp}/calendar-desk-brew.XXXXXX") || stop brew "Homebrew did not install."
           curl -fsSL --retry 5 --retry-all-errors --connect-timeout 15 -o "$BREW_INSTALLER" https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh \
             || { rm -f "$BREW_INSTALLER"; stop brew "Homebrew did not install."; }
@@ -423,6 +507,7 @@ enum Requirements {
           export HOMEBREW_NO_AUTO_UPDATE=1   # Homebrew was just installed: it is up to date
           echo 'Calendar Desk does not need the "Next steps" or the note above. You can ignore them.'
         fi
+        rm -f "$BREW_PKG" "$BREW_PKG.part" "$BREW_PKG.size" "$BREW_PKG.failed"
         emit "done brew"
 
         emit "step firefoxpwa"; echo firefoxpwa > "$STEP"

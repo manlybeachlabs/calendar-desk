@@ -55,6 +55,7 @@ enum Strings {
     static let stopButton = "Stop"
     static let keepButton = "Keep Going"
     static let passwordHint = "Your Mac asks for its password in the box below. Type it there and press Return. Nothing shows while you type."
+    static let adminHint = "macOS asks for your password in its own window. Calendar Desk never sees it."
     static let appleOwnWindowLine = "Apple's own installer is open. Click Install there."
     /// Apple's Developer Tools are free but not open source as a package, so "open source" is only said when they are not in the list.
     static func reassure(_ missing: [Requirement]) -> String {
@@ -80,11 +81,12 @@ enum Strings {
         case "pwa": return "Firefox PWA did not install."
         case "runtime": return "The Firefox engine did not download. Try again."
         case "stopped": return "The setup was stopped. Press Install to start again."
+        case "admin-cancelled": return "macOS's password window was cancelled. Press Install to try again."
         default: return "That did not finish. Try again."
         }
     }
     /// The reasons the script can write, for the golden.
-    static let failureReasons = ["admin", "network", "clt-cancelled", "clt-timeout", "brew", "pwa", "runtime", "stopped"]
+    static let failureReasons = ["admin", "admin-cancelled", "network", "clt-cancelled", "clt-timeout", "brew", "pwa", "runtime", "stopped"]
     static let failureNote = "The setup log in the settings folder shows what went wrong."
     /// Only these reasons have something to read in Terminal (the others already say what to do).
     static func failureHasNote(_ reason: String?) -> Bool { ["brew", "pwa", "runtime", "clt-timeout"].contains(reason ?? "") || !failureReasons.contains(reason ?? "") }

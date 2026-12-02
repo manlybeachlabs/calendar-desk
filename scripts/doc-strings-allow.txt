@@ -4,3 +4,5 @@ All well known. Your password stays hidden as you type.
 All open source and well known. ...
 # Welcome line built from the step marker and the item names (FirstRunWindow.swift):
 Step 2 of 4: Homebrew. Follow the steps in Terminal.
+# macOS's own password window (the administrator steps of the setup):
+Calendar Desk wants to make changes. Enter your password to allow this.
