@@ -43,7 +43,7 @@ function menuBar() {   // the parts of Firefox's menu bar that the script touche
     menu("history-menu", item("menu_showAllHistory")), menu("bookmarksMenu", item("bookmarksShowAll")), menu("profiles-menu", item("menu_newProfile")),
     menu("tools-menu", item("menu_openDownloads"), item("menu_openAddons"), item("sync-setup"), item("menu_pageInfo")),
     menu("helpMenu", item("menu_openHelp"), item("help_reportBrokenSite")),
-    new El("menu", "mac-application-menu-items", [item("menu_settings"), item("menu_preferences"), item("menu_setAsDefault"), item("menu_referralsPage"), item("menu_mac_touch_bar"), item("menu_mac_hide_app"), item("aboutName"), item("openFileKb"), item("key_privatebrowsing"), item("key_sanitize")]),
+    new El("menu", "mac-application-menu-items", [item("menu_settings"), item("menu_preferences"), item("menu_setAsDefault"), item("menu_referralsPage"), item("menu_mac_touch_bar"), item("menu_mac_hide_app"), item("aboutName"), item("openFileKb"), item("key_privatebrowsing"), item("key_sanitize"), ...["key_openAddons", "key_toggleToolbox", "key_viewSource", "key_browserConsole", "key_screenshot", "key_toggleReaderMode", "key_responsiveDesignMode"].map((k) => item(k))]),
     item("menu_FileQuitItem"),
   ]);
 }
@@ -56,7 +56,7 @@ const Services = {
   dirsvc: { get: () => ({ path: "/profile" }) },
 };
 const Cc = { "@mozilla.org/file/local;1": { createInstance: () => ({ initWithPath(p) { this.path = p; } }) },
-  "@mozilla.org/process/util;1": { createInstance: () => ({ init(f) { this.file = f; }, runAsync(args, n) { launched.push({ file: this.file.path, args, n }); } }) } };
+  "@mozilla.org/process/util;1": { createInstance: () => ({ init(f) { this.file = f; }, runAsync(args, n, observer) { launched.push({ file: this.file.path, args, n, observer, proc: this }); } }) } };
 const ChromeUtils = { importESModule: () => ({ setInterval: (f, ms) => timers.push({ f, ms }), setTimeout: (f, ms) => { timers.push({ f, ms, once: true }); return 0; } }) };
 const api = new Function("ChromeUtils", "Services", "PathUtils", "IOUtils", "Cc", "Ci", source + "\nreturn { trim, hideMenu, tweak, guardPreferences, dockMenu, settingsOpenArgs, calendarDeskArgs, openSettings, startCalendarDesk, quitArgs, quitCalendarDesk, startTimers, fixAppMenu, brandWindow, windowTitleFor, tabLabelFor };")(
   ChromeUtils, Services, { join: (...p) => p.join("/") }, { stat: async () => ({ lastModified: 1 }) }, Cc, { nsIFile: {} });
@@ -71,6 +71,17 @@ check("looking at the application menu with no Cocoa available does nothing and 
 check("Calendar Desk's settings are opened by starting it with --show-settings (a copy that finds another one running hands over to it)", JSON.stringify(api.settingsOpenArgs()) === JSON.stringify(["-b", "com.manlybeachlabs.calendar", "--args", "--show-settings"]));
 api.openSettings();
 check("openSettings runs /usr/bin/open with those arguments", launched.length === 1 && launched[0].file === "/usr/bin/open" && JSON.stringify(launched[0].args) === JSON.stringify(api.settingsOpenArgs()), JSON.stringify(launched));
+{ // the menu bar program is gone: Settings & More… opens the removal steps on GitHub instead of doing nothing
+  const url = "https://github.com/manlybeachlabs/calendar-desk/blob/main/docs/install.md";
+  const n = launched.length;
+  launched[0].proc.exitValue = 0; launched[0].observer?.observe(null, "process-finished");
+  check("when `open` of the menu bar program succeeds, nothing more is opened", launched.length === n);
+  launched[0].proc.exitValue = 1; launched[0].observer?.observe(null, "process-finished");
+  check("when it fails (no such program), the removal steps on GitHub are opened with /usr/bin/open", launched.length === n + 1 && launched[n].file === "/usr/bin/open" && JSON.stringify(launched[n].args) === JSON.stringify([url]), JSON.stringify(launched[n]));
+  launched.splice(n, 1);
+  const quit = launched.length; api.quitCalendarDesk();
+  launched[quit].proc.exitValue = 1; check("the quit request has no fallback (nothing is opened when it fails)", launched[quit].observer === undefined); launched.splice(quit, 1);
+}
 api.startCalendarDesk();
 check("the Calendar window starts the menu bar program in the background (no window of its own, not in front)", launched.length === 2 && JSON.stringify(launched[1].args) === JSON.stringify(["-g", "-b", "com.manlybeachlabs.calendar", "--args", "--background"]), JSON.stringify(launched[1]));
 check("quit asks the menu bar part to quit (when the window app's quit is granted)", registered.some((r) => r.topic === "quit-application-granted"));
@@ -107,6 +118,7 @@ check("quit asks the menu bar part to quit (when the window app's quit is grante
   check("the application menu has 'About Calendar Desk', 'Hide Calendar Desk' and 'Quit Calendar Desk'", bar.find("aboutName").getAttribute("label") === "About Calendar Desk" && bar.find("menu_mac_hide_app").getAttribute("label") === "Hide Calendar Desk" && bar.find("menu_FileQuitItem").getAttribute("label") === "Quit Calendar Desk");
   check("Set as Default Browser, Share Firefox and Touch Bar are removed", ["menu_setAsDefault", "menu_referralsPage", "menu_mac_touch_bar"].every((id) => !bar.find(id)));
   check("the shortcuts of the hidden menus are disabled (an id that is not there is ignored)", ["openFileKb", "key_privatebrowsing", "key_sanitize"].every((id) => bar.find(id).getAttribute("disabled") === "true"));
+  check("the shortcuts of the items trimmed from Tools and View are disabled too (Add-ons, developer tools, source, console, screenshots, reader)", ["key_openAddons", "key_toggleToolbox", "key_viewSource", "key_browserConsole", "key_screenshot", "key_toggleReaderMode", "key_responsiveDesignMode"].every((id) => bar.find(id).getAttribute("disabled") === "true"));
   check("History, Bookmarks, Profiles and Help are hidden", ["history-menu", "bookmarksMenu", "profiles-menu", "helpMenu"].every((id) => bar.find(id).hidden));
   check("Tools gets 'Advanced Browser Settings…' (the only way to Firefox's own settings)", visible(bar.find("tools-menu")).includes("calendar-desk-browser-settings") && bar.find("calendar-desk-browser-settings").getAttribute("label") === "Advanced Browser Settings…");
   check("Tools keeps exactly Downloads, Page Info and the advanced item", JSON.stringify(visible(bar.find("tools-menu")).filter((x) => x !== "-")) === JSON.stringify(["menu_openDownloads", "menu_pageInfo", "calendar-desk-browser-settings"]), JSON.stringify(visible(bar.find("tools-menu"))));
@@ -136,6 +148,10 @@ check("quit asks the menu bar part to quit (when the window app's quit is grante
   check("a second settings tab, not asked for, is closed again", closed.includes("t3"));
   open("t4", "https://calendar.google.com/");
   check("other pages are never touched", !closed.includes("t4"));
+  gb.tabs = [{}, {}]; open("t5", "about:addons");
+  check("Mozilla's add-ons page (about:addons) is closed at once and never opens Calendar Desk's Settings", closed.includes("t5") && !closed.includes("t4"));
+  gb.tabs = [{}]; open("t6", "about:addons");
+  check("about:addons in the only tab is left (closing it would close the window)", !closed.includes("t6"));
 }
 { // the Dock menu
   const hidden = new El("window"); const dockMenu = new El("menupopup", "menu_mac_dockmenu", [item("macDockMenuNewWindow"), item("macDockMenuNewPrivateWindow")]); hidden.add(dockMenu);

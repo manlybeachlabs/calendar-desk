@@ -31,16 +31,23 @@ enum DockIcon {
     // is there.
     const calendarDeskArgs = (extra) => ["-g", "-b", BUNDLE_ID, "--args", extra];
     const settingsOpenArgs = () => ["-b", BUNDLE_ID, "--args", "--show-settings"];
-    const runOpen = (args) => {
+    const REMOVAL_URL = "https://github.com/manlybeachlabs/calendar-desk/blob/main/docs/install.md";
+    // `onFail` runs when `open` ends with an error (for example, no program with that bundle id is left on this Mac).
+    const runOpen = (args, onFail) => {
       try {
         const file = Cc["@mozilla.org/file/local;1"].createInstance(Ci.nsIFile);
         file.initWithPath("/usr/bin/open");
         const proc = Cc["@mozilla.org/process/util;1"].createInstance(Ci.nsIProcess);
         proc.init(file);
-        proc.runAsync(args, args.length);
+        if (!onFail) { proc.runAsync(args, args.length); return; }
+        proc.runAsync(args, args.length, { observe(subject, topic) {
+          try { if (topic === "process-failed" || (topic === "process-finished" && proc.exitValue !== 0)) onFail(); } catch (_) {}
+        } });
       } catch (_) {}
     };
-    function openSettings() { runOpen(settingsOpenArgs()); }
+    // When the menu bar program is gone (the person trashed it and kept this window app), "Settings & More…" opens the steps for
+    // removing the rest, on GitHub, in the default browser, instead of doing nothing.
+    function openSettings() { runOpen(settingsOpenArgs(), () => runOpen([REMOVAL_URL])); }
     function startCalendarDesk() { runOpen(calendarDeskArgs("--background")); }
     // One Quit: when this window app quits (Cmd-Q, Dock menu, Quit Calendar Desk), the menu bar program is told to quit too.
     // -n starts a short-lived copy that quits the running one; a plain `open` of a running program would only pass the arguments by.
@@ -196,7 +203,10 @@ enum DockIcon {
         for (const id of ["history-menu", "bookmarksMenu", "profiles-menu", "helpMenu"]) hideMenu(d, id);
         // the shortcuts of the hidden menus stay off too (an id that does not exist is ignored)
         for (const id of ["openFileKb", "addBookmarkAsKb", "bookmarkAllTabsKb", "manBookmarkKb", "viewBookmarksSidebarKb", "viewBookmarksToolbarKb",
-          "key_privatebrowsing", "showAllHistoryKb", "key_gotoHistory", "key_sanitize"]) {
+          "key_privatebrowsing", "showAllHistoryKb", "key_gotoHistory", "key_sanitize",
+          // the shortcuts of items trimmed from Tools and View: Firefox's Add-ons, developer tools, source, console, screenshots, reader
+          "key_openAddons", "key_toggleToolbox", "key_viewSource", "key_browserConsole", "key_screenshot", "key_toggleReaderMode",
+          "key_responsiveDesignMode"]) {
           const k = d.getElementById(id);
           if (k) k.setAttribute("disabled", "true");
         }
@@ -206,7 +216,7 @@ enum DockIcon {
       } catch (_) {}
     }
 
-    // Firefox's own settings page (about:preferences) never opens by itself: whatever asks for it (the application menu's
+    // Firefox's own settings page (about:preferences) never opens by itself (nor does about:addons): whatever asks for it (the application menu's
     // Settings…, a shortcut) gets Calendar Desk's Settings instead. Only "Advanced Browser Settings…" in the Tools menu reaches it.
     function guardPreferences(win) {
       try {
@@ -222,7 +232,13 @@ enum DockIcon {
         gb.addTabsProgressListener({
           onLocationChange(browser, webProgress, request, location) {
             try {
-              if (!webProgress.isTopLevel || !location || !location.spec.startsWith("about:preferences")) return;
+              if (!webProgress.isTopLevel || !location) return;
+              if (location.spec.startsWith("about:addons")) {   // Mozilla's add-ons page has no way in; it never stays open
+                const t = gb.getTabForBrowser(browser);
+                if (t && (gb.tabs || [t, t]).length > 1) gb.removeTab(t);
+                return;
+              }
+              if (!location.spec.startsWith("about:preferences")) return;
               const tab = gb.getTabForBrowser(browser);
               if (!tab || tab._calendarDeskAllowed) return;
               if (allow) { tab._calendarDeskAllowed = true; allow = false; return; }
@@ -288,7 +304,7 @@ enum DockIcon {
         if (topic === "domwindowopened") subject.addEventListener("DOMContentLoaded", () => tweak(subject), { once: true });
       },
     });
-    Services.obs.addObserver({ observe(subject) { setTimeout(() => { tweak(subject); guardPreferences(subject); brandWindow(subject); dockMenu(); startTimers(); startCalendarDesk(); }, 1500); } }, "browser-delayed-startup-finished");
+    Services.obs.addObserver({ observe(subject) { applyDockIcon(); setTimeout(() => { tweak(subject); guardPreferences(subject); brandWindow(subject); dockMenu(); startTimers(); startCalendarDesk(); }, 1500); } }, "browser-delayed-startup-finished");
     Services.obs.addObserver({ observe() { quitCalendarDesk(); } }, "quit-application-granted");
     for (const win of Services.wm.getEnumerator("navigator:browser")) setTimeout(() => { tweak(win); guardPreferences(win); brandWindow(win); startTimers(); }, 500);
     setTimeout(dockMenu, 8000);
@@ -304,8 +320,8 @@ enum DockIcon {
     /// Makes the browser's own settings page (about:preferences) short and plain: only what a calendar app may need, and a line that
     /// says where Calendar Desk's own settings are. Also puts Calendar Desk's name and icon in place of Google's mark in the header
     /// of calendar.google.com (only that page; one block, deleting it leaves Google's header). Lives in the Calendar app's profile
-    /// as chrome/userContent.css. `headerIcon` is the 28 px icon as base64 PNG; without it there is no header block.
-    static func styles(headerIcon: String?, headerIconDark: String? = nil) -> String {
+    /// as chrome/userContent.css. `headerIcon` is the 28 pt icon as base64 PNG (56 px); without it there is no header block.
+    static func styles(headerIcon: String?) -> String {
         var css = #"""
     /* Calendar Desk: a shorter page for the browser's own settings (safe to delete). */
     @-moz-document url-prefix("about:preferences") {
@@ -329,21 +345,19 @@ enum DockIcon {
     }
     """#
         if let icon = headerIcon {
-            // the dark logo for dark appearance, inside the same media query as the dark text colour
-            let darkContent = headerIconDark.map { " content: url(\"data:image/png;base64,\($0)\") \"  Calendar Desk\";" } ?? ""
             // UNVERIFIED against the real page: the anchor selector is a candidate (no capture of Google's page exists yet).
             // Both rules use the same selector, so when it stops matching both fail together and Google's header shows unchanged.
+            // The icon is a 28 px background (an image in `content` would draw at its own size, 56 px). The text takes the colour of
+            // Google's own link (`inherit`), so it follows Google's theme, not the Mac's; the light logo reads on both backgrounds.
             css += "\n" + #"""
     /* Calendar Desk header: begin */
     @-moz-document domain("calendar.google.com") {
       header a:has(> img[src*="/calendar/images/dynamiclogo"]) > * { display: none !important; }
       header a:has(> img[src*="/calendar/images/dynamiclogo"])::before {
-        content: url("data:image/png;base64,\#(icon)") "  Calendar Desk";
-        display: inline-flex; align-items: center; gap: 8px; font: 500 22px/40px system-ui; color: #3c4043;
-        max-width: 220px; white-space: nowrap; overflow: hidden;
-      }
-      @media (prefers-color-scheme: dark) {
-        header a:has(> img[src*="/calendar/images/dynamiclogo"])::before { color: #e3e3e3;\#(darkContent) }
+        content: "Calendar Desk";
+        display: inline-block; box-sizing: border-box; padding-left: 36px; vertical-align: middle;
+        background: url("data:image/png;base64,\#(icon)") left center / 28px 28px no-repeat;
+        font: 500 22px/40px system-ui; color: inherit; max-width: 220px; white-space: nowrap; overflow: hidden;
       }
     }
     /* Calendar Desk header: end */
@@ -363,6 +377,11 @@ enum DockIcon {
     .tabbrowser-tab[image*="calendar.google.com"] .tab-icon-image, .tabbrowser-tab[image*="gstatic.com/calendar"] .tab-icon-image {
       content: url("tab-icon.png") !important;
     }
+    @media (prefers-color-scheme: dark) {
+      .tabbrowser-tab[image*="calendar.google.com"] .tab-icon-image, .tabbrowser-tab[image*="gstatic.com/calendar"] .tab-icon-image {
+        content: url("tab-icon-dark.png") !important;
+      }
+    }
     """#
     static let stylesMarker = "/* Calendar Desk:"
     static let stylesPref = "toolkit.legacyUserProfileCustomizations.stylesheets"
@@ -370,14 +389,14 @@ enum DockIcon {
     /// `<profile>/chrome/user`: where firefoxpwa looks for user code.
     static func folder(profile: URL) -> URL { profile.appendingPathComponent("chrome/user") }
 
-    /// The icon as small PNGs for the tab (the light logo, 32 pt) and the page header (28 pt, light and dark logo).
+    /// The icon as small PNGs for the tab (the light and the dark logo, 32 pt) and the page header (the light logo, 28 pt).
     struct Art {
         var tab: Data?
+        var tabDark: Data?
         var header: Data?
-        var headerDark: Data?
         static func current() -> Art {
             _ = NSApplication.shared
-            return Art(tab: Brand.png(dark: false, points: 32), header: Brand.png(dark: false, points: 28), headerDark: Brand.png(dark: true, points: 28))
+            return Art(tab: Brand.png(dark: false, points: 32), tabDark: Brand.png(dark: true, points: 32), header: Brand.png(dark: false, points: 28))
         }
     }
 
@@ -405,7 +424,11 @@ enum DockIcon {
             try fm.createDirectory(at: tabIcon.deletingLastPathComponent(), withIntermediateDirectories: true)
             if (try? Data(contentsOf: tabIcon)) != png { try png.write(to: tabIcon, options: .atomic); wrote.append("tab-icon.png") }
         }
-        for (name, text) in [("userContent.css", styles(headerIcon: art.header?.base64EncodedString(), headerIconDark: art.headerDark?.base64EncodedString())), ("userChrome.css", chromeStyles)] {
+        if let png = art.tabDark {
+            let tabIcon = profile.appendingPathComponent("chrome/tab-icon-dark.png")
+            if (try? Data(contentsOf: tabIcon)) != png { try png.write(to: tabIcon, options: .atomic); wrote.append("tab-icon-dark.png") }
+        }
+        for (name, text) in [("userContent.css", styles(headerIcon: art.header?.base64EncodedString())), ("userChrome.css", chromeStyles)] {
             let css = profile.appendingPathComponent("chrome/\(name)")
             let body = Data((text + "\n").utf8)
             let existing = try? String(contentsOf: css, encoding: .utf8)
@@ -427,8 +450,9 @@ enum DockIcon {
         let dir = folder(profile: profile)
         guard (try? Data(contentsOf: dir.appendingPathComponent("boot.sys.mjs"))) == Data((script + "\n").utf8),
               let content = try? String(contentsOf: profile.appendingPathComponent("chrome/userContent.css"), encoding: .utf8),
-              withoutIcon(content) == withoutIcon(styles(headerIcon: "", headerIconDark: "") + "\n"),
+              withoutIcon(content) == withoutIcon(styles(headerIcon: "") + "\n"),
               fileExists(profile.appendingPathComponent("chrome/tab-icon.png")),
+              fileExists(profile.appendingPathComponent("chrome/tab-icon-dark.png")),
               (try? Data(contentsOf: profile.appendingPathComponent("chrome/userChrome.css"))) == Data((chromeStyles + "\n").utf8),
               let m = (try? FileManager.default.attributesOfItem(atPath: dir.appendingPathComponent("dock-icon.icns").path))?[.modificationDate] as? Date
         else { return false }
@@ -441,7 +465,7 @@ enum DockIcon {
         defer { try? FileManager.default.removeItem(at: tmp) }
         var out: [String] = []
         let a = Data("icon-A".utf8), b = Data("icon-B".utf8)
-        let art = Art(tab: Data("tab-png".utf8), header: Data("header-png".utf8), headerDark: Data("header-dark-png".utf8))   // stand-ins: the test draws nothing
+        let art = Art(tab: Data("tab-png".utf8), tabDark: Data("tab-dark-png".utf8), header: Data("header-png".utf8))   // stand-ins: the test draws nothing
         out.append("first install: " + ((try? install(profile: tmp, icns: a, art: art))?.joined(separator: ", ") ?? "failed"))
         out.append("same again: " + ((try? install(profile: tmp, icns: a, art: art))?.joined(separator: ", ")).map { $0.isEmpty ? "nothing written" : $0 }!)
         out.append("next day's icon: " + ((try? install(profile: tmp, icns: b, art: art))?.joined(separator: ", ") ?? "failed"))

@@ -12,6 +12,14 @@ extension Brand {
             : NSColor(srgbRed: 0x64 / 255.0, green: 0x50 / 255.0, blue: 0xD5 / 255.0, alpha: 1)
     }
 
+    /// The accent as text (a link) on a window background: in dark appearance a lighter purple, #A898F0 (6.7:1), because #7961E3 is
+    /// 3.7:1 there. Fills (buttons) keep `accent`.
+    static let accentText = NSColor(name: "CalendarDeskAccentText") { appearance in
+        isDark(appearance)
+            ? NSColor(srgbRed: 0xA8 / 255.0, green: 0x98 / 255.0, blue: 0xF0 / 255.0, alpha: 1)
+            : NSColor(srgbRed: 0x64 / 255.0, green: 0x50 / 255.0, blue: 0xD5 / 255.0, alpha: 1)
+    }
+
     static func isDark(_ appearance: NSAppearance) -> Bool {
         appearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua
     }

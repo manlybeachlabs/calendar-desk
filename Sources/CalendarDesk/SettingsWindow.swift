@@ -56,7 +56,7 @@ final class LinkButton: NSButton {
         self.setAccessibilityLabel(title)
     }
     private func showTitle(underlined: Bool) {
-        var attrs: [NSAttributedString.Key: Any] = [.font: NSFont.systemFont(ofSize: linkSize), .foregroundColor: quiet ? NSColor.secondaryLabelColor : Brand.accent]
+        var attrs: [NSAttributedString.Key: Any] = [.font: NSFont.systemFont(ofSize: linkSize), .foregroundColor: quiet ? NSColor.secondaryLabelColor : Brand.accentText]
         if underlined { attrs[.underlineStyle] = NSUnderlineStyle.single.rawValue }
         attributedTitle = NSAttributedString(string: title, attributes: attrs)
     }
