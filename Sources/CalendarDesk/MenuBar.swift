@@ -361,7 +361,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         NSApp.terminate(nil)
     }
     @objc func showSettings() { SettingsWindow.show() }
-    @objc func signInAgain() { FirstRunWindow.show() }
+    @objc func signInAgain() { FirstRunWindow.show(forceSignIn: true) }   // always the sign-in, even when an old cookie is still on disk
     @objc func statusTapped() {}   // the "Updated" line is a plain, readable row; a click only closes the menu
 
     func linkItem(_ l: EventLink) -> NSMenuItem {

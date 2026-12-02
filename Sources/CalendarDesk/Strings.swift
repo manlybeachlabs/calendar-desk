@@ -6,7 +6,7 @@ import Foundation
 // window title, the tagline, button labels and the quiet "Made by Manly Beach Labs" line.
 
 enum WelcomeStage: String, CaseIterable {
-    case install, installFailed, lowSpace, waiting, flash, signIn, preparing, watching, stillWaiting, done
+    case moveFirst, install, installFailed, lowSpace, waiting, flash, signIn, preparing, watching, stillWaiting, done
 }
 
 /// What the Welcome window shows in one stage. No sizes (GB, MB) and no numbers anywhere in it, except "Step N of 4".
@@ -46,19 +46,32 @@ enum Strings {
     static let waitingLine = "Installing in Terminal…"
     static let waitingNoStep = "Follow the steps in Terminal."
     static func waitingStep(_ n: Int, of total: Int, _ name: String) -> String { "Step \(n) of \(total): \(name). Follow the steps in Terminal." }
+    /// Apple's step: the thing to do is in Apple's own window, not in Terminal.
+    static func waitingStepApple(_ n: Int, of total: Int, _ name: String) -> String { "Step \(n) of \(total): \(name). Click Install in Apple's window." }
+    /// The app runs from the disk image (or a translocated path): nothing is installed until it sits in Applications.
+    static let moveFirstLine = "Drag Calendar Desk to Applications first, then open it from there."
     /// One line per reason the script wrote (T1); anything else: the plain default.
     static func failureLine(_ reason: String?) -> String {
         switch reason {
         case "admin": return "This needs a Mac administrator account."
         case "network": return "No internet connection. Connect and try again."
         case "clt-cancelled": return "Apple's installer was closed. Try again and click Install."
+        case "clt-timeout": return "Apple's installer did not finish. Try again."
+        case "brew": return "Homebrew did not install. Terminal says why."
+        case "pwa": return "Firefox PWA did not install. Terminal says why."
+        case "runtime": return "The Firefox engine did not download. Try again."
         default: return "That did not finish. Try again."
         }
     }
+    /// The reasons the script can write, for the golden.
+    static let failureReasons = ["admin", "network", "clt-cancelled", "clt-timeout", "brew", "pwa", "runtime"]
+    static let failureNote = "The Terminal window shows what went wrong."
     static let lowSpaceLine = "Your Mac is almost out of space."
     static let lowSpaceNote = "Calendar Desk continues by itself when there's room."
     static let installed = "All the tools are installed."
     static let signInLine = "One last step: sign in to Google."
+    /// Someone who finished the set-up before (Sign In Again…, or tools removed since) is not a newcomer.
+    static let signInAgainLine = "Sign in to Google again."
     static let disclosure = "Unofficial: Calendar Desk reads your calendar with this sign-in. It may stop working."
     static let preparing = "Getting things ready…"
     static let watching = "Waiting for you to sign in…"
@@ -71,17 +84,19 @@ enum Strings {
     static let terminalWelcome = "Setting up Calendar Desk. This takes a while. You can leave it running."
 
     /// `step`: the line for the waiting note, already worked out from the step marker. `failure`: the reason word of the last run.
-    static func look(_ stage: WelcomeStage, missing: [Requirement], step: String? = nil, failure: String? = nil) -> WelcomeLook {
+    static func look(_ stage: WelcomeStage, missing: [Requirement], step: String? = nil, failure: String? = nil, returning: Bool = false) -> WelcomeLook {
+        let signLine = returning ? signInAgainLine : signInLine
         switch stage {
+        case .moveFirst: return WelcomeLook(line: moveFirstLine)
         case .install: return WelcomeLook(line: installLine, tiles: missing, button: installButton, note: installNote, smallPrint: reassure(missing))
-        case .installFailed: return WelcomeLook(line: failureLine(failure), tiles: missing, button: installButton, note: nil)
+        case .installFailed: return WelcomeLook(line: failureLine(failure), tiles: missing, button: installButton, note: failureNote)
         case .lowSpace: return WelcomeLook(line: lowSpaceLine, button: storageButton, note: lowSpaceNote)
         case .waiting: return WelcomeLook(line: waitingLine, tiles: missing, button: showTerminalButton, note: step ?? waitingNoStep, busy: true)
         case .flash: return WelcomeLook(line: installed)
-        case .signIn: return WelcomeLook(line: signInLine, button: signInButton, smallPrint: disclosure)
-        case .preparing: return WelcomeLook(line: signInLine, button: signInButton, buttonEnabled: false, note: preparing, busy: true, smallPrint: disclosure)
-        case .watching: return WelcomeLook(line: signInLine, button: signInButton, note: watching, busy: true, smallPrint: disclosure)
-        case .stillWaiting: return WelcomeLook(line: signInLine, button: signInButton, note: stillWaiting, smallPrint: disclosure)
+        case .signIn: return WelcomeLook(line: signLine, button: signInButton, smallPrint: disclosure)
+        case .preparing: return WelcomeLook(line: signLine, button: signInButton, buttonEnabled: false, note: preparing, busy: true, smallPrint: disclosure)
+        case .watching: return WelcomeLook(line: signLine, button: signInButton, note: watching, busy: true, smallPrint: disclosure)
+        case .stillWaiting: return WelcomeLook(line: signLine, button: signInButton, note: stillWaiting, smallPrint: disclosure)
         case .done: return WelcomeLook(line: done, button: doneButton)
         }
     }
@@ -90,10 +105,26 @@ enum Strings {
     static func budget(_ stage: WelcomeStage) -> Int {
         switch stage {
         case .install, .installFailed, .lowSpace, .waiting: return 45
+        case .moveFirst: return 20
         case .signIn, .preparing, .watching, .stillWaiting: return 32
         case .flash, .done: return 20
         }
     }
+}
+
+/// Pure. The stage the Welcome window opens at. `forceSignIn` (menu "Sign In Again…"): a cookie that is still on disk does not
+/// count as signed in, so the person always gets "Sign In to Google…" (unless something is missing or the app must be moved first).
+func welcomeStartStage(forceSignIn: Bool, connected: Bool, privateAddress: Bool, missing: Bool, scriptRunning: Bool, lowSpace: Bool, fromDiskImage: Bool) -> WelcomeStage {
+    if !forceSignIn, connected || privateAddress { return .done }
+    if fromDiskImage { return .moveFirst }
+    if missing { return scriptRunning ? .waiting : (lowSpace ? .lowSpace : .install) }
+    return .signIn
+}
+
+/// Pure. Whether the sign-in has happened. After "Sign In Again…" the cookie that was on disk before (`stale`) does not count:
+/// only a different one does.
+func welcomeConnected(cookiePresent: Bool, fingerprint: String?, stale: String?) -> Bool {
+    cookiePresent && (stale == nil || fingerprint != stale)
 }
 
 /// Pure. Whether the script is known to have started: it was seen, it runs now, or it left its "started" marker (a short script can

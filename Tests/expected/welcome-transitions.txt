@@ -12,9 +12,23 @@ script ended, everything installed: flash
 lowSpace, disk nearly full yes: keep waiting
 lowSpace, disk nearly full no: install
 waiting, marker (none), items clt,brew,firefoxpwa,runtime: Follow the steps in Terminal.
-waiting, marker clt, items clt,brew,firefoxpwa,runtime: Step 1 of 4: Apple Developer Tools. Follow the steps in Terminal.
+waiting, marker clt, items clt,brew,firefoxpwa,runtime: Step 1 of 4: Apple Developer Tools. Click Install in Apple's window.
 waiting, marker brew, items clt,brew,firefoxpwa,runtime: Step 2 of 4: Homebrew. Follow the steps in Terminal.
 waiting, marker runtime, items clt,brew,firefoxpwa,runtime: Step 4 of 4: Firefox engine. Follow the steps in Terminal.
 waiting, marker brew, items firefoxpwa,runtime: Follow the steps in Terminal.
 waiting, marker runtime, items runtime: Step 1 of 1: Firefox engine. Follow the steps in Terminal.
+signed in, normal open: done
+sign-in-again with a stale cookie: signIn
+sign-in-again, tools removed meanwhile: install
+not signed in, tools ready: signIn
+tools missing: install
+running from the disk image, tools missing: moveFirst
+running from the disk image, signed in: done
+after sign-in-again, same cookie as before: still signed out
+after sign-in-again, a new cookie: signed in
+after sign-in-again, no cookie before: signed in
+runs from /Volumes/Calendar Desk/Calendar Desk.app: move first
+runs from /Volumes/Macintosh HD/Applications/Calendar Desk.app: fine
+runs from /private/var/folders/x/AppTranslocation/ABC/d/Calendar Desk.app: move first
+runs from /Applications/Calendar Desk.app: fine
 done: button "Done" (Return), the window stays until it is clicked

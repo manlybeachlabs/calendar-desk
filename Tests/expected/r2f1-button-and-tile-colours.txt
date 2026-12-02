@@ -1,0 +1,2 @@
+disabled button uses the grey text colour as its fill: 0
+case .runtime: return NSColor(srgbRed: 0.85, green: 0.26, blue: 0.18, alpha: 1)

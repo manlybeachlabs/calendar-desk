@@ -80,7 +80,7 @@ final class AccentButton: NSButton {
     override var alignmentRectInsets: NSEdgeInsets { NSEdgeInsets() }   // the frame is the drawn button: 260 wide means 260 wide
     override func draw(_ dirtyRect: NSRect) {
         let path = NSBezierPath(roundedRect: bounds.insetBy(dx: 0.5, dy: 0.5), xRadius: 7, yRadius: 7)
-        (isEnabled ? (bezelColor ?? Brand.accent).withAlphaComponent(isHighlighted ? 0.85 : 1) : NSColor.disabledControlTextColor.withAlphaComponent(0.3)).setFill()
+        (isEnabled ? (bezelColor ?? Brand.accent).withAlphaComponent(isHighlighted ? 0.85 : 1) : (bezelColor ?? Brand.accent).withAlphaComponent(0.55)).setFill()   // disabled: the same purple, paler, so the white label stays readable
         path.fill()
         let para = NSMutableParagraphStyle(); para.alignment = .center
         let text = NSAttributedString(string: title, attributes: [.font: NSFont.systemFont(ofSize: 13, weight: .medium), .foregroundColor: NSColor.white, .paragraphStyle: para])

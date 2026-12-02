@@ -1,4 +1,7 @@
 == NEXTCAL_FAKE_DEPS=ready
+welcome[moveFirst] "Welcome to Calendar Desk!": needs 28 pt, box 28 pt
+welcome[moveFirst] "Drag Calendar Desk to Appli…": needs 34 pt, box 34 pt
+welcome[moveFirst] "Made by Manly Beach Labs": needs 14 pt, box 14 pt
 welcome[flash] "Welcome to Calendar Desk!": needs 28 pt, box 28 pt
 welcome[flash] "All the tools are installed.": needs 17 pt, box 17 pt
 welcome[flash] "Made by Manly Beach Labs": needs 14 pt, box 14 pt
@@ -38,6 +41,9 @@ settings[result 0] "Website": needs 16 pt, box 16 pt
 settings[result 0] "Follow on X": needs 16 pt, box 16 pt
 settings[result 0] "GitHub": needs 16 pt, box 16 pt
 == NEXTCAL_FAKE_DEPS=missing:brew,clt,firefoxpwa,runtime
+welcome[moveFirst] "Welcome to Calendar Desk!": needs 28 pt, box 28 pt
+welcome[moveFirst] "Drag Calendar Desk to Appli…": needs 34 pt, box 34 pt
+welcome[moveFirst] "Made by Manly Beach Labs": needs 14 pt, box 14 pt
 welcome[install] "Welcome to Calendar Desk!": needs 28 pt, box 28 pt
 welcome[install] "First, a few free tools.": needs 17 pt, box 17 pt
 welcome[install] "Opens Terminal and Apple's …": needs 15 pt, box 15 pt
@@ -53,6 +59,7 @@ welcome[install] "All well known. Your passwo…": needs 14 pt, box 14 pt
 welcome[install] "Made by Manly Beach Labs": needs 14 pt, box 14 pt
 welcome[installFailed] "Welcome to Calendar Desk!": needs 28 pt, box 28 pt
 welcome[installFailed] "That did not finish. Try ag…": needs 17 pt, box 17 pt
+welcome[installFailed] "The Terminal window shows w…": needs 15 pt, box 15 pt
 welcome[installFailed] "Apple Developer Tools": needs 28 pt, box 28 pt
 welcome[installFailed] "From Apple": needs 14 pt, box 14 pt
 welcome[installFailed] "Homebrew": needs 14 pt, box 28 pt
