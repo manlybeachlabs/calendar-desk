@@ -295,6 +295,10 @@ function brandWindow(win) {
       try {
         const browser = tab && tab.linkedBrowser;
         if (!browser) return;
+        // a tab on the calendar shows Calendar Desk's icon (userChrome.css): marked here, by the page's address, because the
+        // favicon's own address is not in the tab's attributes in every Firefox (Firefox 161 showed Google's icon)
+        const onCalendar = hostOf(urlOf(browser)) === CALENDAR_HOST;
+        try { if (tab.hasAttribute("calendar-desk") !== onCalendar) { if (onCalendar) tab.setAttribute("calendar-desk", "true"); else tab.removeAttribute("calendar-desk"); } } catch (_) {}
         const label = tabLabelFor(urlOf(browser), browser.contentTitle);
         if (!label || tab.getAttribute("label") === label) return;
         if (typeof gb._setTabLabel === "function") gb._setTabLabel(tab, label); else tab.setAttribute("label", label);

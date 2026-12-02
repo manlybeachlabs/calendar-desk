@@ -308,6 +308,10 @@ enum DockIcon {
           try {
             const browser = tab && tab.linkedBrowser;
             if (!browser) return;
+            // a tab on the calendar shows Calendar Desk's icon (userChrome.css): marked here, by the page's address, because the
+            // favicon's own address is not in the tab's attributes in every Firefox (Firefox 161 showed Google's icon)
+            const onCalendar = hostOf(urlOf(browser)) === CALENDAR_HOST;
+            try { if (tab.hasAttribute("calendar-desk") !== onCalendar) { if (onCalendar) tab.setAttribute("calendar-desk", "true"); else tab.removeAttribute("calendar-desk"); } } catch (_) {}
             const label = tabLabelFor(urlOf(browser), browser.contentTitle);
             if (!label || tab.getAttribute("label") === label) return;
             if (typeof gb._setTabLabel === "function") gb._setTabLabel(tab, label); else tab.setAttribute("label", label);
@@ -413,11 +417,13 @@ enum DockIcon {
     @namespace url("http://www.mozilla.org/keymaster/gatekeeper/there.is.only.xul");
     #alltabs-button, #permissions-button, #tracking-protection-button, #identity-button, #unified-extensions-button,
     #nav-bar-overflow-button, #PanelUI-menu-button, #identity-permission-box { display: none !important; }
-    .tabbrowser-tab[image*="calendar.google.com"] .tab-icon-image, .tabbrowser-tab[image*="gstatic.com/calendar"] .tab-icon-image {
+    .tabbrowser-tab[calendar-desk] .tab-icon-image, .tabbrowser-tab[image*="calendar.google.com"] .tab-icon-image,
+    .tabbrowser-tab[image*="gstatic.com/calendar"] .tab-icon-image {
       content: url("tab-icon.png") !important;
     }
     @media (prefers-color-scheme: dark) {
-      .tabbrowser-tab[image*="calendar.google.com"] .tab-icon-image, .tabbrowser-tab[image*="gstatic.com/calendar"] .tab-icon-image {
+      .tabbrowser-tab[calendar-desk] .tab-icon-image, .tabbrowser-tab[image*="calendar.google.com"] .tab-icon-image,
+      .tabbrowser-tab[image*="gstatic.com/calendar"] .tab-icon-image {
         content: url("tab-icon-dark.png") !important;
       }
     }
