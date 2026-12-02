@@ -1,0 +1,46 @@
+== launch at 10:01, full screen on
+plan: 1 events, settings lead=2 animate=on cover=off mic=on sound=No sound
+09:00:00 settings cover=on
+    settings saved and read back: lead=2 animate=on cover=on mic=on sound=No sound
+    notice: -
+    bar: none (usual title)   full: -
+    sound: -   next: 09:57:00 read
+10:01:00
+    notice: -
+    bar: nowSteady "Design review · now"   full: STARTING NOW: return=Join Google Meet Design review; esc=Dismiss, s=Snooze 1 minute
+    sound: -   next: 10:02:00 countdown
+    why: full shown: Design review (after wake or launch, started 60 s ago)
+    why: red shown: Design review (minute 0)
+== launch at 10:01, full screen off
+plan: 1 events, settings lead=2 animate=on cover=off mic=on sound=No sound
+10:01:00
+    notice: Design review (10:00 – 10:30) "started 1 min ago" [Join Google Meet]   [Dismiss]
+    bar: nowSteady "Design review · now"   full: -
+    sound: -   next: 10:02:00 countdown
+    why: notice shown: Design review (after wake or launch, started 1 min ago)
+    why: red shown: Design review (minute 0)
+== launch at 10:03, full screen on
+plan: 1 events, settings lead=2 animate=on cover=off mic=on sound=No sound
+09:00:00 settings cover=on
+    settings saved and read back: lead=2 animate=on cover=on mic=on sound=No sound
+    notice: -
+    bar: none (usual title)   full: -
+    sound: -   next: 09:57:00 read
+10:03:00
+    notice: Design review (10:00 – 10:30) "started 3 min ago" [Join Google Meet]   [Dismiss]
+    bar: nowSteady "Design review · now"   full: -
+    sound: -   next: 10:04:00 countdown
+    why: no full screen for Design review: started 3 min ago (over 2)
+    why: notice shown: Design review (after wake or launch, started 3 min ago)
+    why: red shown: Design review (minute 0)
+== launch at 10:12
+plan: 1 events, settings lead=2 animate=on cover=off mic=on sound=No sound
+09:00:00 settings cover=on
+    settings saved and read back: lead=2 animate=on cover=on mic=on sound=No sound
+    notice: -
+    bar: none (usual title)   full: -
+    sound: -   next: 09:57:00 read
+10:12:00
+    notice: -
+    bar: none (usual title)   full: -
+    sound: -   next: -

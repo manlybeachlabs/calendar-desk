@@ -1,0 +1,27 @@
+plan: 7 events, settings lead=2 animate=on cover=off mic=on sound=No sound
+09:58:00
+    notice: Design review (10:00 – 10:30) "in 2 min" [Join Google Meet] | Weekly sync with Acme (10:00 – 11:00) "in 2 min" [Join Zoom]   [Dismiss All]
+    bar: none (usual title)   full: -
+    sound: -   next: 09:59:00 countdown
+    why: notice shown: Design review (lead mark)
+    why: notice shown: Weekly sync with Acme (lead mark)
+09:58:00 notice join 1
+    opens: calendar-app https://meet.google.com/abc-defg-hij
+    notice: Weekly sync with Acme (10:00 – 11:00) "in 2 min" [Join Zoom]   [Dismiss]
+    bar: none (usual title)   full: -
+    sound: -   next: 09:59:00 countdown
+    why: notice row closed: Design review (acted on)
+09:59:00
+    notice: Weekly sync with Acme (10:00 – 11:00) "in 1 min" [Join Zoom]   [Dismiss]
+    bar: glow "Weekly sync wi… in 1m"   full: -
+    sound: -   next: 09:59:15 read
+    why: glow shown: Weekly sync with Acme (minute 1)
+09:59:00 notice dismiss-all
+    notice: -
+    bar: none (usual title)   full: -
+    sound: -   next: 10:27:00 read
+    why: notice row closed: Weekly sync with Acme (acted on)
+10:00:00
+    notice: -
+    bar: none (usual title)   full: -
+    sound: -   next: 10:27:00 read

@@ -1,0 +1,54 @@
+plan: 7 events, settings lead=2 animate=on cover=off mic=on sound=No sound
+09:00:00 settings lead=10 cover=on
+    settings saved and read back: lead=10 animate=on cover=on mic=on sound=No sound
+    notice: -
+    bar: none (usual title)   full: -
+    sound: -   next: 09:49:00 read
+10:49:00
+    notice: -
+    bar: none (usual title)   full: -
+    sound: -   next: 14:19:00 read
+10:50:00
+    notice: -
+    bar: none (usual title)   full: -
+    sound: -   next: 14:19:00 read
+10:58:00
+    notice: -
+    bar: none (usual title)   full: -
+    sound: -   next: 14:19:00 read
+10:59:00
+    notice: -
+    bar: none (usual title)   full: -
+    sound: -   next: 14:19:00 read
+11:00:00
+    notice: -
+    bar: none (usual title)   full: -
+    sound: -   next: 14:19:00 read
+11:20:00
+    notice: -
+    bar: none (usual title)   full: -
+    sound: -   next: 14:19:00 read
+11:29:00
+    notice: -
+    bar: none (usual title)   full: -
+    sound: -   next: 14:19:00 read
+11:30:00
+    notice: -
+    bar: none (usual title)   full: -
+    sound: -   next: 14:19:00 read
+11:50:00
+    notice: -
+    bar: none (usual title)   full: -
+    sound: -   next: 14:19:00 read
+11:59:00
+    notice: -
+    bar: none (usual title)   full: -
+    sound: -   next: 14:19:00 read
+12:00:00
+    notice: -
+    bar: none (usual title)   full: -
+    sound: -   next: 14:19:00 read
+12:01:00
+    notice: -
+    bar: none (usual title)   full: -
+    sound: -   next: 14:19:00 read

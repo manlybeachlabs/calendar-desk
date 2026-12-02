@@ -1,0 +1,35 @@
+== sub-checkbox on: notice, reason logged
+plan: 1 events, settings lead=2 animate=on cover=off mic=on sound=No sound
+09:00:00 settings cover=on lead=off
+    settings saved and read back: lead=off animate=on cover=on mic=on sound=No sound
+    notice: -
+    bar: none (usual title)   full: -
+    sound: -   next: 09:59:00 minute 1
+09:00:00 mic-on
+    notice: -
+    bar: none (usual title)   full: -
+    sound: -   next: 09:59:00 minute 1
+10:00:00
+    notice: Design review (10:00 – 10:30) "now" [Join Google Meet]   [Dismiss]
+    bar: nowBreathing "Design review · now"   full: -
+    sound: -   next: 10:01:00 started 1 min
+    why: microphone in use: notice instead of full screen for Design review
+    why: notice shown: Design review (microphone in use)
+    why: red shown: Design review (minute 0)
+== sub-checkbox off: full screen even with the microphone in use
+plan: 1 events, settings lead=2 animate=on cover=off mic=on sound=No sound
+09:00:00 settings cover=on mic=off lead=off
+    settings saved and read back: lead=off animate=on cover=on mic=off sound=No sound
+    notice: -
+    bar: none (usual title)   full: -
+    sound: -   next: 09:59:00 minute 1
+09:00:00 mic-on
+    notice: -
+    bar: none (usual title)   full: -
+    sound: -   next: 09:59:00 minute 1
+10:00:00
+    notice: -
+    bar: nowBreathing "Design review · now"   full: STARTING NOW: return=Join Google Meet Design review; esc=Dismiss, s=Snooze 1 minute
+    sound: -   next: 10:01:00 started 1 min
+    why: full shown: Design review (minute 0)
+    why: red shown: Design review (minute 0)

@@ -321,6 +321,8 @@ if CommandLine.arguments.contains("--settings-text") {   // every visible string
 if let i = CommandLine.arguments.firstIndex(of: "--reminder-preview"), i + 1 < CommandLine.arguments.count {   // design pictures of the reminders and accounts (early look), then exit
     ReminderPreview.run(CommandLine.arguments[i + 1]); exit(0)
 }
+if CommandLine.arguments.contains("--reminder-plan") { exit(ReminderPlanMode.run(arguments: CommandLine.arguments)) }   // the reminder rules as text (tests), no window
+if CommandLine.arguments.contains("--reminder-keys") { ReminderPlanMode.keyTable().forEach { print($0) }; exit(0) }   // the key table of the full-screen card
 if CommandLine.arguments.contains("--dock-hook-script") { print(DockIcon.script); exit(0) }
 if CommandLine.arguments.contains("--dock-hook-test") { DockIcon.selfTest().forEach { print($0) }; exit(0) }
 if CommandLine.arguments.contains("--date-icon-check") { DateIcon.dateIconCheck(); exit(0) }

@@ -1,0 +1,25 @@
+plan: 7 events, settings lead=2 animate=on cover=off mic=on sound=No sound
+09:00:00 settings lead=2
+    settings saved and read back: lead=2 animate=on cover=off mic=on sound=No sound
+    notice: -
+    bar: none (usual title)   full: -
+    sound: -   next: 09:57:00 read
+10:27:00
+    notice: -
+    bar: none (usual title)   full: -
+    sound: -   next: 10:28:00 lead
+10:28:00
+    notice: Coffee with Lan (10:30 – 11:00) "in 2 min" [Open Event, No call link]   [Dismiss]
+    bar: none (usual title)   full: -
+    sound: -   next: 10:29:00 countdown
+    why: notice shown: Coffee with Lan (lead mark)
+10:29:00
+    notice: Coffee with Lan (10:30 – 11:00) "in 1 min" [Open Event, No call link]   [Dismiss]
+    bar: glow "Coffee with Lan in 1m"   full: -
+    sound: -   next: 10:29:15 read
+    why: glow shown: Coffee with Lan (minute 1)
+10:30:00
+    notice: Coffee with Lan (10:30 – 11:00) "now" [Open Event, No call link]   [Dismiss]
+    bar: nowBreathing "Coffee with Lan · now"   full: -
+    sound: -   next: 10:31:00 started 1 min
+    why: red shown: Coffee with Lan (minute 0)

@@ -1,0 +1,63 @@
+plan: 1 events, settings lead=2 animate=on cover=off mic=on sound=No sound
+09:58:00
+    notice: Design review (10:00 – 10:30) "in 2 min" [Join Google Meet]   [Dismiss]
+    bar: none (usual title)   full: -
+    sound: -   next: 09:59:00 countdown
+    why: notice shown: Design review (lead mark)
+09:58:00 reload reminders-solo-moved.ics
+    read reminders-solo-moved.ics: 1 events
+    notice: -
+    bar: none (usual title)   full: -
+    sound: -   next: 10:17:00 read
+    why: notice row closed: Design review (gone from the calendar: cancelled, moved, declined or unticked)
+09:58:30
+    notice: -
+    bar: none (usual title)   full: -
+    sound: -   next: 10:17:00 read
+10:00:00
+    notice: -
+    bar: none (usual title)   full: -
+    sound: -   next: 10:17:00 read
+10:17:00
+    notice: -
+    bar: none (usual title)   full: -
+    sound: -   next: 10:18:00 lead
+10:18:00
+    notice: Design review (10:20 – 10:50) "in 2 min" [Join Google Meet]   [Dismiss]
+    bar: none (usual title)   full: -
+    sound: -   next: 10:19:00 countdown
+    why: notice shown: Design review (lead mark)
+10:19:00
+    notice: Design review (10:20 – 10:50) "in 1 min" [Join Google Meet]   [Dismiss]
+    bar: glow "Design review in 1m"   full: -
+    sound: -   next: 10:19:15 read
+    why: glow shown: Design review (minute 1)
+10:20:00
+    notice: Design review (10:20 – 10:50) "now" [Join Google Meet]   [Dismiss]
+    bar: nowBreathing "Design review · now"   full: -
+    sound: -   next: 10:21:00 started 1 min
+    why: red shown: Design review (minute 0)
+== a moved instance of a weekly meeting (13:00 became 14:30)
+plan: 7 events, settings lead=2 animate=on cover=off mic=on sound=No sound
+09:00:00 settings lead=2
+    settings saved and read back: lead=2 animate=on cover=off mic=on sound=No sound
+    notice: -
+    bar: none (usual title)   full: -
+    sound: -   next: 09:57:00 read
+12:58:00
+    notice: -
+    bar: none (usual title)   full: -
+    sound: -   next: 14:27:00 read
+13:00:00
+    notice: -
+    bar: none (usual title)   full: -
+    sound: -   next: 14:27:00 read
+14:27:00
+    notice: -
+    bar: none (usual title)   full: -
+    sound: -   next: 14:28:00 lead
+14:28:00
+    notice: Team standup (moved) (14:30 – 15:00) "in 2 min" [Join Google Meet]   [Dismiss]
+    bar: none (usual title)   full: -
+    sound: -   next: 14:29:00 countdown
+    why: notice shown: Team standup (moved) (lead mark)

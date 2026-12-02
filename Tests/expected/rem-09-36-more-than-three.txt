@@ -1,0 +1,19 @@
+plan: 5 events, settings lead=2 animate=on cover=off mic=on sound=No sound
+13:58:00
+    notice: Meeting A (14:00 – 14:30) "in 2 min" [Join Google Meet] | Meeting B (14:00 – 14:30) "in 2 min" [Join Google Meet] | Meeting C (14:00 – 14:30) "in 2 min" [Join Google Meet] | +2 more · open the menu   [Dismiss All]
+    bar: none (usual title)   full: -
+    sound: -   next: 13:59:00 countdown
+    why: notice shown: Meeting A (lead mark)
+    why: notice shown: Meeting B (lead mark)
+    why: notice shown: Meeting C (lead mark)
+    why: notice shown: Meeting D (lead mark)
+    why: notice shown: Meeting E (lead mark)
+14:00:00
+    notice: Meeting A (14:00 – 14:30) "now" [Join Google Meet] | Meeting B (14:00 – 14:30) "now" [Join Google Meet] | Meeting C (14:00 – 14:30) "now" [Join Google Meet] | +2 more · open the menu   [Dismiss All]
+    bar: nowBreathing "Meeting A +4 · now"   full: -
+    sound: -   next: 14:01:00 started 1 min
+    why: red shown: Meeting A (minute 0)
+    why: red shown: Meeting B (minute 0)
+    why: red shown: Meeting C (minute 0)
+    why: red shown: Meeting D (minute 0)
+    why: red shown: Meeting E (minute 0)
