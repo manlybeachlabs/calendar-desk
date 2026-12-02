@@ -75,7 +75,7 @@ One function builds every link in the app: `utmURL(_ base: String, medium: Strin
 |---|---|---|
 | `utm_source` | `calendar-desk` | always this |
 | `utm_medium` | `app`, `github`, `release`, `social`, `community`, `newsletter` | where the link lives: inside the app, on GitHub (README, docs), in release notes, in a post on X or LinkedIn (`social`), in a post on a forum such as Hacker News, Reddit or Product Hunt (`community`), in an email (`newsletter`) |
-| `utm_campaign` | `settings`, `first_run`, `readme`, `release_notes`, `launch` | which place: the Settings & More page, the welcome window, README and docs, release notes, the launch posts (drafts in [launch-drafts.md](launch-drafts.md)) |
+| `utm_campaign` | `settings`, `first_run`, `menu`, `readme`, `release_notes`, `launch` | which place: the Settings & More page, the welcome window, the menu bar menu, README and docs, release notes, the launch posts (drafts in [launch-drafts.md](launch-drafts.md)) |
 | `utm_content` | `website`, `x`, `github`, `apps`, `download` | which link: Manly Beach Labs site, X account, the Calendar Desk GitHub repo, "more free tools" (the site's apps or AI Limiter), a download link |
 
 Rules:
@@ -103,6 +103,9 @@ https://manlybeachlabs.com/?utm_source=calendar-desk&utm_medium=app&utm_campaign
 | Settings & More, GitHub button | `app` | `settings` | `github` | `https://github.com/manlybeachlabs/calendar-desk?utm_source=calendar-desk&utm_medium=app&utm_campaign=settings&utm_content=github` |
 | Settings & More, AI Limiter button | `app` | `settings` | `apps` | `https://github.com/manlybeachlabs/ai-limiter?utm_source=calendar-desk&utm_medium=app&utm_campaign=settings&utm_content=apps` |
 | Welcome window, "Made by Manly Beach Labs" line | `app` | `first_run` | `website` | `https://manlybeachlabs.com/?utm_source=calendar-desk&utm_medium=app&utm_campaign=first_run&utm_content=website` |
+| Menu bar menu, Visit Manly Beach Labs | `app` | `menu` | `website` | `https://manlybeachlabs.com/?utm_source=calendar-desk&utm_medium=app&utm_campaign=menu&utm_content=website` |
+| Menu bar menu, Follow Manly Beach Labs on X | `app` | `menu` | `x` | `https://x.com/manlybeachlabs?utm_source=calendar-desk&utm_medium=app&utm_campaign=menu&utm_content=x` |
+| Menu bar menu, Calendar Desk on GitHub | `app` | `menu` | `github` | `https://github.com/manlybeachlabs/calendar-desk?utm_source=calendar-desk&utm_medium=app&utm_campaign=menu&utm_content=github` |
 | README, "Made by" (site) | `github` | `readme` | `website` | `https://manlybeachlabs.com/?utm_source=calendar-desk&utm_medium=github&utm_campaign=readme&utm_content=website` |
 | README, "Made by" (X) | `github` | `readme` | `x` | `https://x.com/manlybeachlabs?utm_source=calendar-desk&utm_medium=github&utm_campaign=readme&utm_content=x` |
 | README, "More free tools" (site) | `github` | `readme` | `apps` | `https://manlybeachlabs.com/?utm_source=calendar-desk&utm_medium=github&utm_campaign=readme&utm_content=apps` |

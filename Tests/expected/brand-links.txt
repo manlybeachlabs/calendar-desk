@@ -4,3 +4,6 @@ settings.github  https://github.com/manlybeachlabs/calendar-desk?utm_source=cale
 settings.apps.ai-limiter  https://github.com/manlybeachlabs/ai-limiter?utm_source=calendar-desk&utm_medium=app&utm_campaign=settings&utm_content=apps
 settings.whats-new  https://github.com/manlybeachlabs/calendar-desk/releases?utm_source=calendar-desk&utm_medium=app&utm_campaign=settings&utm_content=github
 first_run.website  https://manlybeachlabs.com/?utm_source=calendar-desk&utm_medium=app&utm_campaign=first_run&utm_content=website
+menu.website  https://manlybeachlabs.com/?utm_source=calendar-desk&utm_medium=app&utm_campaign=menu&utm_content=website
+menu.x  https://x.com/manlybeachlabs?utm_source=calendar-desk&utm_medium=app&utm_campaign=menu&utm_content=x
+menu.github  https://github.com/manlybeachlabs/calendar-desk?utm_source=calendar-desk&utm_medium=app&utm_campaign=menu&utm_content=github

@@ -6,7 +6,7 @@ import Foundation
 //
 //   utm_source   always "calendar-desk"
 //   utm_medium   app | github | release
-//   utm_campaign settings | first_run | readme | release_notes
+//   utm_campaign settings | first_run | menu | readme | release_notes
 //   utm_content  website | x | github | apps | download
 //
 // The tags only travel inside a link the user clicks. The app sends nothing by itself.
@@ -23,7 +23,7 @@ enum Brand {
 enum UTM {
     static let source = "calendar-desk"
     static let mediums: Set<String> = ["app", "github", "release"]
-    static let campaigns: Set<String> = ["settings", "first_run", "readme", "release_notes"]
+    static let campaigns: Set<String> = ["settings", "first_run", "menu", "readme", "release_notes"]
     static let contents: Set<String> = ["website", "x", "github", "apps", "download"]
 }
 
@@ -66,6 +66,10 @@ enum BrandLinks {
     static var settingsGitHub: URL { settings(Brand.repo, content: "github") }
     static var settingsAILimiter: URL { settings(Brand.aiLimiter, content: "apps") }
     static var settingsWhatsNew: URL { settings(Brand.repo + "/releases", content: "github") }
+    static func menu(_ base: String, content: String) -> URL { utmURL(base, medium: "app", campaign: "menu", content: content) }
+    static var menuWebsite: URL { menu(Brand.website, content: "website") }
+    static var menuX: URL { menu(Brand.x, content: "x") }
+    static var menuGitHub: URL { menu(Brand.repo, content: "github") }
     static var firstRunWebsite: URL { utmURL(Brand.website, medium: "app", campaign: "first_run", content: "website") }
 
     /// Every brand link of the app, in a stable order (printed by `--brand-links`, compared with a golden file in the tests).
@@ -76,5 +80,8 @@ enum BrandLinks {
         BrandLink(id: "settings.apps.ai-limiter", url: settingsAILimiter),
         BrandLink(id: "settings.whats-new", url: settingsWhatsNew),
         BrandLink(id: "first_run.website", url: firstRunWebsite),
+        BrandLink(id: "menu.website", url: menuWebsite),
+        BrandLink(id: "menu.x", url: menuX),
+        BrandLink(id: "menu.github", url: menuGitHub),
     ] }
 }

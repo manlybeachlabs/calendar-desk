@@ -31,5 +31,10 @@ ICON:calendar
   Updated 9:00 AM · private address
   ------
   Settings & More…   [⌘,]
+  ------
+  Visit Manly Beach Labs
+  Follow Manly Beach Labs on X
+  Calendar Desk on GitHub
+  ------
   Quit Calendar Desk   [⌘q]
 SPOKEN:Calendar Desk. Next: 1:1 with Sam, in 45 minutes

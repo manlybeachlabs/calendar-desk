@@ -16,6 +16,11 @@ ICON:calendar
   Updated 09:00 · private address
   ------
   Settings & More…   [⌘,]
+  ------
+  Visit Manly Beach Labs
+  Follow Manly Beach Labs on X
+  Calendar Desk on GitHub
+  ------
   Quit Calendar Desk   [⌘q]
 SPOKEN:Calendar Desk. Next: 来期の四半期計画レビュー会議と全社キックオフの準備について, in 45 minutes
 == 10:20
@@ -34,5 +39,10 @@ ICON:calendar
   Updated 10:20 · private address
   ------
   Settings & More…   [⌘,]
+  ------
+  Visit Manly Beach Labs
+  Follow Manly Beach Labs on X
+  Calendar Desk on GitHub
+  ------
   Quit Calendar Desk   [⌘q]
 SPOKEN:Calendar Desk. Now: פגישת תכנון רבעונית עם כל הצוות 12 לדצמבר, 70 minutes left

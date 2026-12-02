@@ -8,6 +8,11 @@ ICON:calendar
   Open Calendar Desk   [⌘o]
   ------
   Settings & More…   [⌘,]
+  ------
+  Visit Manly Beach Labs
+  Follow Manly Beach Labs on X
+  Calendar Desk on GitHub
+  ------
   Quit Calendar Desk   [⌘q]
 SPOKEN:Calendar Desk. Not connected
 == live answers 403, no private address
@@ -20,5 +25,10 @@ ICON:calendar
   Open Calendar Desk   [⌘o]
   ------
   Settings & More…   [⌘,]
+  ------
+  Visit Manly Beach Labs
+  Follow Manly Beach Labs on X
+  Calendar Desk on GitHub
+  ------
   Quit Calendar Desk   [⌘q]
 SPOKEN:Calendar Desk. Not connected

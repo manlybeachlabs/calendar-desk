@@ -12,5 +12,10 @@ TOOLTIP:No more meetings today
   Updated 08:00 · private address
   ------
   Settings & More…   [⌘,]
+  ------
+  Visit Manly Beach Labs
+  Follow Manly Beach Labs on X
+  Calendar Desk on GitHub
+  ------
   Quit Calendar Desk   [⌘q]
 SPOKEN:Calendar Desk. No more meetings today

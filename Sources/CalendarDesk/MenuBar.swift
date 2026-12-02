@@ -344,6 +344,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let settings = NSMenuItem(title: "Settings & More…", action: #selector(showSettings), keyEquivalent: ","); settings.target = self
         settings.image = symbol("gearshape")
         menu.addItem(settings)
+        // Manly Beach Labs: the website, X and the project on GitHub (a short section of its own, like the footer of other menu bar apps)
+        menu.addItem(.separator())
+        for (title, icon, url) in [("Visit Manly Beach Labs", "globe", BrandLinks.menuWebsite),
+                                   ("Follow Manly Beach Labs on X", "at", BrandLinks.menuX),
+                                   ("Calendar Desk on GitHub", "chevron.left.forwardslash.chevron.right", BrandLinks.menuGitHub)] {
+            let it = NSMenuItem(title: title, action: #selector(openLink(_:)), keyEquivalent: ""); it.target = self
+            it.representedObject = url; it.toolTip = linkTooltip(url); it.image = symbol(icon)
+            menu.addItem(it)
+        }
+        menu.addItem(.separator())
         let quit = NSMenuItem(title: "Quit Calendar Desk", action: #selector(quitAll), keyEquivalent: "q"); quit.target = self
         menu.addItem(quit)
     }

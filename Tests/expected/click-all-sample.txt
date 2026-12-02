@@ -25,3 +25,6 @@ menu Join "Design review" -> calendar-app https://meet.google.com/xyz-uvwx-yza
 row  16:00 – 17:00  Focus time -> calendar-app https://calendar.google.com/calendar/u/0/r/week/2026/12/2
 menu Join “1:1 with Sam” -> https://us02web.zoom.us/j/123456789?pwd=abc
 menu Open Calendar Desk -> calendar-app (bring to front)
+link Visit Manly Beach Labs -> https://manlybeachlabs.com/?utm_source=calendar-desk&utm_medium=app&utm_campaign=menu&utm_content=website
+link Follow Manly Beach Labs on X -> https://x.com/manlybeachlabs?utm_source=calendar-desk&utm_medium=app&utm_campaign=menu&utm_content=x
+link Calendar Desk on GitHub -> https://github.com/manlybeachlabs/calendar-desk?utm_source=calendar-desk&utm_medium=app&utm_campaign=menu&utm_content=github

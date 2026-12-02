@@ -26,3 +26,6 @@ join 08:00 – 09:00  Early tomorrow -> calendar-app https://meet.google.com
 menu Join "Early tomorrow" -> calendar-app https://meet.google.com/qqq-rrrr-sss
 menu Join “A very long meeting title t…” -> https://teams.microsoft.com/l/meetup-join/abc
 menu Open Calendar Desk -> calendar-app (bring to front)
+link Visit Manly Beach Labs -> https://manlybeachlabs.com/?utm_source=calendar-desk&utm_medium=app&utm_campaign=menu&utm_content=website
+link Follow Manly Beach Labs on X -> https://x.com/manlybeachlabs?utm_source=calendar-desk&utm_medium=app&utm_campaign=menu&utm_content=x
+link Calendar Desk on GitHub -> https://github.com/manlybeachlabs/calendar-desk?utm_source=calendar-desk&utm_medium=app&utm_campaign=menu&utm_content=github
