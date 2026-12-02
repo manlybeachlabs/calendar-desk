@@ -1,0 +1,1 @@
+would run: firefoxpwa site uninstall <site id>

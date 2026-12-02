@@ -141,8 +141,15 @@ if CommandLine.arguments.contains("--uninstall-settings-sim") {
     print(failed.isEmpty ? "settings removed" : "failed: \(failed.count)"); exit(0)
 }
 if CommandLine.arguments.contains("--uninstall-plan") {
-    print("Uninstall Calendar Desk? This would:")
-    for l in Uninstaller.plan(deleteSettings: true) { print("  - " + l) }
+    // every combination of the two boxes, with Open at login on and the app installed as an app
+    for w in [true, false] { for s in [false, true] {
+        print("Uninstall Calendar Desk?  [\(w ? "x" : " ")] \(Uninstaller.windowBox)  [\(s ? "x" : " ")] \(Uninstaller.settingsBox)")
+        print(Uninstaller.informativeText(loginItemOn: true, bundled: true, removeWindow: w, deleteSettings: s))
+        if w { Uninstaller.removeWindow(dryRun: true) { print($0) } }
+        print("")
+    } }
+    print("Buttons: Move to Trash | Cancel (Return)")
+    print("Window not removed: " + Uninstaller.windowFailed)
     exit(0)
 }
 if CommandLine.arguments.contains("--print-install-script") { print(Requirements.installScript(items: Requirements.missing()), terminator: ""); exit(0) }
