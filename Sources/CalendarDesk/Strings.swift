@@ -121,7 +121,7 @@ enum SettingsText {
     static let liveHelp = "Asks Google's web service with your sign-in. May stop working."
     static let setupButton = "Set Up Calendar Desk…"
     static let madeHeading = "Made by \(Brand.name)"
-    static let moreTools = "More free apps from Manly Beach Labs."
+    static let moreTools = "More free apps for your Mac."
     static let buttons = ["Website", "Follow on X", "GitHub"]
     static let whatsNew = "What's new"
     static let budget = 70

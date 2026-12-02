@@ -1,0 +1,15 @@
+README old bar format (· 12m): 0
+README Open Google Calendar: 0
+README says Calendar Desk is Google Calendar: 0
+README falls back to the private iCal address: 0
+README menu bar menu named among the brand links: 0
+uninstall steps ask for the Google Calendar one: 0
+private iCal address offered as an alternative: 0
+privacy: address if you set one: 0
+troubleshooting: Calendar Desk Settings…: 0
+troubleshooting: Browser Settings (advanced)…: 0
+troubleshooting: Press Install in Terminal to try again: 0
+troubleshooting: Quit Firefox question still described: 0
+how-it-works: Enjoy! and 3 seconds: 0
+how-it-works: old word budget: 0
+how-it-works: Add an address: 0

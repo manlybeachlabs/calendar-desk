@@ -41,7 +41,7 @@ More in [Privacy](#privacy), [Limits](#limits-you-should-know) and [docs/privacy
 
 1. Open the downloaded `CalendarDesk-<version>.dmg`.
 2. Drag **Calendar Desk** onto **Applications**.
-3. Double-click **Calendar Desk** in Applications. A welcome window opens and a small icon appears in your menu bar. Calendar Desk is free; the live mode needs some free tools that the welcome window installs for you (see [First run](#first-run)).
+3. Double-click **Calendar Desk** in Applications. A welcome window opens and a small icon appears in your menu bar. (The first time, macOS may say it could not verify the app: see the steps just below.) Calendar Desk is free; the live mode needs some free tools that the welcome window installs for you (see [First run](#first-run)).
 
 ![The Calendar Desk disk image: drag Calendar Desk onto the Applications folder](docs/images/dmg.png)
 
@@ -51,7 +51,7 @@ On macOS 15 and later:
 
 1. Double-click **Calendar Desk**. macOS says it could not verify it. Click **Done** (not Move to Trash).
 2. Open **System Settings > Privacy & Security** and scroll to **Security**.
-3. Next to "Calendar Desk was blocked", click **Open Anyway**, then enter your Mac password.
+3. Next to "Calendar Desk was blocked", click **Open Anyway**, confirm, then enter your Mac password.
 4. Open **Calendar Desk** again.
 
 On macOS 13 and 14: Control-click **Calendar Desk** in Applications, choose **Open**, then **Open** again.
@@ -60,11 +60,11 @@ Step by step, with the SHA-256 check: [docs/install.md](docs/install.md).
 
 ## What you get
 
-- **Your next meeting in the menu bar.** Title and countdown (`Planning review · 12m`). While a meeting runs it shows `▸` and the minutes left.
+- **Your next meeting in the menu bar.** Title and countdown (`Planning review in 12m`). While a meeting runs the menu says `▸ Planning review · 10m left`.
 - **A fun icon when you are done for the day.** No more meetings today? The text goes away and a beach umbrella appears (a moon by night). Your menu bar stays calm.
 - **A Join button on every call.** Google Meet, Zoom, Microsoft Teams, Webex, Whereby and GoTo links get their own button. `⌘J` joins the current or next meeting.
 - **Documents and links of each event.** Drive attachments and links in the description (Google Docs, Sheets, Slides, Figma, Notion, GitHub and others) are listed under the event.
-- **Calendar Desk is Google Calendar as a Mac app.** Open it and Google Calendar opens in its own window with its own Dock icon (today's date), its own menus and a clean title bar, and the next meeting sits in the menu bar. **Calendar as its own Mac app.** Google Calendar gets its own window, Dock icon and tabs, and an icon that shows today's weekday and day number, also in the Dock while the app is open: it changes at midnight by itself.
+- **Calendar as its own Mac app.** Google Calendar gets its own window, Dock icon and tabs, and an icon that shows today's weekday and day number, also in the Dock while the app is open: it changes at midnight by itself.
 - **One Settings & More page.** Open at login (off until you switch it on), Live updates, Set Up Calendar Desk and the links to Manly Beach Labs are all in one place. To remove Calendar Desk, see [How do I remove it?](#faq).
 - **Free and open source (MIT).** It runs on your Mac and has no analytics. See [Privacy](#privacy).
 
@@ -78,7 +78,7 @@ When nothing is left today, the menu bar shows a picture instead of text. By nig
 
 - **Top:** the icon, the name, the version and a **What's new** link.
 - **Settings:** **Open at login** (off by default), **Live updates (unofficial)** (on by default, with a help line) and **Set Up Calendar Desk…**.
-- **Made by Manly Beach Labs:** "More free apps from Manly Beach Labs." and buttons for the website, X and GitHub.
+- **Made by Manly Beach Labs:** "More free apps for your Mac." and buttons for the website, X and GitHub.
 
 The menu bar menu has the same links after **Settings & More…**: **Visit Manly Beach Labs**, **Follow Manly Beach Labs on X** and **Calendar Desk on GitHub**.
 
@@ -113,7 +113,7 @@ Calendar Desk reads your calendar with your own Google sign-in in the Calendar D
 - Live mode reads a temporary copy of the Calendar Desk window's cookie store and sends your Google cookies to Google, the way your browser does. The copy is deleted right away, and cookies are never printed, logged or written anywhere else.
 - It keeps a few small files in `~/.config/manly-calendar/`: a calendar address saved earlier (if there is one), a cached public web key, the live-mode pause, a short-lived hash of the pages it just opened (never the address), a log file and a few markers (first run done, your Live updates choice).
 - Live mode asks Google at most every 5 minutes, and never when you switch **Live updates (unofficial)** off in Settings & More. After three refusals in a row it pauses for an hour, and says so in the menu.
-- The links to Manly Beach Labs in the app (Settings & More page, welcome window) and in this repo carry a small tag (`utm_`). The tag only travels when you click a link. The app itself sends nothing.
+- The links to Manly Beach Labs in the app (Settings & More page, welcome window, menu bar menu) and in this repo carry a small tag (`utm_`). The tag only travels when you click a link. The app itself sends nothing.
 
 The full list of what is read, stored and sent, and how to check it yourself: [docs/privacy.md](docs/privacy.md).
 
@@ -139,7 +139,7 @@ The full list of what is read, stored and sent, and how to check it yourself: [d
 
 **How do I update?** Download the new DMG from the releases page and drag Calendar Desk onto Applications again. Your settings stay.
 
-**How do I remove it?** By hand, in four steps. (1) If you switched on **Open at login**, switch it off in Settings & More first. (2) Choose **Quit Calendar Desk** in the menu bar menu. (3) Drag **Calendar Desk** from Applications to the Trash. (4) Remove the Calendar Desk window, a small separate app in the Applications folder of your home folder: in Terminal run `firefoxpwa site list`, then `firefoxpwa site uninstall <id>` with the id of the Google Calendar one (or drag **Calendar Desk** from the Applications folder of your home folder to the Trash). To delete your settings too: `rm -r "$HOME/.config/manly-calendar"`. Homebrew, Firefox PWA and the Firefox engine are kept; [docs/install.md](docs/install.md#uninstall) has every step and [how to remove the tools](docs/install.md#requirements-and-how-to-remove-them).
+**How do I remove it?** By hand, in four steps. (1) If you switched on **Open at login**, switch it off in Settings & More first. (2) Choose **Quit Calendar Desk** in the menu bar menu. (3) Drag **Calendar Desk** from Applications to the Trash. (4) Remove the Calendar Desk window, a small separate app in the Applications folder of your home folder: in Terminal run `firefoxpwa site list`, then `firefoxpwa site uninstall <id>` with the id of the one named Calendar Desk (address calendar.google.com; or drag **Calendar Desk** from the Applications folder of your home folder to the Trash). To delete your settings too: `rm -r "$HOME/.config/manly-calendar"`. Homebrew, Firefox PWA and the Firefox engine are kept; [docs/install.md](docs/install.md#uninstall) has every step and [how to remove the tools](docs/install.md#requirements-and-how-to-remove-them).
 
 **Does it work with other calendars?** No. It is built for Google Calendar.
 
@@ -163,10 +163,10 @@ scripts/build-release.sh      # universal Calendar Desk.app and dist/CalendarDes
 scripts/install.sh            # build and copy Calendar Desk.app into ~/Applications (no launch agent)
 ```
 
-- **How it works:** [docs/how-it-works.md](docs/how-it-works.md). In live mode the app copies the cookie store of the Calendar Desk window (a Firefox PWA profile), signs requests like the calendar web page does and asks Google's web endpoint for events. It falls back to the private iCal address. Read the data flow there before you decide to build on it.
+- **How it works:** [docs/how-it-works.md](docs/how-it-works.md). In live mode the app copies the cookie store of the Calendar Desk window (a Firefox PWA profile), signs requests like the calendar web page does and asks Google's web endpoint for events. Read the data flow there before you decide to build on it.
 - **Testing without touching your own data:** the tests run on `Tests/fixtures/sample.ics` with a fake clock (`NEXTCAL_NOW`) and time zone (`NEXTCAL_TZ`). `NEXTCAL_HOME` points the app at a scratch settings folder, and `NEXTCAL_FAKE_DEPS` and `NEXTCAL_FAKE_SESSION` fake the first-run checks, so no software is installed.
-- **Command line modes:** `--dump`, `--menu`, `--brand-links`, `--first-run-text`, `--setup-calendar-app [--dry-run]`, `--update-icon`, `--date-icon-check`, `--dock-hook-script`, `--dock-hook-test`, `--launch-table`, `--rename-table`, `--menu`, `--status-lines`, `--settings-text`, `--live-sim`, `--window-table`, `--uninstall-plan`, `--print-install-script`, `--check-requirements`, `--open-calendar`.
-- **How clicks behave (spec and test cases):** [docs/spec-calendar-browsing.md](docs/spec-calendar-browsing.md) and [docs/test-cases-calendar-browsing.md](docs/test-cases-calendar-browsing.md): what a click on a meeting, Join, a document or Open Google Calendar does in every state of the Calendar window.
+- **Command line modes:** `--dump`, `--menu`, `--brand-links`, `--first-run-text`, `--setup-calendar-app [--dry-run]`, `--update-icon`, `--date-icon-check`, `--dock-hook-script`, `--dock-hook-test`, `--launch-table`, `--rename-table`, `--menu`, `--status-lines`, `--settings-text`, `--live-sim`, `--window-table`, `--print-install-script`, `--check-requirements`, `--open-calendar`.
+- **How clicks behave (spec and test cases):** [docs/spec-calendar-browsing.md](docs/spec-calendar-browsing.md) and [docs/test-cases-calendar-browsing.md](docs/test-cases-calendar-browsing.md): what a click on a meeting, Join, a document or Open Calendar Desk does in every state of the Calendar window.
 - **The Calendar window's menus, settings and Dock icon (test cases):** [docs/test-cases-calendar-window.md](docs/test-cases-calendar-window.md): where Calendar Desk's settings are, what the Calendar Desk window's menus show and how each is checked.
 - **Releasing:** [docs/releasing.md](docs/releasing.md).
 - **Contributing:** [CONTRIBUTING.md](CONTRIBUTING.md). Please read the [Code of Conduct](CODE_OF_CONDUCT.md). Security reports: [SECURITY.md](SECURITY.md).

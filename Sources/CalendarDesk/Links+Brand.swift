@@ -7,7 +7,7 @@ import Foundation
 //   utm_source   always "calendar-desk"
 //   utm_medium   app | github | release
 //   utm_campaign settings | first_run | menu | readme | release_notes
-//   utm_content  website | x | github | apps | download
+//   utm_content  website | x | github | whats_new | apps | download
 //
 // The tags only travel inside a link the user clicks. The app sends nothing by itself.
 
@@ -23,7 +23,7 @@ enum UTM {
     static let source = "calendar-desk"
     static let mediums: Set<String> = ["app", "github", "release"]
     static let campaigns: Set<String> = ["settings", "first_run", "menu", "readme", "release_notes"]
-    static let contents: Set<String> = ["website", "x", "github", "apps", "download"]
+    static let contents: Set<String> = ["website", "x", "github", "whats_new", "apps", "download"]
 }
 
 /// `base` plus the four utm_ tags of the convention (existing query items are kept). A bare host gets the path "/".
@@ -63,7 +63,7 @@ enum BrandLinks {
     static var settingsWebsite: URL { settings(Brand.website, content: "website") }
     static var settingsX: URL { settings(Brand.x, content: "x") }
     static var settingsGitHub: URL { settings(Brand.repo, content: "github") }
-    static var settingsWhatsNew: URL { settings(Brand.repo + "/releases", content: "github") }
+    static var settingsWhatsNew: URL { settings(Brand.repo + "/releases", content: "whats_new") }
     static func menu(_ base: String, content: String) -> URL { utmURL(base, medium: "app", campaign: "menu", content: content) }
     static var menuWebsite: URL { menu(Brand.website, content: "website") }
     static var menuX: URL { menu(Brand.x, content: "x") }
