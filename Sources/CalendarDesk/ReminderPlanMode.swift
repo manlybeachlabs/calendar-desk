@@ -245,14 +245,14 @@ extension ReminderPlanMode {
 // TODO(accounts builder): set `origin.response` / `origin.eventType` in event building; this shim then does nothing.
 enum ICSOriginShim {
     static func annotate(_ events: [Event]) -> [Event] {
-        guard let src = Config.icsSource(), !src.lowercased().hasPrefix("http"), !src.lowercased().hasPrefix("webcal"),
-              let text = try? String(contentsOfFile: ((src.hasPrefix("file://") ? URL(string: src)?.path ?? src : src) as NSString).expandingTildeInPath, encoding: .utf8) else { return events }
+        // only the developers' test file: never the person's own calendar source (no extra read on every poll in the app)
+        guard let u = Config.envPath("NEXTCAL_ICS_FILE"), let text = try? String(contentsOf: u, encoding: .utf8) else { return events }
         let me = (ProcessInfo.processInfo.environment["NEXTCAL_SELF"] ?? "me@example.com").lowercased()
         var info: [String: (Response, String)] = [:]
         for r in parseCalendar(text) {
             guard let uid = r["UID"]?.first?.value else { continue }
             var resp = Response.none
-            for a in r["ATTENDEE"] ?? [] where a.value.lowercased().hasSuffix(me) {
+            for a in r["ATTENDEE"] ?? [] where a.value.lowercased().replacingOccurrences(of: "mailto:", with: "") == me {
                 switch (a.params["PARTSTAT"] ?? "").uppercased() {
                 case "ACCEPTED": resp = .accepted
                 case "TENTATIVE": resp = .tentative

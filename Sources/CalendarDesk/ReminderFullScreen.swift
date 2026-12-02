@@ -80,8 +80,8 @@ struct FullScreenCard: View {
                 if card.canSnooze { snooze }
             }.padding(.top, 6 * f)
             if card.more > 0 {
-                if let a = actions { Button(action: a.openMenu) { Text("+\(card.more) more · open the menu").font(.system(size: 20 * f)).foregroundColor(.secondary) }.buttonStyle(.plain) }
-                else { Text("+\(card.more) more · open the menu").font(.system(size: 20 * f)).foregroundColor(.secondary) }
+                // text only: a menu opened from here would sit under the card (REQ-REM-36: the rest are in the notice after Dismiss)
+                Text("+\(card.more) more after Dismiss").font(.system(size: 20 * f)).foregroundColor(.secondary)
             }
         }
         .padding(56 * f)
@@ -156,16 +156,20 @@ final class FullScreenController {
         let dark = Brand.isDark(NSApp.effectiveAppearance)
         let first = shownAt == nil
         if first { previousApp = NSWorkspace.shared.frontmostApplication.flatMap { $0.processIdentifier == getpid() ? nil : $0 } }
-        if panels.isEmpty || frames != screens.map({ $0.frame }) || cardFrame != cardScreen.frame { build(screens: screens, cardScreen: cardScreen, dark: dark) }
-        let view = AnyView(FullScreenCard(card: card, screenWidth: cardScreen.frame.width, actions: actions))
+        // One card keeps its screen while it is up (the screen in use changes once Calendar Desk is in front); it moves only
+        // when the screens themselves change.
+        let screensChanged = frames != screens.map({ $0.frame })
+        let target = (!first && !screensChanged ? screens.first { $0.frame == cardFrame } : nil) ?? cardScreen
+        var rebuilt = false
+        if panels.isEmpty || screensChanged || cardFrame != target.frame { build(screens: screens, cardScreen: target, dark: dark); rebuilt = true }
+        let view = AnyView(FullScreenCard(card: card, screenWidth: target.frame.width, actions: actions))
         host?.rootView = view
         if let h = host, let p = panels.first(where: { $0.takesKeys }) {
             let size = h.fittingSize
             h.frame = NSRect(x: (p.frame.width - size.width) / 2, y: (p.frame.height - size.height) / 2, width: size.width, height: size.height)
         }
-        if first {
-            shownAt = Date()
-            activateApp()
+        if first { shownAt = Date(); activateApp() }
+        if first || rebuilt {   // new panels after a screen change must come to the front again, the card's one with the keys
             for p in panels where !p.takesKeys { p.orderFrontRegardless() }
             panels.first(where: { $0.takesKeys })?.makeKeyAndOrderFront(nil)
             panels.first(where: { $0.takesKeys })?.orderFrontRegardless()

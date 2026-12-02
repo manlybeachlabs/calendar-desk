@@ -141,6 +141,7 @@ final class ReminderEngine {
     private var shownGlow = Set<String>(), shownRed = Set<String>(), shownFull = Set<String>()
     private var prevNotice: [String: String] = [:], prevFull: [String: String] = [:]
     private var lastSignalKeys: [String] = []
+    private var wasHeld = false                       // the display was asleep or the screen locked at the last look
     private(set) var fullShownAt: Date?               // when the card appeared (the 0.6 s key guard)
     private(set) var lastOutput = ReminderOutput()
 
@@ -168,6 +169,14 @@ final class ReminderEngine {
         func over(_ e: Event) -> Bool { t >= min(e.start.addingTimeInterval(ReminderEngine.noticeLinger), endOf(e)) }
         let live = sorted.filter { state.acted[$0.meetingKey] == nil && !over($0) }
 
+        // --- after a wake or an unlock the 2-minute rule applies again to a card that was up or due (REQ-REM-52, 54)
+        if wasHeld && !env.displayAsleep {
+            for e in live where decided[e.meetingKey] == .full && t.timeIntervalSince(e.start) >= ReminderEngine.fullScreenLate {
+                decided[e.meetingKey] = .notice; forcedNotice[e.meetingKey] = "after wake or unlock, started over 2 min ago"
+                out.why.append("no full screen for \(e.title) after wake or unlock: started \(Int(t.timeIntervalSince(e.start) / 60)) min ago (over 2)")
+            }
+        }
+        wasHeld = env.displayAsleep
         // --- full-screen decision, once per meeting, at the first look at or after the start (REQ-REM-30, 52, 55)
         for e in live where e.start <= t && decided[e.meetingKey] == nil {
             let k = e.meetingKey
