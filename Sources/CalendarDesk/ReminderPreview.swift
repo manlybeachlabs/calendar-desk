@@ -296,8 +296,8 @@ extension ReminderPreview {
             .init(time: "15:00", title: "Coffee with Lan", who: "me", color: .green, join: false),
             .init(time: "16:00", title: "Family call", who: "me", color: .orange, join: true)])
         let same = TwoAccountMenu(rows: [
-            .init(time: "10:00", title: "Design review: reminders", who: "work@acme.example", color: .blue, join: true),
-            .init(time: "11:00", title: "Client kickoff", who: "work@client.example", color: .purple, join: true)])
+            .init(time: "10:00", title: "Design review: reminders", who: "work@example.com", color: .blue, join: true),
+            .init(time: "11:00", title: "Client kickoff", who: "work@example.org", color: .purple, join: true)])
         for dark in [false, true] {
             NSApp.appearance = NSAppearance(named: dark ? .darkAqua : .aqua)
             let sfx = dark ? "dark" : "light"

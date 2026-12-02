@@ -1,5 +1,7 @@
 # Raw notes: reminders and multi-account pains (Calendar Desk)
 
+<!-- claims:off --> <!-- raw research notes: quotes and links about other apps, not claims about Calendar Desk -->
+
 Date: 2026-12-02. Method: WebSearch plus page reads. Quotes are as returned by the fetch tool (short, under 25 words). Labels: [Source] = evidence with link and quote; [Hypothesis] = my inference.
 
 Access limits (honest notes):
@@ -108,7 +110,7 @@ Access limits (honest notes):
 77. [Source] 1 minute default (In Your Face), and a user snoozes it. Quote: "I frequently hit 'snooze' on the one minute warning for meetings". https://apps.apple.com/us/app/meeting-reminder-in-your-face/id1476964367
 78. [Source] Snooze choices. Quote: snooze "for prespecified amounts of time or until the event starts" (TidBITS, via fetch). https://tidbits.com/2024/06/26/in-your-face-provides-persistent-notifications-for-events-and-tasks/
 79. [Source] Join button on full-screen. Quote: "full-screen, impossible-to-miss alert with a big Join button + snooze." (Meety maker) https://www.producthunt.com/p/meety-2/meety-2-0
-80. [Source] Fantastical: only the next call gets Join. Quote: "The Join Call button will only appear for your next, upcoming call." (search summary) https://flexibits.com/fantastical/help/notifications
+80. [Source] Fantastical: only the upcoming call gets Join. Quote: "The Join Call button will only appear for your next, upcoming call." (search summary) https://flexibits.com/fantastical/help/notifications
 81. [Source] Sound helps. Quote: custom sounds help "cutting down the chance your brain just tunes the alarm out." https://setapp.com/tech-talks/in-your-face-founder-story
 82. [Source] Dato reviewer likes the pop-up. Quote: "popup that reminds me to log on to video calls!" https://apps.apple.com/us/app/dato/id1470584107
 83. [Source] Screen-share worry. Quote: "The full screen alert is the part I would worry about while screen sharing" https://www.producthunt.com/posts/calerto-for-mac
@@ -129,7 +131,7 @@ Cell format: value (source). "unknown" means I did not find it.
 | Notion Calendar | Desktop notification with chosen sound (https://www.notion.com/help/notion-calendar-settings) | yes, user chosen; options list not seen (same page) | unknown, none found in help | yes, upcoming events, own lead time (same page) | yes, in menu bar (same page) | yes, "Add calendar account" (same page) | yes, menu bar toggle also turns off notices (same page) |
 | MeetingBar | macOS notification; optional full-screen (https://raw.githubusercontent.com/leits/MeetingBar/master/README.md) | unknown (not in README) | yes, since 4.8.0 (https://github.com/leits/MeetingBar/issues/674) | yes, next meeting (README) | yes, "Join the current or next online meeting with one click" (README) | yes, via macOS Calendar or direct Google (README) | unknown; has event filters (README) |
 | In Your Face | Full-screen takeover; click OK (https://tidbits.com/2024/06/26/in-your-face-provides-persistent-notifications-for-events-and-tasks/) | 1 min default, multiple alerts per event (https://apps.apple.com/us/app/meeting-reminder-in-your-face/id1476964367) | yes, it is the product (TidBITS) | unknown | yes, "Join calls with one tap" (App Store) | yes, Google and Microsoft direct, plus Apple Calendar (App Store) | yes, "Choose which calendars trigger alerts" (App Store) |
-| Fantastical | System notification, snooze menu, optional time-to-leave (https://flexibits.com/fantastical/help/notifications) | unknown (not in notifications page) | unknown, none found | yes, next event and Join icon (search summary of Flexibits help) | yes, next call only (Flexibits, search summary) | yes (https://apps.apple.com/cl/app/id975937182, not opened; treat as unknown) | yes, "Ignore alerts" per calendar (Flexibits) |
+| Fantastical | System notification, snooze menu, optional time-to-leave (https://flexibits.com/fantastical/help/notifications) | unknown (not in notifications page) | unknown, none found | yes, next event and Join icon (search summary of Flexibits help) | yes, upcoming call only (Flexibits, search summary) | yes (https://apps.apple.com/cl/app/id975937182, not opened; treat as unknown) | yes, "Ignore alerts" per calendar (Flexibits) |
 | Dato | Notification with join button; optional fullscreen (https://apps.apple.com/us/app/dato/id1470584107) | unknown | yes, for chosen calendars (https://sindresorhus.com/dato) | yes, date, time, next event (sindresorhus.com/dato) | yes, notification, shortcut, event details (App Store) | yes, via macOS Calendar accounts (sindresorhus.com/dato) | yes, enable calendars in Dato (sindresorhus.com/dato) |
 | Apple Calendar | System banner or alert; alerts per event, none by default (https://support.apple.com/guide/calendar/icl624fd1912/mac) | user chosen per event or default alerts (Apple page) | no (unknown, none found) | no (unknown) | unknown | yes, accounts via System Settings (Dato page implies) | yes, "Ignore alerts" per calendar (search summary of Apple page: https://support.apple.com/guide/calendar/icl624fd1912/mac) |
 
@@ -146,3 +148,5 @@ In Your Face full-screen reminder:
 ## Not verified (search summaries only, do not rely)
 - Apple Discussions: https://discussions-cn-prz.apple.com/thread/256030429 and https://origin-discussions2-us-dr-prz.apple.com/thread/256022558 (Sequoia calendar alerts stopped; titles only).
 - Techlicious Nov 2026 claim that notifications work with Chrome closed: https://www.techlicious.com/how-to/fix-google-calendar-desktop-notifications/ (contradicts Google's page; not opened).
+
+<!-- claims:on -->

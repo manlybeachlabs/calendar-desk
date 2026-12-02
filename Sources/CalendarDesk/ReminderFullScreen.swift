@@ -50,6 +50,8 @@ struct FullScreenCard: View {
     var actions: FullScreenActions? = nil
     var f: CGFloat { max(1, screenWidth / 1512) }
     var total: Int { card.rows.count + card.more }
+    /// Solid, not the vibrant label colour: the card sits in the blurred backdrop, which would turn a default title grey.
+    var titleColor: Color { scheme == .dark ? .white : Color(white: 0.08) }
     var body: some View {
         VStack(spacing: 22 * f) {
             HStack(spacing: 12 * f) {
@@ -57,7 +59,7 @@ struct FullScreenCard: View {
                 Text(total > 1 ? "\(total) MEETINGS STARTING NOW" : "STARTING NOW").font(.system(size: 20 * f, weight: .semibold)).tracking(3.6 * f).foregroundColor(.secondary)
             }
             if card.rows.count == 1, let m = card.rows.first {
-                Text(m.title).font(.system(size: 64 * f, weight: .bold)).multilineTextAlignment(.center).lineLimit(2).minimumScaleFactor(0.5)
+                Text(m.title).font(.system(size: 64 * f, weight: .bold)).foregroundColor(titleColor).multilineTextAlignment(.center).lineLimit(2).minimumScaleFactor(0.5)
                     .fixedSize(horizontal: false, vertical: true)
                 detail(m, size: 26 * f)
                 BigJoinButton(row: m, key: "↩", height: 72 * f, text: 28 * f, minWidth: 360 * f, action: actions.map { a in { a.join(0) } }).padding(.top, 14 * f)
@@ -66,7 +68,7 @@ struct FullScreenCard: View {
                     ForEach(Array(card.rows.enumerated()), id: \.offset) { i, m in
                         HStack(spacing: 24 * f) {
                             VStack(alignment: .leading, spacing: 6 * f) {
-                                Text(m.title).font(.system(size: 38 * f, weight: .bold)).lineLimit(1).minimumScaleFactor(0.6)
+                                Text(m.title).font(.system(size: 38 * f, weight: .bold)).foregroundColor(titleColor).lineLimit(1).minimumScaleFactor(0.6)
                                 detail(m, size: 20 * f)
                             }
                             Spacer(minLength: 12 * f)
@@ -123,6 +125,8 @@ struct FullScreenCard: View {
 // MARK: - The panels
 
 /// One borderless panel per screen. The one with the card takes the keyboard.
+/// Non-activating: since macOS 14 an app may be refused activation (it is cooperative), so the card panel takes the keyboard
+/// on its own, as Spotlight does; otherwise Esc and Return would go to the app behind.
 final class FullScreenPanel: NSPanel {
     var takesKeys = false
     var onKey: ((String) -> Void)?
@@ -179,7 +183,7 @@ final class FullScreenController {
     private func build(screens: [NSScreen], cardScreen: NSScreen, dark: Bool) {
         panels.forEach { $0.orderOut(nil) }
         panels = screens.map { s in
-            let p = FullScreenPanel(contentRect: s.frame, styleMask: [.borderless], backing: .buffered, defer: false, screen: s)
+            let p = FullScreenPanel(contentRect: s.frame, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false, screen: s)
             p.isOpaque = false; p.backgroundColor = .clear; p.hasShadow = false
             p.level = .screenSaver   // above everything, also over full-screen apps
             p.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary, .ignoresCycle]

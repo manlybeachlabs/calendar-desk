@@ -27,7 +27,7 @@ Manager, founder or consultant: a work account and a personal one (or a client's
 
 ### P3 · (secondary) Calendar Desk's current user
 Already uses Calendar Desk because Google Calendar in a browser tab is easy to lose. Google's own notices need the tab open and a
-browser permission `#1` `#2`, and stop during screen mirroring `#3`. `[Source]` Calendar Desk is always running, so it can own
+browser permission `#1` `#2`, and stop during screen mirroring `#3`. `[Source]` Calendar Desk is always running, so it can own <!-- claim-ok -->
 the reminder. `[Hypothesis]`
 
 ## Jobs to be done
@@ -62,7 +62,7 @@ Ranked by how many independent sources show it and how much it costs (a missed m
 
 1. **Banners vanish or are ignored during deep work.** 4 independent sources (`#6` `#9` `#11` `#19`) and 3 vendor makers (`#12` `#13` `#14`). → a notice that
    stays until acted on, plus an optional full-screen reminder.
-2. **Google's own notices depend on an open tab, a browser permission, and not mirroring the screen.** `#1` `#2` `#3` `#5`.
+2. **Google's own notices depend on an open tab, a browser permission, and not mirroring the screen.** `#1` `#2` `#3` `#5`. <!-- claim-ok -->
    → reminders from the always-running menu bar app.
 3. **Focus / Do Not Disturb silences calendar notices.** `#7` `#8`. `[Hypothesis]` Notion Calendar's notice is a desktop notification
    that needs permission (a search summary of Notion's help says "allowing them in your device's settings"; not in the raw notes), so

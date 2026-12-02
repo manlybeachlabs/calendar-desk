@@ -139,7 +139,7 @@ final class ReminderCenter {
         if let s = out.sound, let n = NSSound(named: NSSound.Name(s)) { n.play() }   // once, with the notice (REQ-REM-08)
 
         let newBar = (out.signal, out.breatheUntil, out.barTitle, out.barSpoken)
-        if newBar.0 != bar.signal || newBar.2 != bar.title { bar = newBar; refreshBar() } else { bar = newBar }
+        bar = newBar; refreshBar()   // also the usual "in 2m": at a mark it changes with the notice, not up to a minute later
 
         // extra reads (REQ-REM-12): through the refresh gate and LiveGuard; refused means the last data is used
         for r in engine.readTimes(settings: settings) where r <= t && t.timeIntervalSince(r) < 50 && askedReads.insert(r.timeIntervalSince1970).inserted { requestRead() }

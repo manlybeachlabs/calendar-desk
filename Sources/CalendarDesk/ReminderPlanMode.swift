@@ -242,7 +242,7 @@ extension ReminderPlanMode {
 // The ICS reader does not carry the person's answer or Google's event type (the accounts work fills `Event.origin` from Google).
 // So that declined meetings and focus time can be tested with an ICS file, a LOCAL file's PARTSTAT of the attendee
 // `NEXTCAL_SELF` (default me@example.com) and its X-GOOGLE-EVENT-TYPE are copied onto events that carry neither yet.
-// TODO(accounts builder): set `origin.response` / `origin.eventType` in event building; this shim then does nothing.
+// Event building fills `origin` when the fake account has an address (NEXTCAL_ICS_FILES); this shim covers the single test file.
 enum ICSOriginShim {
     static func annotate(_ events: [Event]) -> [Event] {
         // only the developers' test file: never the person's own calendar source (no extra read on every poll in the app)
