@@ -1,6 +1,6 @@
 # Meeting reminders and several calendars and accounts: specification
 
-**Status:** Draft for build (job 2), 2026-12-02, revised after the independent review (round 1) · **Why:** [discovery](research/discovery-reminders-accounts.md) ·
+**Status:** Draft for build (job 2), 2026-12-02, revised after the independent reviews (rounds 1 and 2) · **Why:** [discovery](research/discovery-reminders-accounts.md) ·
 **Can it be done:** [feasibility](research/feasibility-reminders-accounts.md) · **Pictures:** `--reminder-preview` (early look)
 
 The owner's brief: a small notice before each meeting (default 2 minutes; 0, 1, 5, 10 minutes or off), Notion Calendar's idea
@@ -13,7 +13,7 @@ optional full-screen reminder like In Your Face; several Google calendars and ac
   `focusTime`, `outOfOffice` or `workingLocation`. Only meetings remind. Tentative and not-yet-answered invites are meetings.
 - **Lead time**: the "Remind me" setting: Off, When it starts (0), 1, 2 (default), 5 or 10 minutes before.
 - **Mark**: a moment a reminder acts: the lead time, minute 1 (60 s before start) and minute 0 (the start).
-- **Meeting key**: `account address | event uid | start` (a moved meeting has a new key).
+- **Meeting key**: `event uid | start` (a moved meeting has a new key). The account is a label only, so a Dismiss holds even if the meeting's chosen account changes (REQ-ACC-09).
 - **Acted on**: the person clicked Join, Dismiss or Open Event for that meeting key (in the notice, the full-screen reminder or
   the menu).
 - **Tags**: `[auto]` checked by `Tests/run.sh` with fake ICS data and a fake clock; `[app]` checked in the real app with fake
@@ -56,6 +56,7 @@ Changes apply at once, to the next mark (no restart). The files survive a relaun
 |---|---|---|
 | REQ-REM-20 | Setting on: from minute 1 until the start the menu bar item has a soft accent-tinted capsule behind it that breathes (opacity 12 % → 32 % → 12 %, 2 s cycle, ease-in-out). | `[app]` |
 | REQ-REM-21 | The signal runs whether the notice is on or off (owner's rule). | `[auto]` |
+| REQ-REM-28 | While the signal runs, the title shows the signalled meeting ("Next title in 1m"), even if another meeting is running. Two or more starting together: "First title +1 · now". One click stops the signal for every signalled meeting. | `[auto]` |
 | REQ-REM-22 | At minute 0 the capsule turns red with white text "Title · now", breathes between 78 % and 100 % for 60 s (3 s cycle), then stays steady red. | `[auto]` text, `[app]` look |
 | REQ-REM-23 | A click on the menu bar item stops the signal at once (on `menuWillOpen`) and for good for that meeting: a click during minute 1 also cancels the minute-0 red (owner's words: "cancel animation sau khi user ấn vào menu bar"). The click does not dismiss the notice or the full-screen reminder. After the click the title is the usual one (REQ-BROWSE: "Title in 1m", or "▸ Title · 30m left" once it runs). | `[auto]` |
 | REQ-REM-24 | Without a click the signal stops by itself 5 minutes after the start, or when the meeting is acted on, cancelled or moved. | `[auto]` |
@@ -67,7 +68,7 @@ Changes apply at once, to the next mark (no restart). The files survive a relaun
 
 | ID | Requirement | Tag |
 |---|---|---|
-| REQ-REM-30 | Setting on: at minute 0 of a meeting not yet acted on, a full-screen reminder covers every screen (the desktop blurred and dimmed by 40 % in light mode, 62 % in dark); the card is on the screen in use (REQ-REM-42). It shows over full-screen apps and on every Space. Exception: while a microphone is in use (`kAudioDevicePropertyDeviceIsRunningSomewhere` on the default input), the person is probably in a call or presenting, so the notice is shown instead. | `[app]` |
+| REQ-REM-30 | Setting on: at minute 0 of a meeting not yet acted on, a full-screen reminder covers every screen (the desktop blurred and dimmed by 40 % in light mode, 62 % in dark); the card is on the screen in use (REQ-REM-42). It shows over full-screen apps and on every Space. Exception (sub-checkbox "Not while my microphone is in use", on by default): while the default input is running (`kAudioDevicePropertyDeviceIsRunningSomewhere`), the person is probably in a call or presenting, so the notice is shown instead, and the reason is written to the log. Apps that keep the microphone open all the time (Krisp, dictation) would block it: the person can untick the sub-checkbox. T3 evidence is taken with the microphone idle. | `[app]` |
 | REQ-REM-31 | Card: "STARTING NOW" with a red dot, the title (40 pt bold, up to 2 lines), "start – end · calendar · account", **Join <service>** (accent, ↩) or **Open Event** (↩) without a call link, **Dismiss** (esc), and a borderless **Snooze 1 minute** button with an S keycap. Light and dark. | `[app]` |
 | REQ-REM-32 | Keys: Return = Join (or Open Event) of the first meeting, 2 and 3 = Join of the second and third, Esc = Dismiss (All), S = Snooze. Keys are ignored for the first 0.6 s so a word being typed does not hit a button. Clicking the dimmed area does nothing. The reminder takes the keyboard; after Dismiss or Snooze the app that was in front before is brought back. | `[auto]` key table, `[app]` |
 | REQ-REM-33 | Join opens the right call (as REQ-REM-04) and closes the reminder on every screen. Dismiss closes it; the same meeting key never shows it again. | `[auto]`, `[app]` |
@@ -92,6 +93,7 @@ Changes apply at once, to the next mark (no restart). The files survive a relaun
 | REQ-REM-50 | Each mark acts less than 5 s after its time while the Mac is awake (one-shot timer for the nearest mark, tolerance 0.5 s, an activity assertion from 15 s before the mark until it fires). | `[auto]` planner, `[app]` timing |
 | REQ-REM-51 | The plan is rebuilt on: new events, a settings change, wake, screens waking, a clock or time-zone change; and every 30 s as a safety net. | `[auto]` |
 | REQ-REM-52 | After wake (system wake, display wake, or screen unlock: `screensDidWake`, `com.apple.screenIsUnlocked`), within 5 s: a mark that passed while asleep shows its notice (with "started N min ago" if past the start) if the meeting has not ended and was not acted on; only the latest mark of a meeting acts (no burst of old reminders); the full-screen reminder shows only if the start passed less than 2 minutes ago. Meetings that ended are never reminded. | `[auto]` |
+| REQ-REM-55 | At launch the app treats the moment like a wake: the REQ-REM-52 rules apply (notice for a meeting started under 10 min ago and not acted on; full-screen only if the start passed under 2 min ago). | `[auto]` |
 | REQ-REM-54 | While the display sleeps or the screen is locked, marks are held (not shown, no sound) and handled as in REQ-REM-52 on wake or unlock. | `[auto]` |
 | REQ-REM-53 | At rest (no mark within 15 s, no animation) the app uses under 1 % CPU on average over 60 s, as today. | `[app]` |
 
@@ -103,8 +105,8 @@ Changes apply at once, to the next mark (no restart). The files survive a relaun
 | REQ-ACC-01 | Live mode reads every Google account signed in to the Calendar window (indexes 0 to 5, `X-Goog-AuthUser`), stopping at the first index that answers 401/403 or repeats an address. Accounts are keyed by address, never by index. | `[acct]`, `[auto]` with fake answers |
 | REQ-ACC-02 | Calendar lists are read every 30 minutes and when Settings & More opens; events of ticked calendars every 5 minutes (unchanged). One 429 stops the poll (LiveGuard unchanged). | `[auto]` |
 | REQ-ACC-03 | Settings & More has a "Calendars and Accounts" section: per account its address and "Signed in", under it each calendar with a tick, its colour dot and name. The list sits in a scroll view of at most 320 pt; an account with more than 8 calendars starts folded. One tick means: shows in the menu bar and reminds (Notion Calendar works the same way, research `#32`). | `[app]` |
-| REQ-ACC-04 | First time a calendar is seen: ticked if Google's own tick (`selected`) is on, except holidays (`#holiday@group.v.calendar.google.com`) and birthdays (`#contacts@group.v.calendar.google.com`), which start unticked. Later Google changes to `selected` do not override the person's choice. | `[auto]` |
-| REQ-ACC-05 | Unticking a calendar removes its meetings from the menu bar title, the menu and reminders at once (from the data already loaded; open notices drop its rows), and its events are no longer read. Ticking it again shows them after the next read (a read is asked at once). | `[auto]` |
+| REQ-ACC-04 | First time a calendar is seen: ticked if Google's own tick (`selected`) is on, except holidays (id **ends with** `#holiday@group.v.calendar.google.com`, e.g. `en.vietnamese#holiday@group.v.calendar.google.com`) and birthdays (id ends with `#contacts@group.v.calendar.google.com`, e.g. `addressbook#contacts@group.v.calendar.google.com`), which start unticked. Later Google changes to `selected` do not override the person's choice. | `[auto]` |
+| REQ-ACC-05 | Unticking a calendar removes its meetings (a meeting that is also on another ticked calendar stays) from the menu bar title, the menu and reminders at once (from the data already loaded; open notices drop its rows), and its events are no longer read. Ticking it again shows them after the next read (a read is asked at once). | `[auto]` |
 | REQ-ACC-06 | Calendar Desk never writes to Google (the ticks are local). | `[auto]` (no write calls in the code) |
 | REQ-ACC-07 | Meetings of all accounts show in one list, sorted by start. With two or more accounts ticked, each menu row shows its calendar's colour dot and the account's short name (part before @; the full address when two accounts share it) after the time; the notice and full-screen reminder always show calendar and address. With one account nothing changes in the menu. | `[auto]` |
 | REQ-ACC-08 | Links carry the account by address, not by index (indexes change after a sign-out): event pages and the Calendar window add `authuser=<address>`; a Google Meet Join adds `authuser=<address>`. Pending REQ-ACC-00. | `[auto]` |
@@ -125,9 +127,9 @@ Changes apply at once, to the next mark (no restart). The files survive a relaun
 | Tentative / not answered | Reminds | Words |
 | Focus time, out of office | Listed, never reminds | Words |
 | No call link | Open Event instead of Join, "No call link" | 03, 31 |
-| Two at once | One notice with rows; one full-screen card with "+1 more" | 09, 36 |
+| Two at once | One notice with rows; one full-screen card listing up to 3, a Join each; "+N more" above 3 | 09, 36 |
 | Back-to-back | Next meeting reminded during the current one | 10 |
-| Meeting already started when the app starts | Notice "started N min ago" if under 10 minutes and not acted on | 06, 52 |
+| Meeting already started when the app starts | As after a wake: notice if started under 10 min ago; full-screen only under 2 min | 55 |
 | Mac asleep through the mark | Shown within 5 s of wake if the meeting has not ended | 52 |
 | Lead time 10 min, meeting created 3 min before | Notice at once ("in 3 min") | 51 |
 | Lead time changed while a notice is open | The open notice stays; the new time applies to the next marks | Settings |
@@ -173,10 +175,10 @@ all-day, a cancelled instance, a moved instance) and `Tests/fixtures/account-b.i
 | CASE-REM-20 | Menu bar animation on the real bar; Reduce Motion steady | T2 | app |
 | CASE-ACC-01 | Two fake accounts: one merged list, short names in rows, address in the notice | T6 | auto |
 | CASE-ACC-02 | Untick a calendar → its meetings leave the menu and reminders at once | T6 | auto |
-| CASE-ACC-03 | Holidays and birthdays start unticked; Google's tick respected otherwise | T6 | auto |
+| CASE-ACC-03 | Holidays (`en.vietnamese#holiday@…`) and birthdays (`addressbook#contacts@…`) start unticked; Google's tick respected otherwise | T6 | auto |
 | CASE-ACC-04 | Same meeting on two accounts → one row, one reminder | T6 | auto |
 | CASE-ACC-05 | Account discovery with fake answers (200, 200, 401) → 2 accounts; repeated address stops | T6 | auto |
-| CASE-ACC-06 | Event page `/u/1/` for account 2's meeting | T6 | auto |
+| CASE-ACC-06 | Event page and Meet Join of account 2's meeting carry `authuser=<address>` (no `/u/<index>/`) | T6 | auto |
 | CASE-ACC-07 | Real second account (throwaway test account, scratch profile): both read, labelled (REQ-ACC-00, first build step) | T6 | acct |
 | CASE-ACC-08 | Same meeting accepted on account B, not answered on A → shown and joined as B | T6 | auto |
 | CASE-ACC-09 | Re-tick a calendar → a read is asked at once; signed-out account → gone from the menu, ticks kept | T6 | auto |
@@ -191,6 +193,10 @@ all-day, a cancelled instance, a moved instance) and `Tests/fixtures/account-b.i
 | CASE-REM-27 | Display sleep and lock: mark held, shown on unlock with the REQ-REM-52 rules | T7 | auto, app |
 | CASE-REM-28 | Join on the real full-screen reminder opens the right call; previous app back after Dismiss | T5 | app |
 | CASE-REM-29 | Cancelled after the lead mark (at 09:59:00) → the read at 09:59:15 removes it: no red, no full-screen at 10:00 | T5 | auto |
+| CASE-REM-31 | Dismiss, then the meeting's chosen account changes (accepted on the other account) → no reminder again | T5 | auto |
+| CASE-REM-32 | Launch at 10:01 with a 10:00 meeting → notice "started 1 min ago" and full-screen (if on); launch at 10:03 → notice only | T5, T7 | auto |
+| CASE-REM-33 | Bar title during a running meeting at 10:29 shows the 10:30 meeting; two at 10:00 → "Title +1 · now"; one click stops both | T2 | auto |
+| CASE-REM-34 | Mic sub-checkbox off → full-screen shows even with the mic in use; on → notice, reason logged | T3 | auto |
 | CASE-REM-30 | Lead-time edge rows: 2 → 10 with meeting 6 min away; Off with notice open; full-screen on after start | T4 | auto |
 
 ### Traceability (Try line → requirements → cases)
@@ -198,12 +204,12 @@ all-day, a cancelled instance, a moved instance) and `Tests/fixtures/account-b.i
 | Try | Requirements | Cases |
 |---|---|---|
 | T1 notice, look | REM-01..03, 05, 08..11, 40..42, 52 | REM-01, 03..05, 19, 21, 22, 24..26 |
-| T2 menu bar | REM-20..27 | REM-10, 11, 20 |
-| T3 full screen | REM-30..37, 41..43 | REM-12, 13, 19, 23..25 |
+| T2 menu bar | REM-20..28 | REM-10, 11, 20, 33 |
+| T3 full screen | REM-30..37, 41..43 | REM-12, 13, 19, 23..25, 34 |
 | T4 settings | Settings table, REM-07, 51 | REM-02, 14, 30 |
-| T5 join, dismiss, cancel | REM-04, 06, 11, 12, 33 | REM-06..09, 23, 28, 29 |
+| T5 join, dismiss, cancel | REM-04, 06, 11, 12, 33, 55 | REM-06..09, 23, 28, 29, 31, 32 |
 | T6 calendars, accounts | ACC-00..12 | ACC-01..11 |
-| T7 on time, battery | REM-50..54 | REM-15..18, 27 |
+| T7 on time, battery | REM-50..55 | REM-15..18, 27, 32 |
 
 The Notion Calendar side-by-side of T1 needs a picture of Notion's notice that we do not have (no public screenshot found); see the card's question.
 

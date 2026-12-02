@@ -71,8 +71,8 @@ Ranked by how many independent sources show it and how much it costs (a missed m
 5. **Wrong or noisy reminders and clutter across calendars and accounts** (birthdays, holidays, focus blocks, personal blocks,
    duplicates). `#39` `#55` `#56` `#59` `#66` `#68` `#69`. → per-calendar tick, holidays and birthdays off by default, no reminders
    for all-day, declined, focus time, out of office; one row per meeting.
-6. **Full-screen alerts on the wrong screen or during screen sharing.** `#17` `#18` `#47` `#83`. → screen in use, kept out of capture,
-   Esc in one key.
+6. **Full-screen alerts on the wrong screen or during screen sharing.** `#17` `#18` `#47` `#83`. → the screen of the front window;
+   capture exclusion tried (unverified); full screen falls back to the notice while the microphone is in use; Esc in one key.
 7. **Trust: events that vanish or are stale.** `#20` `#46`. → the extra read before each reminder; close a notice when the meeting
    is cancelled.
 

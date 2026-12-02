@@ -39,8 +39,8 @@ Read on 2026-12-02 from `origin/ux1-staging` (3b3578b). Labels: `[Code]` seen in
   about 7 to 8 calls per 5 minutes. Proposed: read the calendar lists every 30 minutes (and on open of Settings), the events of
   ticked calendars every 5 minutes; one extra events read 60 s before each reminder (section 4). One 429 still stops the poll
   (LiveGuard unchanged).
-- Links must carry the account: the event page `/calendar/u/<N>/r/week/...`, and a Google Meet link gets `?authuser=<address>`
-  so the call opens in the right account (otherwise Meet opens with account 0 and asks to switch). `[Hypothesis]` for Meet.
+- Links must carry the account by address (indexes change after a sign-out): the event page and the Calendar window get
+  `authuser=<address>`, and a Google Meet link gets `authuser=<address>` so the call opens in the right account (otherwise Meet opens with account 0 and asks to switch). `[Hypothesis]` for Meet.
 - The ICS fallback stays one address (no account). For tests: a new variable `NEXTCAL_ICS_FILES` lists several ICS files, each
   as a fake calendar of a fake account (`path|Calendar name|account@example.com|#colour`), so T6 is testable without Google.
 
@@ -48,9 +48,9 @@ Read on 2026-12-02 from `origin/ux1-staging` (3b3578b). Labels: `[Code]` seen in
 
 - Today: only Google's own `selected` tick, changed in Google Calendar's sidebar.
 - Proposed: Calendar Desk keeps its own choice (`calendars.json`: address + calendar id → on/off) and never writes to Google
-  (the app stays read-only). First time a calendar is seen: on if Google's `selected` is true, except holiday calendars
-  (`#holiday@group.v.calendar.google.com`) and Birthdays/contacts (`addressbook#contacts@group.v.calendar.google.com`), which
-  start off. One tick = shows in the menu and reminds (owner's T6 wording).
+  (the app stays read-only). First time a calendar is seen: on if Google's `selected` is true, except calendars whose id ends with
+  `#holiday@group.v.calendar.google.com` (e.g. `en.vietnamese#holiday@…`) or `#contacts@group.v.calendar.google.com`
+  (Birthdays, `addressbook#contacts@…`), which start off. One tick = shows in the menu and reminds (owner's T6 wording).
 - Events of a calendar that is off are not read at all (fewer calls).
 
 ## 4. Firing on time (T7: under 5 s off the mark, also after sleep)

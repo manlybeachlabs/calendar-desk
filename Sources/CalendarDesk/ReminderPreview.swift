@@ -249,11 +249,12 @@ enum SettingsPreview {
         let bar = check("Animate the menu bar 1 minute before and at the start", true)
         let barHelp = indent(small("Stops when you click the menu bar. Works even with the notice off."))
         let full = check("Cover the screen when a meeting starts", false)
-        let fullHelp = indent(small("A full-screen reminder you cannot miss, with Join (Return), Dismiss (Esc) and Snooze (S). While your microphone is in use the notice is shown instead."))
+        let fullHelp = indent(small("A full-screen reminder you cannot miss, with Join (Return), Dismiss (Esc) and Snooze (S)."))
+        let micBox = indent(check("Not while my microphone is in use (show the notice instead)", true))
         let sound = NSPopUpButton(frame: .zero, pullsDown: false); sound.addItems(withTitles: ["No sound", "Glass", "Ping", "Tink"]); sound.selectItem(at: 0)
         let soundRow = row([label("Sound", size: 13), sound])
         let focus = small("Reminders are Calendar Desk’s own windows, so they show during Focus and Do Not Disturb. Dismiss ends every reminder for that meeting.")
-        let s = NSStackView(views: [head("Reminders"), whenRow, bar, barHelp, full, fullHelp, soundRow, focus])
+        let s = NSStackView(views: [head("Reminders"), whenRow, bar, barHelp, full, fullHelp, micBox, soundRow, focus])
         s.orientation = .vertical; s.alignment = .leading; s.spacing = 8
         s.setCustomSpacing(2, after: bar); s.setCustomSpacing(2, after: full)
         return s
@@ -328,7 +329,7 @@ enum ReminderPreview {
                 (.normal, "Design review in 2m", "09:58  2 min before: still"), (.pulseLow, "Design review in 1m", "09:59  1 min: soft glow, dim"),
                 (.pulseHigh, "Design review in 1m", "09:59  1 min: soft glow, bright"), (.now, "Design review · now", "10:00  start: red, dim"),
                 (.nowHigh, "Design review · now", "10:00  start: red, bright (60 s)"), (.nowHigh, "Design review · now", "10:01  then steady red until click"), (.after, "▸ Design review · 30m left", "10:00  after click: usual title"),
-                (.reduced, "Design review in 1m", "09:59  Reduce Motion: steady"), (.nowReduced, "Design review · now", "10:00  Reduce Motion: steady red")]
+                (.pulseHigh, "Design review in 1m", "09:59  1 min, during another call"), (.now, "Design review +1 · now", "10:00  two start together"), (.reduced, "Design review in 1m", "09:59  Reduce Motion: steady"), (.nowReduced, "Design review · now", "10:00  Reduce Motion: steady red")]
             let strip = VStack(spacing: 6) { ForEach(Array(frames.enumerated()), id: \.offset) { _, f in
                 HStack(spacing: 10) { Text(f.2).font(.system(size: 11, design: .monospaced)).foregroundColor(.secondary).frame(width: 230, alignment: .leading)
                     MenuBarFrame(phase: f.0, text: f.1, clock: String(f.2.prefix(5))) } } }.padding(12).background(dark ? Color(white: 0.08) : Color.white)
@@ -339,6 +340,7 @@ enum ReminderPreview {
                 png(SettingsPreview.page(), dir.appendingPathComponent("settings-\(sfx).png"), dark: dark)
             }
         }
+        menus(dir)
         sheet(folder)
     }
 }
@@ -361,7 +363,7 @@ struct EarlyLookSheet: View {
             }
             HStack(alignment: .top, spacing: 18) {
                 VStack(alignment: .leading, spacing: 6) { cap("2 · Menu bar: glow at 1 min, red at the start, stops on click"); img("menubar-frames-light.png", 720) }
-                VStack(alignment: .leading, spacing: 6) { cap("No call link: Open Event"); img("notice-no-call-dark.png", 470) }
+                VStack(alignment: .leading, spacing: 6) { cap("No call link: Open Event"); img("notice-no-call-dark.png", 470); cap("5 · Menu with two accounts: colour dot, account name"); img("menu-two-accounts-light.png", 300) }
                 VStack(alignment: .leading, spacing: 6) { cap("4 · Settings & More (new part)"); img("settings-light.png", 230) }
             }
             HStack(alignment: .top, spacing: 18) {
@@ -381,5 +383,50 @@ extension ReminderPreview {
         let dir = URL(fileURLWithPath: folder)
         NSApp.appearance = NSAppearance(named: .aqua)
         png(host(EarlyLookSheet(dir: dir), dark: false), dir.appendingPathComponent("early-look-side-by-side.png"), dark: false)
+    }
+}
+
+/// REQ-ACC-07: the menu with two accounts (colour dot, short account name after the time).
+struct TwoAccountMenu: View {
+    @Environment(\.colorScheme) var scheme
+    struct Row { var time: String; var title: String; var who: String; var color: Color; var join: Bool }
+    var rows: [Row]
+    var body: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text("Today · Wed 2 Dec").font(.system(size: 11, weight: .semibold)).foregroundColor(.secondary).padding(.horizontal, 12).padding(.top, 6).padding(.bottom, 2)
+            ForEach(Array(rows.enumerated()), id: \.offset) { i, r in
+                HStack(spacing: 8) {
+                    Circle().fill(r.color).frame(width: 8, height: 8)
+                    Text(r.time).font(.system(size: 13)).monospacedDigit().foregroundColor(.secondary).frame(width: 44, alignment: .leading)
+                    Text(r.title).font(.system(size: 13)).lineLimit(1)
+                    Text(r.who).font(.system(size: 11)).foregroundColor(.secondary).lineLimit(1)
+                    Spacer(minLength: 8)
+                    if r.join { PillButton(title: "Join", symbol: "video.fill") }
+                }
+                .padding(.horizontal, 12).padding(.vertical, 4)
+                .background(RoundedRectangle(cornerRadius: 5).fill(i == 0 ? Color.accentColor.opacity(0.0) : .clear))
+            }
+        }
+        .padding(.vertical, 6).frame(width: 420, alignment: .leading)
+        .modifier(MaterialCard(radius: 10))
+        .padding(20)
+    }
+}
+extension ReminderPreview {
+    static func menus(_ dir: URL) {
+        let a = TwoAccountMenu(rows: [
+            .init(time: "10:00", title: "Design review: reminders", who: "work", color: .blue, join: true),
+            .init(time: "10:00", title: "Weekly sync with Acme", who: "me", color: .green, join: true),
+            .init(time: "15:00", title: "Coffee with Lan", who: "me", color: .green, join: false),
+            .init(time: "16:00", title: "Family call", who: "me", color: .orange, join: true)])
+        let same = TwoAccountMenu(rows: [
+            .init(time: "10:00", title: "Design review: reminders", who: "work@acme.example", color: .blue, join: true),
+            .init(time: "11:00", title: "Client kickoff", who: "work@client.example", color: .purple, join: true)])
+        for dark in [false, true] {
+            NSApp.appearance = NSAppearance(named: dark ? .darkAqua : .aqua)
+            let sfx = dark ? "dark" : "light"
+            png(host(a.background(Wallpaper(scheme: dark ? .dark : .light)), dark: dark), dir.appendingPathComponent("menu-two-accounts-\(sfx).png"), dark: dark)
+            png(host(same.background(Wallpaper(scheme: dark ? .dark : .light)), dark: dark), dir.appendingPathComponent("menu-same-short-name-\(sfx).png"), dark: dark)
+        }
     }
 }
