@@ -37,7 +37,7 @@ This Code of Conduct applies within all community spaces, and also applies when 
 
 ## Enforcement
 
-Instances of abusive, harassing, or otherwise unacceptable behavior may be reported to the community leaders responsible for enforcement at [the support page of Manly Beach Labs](https://manlybeachlabs.com/support?utm_source=manly-calendar&utm_medium=github&utm_campaign=readme&utm_content=website). Say it is a Code of Conduct report. All complaints will be reviewed and investigated promptly and fairly.
+Instances of abusive, harassing, or otherwise unacceptable behavior may be reported to the community leaders responsible for enforcement at [the support page of Manly Beach Labs](https://manlybeachlabs.com/support?utm_source=calendar-desk&utm_medium=github&utm_campaign=readme&utm_content=website). Say it is a Code of Conduct report. All complaints will be reviewed and investigated promptly and fairly.
 
 All community leaders are obligated to respect the privacy and security of the reporter of any incident.
 

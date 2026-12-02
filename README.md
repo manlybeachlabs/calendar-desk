@@ -2,7 +2,7 @@
 
 [![Platform](https://img.shields.io/badge/platform-macOS%2013%2B-blue.svg)](https://apple.com/macos)
 [![License](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
-[![Release](https://img.shields.io/github/v/release/manlybeachlabs/manly-calendar?include_prereleases&color=purple)](https://github.com/manlybeachlabs/manly-calendar/releases)
+[![Release](https://img.shields.io/github/v/release/manlybeachlabs/calendar-desk?include_prereleases&color=purple)](https://github.com/manlybeachlabs/calendar-desk/releases)
 
 ## Google Calendar on your desk.
 
@@ -24,7 +24,7 @@ Your Google Calendar in its own Mac window, with your next meeting in the menu b
 
 ## Read this first
 
-**This is an early release.** Expect rough edges, and tell us what you find in an [issue](https://github.com/manlybeachlabs/manly-calendar/issues).
+**This is an early release.** Expect rough edges, and tell us what you find in an [issue](https://github.com/manlybeachlabs/calendar-desk/issues).
 
 Calendar Desk's live mode is **unofficial**. It does not use Google's Calendar API the way Google documents it. It reads the sign-in of the Calendar Desk window on your Mac and asks the same web endpoint that calendar.google.com uses, signed with your own Google sign-in and with that web app's own key.
 
@@ -38,7 +38,7 @@ More in [Privacy](#privacy), [Limits](#limits-you-should-know) and [docs/privacy
 
 ## Download
 
-**[Download Calendar Desk for Mac](https://github.com/manlybeachlabs/manly-calendar/releases)** (open the newest release and take the `.dmg` file under "Assets"). Needs macOS 13 or later. Works on Apple silicon and Intel Macs.
+**[Download Calendar Desk for Mac](https://github.com/manlybeachlabs/calendar-desk/releases)** (open the newest release and take the `.dmg` file under "Assets"). Needs macOS 13 or later. Works on Apple silicon and Intel Macs.
 
 1. Open the downloaded `CalendarDesk-<version>.dmg`.
 2. Drag **Calendar Desk** onto **Applications**.
@@ -147,7 +147,7 @@ The full list of what is read, stored and sent, and how to check it yourself: [d
 
 **Is there a Windows or Linux version?** No. Calendar Desk is a Mac app. <!-- claim-ok -->
 
-**Something does not work.** Start with [docs/troubleshooting.md](docs/troubleshooting.md), then open an [issue](https://github.com/manlybeachlabs/manly-calendar/issues). Never paste cookies, keys or your private calendar address into an issue.
+**Something does not work.** Start with [docs/troubleshooting.md](docs/troubleshooting.md), then open an [issue](https://github.com/manlybeachlabs/calendar-desk/issues). Never paste cookies, keys or your private calendar address into an issue.
 
 ---
 
@@ -179,8 +179,8 @@ scripts/install.sh            # build and copy Calendar Desk.app into ~/Applicat
 
 ## Made by Manly Beach Labs
 
-Calendar Desk is a free app from [Manly Beach Labs](https://manlybeachlabs.com/?utm_source=manly-calendar&utm_medium=github&utm_campaign=readme&utm_content=website): independent Mac apps. Good software. Better living.
-Follow [@manlybeachlabs on X](https://x.com/manlybeachlabs?utm_source=manly-calendar&utm_medium=github&utm_campaign=readme&utm_content=x). More free tools: [AI Limiter](https://github.com/manlybeachlabs/ai-limiter), and the rest on [manlybeachlabs.com](https://manlybeachlabs.com/?utm_source=manly-calendar&utm_medium=github&utm_campaign=readme&utm_content=apps).
+Calendar Desk is a free app from [Manly Beach Labs](https://manlybeachlabs.com/?utm_source=calendar-desk&utm_medium=github&utm_campaign=readme&utm_content=website): independent Mac apps. Good software. Better living.
+Follow [@manlybeachlabs on X](https://x.com/manlybeachlabs?utm_source=calendar-desk&utm_medium=github&utm_campaign=readme&utm_content=x). More free tools: [AI Limiter](https://github.com/manlybeachlabs/ai-limiter), and the rest on [manlybeachlabs.com](https://manlybeachlabs.com/?utm_source=calendar-desk&utm_medium=github&utm_campaign=readme&utm_content=apps).
 
 Calendar Desk is an independent project. It is not affiliated with, endorsed by or sponsored by Google LLC.
 Google Calendar, Google Meet, Google Docs and Google Drive are trademarks of Google LLC.

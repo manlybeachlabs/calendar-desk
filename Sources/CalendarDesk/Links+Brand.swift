@@ -4,7 +4,7 @@ import Foundation
 // Every link to Manly Beach Labs, to this project and to its sibling apps is built by `utmURL` below, so the tag
 // convention lives in exactly one place. The same convention is written down in docs/marketing.md.
 //
-//   utm_source   always "manly-calendar"
+//   utm_source   always "calendar-desk"
 //   utm_medium   app | github | release
 //   utm_campaign settings | first_run | readme | release_notes
 //   utm_content  website | x | github | apps | download
@@ -15,13 +15,13 @@ enum Brand {
     static let name = "Manly Beach Labs"
     static let website = "https://manlybeachlabs.com"
     static let x = "https://x.com/manlybeachlabs"
-    static let repo = "https://github.com/manlybeachlabs/manly-calendar"
+    static let repo = "https://github.com/manlybeachlabs/calendar-desk"
     static let aiLimiter = "https://github.com/manlybeachlabs/ai-limiter"
     static let license = "MIT"
 }
 
 enum UTM {
-    static let source = "manly-calendar"
+    static let source = "calendar-desk"
     static let mediums: Set<String> = ["app", "github", "release"]
     static let campaigns: Set<String> = ["settings", "first_run", "readme", "release_notes"]
     static let contents: Set<String> = ["website", "x", "github", "apps", "download"]

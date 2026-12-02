@@ -4,10 +4,11 @@
 #   scripts/make-screenshots.sh              all images
 #   scripts/make-screenshots.sh idle         idle-beach.png and idle-moon.png
 #   scripts/make-screenshots.sh menu         hero.png and menu-docs.png
-#   scripts/make-screenshots.sh settings     settings.png
-#   scripts/make-screenshots.sh first-run    first-run.png
-#   scripts/make-screenshots.sh dmg          dmg.png (needs dist/CalendarDesk-<version>.dmg)
-#   scripts/make-screenshots.sh social       social-preview.png (needs hero.png)
+#   scripts/make-screenshots.sh settings     settings.png (the Settings & More window)
+#   scripts/make-screenshots.sh first-run    first-run.png (the Welcome window, install stage)
+#   scripts/make-screenshots.sh dmg          dmg.png (needs dist/CalendarDesk-<version>.dmg, built with scripts/build-release.sh)
+#   scripts/make-screenshots.sh social       social-preview.png, 1280 x 640, drawn by scripts/make-social-preview.swift (the brand light logo,
+#                                            "Calendar Desk", "Manly Beach Labs" and "Google Calendar on your desk."); needs no screen and no other picture
 #
 # Run it inside a macOS desktop session (Terminal on a clean desktop, or a clean test Mac or virtual machine),
 # NOT on a Mac whose menu bar shows your own calendar or apps: the pictures show real windows of this Mac.
@@ -19,6 +20,7 @@
 # Pictures are written at the screen's own resolution
 # (twice as sharp on a Retina screen) and kept under 600 KB each.
 #
+# Pictures show the Calendar Desk windows by their titles: "Welcome to Calendar Desk!" and "Settings & More".
 # Menu bar pictures are cut out around Calendar Desk's own item, so they show nothing of other apps.
 # Close other windows first: the DMG, Welcome and Settings pictures are single window captures (screencapture -l),
 # but the menu is captured by its own window id as well, so the desktop behind never shows.
@@ -60,7 +62,6 @@ JXA
 cat > "$WORK/compose.js" <<'JXA'
 ObjC.import('CoreGraphics'); ObjC.import('ImageIO'); ObjC.import('Foundation');
 // compose.js hero <strip.png> <menu.png> <strip-offset-pt> <out.png>   the menu bar strip above the open menu, on a neutral background
-// compose.js social <hero.png> <out.png>                                1280x640: headline and the hero picture
 // Pure CoreGraphics (the AppKit drawing calls are not reachable from JavaScript for Automation on every macOS).
 function load(path) { var src = $.CGImageSourceCreateWithURL($.NSURL.fileURLWithPath($(path)), $()); return $.CGImageSourceCreateImageAtIndex(src, 0, $()); }
 function save(img, path) {
@@ -86,23 +87,6 @@ function run(argv) {
     $.CGContextDrawImage(ctx, $.CGRectMake(pad + off * k, H - pad - sh, sw, sh), strip);   // the item sits at the menu's left edge
     $.CGContextDrawImage(ctx, $.CGRectMake(pad, H - pad - sh - gap - mh, mw, mh), menu);
     save($.CGBitmapContextCreateImage(ctx), argv[4]);
-  } else if (argv[0] === 'social') {
-    var hero = load(argv[1]), hw = Number($.CGImageGetWidth(hero)), hh = Number($.CGImageGetHeight(hero)), W = 1280, H = 640;
-    var ctx = canvas(W, H);
-    for (var y = 0; y < H; y++) { var t = y / H; fill(ctx, 247 + 8 * t, 168 - 46 * t, 74 + 15 * t, 1, 0, y, W, 1); }   // CG's y = 0 is the bottom: sand there, coral at the top
-    words(ctx, 'Your next meeting,', 70, 360, 60, 1);
-    words(ctx, 'in your menu bar.', 70, 290, 60, 1);
-    words(ctx, 'Free for Mac. Open source.', 70, 225, 28, 0.92);
-    // The dot between the two names is drawn, not typed: the font call takes Mac Roman bytes and a non-ASCII character breaks its length.
-    words(ctx, 'Calendar Desk', 70, 60, 22, 0.85);
-    var p = $.CGContextGetTextPosition(ctx); var dx = p.x + 12;
-    $.CGContextSetRGBFillColor(ctx, 1, 1, 1, 0.85); $.CGContextFillEllipseInRect(ctx, $.CGRectMake(dx - 2.5, 60 + 6, 5, 5));
-    words(ctx, 'Manly Beach Labs', dx + 14, 60, 22, 0.85);
-    var k = Math.min(560 / hh, 560 / hw, 1), w2 = hw * k, h2 = hh * k, x = W - 70 - w2, y = (H - h2) / 2;
-    for (var i = 4; i >= 1; i--) fill(ctx, 0, 0, 0, 0.045, x - 2 * i, y - 2 * i - 5, w2 + 4 * i, h2 + 4 * i);   // a soft shadow
-    $.CGContextSetInterpolationQuality(ctx, 3);
-    $.CGContextDrawImage(ctx, $.CGRectMake(x, y, w2, h2), hero);
-    save($.CGBitmapContextCreateImage(ctx), argv[2]);
   }
 }
 JXA
@@ -229,8 +213,10 @@ make_dmg() {
 
 make_social() {
   echo "social-preview.png"
-  [ -f "$OUT/hero.png" ] || { echo "No $OUT/hero.png: run the menu step first."; return 1; }
-  osascript -l JavaScript "$WORK/compose.js" social "$OUT/hero.png" "$OUT/social-preview.png"; shrink "$OUT/social-preview.png"
+  local logo="assets/brand/calendar-desk/png/calendar-desk-light-logo/1024.png"
+  [ -f "$logo" ] || { echo "No $logo (the brand light logo)."; return 1; }
+  swiftc -O scripts/make-social-preview.swift -o "$WORK/make-social-preview"
+  "$WORK/make-social-preview" "$logo" "$OUT/social-preview.png"; shrink "$OUT/social-preview.png"
 }
 
 case "${1:-all}" in
@@ -241,7 +227,7 @@ case "${1:-all}" in
   dmg) make_dmg ;;
   social) make_social ;;
   all) make_idle; make_menu; make_settings; make_first_run; make_dmg; make_social ;;
-  -h|--help) sed -n '2,22p' "$0" | sed 's/^# \{0,1\}//' ;;
+  -h|--help) sed -n '2,12p' "$0" | sed 's/^# \{0,1\}//' ;;
   *) echo "Unknown step: $1 (try --help)"; exit 2 ;;
 esac
 echo "Done. Look at every picture in $OUT before you commit it: no personal data, only Calendar Desk's own menu bar item."

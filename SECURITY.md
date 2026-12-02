@@ -4,7 +4,7 @@
 
 Please do not open a public issue for a security problem.
 
-Use GitHub's private reporting: open the **Security** tab of this repository and choose **Report a vulnerability**. If you cannot, use the contact on the [Manly Beach Labs support page](https://manlybeachlabs.com/support?utm_source=manly-calendar&utm_medium=github&utm_campaign=readme&utm_content=website) and say it is a security report. Send only what is needed to understand the problem. Never send your real cookies, keys or private calendar address.
+Use GitHub's private reporting: open the **Security** tab of this repository and choose **Report a vulnerability**. If you cannot, use the contact on the [Manly Beach Labs support page](https://manlybeachlabs.com/support?utm_source=calendar-desk&utm_medium=github&utm_campaign=readme&utm_content=website) and say it is a security report. Send only what is needed to understand the problem. Never send your real cookies, keys or private calendar address.
 
 We will reply as soon as we can, tell you what we plan to do, and credit you in the release notes if you want.
 

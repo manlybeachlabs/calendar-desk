@@ -2,6 +2,7 @@
 # Repo gate: is this tree fit to publish? Fast, no network, no build.
 #   scripts/check-repo.sh                      run every check, exit 1 if one fails
 #   CHECK_REPO_ALLOW_MISSING_IMAGES=1 ...      treat missing docs/images/*.png as a note (while screenshots are being made)
+#   CHECK_REPO_ALLOW_STALE_IMAGES=1 ...        treat docs/images/*.png older than the last change to the windows or icons as a note
 #   CHECK_REPO_EXTRA_PATTERNS='regex' ...      extra personal strings to forbid (kept out of the repo: set it in your shell)
 #
 # Checks: community files, personal data and secrets, internal vocabulary and agent files (in files and in git log),
@@ -244,7 +245,7 @@ scan retired "$TMP/prose.list" '\(about [0-9.]+ ?(GB|MB), a few minutes\)|window
 
 # ---------------------------------------------------------------- utm links (convention: docs/marketing.md)
 before=$FAILS
-UTM_RE='^https?://(manlybeachlabs\.com|x\.com/manlybeachlabs|github\.com/manlybeachlabs/(manly-calendar|ai-limiter))[^?#]*\?utm_source=manly-calendar&utm_medium=(app|github|release|social|community|newsletter)&utm_campaign=(settings|first_run|readme|release_notes|launch)&utm_content=(website|x|github|apps|download)(#[^ ]*)?$'
+UTM_RE='^https?://(manlybeachlabs\.com|x\.com/manlybeachlabs|github\.com/manlybeachlabs/(calendar-desk|ai-limiter))[^?#]*\?utm_source=calendar-desk&utm_medium=(app|github|release|social|community|newsletter)&utm_campaign=(settings|first_run|readme|release_notes|launch)&utm_content=(website|x|github|apps|download)(#[^ ]*)?$'
 tr '\n' '\0' < "$TMP/text.txt" | xargs -0 -r grep -HoIE -e "https?://[^][:space:])\"'<>\`\\\\]*utm_[^][:space:])\"'<>\`\\\\]*" 2>/dev/null > "$TMP/utm.txt" || true
 while IFS= read -r line; do
   url=${line#*:}; url=${url#*:}; url=$(printf '%s' "$line" | sed -E 's/^[^:]*:(https?:)/\1/')
@@ -371,6 +372,46 @@ for f in README.md docs/install.md docs/troubleshooting.md; do
   hit=$(grep -nE "(^|[^\"])${W_QUOTE}" "$f" | head -1); [ -n "$hit" ] && fail wording "$f: the path with a space must be in quotes; found: ${hit%%:*}"
 done
 [ "$FAILS" = "$before" ] && ok "no 'no Dock icon', no old Calendar window name, paths with spaces quoted"
+
+# ---------------------------------------------------------------- old names (T12)
+# "Settings & About" is now "Settings & More"; the working names "Manly Calendar" and "manly-calendar" are gone, except for the hidden
+# settings folder ~/.config/manly-calendar and the log file manly-calendar.log inside it, and the history in CHANGELOG.md.
+# Swift sources and tests keep a few internal identifiers with the hyphenated name (preference keys, error domain, scratch paths): they are not covered.
+before=$FAILS
+W_SABOUT="Settings & ""About"; W_HYPHEN="manly""-calendar"
+while IFS= read -r f; do
+  case "$f" in CHANGELOG.md|scripts/check-repo.sh) continue ;; esac
+  hit=$(grep -nE "$W_SABOUT|Manly ""Calendar" "$f" | head -1)
+  [ -n "$hit" ] && fail oldnames "$f: the page is Settings & More and the product is Calendar Desk; found line ${hit%%:*}"
+  case "$f" in Sources/*|Tests/*) continue ;; esac
+  hit=$(sed -e "s#\.config/$W_HYPHEN##g" -e "s#$W_HYPHEN\.log##g" "$f" | grep -nE "$W_HYPHEN" | head -1)
+  [ -n "$hit" ] && fail oldnames "$f: use calendar-desk (only ~/.config/$W_HYPHEN and its log file keep the old name); found line ${hit%%:*}"
+done < "$TMP/text.txt"
+[ "$FAILS" = "$before" ] && ok "no Settings & About, no Manly Calendar, no old repo name (outside the hidden settings folder and CHANGELOG)"
+
+# ---------------------------------------------------------------- pictures older than the windows they show (T12)
+# A picture in docs/images/ must not be older (by git commit time) than the newest commit that touched a file that draws what it shows.
+# CHECK_REPO_ALLOW_STALE_IMAGES=1 turns the failure into a note (while the pictures are being retaken).
+before=$FAILS
+if git rev-parse --is-inside-work-tree >/dev/null 2>&1; then
+  newest=0; newest_file=""
+  for src in Sources/CalendarDesk/FirstRunWindow.swift Sources/CalendarDesk/SettingsWindow.swift Sources/CalendarDesk/Brand.swift Sources/CalendarDesk/DateIcon.swift; do
+    t=$(git log -1 --format=%ct -- "$src" 2>/dev/null); t=${t:-0}
+    [ "$t" -gt "$newest" ] && { newest=$t; newest_file=$src; }
+  done
+  stale=0
+  for img in docs/images/*.png; do
+    [ -f "$img" ] || continue
+    t=$(git log -1 --format=%ct -- "$img" 2>/dev/null); t=${t:-0}
+    [ "$t" -eq 0 ] && continue   # not committed yet: its commit will be newer
+    if [ "$t" -lt "$newest" ]; then
+      stale=$((stale + 1))
+      if [ "${CHECK_REPO_ALLOW_STALE_IMAGES:-0}" = 1 ]; then note "stale picture (allowed by CHECK_REPO_ALLOW_STALE_IMAGES=1): $img is older than the last change to $newest_file"
+      else fail images-stale "$img is older than the last change to $newest_file: retake it with scripts/make-screenshots.sh"; fi
+    fi
+  done
+  [ "$stale" -eq 0 ] && ok "no picture in docs/images is older than the windows and icons it shows"
+fi
 
 # ---------------------------------------------------------------- result
 echo

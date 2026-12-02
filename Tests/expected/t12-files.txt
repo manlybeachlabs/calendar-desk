@@ -1,0 +1,17 @@
+Info.plist has CFBundleDevelopmentRegion en: yes
+build-release.sh has: icon size of opts to 96
+build-release.sh has: {140, 170}
+build-release.sh has: {400, 170}
+build-release.sh has: make-dmg-background
+build-release.sh has: {200, 120, 740, 502}
+background.png: 540 360 
+background-2x.png: 1080 720 
+drawn the same way twice: yes
+social-preview: 1280 640 
+social text has Calendar Desk: yes
+social text has Manly Beach Labs: yes
+social text has Google Calendar on your desk.: yes
+README.md leads with the line: yes
+README.md names both halves (Dock icon): yes
+docs/messaging.md leads with the line: yes
+docs/messaging.md names both halves (Dock icon): yes

@@ -91,13 +91,13 @@ git push origin main --tags
 
 gh release create v<version> \
   dist/CalendarDesk-<version>.dmg dist/CalendarDesk-<version>.dmg.sha256 \
-  --repo manlybeachlabs/manly-calendar \
+  --repo manlybeachlabs/calendar-desk \
   --title "Calendar Desk <version> (early release)" \
   --notes-file <path-to-release-notes.md> \
   --prerelease
 ```
 
-Once a release is solid, drop `--prerelease` (or run `gh release edit v<version> --prerelease=false --latest`). The README's Download link points to the [releases page](https://github.com/manlybeachlabs/manly-calendar/releases) because GitHub's `releases/latest` address ignores pre-releases.
+Once a release is solid, drop `--prerelease` (or run `gh release edit v<version> --prerelease=false --latest`). The README's Download link points to the [releases page](https://github.com/manlybeachlabs/calendar-desk/releases) because GitHub's `releases/latest` address ignores pre-releases.
 
 After publishing:
 

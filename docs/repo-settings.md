@@ -6,10 +6,10 @@ To apply when the repository is created (owner). Nothing here is applied by code
 
 | Setting | Value |
 |---|---|
-| Owner and name | `manlybeachlabs/manly-calendar` |
+| Owner and name | `manlybeachlabs/calendar-desk` |
 | Visibility | Public |
-| Description | Free Mac menu bar app: next Google Calendar meeting, countdown, one-click Join. Open source (MIT). Early release. |
-| Website | `https://manlybeachlabs.com/?utm_source=manly-calendar&utm_medium=github&utm_campaign=readme&utm_content=website` |
+| Description | Google Calendar on your desk: a free Mac app with its own window and a menu bar item with one-click Join. Open source (MIT). Early release. |
+| Website | `https://manlybeachlabs.com/?utm_source=calendar-desk&utm_medium=github&utm_campaign=readme&utm_content=website` |
 | Default branch | `main` |
 | License | MIT (detected from `LICENSE`) |
 
@@ -18,9 +18,9 @@ To apply when the repository is created (owner). Nothing here is applied by code
 Ten topics: `google-calendar`, `menu-bar`, `macos`, `swift`, `calendar`, `meeting`, `productivity`, `google-meet`, `zoom`, `next-meeting`.
 
 ```bash
-gh repo edit manlybeachlabs/manly-calendar \
-  --description "Free Mac menu bar app: next Google Calendar meeting, countdown, one-click Join. Open source (MIT). Early release." \
-  --homepage "https://manlybeachlabs.com/?utm_source=manly-calendar&utm_medium=github&utm_campaign=readme&utm_content=website" \
+gh repo edit manlybeachlabs/calendar-desk \
+  --description "Google Calendar on your desk: a free Mac app with its own window and a menu bar item with one-click Join. Open source (MIT). Early release." \
+  --homepage "https://manlybeachlabs.com/?utm_source=calendar-desk&utm_medium=github&utm_campaign=readme&utm_content=website" \
   --add-topic google-calendar,menu-bar,macos,swift,calendar,meeting,productivity,google-meet,zoom,next-meeting
 ```
 
@@ -30,7 +30,7 @@ Upload `docs/images/social-preview.png` (1280 x 640) under **Settings > General 
 
 **Text on the image** (used by `scripts/make-screenshots.sh social`, which draws it next to `hero.png`):
 
-- Headline: Your next meeting, in your menu bar.
+- Headline: Google Calendar on your desk.
 - Sub-line: Free for Mac. Open source.
 - Signature: Calendar Desk · Manly Beach Labs
 

@@ -8,7 +8,7 @@ Needs macOS 13 (Ventura) or later. Works on Apple silicon and Intel Macs.
 
 ## Install
 
-1. Go to the [newest release](https://github.com/manlybeachlabs/manly-calendar/releases) and download `CalendarDesk-<version>.dmg` from "Assets".
+1. Go to the [newest release](https://github.com/manlybeachlabs/calendar-desk/releases) and download `CalendarDesk-<version>.dmg` from "Assets".
 2. Open the downloaded file. A window shows **Calendar Desk** and an **Applications** folder.
 
    ![The Calendar Desk disk image window](images/dmg.png)
@@ -205,7 +205,7 @@ Calendar Desk does not start at login by default, and nothing switches it on for
 
 ## Update
 
-Download the new DMG and drag **Calendar Desk** onto **Applications** again (choose **Replace**). Your settings stay. Calendar Desk does not check for updates by itself, so watch the [releases page](https://github.com/manlybeachlabs/manly-calendar/releases).
+Download the new DMG and drag **Calendar Desk** onto **Applications** again (choose **Replace**). Your settings stay. Calendar Desk does not check for updates by itself, so watch the [releases page](https://github.com/manlybeachlabs/calendar-desk/releases).
 
 ## Uninstall
 

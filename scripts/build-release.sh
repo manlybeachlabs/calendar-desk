@@ -60,6 +60,7 @@ cat > "$APP/Contents/Info.plist" <<PLIST_EOF
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0"><dict>
+  <key>CFBundleDevelopmentRegion</key><string>en</string>
   <key>CFBundleIdentifier</key><string>$BUNDLE_ID</string>
   <key>CFBundleName</key><string>$APP_NAME</string>
   <key>CFBundleDisplayName</key><string>$APP_NAME</string>
@@ -108,9 +109,42 @@ trap cleanup EXIT
 mkdir "$WORK/stage" "$MNT"
 cp -R "$APP" "$WORK/stage/"
 ln -s /Applications "$WORK/stage/Applications"
-cp assets/AppIcon.icns "$WORK/stage/.VolumeIcon.icns"
+cp assets/AppIcon.icns "$WORK/stage/.VolumeIcon.icns"   # the brand light logo is the volume icon
+# The window background (an arrow and "Drag Calendar Desk to Applications"), drawn by a small AppKit program at 540x360 and @2x,
+# and joined into one multi-resolution file so Finder picks the sharp one on a Retina screen.
+swiftc -O scripts/make-dmg-background.swift -o "$WORK/make-dmg-background"
+"$WORK/make-dmg-background" "$WORK/bg"
+mkdir "$WORK/stage/.background"
+tiffutil -cathidpicheck "$WORK/bg/background.png" "$WORK/bg/background-2x.png" -out "$WORK/stage/.background/background.tiff" >/dev/null
 hdiutil create -volname "$APP_NAME" -srcfolder "$WORK/stage" -fs HFS+ -format UDRW -ov "$WORK/rw.dmg" >/dev/null
-hdiutil attach "$WORK/rw.dmg" -mountpoint "$MNT" -nobrowse -noverify -quiet
+# Mounted in the Finder's view (no -nobrowse) so that Finder can lay the window out: 540 x 360 of content, icons 96 px, the app at
+# (140,170) and Applications at (400,170). The window bounds are 22 pt taller than the content because they include the title bar.
+hdiutil attach "$WORK/rw.dmg" -mountpoint "$MNT" -noverify -quiet
+if ! osascript <<OSA_EOF
+tell application "Finder"
+  tell disk "$APP_NAME"
+    open
+    set current view of container window to icon view
+    set toolbar visible of container window to false
+    set statusbar visible of container window to false
+    set the bounds of container window to {200, 120, 740, 502}
+    set opts to the icon view options of container window
+    set arrangement of opts to not arranged
+    set icon size of opts to 96
+    set text size of opts to 13
+    set background picture of opts to file ".background:background.tiff"
+    set position of item "$APP_NAME.app" of container window to {140, 170}
+    set position of item "Applications" of container window to {400, 170}
+    update without registering applications
+    delay 2
+    close
+  end tell
+end tell
+OSA_EOF
+then
+  echo "==> Warning: Finder could not lay out the disk image window (the image still works, with the default look)."
+fi
+sleep 2
 # Tell Finder the volume has its own icon (the same flag `SetFile -a C` sets, without needing the developer tools).
 xattr -wx com.apple.FinderInfo "00 00 00 00 00 00 00 00 04 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00" "$MNT"
 sync
