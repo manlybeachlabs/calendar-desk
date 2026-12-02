@@ -1,0 +1,9 @@
+reminders section, counted:
+  Reminders
+  Stops when you click the menu bar. Works even with the notice off.
+  A full-screen reminder you cannot miss, with Join (Return), Dismiss (Esc) and Snooze (S).
+  Shows during Focus without notification permission. Dismiss ends all reminders of that meeting.
+controls (not counted): Remind me: Off | When it starts | 1 minute before | 2 minutes before | 5 minutes before | 10 minutes before
+toggles (not counted): Animate the menu bar 1 minute before and at the start; Cover the screen when a meeting starts; Not while my microphone is in use (show the notice instead)
+sound (not counted): Sound: No sound | Glass | Ping | Tink
+visible words: 41 (limit 45)

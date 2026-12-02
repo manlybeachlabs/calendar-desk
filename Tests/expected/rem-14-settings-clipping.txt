@@ -1,0 +1,11 @@
+reminders "Reminders": needs 16 pt, box 16 pt
+reminders "Remind me": needs 16 pt, box 16 pt
+reminders "2 minutes before": needs 16 pt, box 16 pt
+reminders "Shows during Focus without …": needs 28 pt, box 28 pt
+reminders "Animate the menu bar 1 minu…": needs 16 pt, box 16 pt
+reminders "Stops when you click the me…": needs 14 pt, box 14 pt
+reminders "Cover the screen when a mee…": needs 16 pt, box 16 pt
+reminders "A full-screen reminder you …": needs 28 pt, box 28 pt
+reminders "Not while my microphone is …": needs 16 pt, box 16 pt
+reminders "Sound": needs 16 pt, box 16 pt
+reminders "No sound": needs 16 pt, box 16 pt
