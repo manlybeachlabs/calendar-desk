@@ -74,7 +74,7 @@ Changes apply at once, to the next mark (no restart). The files survive a relaun
 | REQ-REM-33 | Join opens the right call (as REQ-REM-04) and closes the reminder on every screen. Dismiss closes it; the same meeting key never shows it again. | `[auto]`, `[app]` |
 | REQ-REM-34 | Snooze closes it and shows it once more 60 s later (only once per meeting; the second time has no Snooze). | `[auto]` |
 | REQ-REM-35 | If the notice is open when the full-screen reminder shows, the notice closes (one reminder at a time). | `[auto]` |
-| REQ-REM-36 | Meetings starting together: one card that lists up to 3 of them ("2 MEETINGS STARTING NOW"), each with its own Join, and one Dismiss All; never two full-screen windows. More than 3: "+N more · open the menu" after Dismiss. | `[auto]` |
+| REQ-REM-36 | Meetings starting together: one card that lists up to 3 of them ("2 MEETINGS STARTING NOW"), each with its own Join, and one Dismiss All; never two full-screen windows. More than 3: the card says "+N more after Dismiss" (text only: a menu would open under the card); after Dismiss the notice lists them with "+N more · open the menu". | `[auto]` |
 | REQ-REM-37 | It closes by itself 10 minutes after the start. | `[auto]` |
 
 ### Showing it everywhere (T1, T3)

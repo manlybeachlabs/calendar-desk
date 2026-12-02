@@ -90,6 +90,7 @@ final class ReminderSettingsPane: NSObject {
         animate.state = s.animateBar ? .on : .off
         cover.state = s.coverScreen ? .on : .off
         mic.state = s.notWhileMicInUse ? .on : .off
+        mic.isEnabled = s.coverScreen   // it only matters for the full screen
         sound.selectItem(withTitle: s.sound)
     }
 
@@ -100,6 +101,7 @@ final class ReminderSettingsPane: NSObject {
         s.animateBar = animate.state == .on
         s.coverScreen = cover.state == .on
         s.notWhileMicInUse = mic.state == .on
+        mic.isEnabled = s.coverScreen
         let newSound = sound.titleOfSelectedItem ?? "No sound"
         let soundChanged = newSound != s.sound
         s.sound = newSound
@@ -117,11 +119,12 @@ final class ReminderSettingsPane: NSObject {
 
     func view() -> NSView {
         let head = label(ReminderText.heading, size: 13, weight: .semibold); head.alignment = .left
-        let whenRow = NSStackView(views: [label(ReminderText.remindMe, size: 13), lead]); whenRow.orientation = .horizontal; whenRow.spacing = 8; whenRow.alignment = .centerY
+        func rowLabel(_ t: String) -> NSView { let l = label(t, size: 13); l.alignment = .left; l.translatesAutoresizingMaskIntoConstraints = false; l.widthAnchor.constraint(equalToConstant: 76).isActive = true; return l }
+        let whenRow = NSStackView(views: [rowLabel(ReminderText.remindMe), lead]); whenRow.orientation = .horizontal; whenRow.spacing = 8; whenRow.alignment = .centerY
         let micRow = NSStackView(views: [mic]); micRow.edgeInsets = NSEdgeInsets(top: 0, left: 20, bottom: 0, right: 0)
-        let soundRow = NSStackView(views: [label(ReminderText.soundLabel, size: 13), sound]); soundRow.orientation = .horizontal; soundRow.spacing = 8; soundRow.alignment = .centerY
+        let soundRow = NSStackView(views: [rowLabel(ReminderText.soundLabel), sound]); soundRow.orientation = .horizontal; soundRow.spacing = 8; soundRow.alignment = .centerY
         let focus = label(ReminderText.focusHelp, size: 11, color: .secondaryLabelColor, wrap: true); focus.alignment = .left; focus.preferredMaxLayoutWidth = 380
-        let s = NSStackView(views: [head, whenRow, animate, note(ReminderText.animateHelp), cover, note(ReminderText.coverHelp), micRow, soundRow, focus])
+        let s = NSStackView(views: [head, whenRow, focus, animate, note(ReminderText.animateHelp), cover, note(ReminderText.coverHelp), micRow, soundRow])
         s.orientation = .vertical; s.alignment = .leading; s.spacing = 8
         s.setCustomSpacing(2, after: animate); s.setCustomSpacing(2, after: cover)
         s.setAccessibilityIdentifier("reminders-section")

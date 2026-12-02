@@ -38,7 +38,7 @@ struct BigJoinButton: View {
         .frame(width: fixedWidth)
         .background(RoundedRectangle(cornerRadius: height * 0.28, style: .continuous).fill(Color.accentColor))
         .contentShape(RoundedRectangle(cornerRadius: height * 0.28, style: .continuous))
-        if let a = action { Button(action: a) { face }.buttonStyle(.plain).accessibilityLabel(row.service.map { "Join \($0)" } ?? "Open Event") } else { face }
+        if let a = action { Button(action: a) { face }.buttonStyle(.plain).focusable(false).accessibilityLabel(row.service.map { "Join \($0)" } ?? "Open Event") } else { face }
     }
 }
 
@@ -109,7 +109,7 @@ struct FullScreenCard: View {
         .padding(.horizontal, 28 * f).padding(.vertical, 12 * f)
         .background(Capsule().fill(scheme == .dark ? Color.white.opacity(0.14) : Color.black.opacity(0.07)))
         .contentShape(Capsule())
-        return Group { if let a = actions { Button(action: a.dismiss) { face }.buttonStyle(.plain) } else { face } }
+        return Group { if let a = actions { Button(action: a.dismiss) { face }.buttonStyle(.plain).focusable(false) } else { face } }
     }
     var snooze: some View {
         let face = HStack(spacing: 10 * f) {
@@ -118,7 +118,7 @@ struct FullScreenCard: View {
             KeyCap(label: "S", size: 14 * f, color: .secondary)
         }
         .foregroundColor(.secondary).padding(.horizontal, 12 * f).padding(.vertical, 8 * f).contentShape(Rectangle())
-        return Group { if let a = actions { Button(action: a.snooze) { face }.buttonStyle(.plain) } else { face } }
+        return Group { if let a = actions { Button(action: a.snooze) { face }.buttonStyle(.plain).focusable(false) } else { face } }
     }
 }
 
