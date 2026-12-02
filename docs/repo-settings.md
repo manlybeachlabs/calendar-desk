@@ -61,3 +61,5 @@ Already in the repo: `.github/ISSUE_TEMPLATE/bug_report.md`, `.github/ISSUE_TEMP
 ## Releases
 
 See [releasing.md](releasing.md). Early releases are published as pre-releases, so the README's Download link points to the releases page (GitHub's `releases/latest` ignores pre-releases).
+
+While the repository is private, shields.io cannot read its releases, so the README shows a static version badge (`https://img.shields.io/badge/version-<VERSION>-6450D5`, change it with `VERSION`). After the repository is public, the dynamic release badge can come back: `https://img.shields.io/github/v/release/manlybeachlabs/calendar-desk?include_prereleases&label=latest&color=6450D5`.

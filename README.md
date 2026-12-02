@@ -17,7 +17,7 @@ A free Mac app for people whose day is Google Calendar meetings: your next meeti
 </p>
 
 <p align="center">
-  <a href="https://github.com/manlybeachlabs/calendar-desk/releases"><img src="https://img.shields.io/github/v/release/manlybeachlabs/calendar-desk?include_prereleases&label=latest&color=6450D5" alt="Latest release"></a>
+  <a href="https://github.com/manlybeachlabs/calendar-desk/releases"><img src="https://img.shields.io/badge/version-0.2.0-6450D5" alt="Version 0.2.0"></a>
   <img src="https://img.shields.io/badge/macOS-13%2B-blue" alt="macOS 13 or later">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-green" alt="MIT license"></a>
   <img src="https://img.shields.io/badge/price-free-brightgreen" alt="Free">

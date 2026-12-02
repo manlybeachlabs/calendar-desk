@@ -24,7 +24,7 @@ Today Calendar Desk reads the first Google account of the Calendar Desk window. 
 
 - An idea: an extension mode that reads the calendar page you already have open, so no private API requests are needed (not started, no date).
 - A Homebrew cask, so one `brew install` line installs it.
-- Releases notarized by Apple, so the first open needs no extra clicks (not started, no date).
+- Releases notarized by Apple, so the first open needs no extra clicks (in progress, no date; releases so far are not notarized).
 - A choice of engine for the Calendar Desk window, other than Firefox PWA.
 
 ## Ask for something

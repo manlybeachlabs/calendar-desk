@@ -123,7 +123,7 @@ Always include the limit: Google's web endpoint is unofficial and may change.
 2. Several calendars and Google accounts.
 3. Profiles like Slack workspaces, and AI agents: agent-browser and a `cdesk` command line tool.
 4. Planned: an extension mode that reads the calendar page you already have open, so no private API requests are needed (not started, no date).
-5. A Homebrew cask, notarized releases (not started, no date), and a choice of engine instead of Firefox PWA.
+5. A Homebrew cask, notarized releases (in progress, no date; builds so far are not notarized), and a choice of engine instead of Firefox PWA.
 
 ## Release notes 0.2.0
 
