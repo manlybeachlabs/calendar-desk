@@ -394,16 +394,28 @@ done < "$TMP/text.txt"
 # CHECK_REPO_ALLOW_STALE_IMAGES=1 turns the failure into a note (while the pictures are being retaken).
 before=$FAILS
 if git rev-parse --is-inside-work-tree >/dev/null 2>&1; then
-  newest=0; newest_file=""
-  for src in Sources/CalendarDesk/FirstRunWindow.swift Sources/CalendarDesk/SettingsWindow.swift Sources/CalendarDesk/Brand.swift Sources/CalendarDesk/DateIcon.swift; do
-    t=$(git log -1 --format=%ct -- "$src" 2>/dev/null); t=${t:-0}
-    [ "$t" -gt "$newest" ] && { newest=$t; newest_file=$src; }
-  done
+  # What each picture shows, so it goes stale only when one of those files changes (an unknown picture: every window file).
+  sources_for() {
+    case "$(basename "$1")" in
+      first-run*) echo Sources/CalendarDesk/FirstRunWindow.swift Sources/CalendarDesk/Brand.swift Sources/CalendarDesk/Strings.swift ;;
+      settings*) echo Sources/CalendarDesk/SettingsWindow.swift Sources/CalendarDesk/Brand.swift Sources/CalendarDesk/Strings.swift ;;
+      hero*|menu-docs*) echo Sources/CalendarDesk/MenuBar.swift Sources/CalendarDesk/RowViews.swift Sources/CalendarDesk/Strings.swift ;;
+      idle-*) echo Tests/expected/idle-icon.txt ;;   # the idle icon's look is pinned by this golden
+      dmg*) echo scripts/build-release.sh scripts/make-dmg-background.swift assets/AppIcon.icns ;;
+      social-preview*) echo scripts/make-social-preview.swift assets/AppIcon.icns ;;
+      *) echo Sources/CalendarDesk/FirstRunWindow.swift Sources/CalendarDesk/SettingsWindow.swift Sources/CalendarDesk/Brand.swift Sources/CalendarDesk/DateIcon.swift ;;
+    esac
+  }
   stale=0
   for img in docs/images/*.png; do
     [ -f "$img" ] || continue
     t=$(git log -1 --format=%ct -- "$img" 2>/dev/null); t=${t:-0}
     [ "$t" -eq 0 ] && continue   # not committed yet: its commit will be newer
+    newest=0; newest_file=""
+    for src in $(sources_for "$img"); do
+      ts=$(git log -1 --format=%ct -- "$src" 2>/dev/null); ts=${ts:-0}
+      [ "$ts" -gt "$newest" ] && { newest=$ts; newest_file=$src; }
+    done
     if [ "$t" -lt "$newest" ]; then
       stale=$((stale + 1))
       if [ "${CHECK_REPO_ALLOW_STALE_IMAGES:-0}" = 1 ]; then note "stale picture (allowed by CHECK_REPO_ALLOW_STALE_IMAGES=1): $img is older than the last change to $newest_file"
