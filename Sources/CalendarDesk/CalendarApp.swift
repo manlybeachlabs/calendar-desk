@@ -179,7 +179,10 @@ func openInCalendarApp(_ url: URL?, completion: (() -> Void)? = nil) {
         gatedOpen(url: url?.absoluteString, appUp: windowUp) {
             var pid = runningPID(siteID: site.id)
             if let p = pid {
-                let plan = calendarAppPlan(calendarWindowState(pid: p), hasURL: url != nil)
+                // the start page asked of a window that is already up (Sign In while the window shows Google's sign-in): bring it forward,
+                // no second tab of the same page
+                let state = calendarWindowState(pid: p)
+                let plan = calendarAppPlan(state, hasURL: url != nil && !(state == .visible && calendarURLIsStartPage(url)))
                 var started = false
                 if plan.stopFirst { stop(p); pid = nil }
                 if pid != nil, !plan.launchAlways { DispatchQueue.main.async { activate(p) }; return false }
