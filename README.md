@@ -31,7 +31,6 @@ Calendar Desk's live mode is **unofficial**. It does not use Google's Calendar A
 - That may conflict with Google's API terms.
 - Google can change or block it at any time, so it may stop working.
 - You use it at your own risk. Calendar Desk is not affiliated with Google. The name Calendar Desk is the maker's own; "Google Calendar" is a trademark of Google LLC.
-- The alternative that Google itself offers is your calendar's **private iCal address**: choose **Settings & More…** in the Calendar Desk menu, then **Paste Private Calendar Address**. It needs no sign-in and no extra software, but Google updates it with a delay of up to a few hours.
 - You can switch live mode off at any time: **Live updates (unofficial)** in Settings & More. Its help line says the same in one sentence: "Asks Google's web service with your sign-in. May stop working."
 
 More in [Privacy](#privacy), [Limits](#limits-you-should-know) and [docs/privacy.md](docs/privacy.md).
@@ -66,7 +65,7 @@ Step by step, with the SHA-256 check: [docs/install.md](docs/install.md).
 - **A Join button on every call.** Google Meet, Zoom, Microsoft Teams, Webex, Whereby and GoTo links get their own button. `⌘J` joins the current or next meeting.
 - **Documents and links of each event.** Drive attachments and links in the description (Google Docs, Sheets, Slides, Figma, Notion, GitHub and others) are listed under the event.
 - **Calendar Desk is Google Calendar as a Mac app.** Open it and Google Calendar opens in its own window with its own Dock icon (today's date), its own menus and a clean title bar, and the next meeting sits in the menu bar. **Calendar as its own Mac app.** Google Calendar gets its own window, Dock icon and tabs, and an icon that shows today's weekday and day number, also in the Dock while the app is open: it changes at midnight by itself.
-- **One Settings & More page.** Open at login (off until you switch it on), Live updates, the private calendar address, Set Up Calendar Desk and Uninstall are all in one place. Uninstall tells you what it will remove before it does anything.
+- **One Settings & More page.** Open at login (off until you switch it on), Live updates, Set Up Calendar Desk and the links to Manly Beach Labs are all in one place. To remove Calendar Desk, see [How do I remove it?](#faq).
 - **Free and open source (MIT).** It runs on your Mac and has no analytics. See [Privacy](#privacy).
 
 When nothing is left today, the menu bar shows a picture instead of text. By night it is a moon with stars:
@@ -75,11 +74,13 @@ When nothing is left today, the menu bar shows a picture instead of text. By nig
 
 **Settings & More** is one page, opened from the menu (`⌘,`). It holds the settings and the way to find the people behind Calendar Desk:
 
-![The Settings & More page: the Open at login and Live updates switches, the private calendar address and Set Up Calendar Desk buttons, links to Manly Beach Labs, X, GitHub and AI Limiter, and Uninstall](docs/images/settings.png)
+![The Settings & More page: the app icon, name and version with a What's new link, the Open at login and Live updates switches, the Set Up Calendar Desk button, and links to Manly Beach Labs, X and GitHub](docs/images/settings.png)
 
-- **Settings:** **Open at login** (off by default), **Live updates (unofficial)** (on by default), **Paste Private Calendar Address** and **Set Up Calendar Desk…**.
-- **Made by Manly Beach Labs:** buttons for the website, X, GitHub and AI Limiter.
-- **Footer:** "Not affiliated with Google." and **Uninstall Calendar Desk…**.
+- **Top:** the icon, the name, the version and a **What's new** link.
+- **Settings:** **Open at login** (off by default), **Live updates (unofficial)** (on by default, with a help line) and **Set Up Calendar Desk…**.
+- **Made by Manly Beach Labs:** "More free apps from Manly Beach Labs." and buttons for the website, X and GitHub.
+
+The menu bar menu has the same links after **Settings & More…**: **Visit Manly Beach Labs**, **Follow Manly Beach Labs on X** and **Calendar Desk on GitHub**.
 
 ## First run
 
@@ -97,29 +98,28 @@ Reopen the window any time: **Settings & More…**, then **Set Up Calendar Desk�
 
 | You want | You need | Disk |
 |---|---|---|
-| The menu bar with your **private calendar address** | Nothing | nothing extra |
 | **Live updates**, and Meet and documents in their own **Calendar Desk window** | [Homebrew](https://brew.sh) (the standard Mac package manager), Apple's Command Line Tools (needed by Homebrew; macOS shows its own installer), Firefox PWA (`firefoxpwa`), and the Firefox engine that Firefox PWA downloads from Mozilla | Command Line Tools about 1 GB, Firefox engine about 530 MB |
 
 The welcome window does not show these sizes, but the Terminal window prints what it downloads. Calendar Desk installs only what is missing, and only when you click **Install in Terminal**. To remove it later: `brew uninstall firefoxpwa`, then delete the folder `~/Library/Application Support/firefoxpwa`. More in [docs/install.md](docs/install.md#requirements-and-how-to-remove-them).
 
-### Without a sign-in: the private calendar address
+### Live mode is the only route in the app
 
-In Google Calendar, open the settings of your calendar, find **Integrate calendar**, copy the **Secret address in iCal format**, then open **Settings & More…** in the Calendar Desk menu and choose **Paste Private Calendar Address**. Treat the address like a password: anyone who has it can read your calendar. You can reset it in Google Calendar settings.
+Calendar Desk reads your calendar with your own Google sign-in in the Calendar Desk window. There is no other way in the app to bring in a calendar, and nothing in the app asks you for a private calendar address.
 
 ## Privacy
 
-- Calendar Desk talks to Google from your Mac, with your own sign-in (live mode) or your own private calendar address. There is no Calendar Desk server.
+- Calendar Desk talks to Google from your Mac, with your own sign-in. There is no Calendar Desk server.
 - It has no analytics, no tracking and no crash reporting of its own, and it does not check for updates.
 - Live mode reads a temporary copy of the Calendar Desk window's cookie store and sends your Google cookies to Google, the way your browser does. The copy is deleted right away, and cookies are never printed, logged or written anywhere else.
-- It keeps a few small files in `~/.config/manly-calendar/`: your private address if you use one, a cached public web key, the live-mode pause, a short-lived hash of the pages it just opened (never the address), a log file and a few markers (first run done, your Live updates choice).
-- Live mode asks Google at most every 5 minutes, and never when you switch **Live updates (unofficial)** off in Settings & More. After three refusals in a row it pauses for an hour, switches to your private address if you set one, and says so in the menu.
+- It keeps a few small files in `~/.config/manly-calendar/`: a calendar address saved earlier (if there is one), a cached public web key, the live-mode pause, a short-lived hash of the pages it just opened (never the address), a log file and a few markers (first run done, your Live updates choice).
+- Live mode asks Google at most every 5 minutes, and never when you switch **Live updates (unofficial)** off in Settings & More. After three refusals in a row it pauses for an hour, and says so in the menu.
 - The links to Manly Beach Labs in the app (Settings & More page, welcome window) and in this repo carry a small tag (`utm_`). The tag only travels when you click a link. The app itself sends nothing.
 
 The full list of what is read, stored and sent, and how to check it yourself: [docs/privacy.md](docs/privacy.md).
 
 ## Limits you should know
 
-- **Live mode uses Google's web endpoint, not the official Calendar API.** That is why you need no Google Cloud project. It is unofficial: it may conflict with Google's API terms, and Google can change or block it without notice. When that happens Calendar Desk shows a warning and switches to your private calendar address if you set one (slower) until it is updated. Whether this suits Google's terms for your account is for you to judge, and you use it at your own risk.
+- **Live mode uses Google's web endpoint, not the official Calendar API.** That is why you need no Google Cloud project. It is unofficial: it may conflict with Google's API terms, and Google can change or block it without notice. When that happens Calendar Desk shows a warning until it is updated. Whether this suits Google's terms for your account is for you to judge, and you use it at your own risk.
 - It uses the first Google account of the Calendar Desk window. Calendars you switched off in Google Calendar are not shown.
 - It shows today and tomorrow. Events you declined and cancelled events are hidden.
 - Live mode needs Homebrew, Firefox PWA and some free disk space, on a Mac that has none of them (see [First run](#first-run)).
@@ -129,25 +129,25 @@ The full list of what is read, stored and sent, and how to check it yourself: [d
 
 **Is Calendar Desk really free?** Yes. It is free and open source under the MIT license.
 
-**Is it from Google?** No. It is an independent project, not affiliated with Google. Live mode is unofficial (see [Read this first](#read-this-first)). If you want only the route that Google provides, use the private calendar address.
+**Is it from Google?** No. It is an independent project, not affiliated with Google. Live mode is unofficial (see [Read this first](#read-this-first)).
 
-**Why does it install Homebrew and other tools?** Live mode runs Google Calendar as its own Mac app, which needs Firefox PWA, a free open source tool, and Homebrew is the standard way to install it. The welcome window lists exactly what it will install before you click, and the script it runs is in [docs/install.md](docs/install.md#what-the-install-script-does). You can skip all of it and use the private address instead.
+**Why does it install Homebrew and other tools?** Live mode runs Google Calendar as its own Mac app, which needs Firefox PWA, a free open source tool, and Homebrew is the standard way to install it. The welcome window lists exactly what it will install before you click, and the script it runs is in [docs/install.md](docs/install.md#what-the-install-script-does).
 
-**Does it work with Google Workspace accounts?** It works with the account you sign in with. If your organisation blocks sign-in in Firefox, live mode is blocked too. The private address works if you can copy it.
+**Does it work with Google Workspace accounts?** It works with the account you sign in with. If your organisation blocks sign-in in Firefox, live mode is blocked too.
 
 **Why Firefox PWA and not Chrome?** Google sign-in works in a real browser engine, and Firefox PWA gives each web app its own window, tabs and profile.
 
 **How do I update?** Download the new DMG from the releases page and drag Calendar Desk onto Applications again. Your settings stay.
 
-**How do I remove it?** Open **Settings & More…** and choose **Uninstall Calendar Desk…** at the bottom. It lists what it will remove and asks first. Your Calendar Desk window and the tools above are kept; [docs/install.md](docs/install.md#requirements-and-how-to-remove-them) shows how to remove them too.
+**How do I remove it?** By hand, in four steps. (1) If you switched on **Open at login**, switch it off in Settings & More first. (2) Choose **Quit Calendar Desk** in the menu bar menu. (3) Drag **Calendar Desk** from Applications to the Trash. (4) Remove the Calendar Desk window, a small separate app in the Applications folder of your home folder: in Terminal run `firefoxpwa site list`, then `firefoxpwa site uninstall <id>` with the id of the Google Calendar one (or drag **Calendar Desk** from the Applications folder of your home folder to the Trash). To delete your settings too: `rm -r "$HOME/.config/manly-calendar"`. Homebrew, Firefox PWA and the Firefox engine are kept; [docs/install.md](docs/install.md#uninstall) has every step and [how to remove the tools](docs/install.md#requirements-and-how-to-remove-them).
 
-**Does it work with other calendars?** It is built for Google Calendar. A calendar address in iCal format from another calendar may work as a private address, but we have not promised it.
+**Does it work with other calendars?** No. It is built for Google Calendar.
 
-**What happens if Google changes something?** Live mode may stop working. Calendar Desk then shows a warning and uses your private calendar address if you set one, until it is updated. There is no auto-update: download the new version from the releases page.
+**What happens if Google changes something?** Live mode may stop working. Calendar Desk then shows a warning until it is updated. There is no auto-update: download the new version from the releases page.
 
 **Is there a Windows or Linux version?** No. Calendar Desk is a Mac app. <!-- claim-ok -->
 
-**Something does not work.** Start with [docs/troubleshooting.md](docs/troubleshooting.md), then open an [issue](https://github.com/manlybeachlabs/calendar-desk/issues). Never paste cookies, keys or your private calendar address into an issue.
+**Something does not work.** Start with [docs/troubleshooting.md](docs/troubleshooting.md), then open an [issue](https://github.com/manlybeachlabs/calendar-desk/issues). Never paste cookies or keys into an issue, and change names and titles in screenshots first.
 
 ---
 
@@ -180,7 +180,7 @@ scripts/install.sh            # build and copy Calendar Desk.app into ~/Applicat
 ## Made by Manly Beach Labs
 
 Calendar Desk is a free app from [Manly Beach Labs](https://manlybeachlabs.com/?utm_source=calendar-desk&utm_medium=github&utm_campaign=readme&utm_content=website): independent Mac apps. Good software. Better living.
-Follow [@manlybeachlabs on X](https://x.com/manlybeachlabs?utm_source=calendar-desk&utm_medium=github&utm_campaign=readme&utm_content=x). More free tools: [AI Limiter](https://github.com/manlybeachlabs/ai-limiter), and the rest on [manlybeachlabs.com](https://manlybeachlabs.com/?utm_source=calendar-desk&utm_medium=github&utm_campaign=readme&utm_content=apps).
+Follow [@manlybeachlabs on X](https://x.com/manlybeachlabs?utm_source=calendar-desk&utm_medium=github&utm_campaign=readme&utm_content=x). More free apps on [manlybeachlabs.com](https://manlybeachlabs.com/?utm_source=calendar-desk&utm_medium=github&utm_campaign=readme&utm_content=apps).
 
 Calendar Desk is an independent project. It is not affiliated with, endorsed by or sponsored by Google LLC.
 Google Calendar, Google Meet, Google Docs and Google Drive are trademarks of Google LLC.

@@ -10,7 +10,7 @@ Voice: relaxed, beach-side, warm. Short sentences, a little humour, never salesy
 
 **Status: early release.** Say so wherever the app is announced.
 
-**Disclosure (use it, in one line, with every message that describes how Calendar Desk gets your calendar):** Live mode is unofficial: it uses Google's web endpoint with your own sign-in, may conflict with Google's API terms, may stop working at any time, and is used at your own risk. The private iCal address is the alternative Google offers. Calendar Desk is not affiliated with Google.
+**Disclosure (use it, in one line, with every message that describes how Calendar Desk gets your calendar):** Live mode is unofficial: it uses Google's web endpoint with your own sign-in, may conflict with Google's API terms, may stop working at any time, and is used at your own risk. Calendar Desk is not affiliated with Google.
 
 **Audience**
 
@@ -57,13 +57,13 @@ Calendar Desk is a small, free app for people who live in Google Calendar on a M
 
 **FAQ (short)**
 
-- **Is it official?** No. Calendar Desk is an independent app from Manly Beach Labs and is not affiliated with Google. Live mode is unofficial. The private calendar address is the route Google provides.
-- **How does it read my calendar?** Live mode uses the sign-in of the Calendar Desk window on your Mac and asks the web endpoint that calendar.google.com uses, from your Mac. Or you give it your calendar's private iCal address. There is no Calendar Desk server.
+- **Is it official?** No. Calendar Desk is an independent app from Manly Beach Labs and is not affiliated with Google. Live mode is unofficial.
+- **How does it read my calendar?** Live mode uses the sign-in of the Calendar Desk window on your Mac and asks the web endpoint that calendar.google.com uses, from your Mac. There is no Calendar Desk server.
 - **Is it free?** Yes: free, open source (MIT), no subscription. Live mode installs free tools; the install guide lists them.
-- **What does it install?** The app is a drag-and-drop DMG. For live mode, a welcome window shows what is missing (Homebrew, Apple's developer tools, Firefox PWA, the Firefox engine) and installs it in a Terminal window you can watch, after you click. With a private calendar address it installs nothing else.
-- **Does it work with other calendars?** It is built for Google Calendar. An iCal address from another calendar may work as a private address, but we have not promised it.
-- **What happens if Google changes something?** Live mode may stop working. The menu then says so and uses your private address if you set one, until an update. There is no auto-update: you download the new version.
-- **How do I remove it?** Settings & More…, then Uninstall Calendar Desk…. It lists what it removes before it does anything. The install guide shows how to remove the tools too.
+- **What does it install?** The app is a drag-and-drop DMG. For live mode, a welcome window shows what is missing (Homebrew, Apple's developer tools, Firefox PWA, the Firefox engine) and installs it in a Terminal window you can watch, after you click.
+- **Does it work with other calendars?** No. It is built for Google Calendar.
+- **What happens if Google changes something?** Live mode may stop working. The menu then says so, until an update. There is no auto-update: you download the new version.
+- **How do I remove it?** By hand: quit with Quit Calendar Desk in the menu, drag Calendar Desk from Applications to the Trash and remove the Calendar Desk window app (`firefoxpwa site uninstall`). The install guide has every step and how to remove the tools too.
 
 **What's coming** (plans, never promises): a Homebrew cask and a reminder shortly before a meeting are ideas. An extension mode that needs no private API requests is a plan we would like to look at if this early release works out; it is not started and has no date.
 
@@ -75,14 +75,13 @@ Calendar Desk is a small, free app for people who live in Google Calendar on a M
 - A separate Join button for Meet, Zoom, Teams, Webex, Whereby and GoTo links.
 - Lists Drive attachments and links of each event (up to 3 under a row).
 - Google Calendar as its own Mac app (using Firefox PWA, set up from the welcome window), with a date icon.
-- A private calendar address works as an alternative with nothing to install.
 - The welcome window installs only what is missing, shows it as a row of tiles, and runs the install in a Terminal window you can watch.
 - No Google Cloud project, no OAuth setup, no extra account.
 - Runs on your Mac. No server of ours, no analytics in the app.
 - Tests cover parsing, repeat rules, menu text and link extraction (golden files, no network).
 - A **Live updates (unofficial)** switch in Settings & More turns live updates off (on by default); its help line says: "Asks Google's web service with your sign-in. May stop working."
 - Live mode asks Google at most every 5 minutes and pauses for an hour after three refusals in a row.
-- Honest limit, always said: live mode uses Google's web endpoint, which is unofficial, may conflict with Google's API terms and can change. The private iCal address is the alternative.
+- Honest limit, always said: live mode uses Google's web endpoint, which is unofficial, may conflict with Google's API terms and can change. 
 
 **What NOT to claim**
 
@@ -93,7 +92,7 @@ Calendar Desk is a small, free app for people who live in Google Calendar on a M
 - That it is a finished product. It is an early release.
 - Number of users, downloads or stars, or any speed number we have not measured.
 - "Never breaks", "100% private", "secure" without saying what is meant. Say what it does: it runs on your Mac and talks only to Google.
-- Support for calendars other than Google Calendar as a feature (an iCal address of another calendar may work, but we have not promised it).
+- Support for calendars other than Google Calendar as a feature.
 - Auto-update (there is none).
 - That the tools the welcome window installs are "popular", used by "millions", or all open source (Apple's tools are free, but we do not call them open source). Say only what the window says: free and well known. Do not use the real logos of those tools.
 <!-- claims:on -->
@@ -108,7 +107,7 @@ Always include the limit: Google's web endpoint is unofficial and may change.
 
 1. The app (Swift, AppKit) copies the cookie store of the Calendar Desk window, which is a Firefox PWA profile for calendar.google.com, and reads your Google cookies from the copy.
 2. It signs requests the way the calendar web page does and calls the same web endpoint, with that page's own public key, read-only. Google expands repeating events. Gentle polling: at most every 5 minutes, a pause of an hour after three refusals.
-3. If that is not set up or fails, it falls back to your private iCal address, parsed by a built-in iCal and repeat-rule engine.
+3. If that is not set up or fails, the menu says so and tries again later. (The code can still read an iCal address saved earlier, with a built-in iCal and repeat-rule engine, but the app has no way to add one.)
 4. The menu is built from upcoming events only. Join links and document links are extracted from attachments and descriptions.
 5. Tests run on a sample calendar with a fake clock and time zone, so they need no network and no Google account.
 
@@ -133,12 +132,12 @@ Copy this into the GitHub release. Edit the signing line to match what really ha
 
 Google Calendar on your desk. Calendar Desk gives your Google Calendar its own Mac window, with today's date on the Dock icon, and shows your next meeting in the menu bar with a countdown and a one-click Join. Free and open source (MIT), for Mac.
 
-**Read this first:** this is an early release. Live mode is unofficial: it uses Google's web endpoint with your own sign-in, may conflict with Google's API terms, may stop working at any time, and you use it at your own risk. The private iCal address is the alternative Google offers. Calendar Desk is not affiliated with Google.
+**Read this first:** this is an early release. Live mode is unofficial: it uses Google's web endpoint with your own sign-in, may conflict with Google's API terms, may stop working at any time, and you use it at your own risk. Calendar Desk is not affiliated with Google.
 
 **Install in 3 steps**
 1. Download `CalendarDesk-0.2.0.dmg` below and open it.
 2. Drag **Calendar Desk** onto **Applications**, then open it.
-3. Follow the welcome window: it installs what live mode needs (in a Terminal window you can watch) and asks you to sign in to Google Calendar. Or skip it and use a private calendar address from Settings & More.
+3. Follow the welcome window: it installs what live mode needs (in a Terminal window you can watch) and asks you to sign in to Google Calendar.
 
 **What is in it**
 - The next meeting and the minutes left in the menu bar (`▸` while one is running).
@@ -146,7 +145,7 @@ Google Calendar on your desk. Calendar Desk gives your Google Calendar its own M
 - The documents and links of each meeting, one click away.
 - Google Calendar in a window of its own, with a date icon.
 - A beach umbrella (a moon at night) when nothing is left today.
-- One Settings & More page: Open at login (off until you switch it on), a Live updates (unofficial) switch, the private calendar address, Uninstall (it tells you what it removes first).
+- One Settings & More page: Open at login (off until you switch it on), a Live updates (unofficial) switch, Set Up Calendar Desk, and links to Manly Beach Labs, X and GitHub. Removing it is by hand, and the install guide shows how.
 - Live mode asks Google at most every 5 minutes and pauses for an hour after three refusals in a row.
 
 **What is unofficial, and known limits**

@@ -26,8 +26,8 @@ Positioning, the voice, and the rules for links. Words for readers are in [messa
 **Honest limits (say them every time)**
 
 - Mac only, macOS 13 or later.
-- Live mode needs free tools that a welcome window installs on your click (Homebrew, Apple's developer tools, Firefox PWA, the Firefox engine, whichever are missing). Without them, only the private calendar address works.
-- Live mode is **unofficial**: it uses Google's web endpoint with your own sign-in, may conflict with Google's API terms, may stop working at any time, and is used at your own risk. The private calendar address is the alternative Google offers.
+- Live mode needs free tools that a welcome window installs on your click (Homebrew, Apple's developer tools, Firefox PWA, the Firefox engine, whichever are missing). Without them, Calendar Desk cannot show your calendar.
+- Live mode is **unofficial**: it uses Google's web endpoint with your own sign-in, may conflict with Google's API terms, may stop working at any time, and is used at your own risk.
 - It shows today and tomorrow, and it does not create or edit events.
 - Early release: expect rough edges. Not notarized by Apple yet unless a release says so.
 
@@ -76,12 +76,12 @@ One function builds every link in the app: `utmURL(_ base: String, medium: Strin
 | `utm_source` | `calendar-desk` | always this |
 | `utm_medium` | `app`, `github`, `release`, `social`, `community`, `newsletter` | where the link lives: inside the app, on GitHub (README, docs), in release notes, in a post on X or LinkedIn (`social`), in a post on a forum such as Hacker News, Reddit or Product Hunt (`community`), in an email (`newsletter`) |
 | `utm_campaign` | `settings`, `first_run`, `menu`, `readme`, `release_notes`, `launch` | which place: the Settings & More page, the welcome window, the menu bar menu, README and docs, release notes, the launch posts (drafts in [launch-drafts.md](launch-drafts.md)) |
-| `utm_content` | `website`, `x`, `github`, `apps`, `download` | which link: Manly Beach Labs site, X account, the Calendar Desk GitHub repo, "more free tools" (the site's apps or AI Limiter), a download link |
+| `utm_content` | `website`, `x`, `github`, `apps`, `download` | which link: Manly Beach Labs site, X account, the Calendar Desk GitHub repo, "more free apps" (the Manly Beach Labs site), a download link |
 
 Rules:
 
 - All four parameters, in this order, lower case, no others.
-- Links the app opens to Manly Beach Labs, to X and to the two GitHub repositories (Calendar Desk and AI Limiter) carry a tag. Links in this repo's markdown files to manlybeachlabs.com and x.com/manlybeachlabs carry a tag too. Links to other sites are plain, and so are links to GitHub inside GitHub pages (README, docs).
+- Links the app opens to Manly Beach Labs, to X and to the Calendar Desk GitHub repository carry a tag. Links in this repo's markdown files to manlybeachlabs.com and x.com/manlybeachlabs carry a tag too. Links to other sites are plain, and so are links to GitHub inside GitHub pages (README, docs).
 - `download` is for a link that sends someone to the download (the releases page). The launch posts use it.
 - `social`, `community`, `newsletter` and `launch` are for links written in posts, never built by the app. The in-app function `utmURL` keeps its shorter list.
 - Change values here first, then in the code, then in the tests (`CalendarDesk --brand-links` prints every link; the golden file shows the diff).
@@ -101,7 +101,6 @@ https://manlybeachlabs.com/?utm_source=calendar-desk&utm_medium=app&utm_campaign
 | Settings & More, Website button | `app` | `settings` | `website` | `https://manlybeachlabs.com/?utm_source=calendar-desk&utm_medium=app&utm_campaign=settings&utm_content=website` |
 | Settings & More, Follow on X button | `app` | `settings` | `x` | `https://x.com/manlybeachlabs?utm_source=calendar-desk&utm_medium=app&utm_campaign=settings&utm_content=x` |
 | Settings & More, GitHub button | `app` | `settings` | `github` | `https://github.com/manlybeachlabs/calendar-desk?utm_source=calendar-desk&utm_medium=app&utm_campaign=settings&utm_content=github` |
-| Settings & More, AI Limiter button | `app` | `settings` | `apps` | `https://github.com/manlybeachlabs/ai-limiter?utm_source=calendar-desk&utm_medium=app&utm_campaign=settings&utm_content=apps` |
 | Welcome window, "Made by Manly Beach Labs" line | `app` | `first_run` | `website` | `https://manlybeachlabs.com/?utm_source=calendar-desk&utm_medium=app&utm_campaign=first_run&utm_content=website` |
 | Menu bar menu, Visit Manly Beach Labs | `app` | `menu` | `website` | `https://manlybeachlabs.com/?utm_source=calendar-desk&utm_medium=app&utm_campaign=menu&utm_content=website` |
 | Menu bar menu, Follow Manly Beach Labs on X | `app` | `menu` | `x` | `https://x.com/manlybeachlabs?utm_source=calendar-desk&utm_medium=app&utm_campaign=menu&utm_content=x` |

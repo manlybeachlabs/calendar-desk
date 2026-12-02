@@ -33,7 +33,7 @@ One window, one button. The button changes by itself:
 
 Reopen the window any time: choose **Settings & More…** in the Calendar Desk menu, then **Set Up Calendar Desk…**.
 
-If you do not want any of this, skip the window and use the private address: copy the **Secret address in iCal format** from Google Calendar settings (your calendar > Integrate calendar), then choose **Settings & More…** in the Calendar Desk menu and **Paste Private Calendar Address**. This needs no installs and no sign-in. Google updates that address with a delay of up to a few hours.
+Live mode, with the Calendar window and your own sign-in, is the only route in the app, so Calendar Desk needs these tools. If you do not want to install them, do not use Calendar Desk.
 
 ## Why Terminal?
 
@@ -48,7 +48,6 @@ Per feature (the first-run window shows these as tiles, without sizes):
 
 | Feature | Needs | Disk | How to remove |
 |---|---|---|---|
-| Menu bar with a private calendar address | nothing | none | none |
 | Live updates and the Calendar Desk window | Apple's **Command Line Tools** (needed by Homebrew; macOS shows its own installer; only if missing) | about 1 GB | Leave them (other tools use them), or follow Apple's steps to remove them |
 | | **Homebrew**, the standard Mac package manager (only if you do not have it) | varies (not measured) | Homebrew's own uninstall script: <https://github.com/Homebrew/install#uninstall-homebrew> |
 | | **Firefox PWA** (`firefoxpwa`), free and open source: runs Google Calendar as its own Mac app | small | `brew uninstall firefoxpwa` |
@@ -193,11 +192,11 @@ It should print `CalendarDesk-<version>.dmg: OK`. This proves the file is the on
 Choose **Settings & More…** in the Calendar Desk menu (`⌘,`). One page, no tabs:
 
 - **Open at login** (off by default) and **Live updates (unofficial)** (on by default; help line: "Asks Google's web service with your sign-in. May stop working.").
-- **Paste Private Calendar Address** and **Set Up Calendar Desk…**.
-- **Made by Manly Beach Labs**: Website, Follow on X, GitHub and AI Limiter.
-- **Uninstall Calendar Desk…**, and "Not affiliated with Google."
+- **Set Up Calendar Desk…**.
+- **Made by Manly Beach Labs** ("More free apps from Manly Beach Labs."): Website, Follow on X and GitHub.
+- At the top: the icon, the name, the version and a **What's new** link.
 
-The menu itself has only **Refresh Now**, **Open Calendar Desk**, **Settings & More…** and **Quit Calendar Desk**.
+The menu itself has **Refresh Now**, **Open Calendar Desk**, **Settings & More…**, then **Visit Manly Beach Labs**, **Follow Manly Beach Labs on X** and **Calendar Desk on GitHub**, and **Quit Calendar Desk**.
 
 ## Start at login
 
@@ -209,13 +208,23 @@ Download the new DMG and drag **Calendar Desk** onto **Applications** again (cho
 
 ## Uninstall
 
-Choose **Settings & More…** in the Calendar Desk menu, then **Uninstall Calendar Desk…** at the bottom of the page. Calendar Desk lists what it will remove and asks first:
+There is no uninstall button; you remove Calendar Desk by hand. Four steps, in this order:
 
-- the login item (the "Open at login" setting), if it is on,
-- the Calendar Desk app itself, moved to the Trash (the button is **Move to Trash**),
-- the Calendar Desk window (its own app in the Applications folder of your home folder) and its Google sign-in, unless you untick "Also remove the Calendar Desk window and its Google sign-in",
-- your Calendar Desk settings folder (`~/.config/manly-calendar`), only if you tick "Also delete my settings".
+1. **Switch off Open at login** (only if you switched it on): in **Settings & More…** untick **Open at login**. If you skip this, remove the entry yourself in **System Settings > General > Login Items & Extensions** (**Login Items** on macOS 13 and 14).
+2. **Quit** with **Quit Calendar Desk** in the menu bar menu. This also closes the Calendar window.
+3. **Move the app to the Trash:** in Finder, open **Applications** and drag **Calendar Desk** to the Trash.
+4. **Remove the Calendar Desk window.** It is a separate small app that Firefox PWA made: its own app in the Applications folder of your home folder (in Finder, **Go > Home**, then open **Applications**), named **Calendar Desk** (an early build may have named it **Calendar**). The clean way is Firefox PWA's own command, in Terminal:
 
-Your Google account and calendars, and the tools from the table above (Homebrew, Firefox PWA and the Firefox engine), are kept because other apps may use them. To remove them too, see [Requirements and how to remove them](#requirements-and-how-to-remove-them).
+   ```bash
+   firefoxpwa site list
+   firefoxpwa site uninstall <id>
+   ```
 
-If Calendar Desk does not open, you can remove it by hand: quit it from its menu, drag `Calendar Desk` from Applications to the Trash, and delete the folder `~/.config/manly-calendar` if you want your settings gone.
+   `site list` prints each web app with its id; use the id of the Google Calendar one. This removes the window app and its profile, which holds your Google sign-in in that window. If **Calendar Desk** is still in that folder afterwards, drag it to the Trash. If the `firefoxpwa` command is not found, drag **Calendar Desk** from the Applications folder of your home folder to the Trash instead, and delete the folder `~/Library/Application Support/firefoxpwa` if you do not use Firefox PWA for anything else (it holds the window's profile, with your Google sign-in in it).
+
+Optional:
+
+- **Your Calendar Desk settings** (your Live updates choice, the saved web key, the log and the install script): `rm -r "$HOME/.config/manly-calendar"`. An early build's folder is separate and Calendar Desk never touches it; see [troubleshooting](troubleshooting.md).
+- **The tools** (Homebrew, Firefox PWA and the Firefox engine) are kept unless you remove them, because other apps may use them. See [Requirements and how to remove them](#requirements-and-how-to-remove-them).
+
+Your Google account and calendars are not changed by any of this.

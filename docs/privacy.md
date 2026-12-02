@@ -1,8 +1,8 @@
 # Privacy
 
-Short version: Calendar Desk runs on your Mac and talks only to Google, with your own sign-in or your own private calendar address. There is no Calendar Desk server, no account, no analytics and no tracking. This page lists what it reads, stores and sends, and how you can check that yourself.
+Short version: Calendar Desk runs on your Mac and talks only to Google, with your own sign-in. There is no Calendar Desk server, no account, no analytics and no tracking. This page lists what it reads, stores and sends, and how you can check that yourself.
 
-**Read this first.** Calendar Desk's live mode is unofficial: it uses Google's web endpoint with your own sign-in and the Calendar web app's own key, may conflict with Google's API terms, may stop working at any time, and you use it at your own risk. The private calendar address is the alternative that Google offers. See the [README](../README.md#read-this-first).
+**Read this first.** Calendar Desk's live mode is unofficial: it uses Google's web endpoint with your own sign-in and the Calendar web app's own key, may conflict with Google's API terms, may stop working at any time, and you use it at your own risk. See the [README](../README.md#read-this-first).
 
 ## What Calendar Desk reads
 
@@ -11,8 +11,7 @@ Short version: Calendar Desk runs on your Mac and talks only to Google, with you
 | The Calendar Desk window's profile (a Firefox PWA profile): its list of web apps and a **temporary copy** of its cookie store | To use the same Google sign-in as the Calendar Desk window, so no extra login or Google Cloud project is needed | Live mode only, on every refresh. The copy is deleted right away |
 | All `google.com` cookies in that copy (names and values), including your session cookies | To send them to Google the way your browser does, and to sign the request the way the calendar web page does | Live mode only. Cookies are never printed, logged or written to another file |
 | The calendar web page (calendar.google.com) | To find the web client's public key, if it is not cached yet | Live mode only |
-| The text on your clipboard | To read the private address when you choose **Paste Private Calendar Address** in Settings & More | Only when you choose that button |
-| Your calendar events (titles, times, call links, attachments, links) | To build the menu | Live mode: at most every 5 minutes. Private address: on a timer and on **Refresh Now** |
+| Your calendar events (titles, times, call links, attachments, links) | To build the menu | At most every 5 minutes, and on **Refresh Now** |
 | Whether the Homebrew, Firefox PWA and Firefox engine tools exist (a few file and folder checks, `xcode-select -p`) | To show the first-run window the right button | While the welcome window is open |
 
 Calendar Desk asks for read-only data: calendars, events, attachments and links. It never changes your calendar.
@@ -24,7 +23,7 @@ Everything is in `~/.config/manly-calendar/` (folder mode 700) on your Mac:
 | File | Content |
 |---|---|
 | `web-api-key.txt` | The public web key of calendar.google.com (the page itself includes it) |
-| `ics-url.txt` | Your private iCal address, only if you used that button (file mode 600) |
+| `ics-url.txt` | A private iCal address saved by an earlier build, if there is one (file mode 600). The app has no way to add one any more; if the file exists, Calendar Desk can still read it |
 | `calendar-gate.json` | Only while Calendar Desk opens pages in the Calendar Desk window: the time the app was last started and a short **hash** (sha256) of each address just opened, never the address itself (file mode 600). It can stay on disk until the next page is opened or until Calendar Desk quits (it deletes the file at quit and at launch); it holds hashes only |
 | `calendar-gate.lock` | An empty file (mode 600) that lets several clicks wait for each other. It is kept |
 | `live-guard.json` | Live mode's pause: how many refusals in a row Google gave and until when live mode is paused. No addresses, no cookies |
@@ -44,8 +43,8 @@ macOS itself remembers whether **Open at login** is on (in Login Items). It is o
 ## What Calendar Desk sends, and to whom
 
 - **To Google (live mode)**: requests for your calendar list and your events, from your Mac, to calendar.google.com and to Google's web API host (clients6.google.com). They carry your Google cookies, a request signature built from one of them, the Calendar web app's public key, and a Firefox browser identification, as the calendar web page's own requests do. At most every 5 minutes. After three refusals in a row (HTTP 401, 403 or 429) live mode pauses for one hour. With **Live updates (unofficial)** switched off in Settings & More, live mode never calls Google; only your private address is used, if you set one.
-- **To Google (private address)**: a request for your iCal address, nothing else.
-- **To Manly Beach Labs, GitHub or X**: nothing by itself. Calendar Desk contains links (Settings & More page, welcome window). When you click one, your browser opens that page, and the page sees the tag in the link (below). Calendar Desk sends nothing in the background.
+- **To Google (a saved private address)**: only if such a file exists (see `ics-url.txt` above): a request for that address, nothing else.
+- **To Manly Beach Labs, GitHub or X**: nothing by itself. Calendar Desk contains links (Settings & More page, the menu bar menu, welcome window). When you click one, your browser opens that page, and the page sees the tag in the link (below). Calendar Desk sends nothing in the background.
 - **To Apple, Homebrew, GitHub or Mozilla**: only if you click **Install in Terminal**. The script then runs Apple's Command Line Tools installer, Homebrew's official installer (downloaded from GitHub) and `brew install firefoxpwa`, and `firefoxpwa runtime install` (downloads Firefox from Mozilla). Calendar Desk never does this on its own, and never sees your password.
 - **No analytics, no crash reports, no update checks.**
 
@@ -57,7 +56,7 @@ Links to Manly Beach Labs, X and Calendar Desk's GitHub pages that the app opens
 https://manlybeachlabs.com/?utm_source=calendar-desk&utm_medium=app&utm_campaign=settings&utm_content=website
 ```
 
-It only says that the click came from Calendar Desk, from which place (the Settings & More page, the welcome window, the README or the release notes) and which link it was. It carries nothing about you. The tag is added by one function in the code, and the full convention and every tagged link are listed in [marketing.md](marketing.md). You can delete the tag from the address before you press Enter.
+It only says that the click came from Calendar Desk, from which place (the Settings & More page, the menu bar menu, the welcome window, the README or the release notes) and which link it was. It carries nothing about you. The tag is added by one function in the code, and the full convention and every tagged link are listed in [marketing.md](marketing.md). You can delete the tag from the address before you press Enter.
 
 ## How to check it yourself
 
@@ -86,7 +85,7 @@ It only says that the click came from Calendar Desk, from which place (the Setti
 ## Limits worth knowing
 
 - Live mode is unofficial. It does not use Google's documented API route, uses the Calendar web app's own key and your own sign-in, and may conflict with Google's API terms. Google can change or block it at any time. You use it at your own risk. The private iCal address is the alternative Google offers.
-- Anyone who has your private iCal address can read your calendar. Treat it like a password and reset it in Google Calendar settings if it leaks. Calendar Desk keeps it in a file only you can read.
+- If an earlier build saved a private iCal address for you, anyone who has it can read your calendar. Treat it like a password, reset it in Google Calendar settings if it leaks, and delete `~/.config/manly-calendar/ics-url.txt` if you do not want Calendar Desk to use it. The file is readable only by you.
 - Do not paste cookies, keys or private addresses into issues or screenshots.
 
 Questions or a privacy concern: open an [issue](https://github.com/manlybeachlabs/calendar-desk/issues), or see [SECURITY.md](../SECURITY.md) for something sensitive.
