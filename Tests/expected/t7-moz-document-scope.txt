@@ -1,0 +1,2 @@
+@-moz-document domain("calendar.google.com")
+@-moz-document url-prefix("about:preferences")

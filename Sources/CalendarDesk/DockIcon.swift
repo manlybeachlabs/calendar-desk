@@ -1,4 +1,4 @@
-import Foundation
+import Cocoa
 
 // MARK: - Today's date on the Dock icon while the Calendar app runs
 // A running app's Dock icon can only be changed by the app itself (Apple Calendar and ChatGPT do it from inside their own
@@ -13,12 +13,17 @@ enum DockIcon {
     static let script = #"""
     // Calendar Desk: makes this Calendar app feel like its own app.
     // Installed and refreshed by Calendar Desk; it is safe to delete (the app then looks like Firefox again).
-    // It runs inside this app and does three things, without any network:
+    // It runs inside this app and does four things, without any network:
     //   1. shows today's date on the Dock icon, from dock-icon.icns next to this file (the way Apple Calendar does);
-    //   2. puts "Calendar Desk Settings…" first in the app menu and the Dock menu; it opens Calendar Desk's Settings & About;
-    //   3. trims the browser menus to what a calendar needs, so the Firefox settings are not mistaken for the app's settings.
+    //   2. puts "About Calendar Desk" and "Settings & About…" in the app menu and "Settings & About…" first in the Dock menu;
+    //      both open Calendar Desk's Settings & About;
+    //   3. trims the browser menus to what a calendar needs, so the Firefox settings are not mistaken for the app's settings;
+    //   4. names the window and the tab "Calendar Desk" (the tab keeps the date range of the week it shows).
     const { setInterval, setTimeout } = ChromeUtils.importESModule("resource://gre/modules/Timer.sys.mjs");
-    const SETTINGS = "Calendar Desk Settings…";
+    const APP = "Calendar Desk";
+    const SETTINGS = "Settings & About…";
+    const ABOUT = "About Calendar Desk";
+    const CALENDAR_HOST = "calendar.google.com";
     const BUNDLE_ID = "com.manlybeachlabs.calendar";
 
     // Calendar Desk's own program is a second app in the menu bar. Started with --show-settings it opens Settings & About (a copy
@@ -37,6 +42,22 @@ enum DockIcon {
     };
     function openSettings() { runOpen(settingsOpenArgs()); }
     function startCalendarDesk() { runOpen(calendarDeskArgs("--background")); }
+
+    // ---- names (pure, so they can be tested without Firefox)
+    const hostOf = (url) => { try { return new URL(String(url)).hostname; } catch (_) { return ""; } };
+    // The window title: "Calendar Desk" on the calendar, "<page title> — Calendar Desk" on other pages (Meet, Docs).
+    function windowTitleFor(url, pageTitle) {
+      if (hostOf(url) === CALENDAR_HOST) return APP;
+      const t = String(pageTitle || "").trim();
+      if (!t || t === APP || t.endsWith(" — " + APP)) return APP;
+      return t + " — " + APP;
+    }
+    // The tab label: the page's own words without the product name ("Week of November 30, 2026"); other hosts are left alone.
+    function tabLabelFor(url, pageTitle) {
+      if (hostOf(url) !== CALENDAR_HOST) return pageTitle;
+      const m = /^(?:Google Calendar|.+? - Calendar|Calendar)\s+[-–]\s+(.+)$/.exec(String(pageTitle || ""));
+      return m ? m[1] : "Calendar";
+    }
 
     // ---- Cocoa through ctypes: the Dock icon and the native application menu
     let cocoa = null;
@@ -60,8 +81,6 @@ enum DockIcon {
     const nsstr = (s) => cocoa.sendStr(cocoa.getClass("NSString"), cocoa.sel("stringWithUTF8String:"), s);
     const jsstr = (ns) => { try { return cocoa.sendRetStr(ns, cocoa.sel("UTF8String")).readString(); } catch (_) { return ""; } };
 
-    const appName = () => { try { return jsstr(cocoa.send1(cocoa.send0(cocoa.getClass("NSBundle"), cocoa.sel("mainBundle")), cocoa.sel("objectForInfoDictionaryKey:"), nsstr("CFBundleName"))); } catch (_) { return ""; } };
-
     let lastIcon = 0;
     async function applyDockIcon() {
       if (!cocoa) return;
@@ -80,11 +99,10 @@ enum DockIcon {
 
     // The application menu is native. Firefox puts the original items back each time the menu opens, so this checks four times a
     // second (a handful of calls when nothing is to be done) and changes it again through Cocoa.
-    let appMenuName = "";
     function fixAppMenu() {
       if (!cocoa) return;
       try {
-        const { getClass, sel, send0, send1, sendAt, sendLong, sendBool, sendIsTrue } = cocoa;
+        const { getClass, sel, send0, send1, sendAt, sendLong, sendBool } = cocoa;
         const app = send0(getClass("NSApplication"), sel("sharedApplication"));
         // Asking Cocoa for an item that is not there raises an exception that closes Firefox, so every step is checked first.
         const mainMenu = send0(app, sel("mainMenu"));
@@ -93,15 +111,18 @@ enum DockIcon {
         if (appItem.isNull()) return;
         const sub = send0(appItem, sel("submenu"));
         if (sub.isNull() || sendLong(sub, sel("numberOfItems")) < 1) return;
-        if (sendIsTrue(sendAt(sub, sel("itemAtIndex:"), 0), sel("isHidden"))) return;   // already done: the first item (About) stays hidden
-        if (!appMenuName) appMenuName = appName();
-        const n = sendLong(sub, sel("numberOfItems"));
+        if (jsstr(send0(sendAt(sub, sel("itemAtIndex:"), 0), sel("title"))) === ABOUT) return;   // already done: About comes first
+        const n = Number(sendLong(sub, sel("numberOfItems")));
         for (let i = 0; i < n; i++) {
           const item = sendAt(sub, sel("itemAtIndex:"), i);
           const title = jsstr(send0(item, sel("title")));
-          if (/^About |Default Browser|^Share Firefox|Touch Bar/.test(title)) sendBool(item, sel("setHidden:"), 1);
-          else if (title === "Settings…" || title === "Preferences…") send1(item, sel("setTitle:"), nsstr(SETTINGS));
-          else if (title.includes("Firefox") && appMenuName) send1(item, sel("setTitle:"), nsstr(title.replace("Firefox", appMenuName)));
+          // Settings is found by its key (⌘,) as well as by its title, so a new wording from Firefox is still caught
+          const isSettings = title === "Settings…" || title === "Preferences…" || title === SETTINGS ||
+            (jsstr(send0(item, sel("keyEquivalent"))) === "," && (Number(sendLong(item, sel("keyEquivalentModifierMask"))) & 0x100000) !== 0);
+          if (/Default Browser|^Share Firefox|Touch Bar/.test(title)) sendBool(item, sel("setHidden:"), 1);
+          else if (/^About /.test(title)) send1(item, sel("setTitle:"), nsstr(ABOUT));
+          else if (isSettings) send1(item, sel("setTitle:"), nsstr(SETTINGS));
+          else if (title.includes("Firefox")) send1(item, sel("setTitle:"), nsstr(title.replace("Firefox", APP)));
         }
       } catch (_) {}
     }
@@ -143,19 +164,19 @@ enum DockIcon {
         const d = win.document;
         if (!d || d.documentURI !== "chrome://browser/content/browser.xhtml" || d.getElementById("calendar-desk-marker")) return;
         const marker = d.createXULElement("box"); marker.id = "calendar-desk-marker"; marker.hidden = true; d.documentElement.appendChild(marker);
-        // the application menu's Settings… is Calendar Desk's; the Firefox settings move to Tools, named "advanced"
-        // (the native menu is built from these, so they are changed before it is built; fixAppMenu is the second line)
-        const name = appName();
+        // the application menu's Settings & About… and About are Calendar Desk's; the Firefox settings move to Tools, named
+        // "advanced" (the native menu is built from these, so they are changed before it is built; fixAppMenu is the second line)
         const setLabel = (id, label) => {
           const m = d.getElementById(id);
           if (m) { m.removeAttribute("data-l10n-id"); m.removeAttribute("data-l10n-args"); m.setAttribute("label", label); }
         };
         for (const id of ["menu_settings", "menu_preferences"]) setLabel(id, SETTINGS);
-        for (const id of ["menu_setAsDefault", "menu_referralsPage", "menu_mac_touch_bar", "aboutName"]) { const m = d.getElementById(id); if (m) m.remove(); }
-        if (name) { setLabel("menu_mac_hide_app", "Hide " + name); setLabel("menu_FileQuitItem", "Quit " + name); }
+        setLabel("aboutName", ABOUT);
+        for (const id of ["menu_setAsDefault", "menu_referralsPage", "menu_mac_touch_bar"]) { const m = d.getElementById(id); if (m) m.remove(); }
+        setLabel("menu_mac_hide_app", "Hide " + APP); setLabel("menu_FileQuitItem", "Quit " + APP);
         win.addEventListener("command", (e) => {
           const id = e.target && e.target.id;
-          if (id === "menu_settings" || id === "menu_preferences" || id === "key_preferencesCmdMac") {
+          if (id === "menu_settings" || id === "menu_preferences" || id === "key_preferencesCmdMac" || id === "aboutName") {
             e.stopImmediatePropagation(); e.preventDefault(); openSettings();
           }
         }, true);
@@ -164,11 +185,17 @@ enum DockIcon {
         if (pop) {
           const adv = d.createXULElement("menuitem");
           adv.id = "calendar-desk-browser-settings";
-          adv.setAttribute("label", "Browser Settings (advanced)…");
+          adv.setAttribute("label", "Advanced Browser Settings…");
           adv.addEventListener("command", () => { try { win.calendarDeskAdvancedSettings(); } catch (_) {} });
           pop.appendChild(adv);
         }
         for (const id of ["history-menu", "bookmarksMenu", "profiles-menu", "helpMenu"]) hideMenu(d, id);
+        // the shortcuts of the hidden menus stay off too (an id that does not exist is ignored)
+        for (const id of ["openFileKb", "addBookmarkAsKb", "bookmarkAllTabsKb", "manBookmarkKb", "viewBookmarksSidebarKb", "viewBookmarksToolbarKb",
+          "key_privatebrowsing", "showAllHistoryKb", "key_gotoHistory", "key_sanitize"]) {
+          const k = d.getElementById(id);
+          if (k) k.setAttribute("disabled", "true");
+        }
         trim(d, "file-menu", ["menu_newNavigatorTab", "menu_newNavigator", "menu_close", "menu_closeWindow", "menu_print"]);
         trim(d, "view-menu", ["viewFullZoomMenu", "enterFullScreenItem", "exitFullScreenItem"]);
         trim(d, "tools-menu", ["menu_openDownloads", "menu_pageInfo", "calendar-desk-browser-settings"]);
@@ -176,7 +203,7 @@ enum DockIcon {
     }
 
     // Firefox's own settings page (about:preferences) never opens by itself: whatever asks for it (the application menu's
-    // Settings…, a shortcut) gets Calendar Desk's Settings instead. Only "Browser Settings (advanced)…" in the Tools menu reaches it.
+    // Settings…, a shortcut) gets Calendar Desk's Settings instead. Only "Advanced Browser Settings…" in the Tools menu reaches it.
     function guardPreferences(win) {
       try {
         const gb = win.gBrowser;
@@ -203,6 +230,39 @@ enum DockIcon {
       } catch (_) {}
     }
 
+    // The window title and the tab labels say Calendar Desk. Each step is guarded: when Firefox renames one of these inside,
+    // Google's own title and label come back and nothing else changes.
+    function brandWindow(win) {
+      try {
+        const gb = win.gBrowser;
+        if (!gb || win.calendarDeskBrand) return;
+        win.calendarDeskBrand = true;
+        const urlOf = (browser) => (browser && browser.currentURI && browser.currentURI.spec) || "";
+        if (typeof gb.getWindowTitleForBrowser === "function") {
+          const original = gb.getWindowTitleForBrowser;
+          gb.getWindowTitleForBrowser = function (browser) {
+            const t = original.apply(this, arguments);
+            try { return windowTitleFor(urlOf(browser), (browser && browser.contentTitle) || t); } catch (_) { return t; }
+          };
+        }
+        const relabel = (tab) => {
+          try {
+            const browser = tab && tab.linkedBrowser;
+            if (!browser) return;
+            const label = tabLabelFor(urlOf(browser), browser.contentTitle);
+            if (!label || tab.getAttribute("label") === label) return;
+            if (typeof gb._setTabLabel === "function") gb._setTabLabel(tab, label); else tab.setAttribute("label", label);
+          } catch (_) {}
+        };
+        const all = () => { try { Array.from(gb.tabs || []).forEach(relabel); if (typeof gb.updateTitlebar === "function") gb.updateTitlebar(); } catch (_) {} };
+        const strip = gb.tabContainer;
+        if (strip) strip.addEventListener("TabAttrModified", (e) => relabel(e.target));
+        win.addEventListener("pageshow", all, true);
+        gb.addTabsProgressListener({ onLocationChange() { setTimeout(all, 0); } });
+        all();
+      } catch (_) {}
+    }
+
     function dockMenu() {
       try {
         const d = Services.appShell.hiddenDOMWindow.document;
@@ -224,8 +284,8 @@ enum DockIcon {
         if (topic === "domwindowopened") subject.addEventListener("DOMContentLoaded", () => tweak(subject), { once: true });
       },
     });
-    Services.obs.addObserver({ observe(subject) { setTimeout(() => { tweak(subject); guardPreferences(subject); dockMenu(); startTimers(); startCalendarDesk(); }, 1500); } }, "browser-delayed-startup-finished");
-    for (const win of Services.wm.getEnumerator("navigator:browser")) setTimeout(() => { tweak(win); guardPreferences(win); startTimers(); }, 500);
+    Services.obs.addObserver({ observe(subject) { setTimeout(() => { tweak(subject); guardPreferences(subject); brandWindow(subject); dockMenu(); startTimers(); startCalendarDesk(); }, 1500); } }, "browser-delayed-startup-finished");
+    for (const win of Services.wm.getEnumerator("navigator:browser")) setTimeout(() => { tweak(win); guardPreferences(win); brandWindow(win); startTimers(); }, 500);
     setTimeout(dockMenu, 8000);
     let timersStarted = false;
     function startTimers() {   // not before the window is up: the menu bar does not exist yet
@@ -237,8 +297,11 @@ enum DockIcon {
     """#
 
     /// Makes the browser's own settings page (about:preferences) short and plain: only what a calendar app may need, and a line that
-    /// says where Calendar Desk's own settings are. Lives in the Calendar app's profile as chrome/userContent.css.
-    static let styles = #"""
+    /// says where Calendar Desk's own settings are. Also puts Calendar Desk's name and icon in place of Google's mark in the header
+    /// of calendar.google.com (only that page; one block, deleting it leaves Google's header). Lives in the Calendar app's profile
+    /// as chrome/userContent.css. `headerIcon` is the 28 px icon as base64 PNG; without it there is no header block.
+    static func styles(headerIcon: String?) -> String {
+        var css = #"""
     /* Calendar Desk: a shorter page for the browser's own settings (safe to delete). */
     @-moz-document url-prefix("about:preferences") {
       #category-sync, #category-home, #category-search, #category-passwords-autofill, #category-languages,
@@ -251,19 +314,48 @@ enum DockIcon {
       moz-page-nav-button:not([view]) { display: none !important; }   /* the links at the bottom: Extensions and themes, Firefox support */
       body { padding-top: 38px !important; }
       body::before {
-        content: "Advanced browser settings. Calendar Desk's own settings: Google Calendar menu, then Calendar Desk Settings…";
+        content: "Advanced browser settings for the Calendar Desk window. Calendar Desk's own settings: Calendar Desk menu > Settings & About… (⌘,)";
         position: fixed; top: 0; left: 0; right: 0; z-index: 100000; box-sizing: border-box;
         padding: 9px 16px; background: #fff3cd; color: #3d3200; font: 13px system-ui, sans-serif; text-align: center;
       }
+      @media (prefers-color-scheme: dark) {
+        body::before { background: #4a3f00; color: #fff3cd; }
+      }
     }
     """#
+        if let icon = headerIcon {
+            // UNVERIFIED against the real page: the anchor selector is a candidate (no capture of Google's page exists yet).
+            // Both rules use the same selector, so when it stops matching both fail together and Google's header shows unchanged.
+            css += "\n" + #"""
+    /* Calendar Desk header: begin */
+    @-moz-document domain("calendar.google.com") {
+      header a:has(> img[src*="/calendar/images/dynamiclogo"]) > * { display: none !important; }
+      header a:has(> img[src*="/calendar/images/dynamiclogo"])::before {
+        content: url("data:image/png;base64,\#(icon)") "  Calendar Desk";
+        display: inline-flex; align-items: center; gap: 8px; font: 500 22px/40px system-ui; color: #3c4043;
+        max-width: 220px; white-space: nowrap; overflow: hidden;
+      }
+      @media (prefers-color-scheme: dark) {
+        header a:has(> img[src*="/calendar/images/dynamiclogo"])::before { color: #e3e3e3; }
+      }
+    }
+    /* Calendar Desk header: end */
+    """#
+        }
+        return css
+    }
     /// Takes the browser's buttons out of the Calendar window (site information, tracking, extensions, the menu button, the list of
-    /// tabs): what is left is the tab strip, so the window looks like an app. Lives in the profile as chrome/userChrome.css.
+    /// tabs): what is left is the tab strip, so the window looks like an app. The tab shows Calendar Desk's icon in place of Google's
+    /// favicon (tab-icon.png next to this file; when the favicon's address changes, Google's favicon shows again). Lives in the
+    /// profile as chrome/userChrome.css.
     static let chromeStyles = #"""
     /* Calendar Desk: the Calendar window without the browser's buttons (safe to delete). */
     @namespace url("http://www.mozilla.org/keymaster/gatekeeper/there.is.only.xul");
     #alltabs-button, #permissions-button, #tracking-protection-button, #identity-button, #unified-extensions-button,
     #nav-bar-overflow-button, #PanelUI-menu-button, #identity-permission-box { display: none !important; }
+    .tabbrowser-tab[image*="calendar.google.com"] .tab-icon-image, .tabbrowser-tab[image*="gstatic.com/calendar"] .tab-icon-image {
+      content: url("tab-icon.png") !important;
+    }
     """#
     static let stylesMarker = "/* Calendar Desk:"
     static let stylesPref = "toolkit.legacyUserProfileCustomizations.stylesheets"
@@ -271,10 +363,29 @@ enum DockIcon {
     /// `<profile>/chrome/user`: where firefoxpwa looks for user code.
     static func folder(profile: URL) -> URL { profile.appendingPathComponent("chrome/user") }
 
+    /// The icon as small PNGs for the tab (32 pt) and the page header (28 pt), drawn from the app icon.
+    struct Art {
+        var tab: Data?
+        var header: Data?
+        static func current() -> Art {
+            _ = NSApplication.shared
+            func png(_ points: CGFloat) -> Data? {
+                guard let rep = appIconImage(points: points).representations.first as? NSBitmapImageRep else { return nil }
+                return rep.representation(using: .png, properties: [:])
+            }
+            return Art(tab: png(32), header: png(28))
+        }
+    }
+
+    /// The stylesheet with the one changing part (the icon) taken out, to compare a file with what would be written today.
+    private static func withoutIcon(_ css: String) -> String {
+        css.replacingOccurrences(of: #"base64,[A-Za-z0-9+/=]*"#, with: "base64,", options: .regularExpression)
+    }
+
     /// Puts the script and the icon into the Calendar app's profile. Writes a file only when its content differs (so a run
     /// that changes nothing leaves the files alone). Returns the names of the files it wrote.
     @discardableResult
-    static func install(profile: URL, icns: Data) throws -> [String] {
+    static func install(profile: URL, icns: Data, art: Art = .current()) throws -> [String] {
         let fm = FileManager.default
         let dir = folder(profile: profile)
         try fm.createDirectory(at: dir, withIntermediateDirectories: true)
@@ -285,7 +396,12 @@ enum DockIcon {
         let icon = dir.appendingPathComponent("dock-icon.icns")
         if (try? Data(contentsOf: icon)) != icns { try icns.write(to: icon, options: .atomic); wrote.append("dock-icon.icns") }
         // the settings page style (never over a file that is not ours) and the preference that lets Firefox read it
-        for (name, text) in [("userContent.css", styles), ("userChrome.css", chromeStyles)] {
+        if let png = art.tab {
+            let tabIcon = profile.appendingPathComponent("chrome/tab-icon.png")
+            try fm.createDirectory(at: tabIcon.deletingLastPathComponent(), withIntermediateDirectories: true)
+            if (try? Data(contentsOf: tabIcon)) != png { try png.write(to: tabIcon, options: .atomic); wrote.append("tab-icon.png") }
+        }
+        for (name, text) in [("userContent.css", styles(headerIcon: art.header?.base64EncodedString())), ("userChrome.css", chromeStyles)] {
             let css = profile.appendingPathComponent("chrome/\(name)")
             let body = Data((text + "\n").utf8)
             let existing = try? String(contentsOf: css, encoding: .utf8)
@@ -300,11 +416,15 @@ enum DockIcon {
         return wrote
     }
 
+    private static func fileExists(_ url: URL) -> Bool { FileManager.default.fileExists(atPath: url.path) }
+
     /// True when the script is in place and the icon was written today.
     static func isCurrent(profile: URL, today: Date) -> Bool {
         let dir = folder(profile: profile)
         guard (try? Data(contentsOf: dir.appendingPathComponent("boot.sys.mjs"))) == Data((script + "\n").utf8),
-              (try? Data(contentsOf: profile.appendingPathComponent("chrome/userContent.css"))) == Data((styles + "\n").utf8),
+              let content = try? String(contentsOf: profile.appendingPathComponent("chrome/userContent.css"), encoding: .utf8),
+              withoutIcon(content) == withoutIcon(styles(headerIcon: "") + "\n"),
+              fileExists(profile.appendingPathComponent("chrome/tab-icon.png")),
               (try? Data(contentsOf: profile.appendingPathComponent("chrome/userChrome.css"))) == Data((chromeStyles + "\n").utf8),
               let m = (try? FileManager.default.attributesOfItem(atPath: dir.appendingPathComponent("dock-icon.icns").path))?[.modificationDate] as? Date
         else { return false }
@@ -317,9 +437,10 @@ enum DockIcon {
         defer { try? FileManager.default.removeItem(at: tmp) }
         var out: [String] = []
         let a = Data("icon-A".utf8), b = Data("icon-B".utf8)
-        out.append("first install: " + ((try? install(profile: tmp, icns: a))?.joined(separator: ", ") ?? "failed"))
-        out.append("same again: " + ((try? install(profile: tmp, icns: a))?.joined(separator: ", ")).map { $0.isEmpty ? "nothing written" : $0 }!)
-        out.append("next day's icon: " + ((try? install(profile: tmp, icns: b))?.joined(separator: ", ") ?? "failed"))
+        let art = Art(tab: Data("tab-png".utf8), header: Data("header-png".utf8))   // stand-ins: the test draws nothing
+        out.append("first install: " + ((try? install(profile: tmp, icns: a, art: art))?.joined(separator: ", ") ?? "failed"))
+        out.append("same again: " + ((try? install(profile: tmp, icns: a, art: art))?.joined(separator: ", ")).map { $0.isEmpty ? "nothing written" : $0 }!)
+        out.append("next day's icon: " + ((try? install(profile: tmp, icns: b, art: art))?.joined(separator: ", ") ?? "failed"))
         out.append("script is current: \(isCurrent(profile: tmp, today: Date()))")
         func tree(_ root: URL) -> String {
             let fm = FileManager.default
@@ -328,12 +449,19 @@ enum DockIcon {
         }
         out.append("files: " + tree(tmp))
         out.append("user.js sets the stylesheet preference: " + (((try? String(contentsOf: tmp.appendingPathComponent("user.js"), encoding: .utf8)) ?? "").contains("\"\(stylesPref)\", true") ? "yes" : "no"))
+        // the header block: only inside calendar.google.com, between its two marker comments, and absent without an icon
+        let css = (try? String(contentsOf: tmp.appendingPathComponent("chrome/userContent.css"), encoding: .utf8)) ?? ""
+        if let b = css.range(of: "/* Calendar Desk header: begin */"), let e = css.range(of: "/* Calendar Desk header: end */") {
+            let block = String(css[b.upperBound..<e.lowerBound])
+            out.append("header block is one calendar.google.com rule only: " + (block.contains("@-moz-document domain(\"calendar.google.com\")") && !block.contains("about:preferences") && !css[..<b.lowerBound].contains("calendar.google.com") ? "yes" : "no"))
+        } else { out.append("header block: missing") }
+        out.append("no icon, no header block: " + (!styles(headerIcon: nil).contains("calendar.google.com") ? "yes" : "no"))
         // a profile that already has a style file of its own: it is left alone
         let other = FileManager.default.temporaryDirectory.appendingPathComponent("calendar-desk-dock-test-other-\(UUID().uuidString)")
         defer { try? FileManager.default.removeItem(at: other) }
         try? FileManager.default.createDirectory(at: other.appendingPathComponent("chrome"), withIntermediateDirectories: true)
         try? "body { color: red }\n".write(to: other.appendingPathComponent("chrome/userContent.css"), atomically: true, encoding: .utf8)
-        _ = try? install(profile: other, icns: a)
+        _ = try? install(profile: other, icns: a, art: art)
         out.append("a style file that is not ours stays: " + (((try? String(contentsOf: other.appendingPathComponent("chrome/userContent.css"), encoding: .utf8)) ?? "") == "body { color: red }\n" ? "yes" : "no"))
         out.append("not ours, so the profile is not current: \(!isCurrent(profile: other, today: Date()))")
         return out
