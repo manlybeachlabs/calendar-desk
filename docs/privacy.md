@@ -8,7 +8,7 @@ Short version: Calendar Desk runs on your Mac and talks only to Google, with you
 
 | What | Why | When |
 |---|---|---|
-| The Calendar app's profile (a Firefox PWA profile): its list of web apps and a **temporary copy** of its cookie store | To use the same Google sign-in as the Calendar app, so no extra login or Google Cloud project is needed | Live mode only, on every refresh. The copy is deleted right away |
+| The Calendar Desk window's profile (a Firefox PWA profile): its list of web apps and a **temporary copy** of its cookie store | To use the same Google sign-in as the Calendar Desk window, so no extra login or Google Cloud project is needed | Live mode only, on every refresh. The copy is deleted right away |
 | All `google.com` cookies in that copy (names and values), including your session cookies | To send them to Google the way your browser does, and to sign the request the way the calendar web page does | Live mode only. Cookies are never printed, logged or written to another file |
 | The calendar web page (calendar.google.com) | To find the web client's public key, if it is not cached yet | Live mode only |
 | The text on your clipboard | To read the private address when you choose **Paste Private Calendar Address** in Settings & More | Only when you choose that button |
@@ -25,7 +25,7 @@ Everything is in `~/.config/manly-calendar/` (folder mode 700) on your Mac:
 |---|---|
 | `web-api-key.txt` | The public web key of calendar.google.com (the page itself includes it) |
 | `ics-url.txt` | Your private iCal address, only if you used that button (file mode 600) |
-| `calendar-gate.json` | Only while Calendar Desk opens pages in the Calendar app: the time the app was last started and a short **hash** (sha256) of each address just opened, never the address itself (file mode 600). It can stay on disk until the next page is opened or until Calendar Desk quits (it deletes the file at quit and at launch); it holds hashes only |
+| `calendar-gate.json` | Only while Calendar Desk opens pages in the Calendar Desk window: the time the app was last started and a short **hash** (sha256) of each address just opened, never the address itself (file mode 600). It can stay on disk until the next page is opened or until Calendar Desk quits (it deletes the file at quit and at launch); it holds hashes only |
 | `calendar-gate.lock` | An empty file (mode 600) that lets several clicks wait for each other. It is kept |
 | `live-guard.json` | Live mode's pause: how many refusals in a row Google gave and until when live mode is paused. No addresses, no cookies |
 | `manly-calendar.log` | Plain error details, no cookies or addresses |
@@ -35,11 +35,11 @@ Everything is in `~/.config/manly-calendar/` (folder mode 700) on your Mac:
 
 Outside that folder Calendar Desk keeps a few settings in macOS's own preferences (the defaults system) for the app: the menu bar item's position, and a note that the one-time copy from the early build ran.
 
-It also writes four things into the Calendar app, because that is how it gives the Calendar app its look: new-tab preferences in the Calendar app's Firefox profile (its `user.js` file), the date icon in the Calendar app's own bundle, and, in the same profile under `chrome/user`, a small script (`boot.sys.mjs`) with a picture (`dock-icon.icns`) and a style file (`userContent.css`, with one line in `user.js` that lets Firefox read it). Together they keep today's date on the Dock icon while the Calendar app runs, put **Calendar Desk Settings…** in its menus, hide the browser menus a calendar does not need and shorten the browser's own settings page. The script reads the picture and, when you choose **Calendar Desk Settings…**, runs the macOS `open` command for Calendar Desk; it does nothing else (no network, no data). None of them holds any of your data; deleting the script is safe.
+It also writes four things into the Calendar Desk window, because that is how it gives the Calendar Desk window its look: new-tab preferences in the Calendar Desk window's Firefox profile (its `user.js` file), the date icon in the Calendar Desk window's own bundle, and, in the same profile under `chrome/user`, a small script (`boot.sys.mjs`) with a picture (`dock-icon.icns`) and a style file (`userContent.css`, with one line in `user.js` that lets Firefox read it). Together they keep today's date on the Dock icon while the Calendar Desk window runs, put **Calendar Desk Settings…** in its menus, hide the browser menus a calendar does not need and shorten the browser's own settings page. The script reads the picture and, when you choose **Calendar Desk Settings…**, runs the macOS `open` command for Calendar Desk; it does nothing else (no network, no data). None of them holds any of your data; deleting the script is safe.
 
 Calendar Desk keeps no copy of your calendar on disk: events live in memory only. (Early builds wrote a `cache.ics` copy of the private-address feed. Nothing used it, and the app deletes it at launch.)
 
-macOS itself remembers whether **Open at login** is on (in Login Items). It is off unless you switch it on in Settings & More; Calendar Desk never switches it on by itself. The same page stores your **Live updates (unofficial)** choice in the settings folder. The Calendar app and its Firefox profile belong to Firefox PWA and are not part of Calendar Desk; they hold your Google sign-in for the Calendar app.
+macOS itself remembers whether **Open at login** is on (in Login Items). It is off unless you switch it on in Settings & More; Calendar Desk never switches it on by itself. The same page stores your **Live updates (unofficial)** choice in the settings folder. The Calendar app and its Firefox profile belong to Firefox PWA and are not part of Calendar Desk; they hold your Google sign-in for the Calendar Desk window.
 
 ## What Calendar Desk sends, and to whom
 
@@ -54,7 +54,7 @@ macOS itself remembers whether **Open at login** is on (in Login Items). It is o
 Links to Manly Beach Labs, X and Calendar Desk's GitHub pages that the app opens, and links to Manly Beach Labs and X in this repo, end in a tag like:
 
 ```
-https://manlybeachlabs.com/?utm_source=manly-calendar&utm_medium=app&utm_campaign=settings&utm_content=website
+https://manlybeachlabs.com/?utm_source=calendar-desk&utm_medium=app&utm_campaign=settings&utm_content=website
 ```
 
 It only says that the click came from Calendar Desk, from which place (the Settings & More page, the welcome window, the README or the release notes) and which link it was. It carries nothing about you. The tag is added by one function in the code, and the full convention and every tagged link are listed in [marketing.md](marketing.md). You can delete the tag from the address before you press Enter.
@@ -89,4 +89,4 @@ It only says that the click came from Calendar Desk, from which place (the Setti
 - Anyone who has your private iCal address can read your calendar. Treat it like a password and reset it in Google Calendar settings if it leaks. Calendar Desk keeps it in a file only you can read.
 - Do not paste cookies, keys or private addresses into issues or screenshots.
 
-Questions or a privacy concern: open an [issue](https://github.com/manlybeachlabs/manly-calendar/issues), or see [SECURITY.md](../SECURITY.md) for something sensitive.
+Questions or a privacy concern: open an [issue](https://github.com/manlybeachlabs/calendar-desk/issues), or see [SECURITY.md](../SECURITY.md) for something sensitive.

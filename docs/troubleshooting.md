@@ -51,7 +51,7 @@ Until then Calendar Desk uses your private calendar address if you set one, whic
 
 ## Calendar Desk says live mode is paused
 
-Live mode is unofficial. If Google refuses three requests in a row (HTTP 401, 403 or 429), Calendar Desk pauses live mode for an hour so it does not keep knocking, uses your private calendar address if you set one, and says so in one line in the menu. Nothing is wrong with your Mac. Try again after the hour, sign in again in the Calendar Desk window, or use the private address. If it keeps happening, Google may have changed or blocked the endpoint: check the [releases page](https://github.com/manlybeachlabs/manly-calendar/releases) and open an [issue](https://github.com/manlybeachlabs/manly-calendar/issues).
+Live mode is unofficial. If Google refuses three requests in a row (HTTP 401, 403 or 429), Calendar Desk pauses live mode for an hour so it does not keep knocking, uses your private calendar address if you set one, and says so in one line in the menu. Nothing is wrong with your Mac. Try again after the hour, sign in again in the Calendar Desk window, or use the private address. If it keeps happening, Google may have changed or blocked the endpoint: check the [releases page](https://github.com/manlybeachlabs/calendar-desk/releases) and open an [issue](https://github.com/manlybeachlabs/calendar-desk/issues).
 
 ## Calendar Desk says Google changed something
 
@@ -104,4 +104,4 @@ Calendar Desk copies your settings once from the early build's folder `~/.config
 
 ## Report a problem
 
-Open an [issue](https://github.com/manlybeachlabs/manly-calendar/issues) and say which macOS version you use, which Calendar Desk version (Settings & More… shows it) and what you did. Never paste cookies, API keys or your private calendar address.
+Open an [issue](https://github.com/manlybeachlabs/calendar-desk/issues) and say which macOS version you use, which Calendar Desk version (Settings & More… shows it) and what you did. Never paste cookies, API keys or your private calendar address.

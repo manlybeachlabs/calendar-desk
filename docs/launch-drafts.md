@@ -4,8 +4,8 @@
 
 Short names used below:
 
-- `REPO_X` = `https://github.com/manlybeachlabs/manly-calendar?utm_source=manly-calendar&utm_medium=social&utm_campaign=launch&utm_content=github`
-- `RELEASES_X` = `https://github.com/manlybeachlabs/manly-calendar/releases?utm_source=manly-calendar&utm_medium=social&utm_campaign=launch&utm_content=download`
+- `REPO_X` = `https://github.com/manlybeachlabs/calendar-desk?utm_source=calendar-desk&utm_medium=social&utm_campaign=launch&utm_content=github`
+- `RELEASES_X` = `https://github.com/manlybeachlabs/calendar-desk/releases?utm_source=calendar-desk&utm_medium=social&utm_campaign=launch&utm_content=download`
 
 (The full address is written out in each draft so a check can read it.) Images: `docs/images/hero.png`, `menu-docs.png`, `idle-beach.png`, `idle-moon.png`.
 
@@ -15,26 +15,26 @@ X counts any link as 23 characters. The counts below are the text without the li
 
 **Variant A** (text 247 characters or less)
 
-> Your next meeting, in your menu bar. Calendar Desk is a free, open source Mac app for Google Calendar users: a countdown, a one-click Join, the docs of the meeting one click away. Early release; live mode is unofficial, read the note first.
+> Google Calendar on your desk. Calendar Desk is a free, open source Mac app for Google Calendar users: a countdown, a one-click Join, the docs of the meeting one click away. Early release; live mode is unofficial, read the note first.
 >
-> https://github.com/manlybeachlabs/manly-calendar?utm_source=manly-calendar&utm_medium=social&utm_campaign=launch&utm_content=github
+> https://github.com/manlybeachlabs/calendar-desk?utm_source=calendar-desk&utm_medium=social&utm_campaign=launch&utm_content=github
 
 **Variant B** (with a screenshot: attach `docs/images/hero.png`)
 
 > Back-to-back calls? Calendar Desk keeps your next meeting and the minutes left in the Mac menu bar. Click Join, you're in. Free, open source, no subscription. Early release; live mode is unofficial (the README says how).
 >
 > [attach hero.png]
-> https://github.com/manlybeachlabs/manly-calendar?utm_source=manly-calendar&utm_medium=social&utm_campaign=launch&utm_content=github
+> https://github.com/manlybeachlabs/calendar-desk?utm_source=calendar-desk&utm_medium=social&utm_campaign=launch&utm_content=github
 
 **Variant C**
 
 > When your last meeting ends, the text leaves the menu bar and a little beach umbrella shows up (a moon at night). Calendar Desk: free and open source, for Google Calendar users on a Mac. Early release; live mode is unofficial.
 >
-> https://github.com/manlybeachlabs/manly-calendar?utm_source=manly-calendar&utm_medium=social&utm_campaign=launch&utm_content=github
+> https://github.com/manlybeachlabs/calendar-desk?utm_source=calendar-desk&utm_medium=social&utm_campaign=launch&utm_content=github
 
 ## Launch thread, 5 posts (draft, not posted)
 
-**1.** Your next meeting, in your menu bar. We made Calendar Desk for ourselves, then put it on GitHub: a free Mac app for Google Calendar users. Early release. A thread on what it does and what it does not. [attach hero.png]
+**1.** Google Calendar on your desk. We made Calendar Desk for ourselves, then put it on GitHub: a free Mac app for Google Calendar users. Early release. A thread on what it does and what it does not. [attach hero.png]
 
 **2.** What it does: shows your next meeting and the minutes left, gives every call a Join button, and lists the documents and links of the meeting under it. One click each. [attach menu-docs.png]
 
@@ -42,19 +42,19 @@ X counts any link as 23 characters. The counts below are the text without the li
 
 **4.** Nothing left today? The text goes away and a beach umbrella takes its place (a moon at night). It is free, MIT, with no subscription, no server of ours and no analytics. Mac only, macOS 13+. [attach idle-beach.png]
 
-**5.** It is made by Manly Beach Labs and it is an early release, so rough edges are likely. Bug reports, ideas and pull requests are welcome. Not affiliated with Google. Code and download: https://github.com/manlybeachlabs/manly-calendar?utm_source=manly-calendar&utm_medium=social&utm_campaign=launch&utm_content=github
+**5.** It is made by Manly Beach Labs and it is an early release, so rough edges are likely. Bug reports, ideas and pull requests are welcome. Not affiliated with Google. Code and download: https://github.com/manlybeachlabs/calendar-desk?utm_source=calendar-desk&utm_medium=social&utm_campaign=launch&utm_content=github
 
 ## Hacker News (draft, not posted)
 
 **Title** (under 80 characters):
 
-> Show HN: Calendar Desk, next meeting in the Mac menu bar (Swift, MIT)
+> Show HN: Calendar Desk, Google Calendar on your desk for the Mac (Swift, MIT)
 
-**URL:** `https://github.com/manlybeachlabs/manly-calendar?utm_source=manly-calendar&utm_medium=community&utm_campaign=launch&utm_content=github`
+**URL:** `https://github.com/manlybeachlabs/calendar-desk?utm_source=calendar-desk&utm_medium=community&utm_campaign=launch&utm_content=github`
 
 **First comment** (by the maker):
 
-> Hi HN, I'm the maker. Calendar Desk is a small Mac menu bar app for people who live in Google Calendar: it shows your next meeting with a countdown, gives calls a Join button and lists the docs and links of the meeting. Free, MIT, no account of ours, no analytics, no server.
+> Hi HN, I'm the maker. Calendar Desk is a small Mac app for people who live in Google Calendar: Google Calendar on your desk. It gives the calendar its own window, with today's date on the Dock icon, and shows your next meeting in the menu bar with a countdown, a Join button and the docs and links of the meeting. Free, MIT, no account of ours, no analytics, no server.
 >
 > The honest part first: live mode is unofficial. It does not use Google's Calendar API the way Google documents it. It copies the cookie store of a Firefox PWA that runs calendar.google.com on your Mac, signs read-only requests the way the calendar web page does, and calls the same web endpoint with that page's public key. That may conflict with Google's API terms, it can break whenever Google changes something, and you use it at your own risk. It polls at most every 5 minutes and pauses for an hour after three refusals in a row. The alternative Google provides is your calendar's private iCal address, which the app also supports (slower, nothing to install). There is a switch to turn live mode off.
 >
@@ -66,7 +66,7 @@ X counts any link as 23 characters. The counts below are the text without the li
 
 ## Product Hunt (draft, not posted)
 
-**Tagline** (60 characters or less): Your next meeting, in your Mac menu bar
+**Tagline** (60 characters or less): Google Calendar on your desk
 
 **Description** (260 characters or less):
 
@@ -78,13 +78,13 @@ X counts any link as 23 characters. The counts below are the text without the li
 >
 > It is free and open source (MIT), with no subscription and no analytics. It is an early release, Mac only. One thing to know: live mode is unofficial. It uses Google's web endpoint with your own sign-in, may stop working at any time and is used at your own risk; the private calendar address is the alternative. I would love to hear what breaks and what you miss.
 >
-> https://github.com/manlybeachlabs/manly-calendar?utm_source=manly-calendar&utm_medium=community&utm_campaign=launch&utm_content=github
+> https://github.com/manlybeachlabs/calendar-desk?utm_source=calendar-desk&utm_medium=community&utm_campaign=launch&utm_content=github
 
 ## Reddit, a Mac subreddit such as r/macapps (draft, not posted)
 
 Check the subreddit's rules on self-promotion first, and post only if they allow it (some want a flair or a weekly thread). Say that you are the maker, that it is free and open source, and answer comments.
 
-**Title:** I made a free, open source menu bar app that shows your next Google Calendar meeting (early release)
+**Title:** I made a free, open source Mac app that puts Google Calendar on your desk (early release)
 
 **Body:**
 
@@ -98,18 +98,18 @@ Check the subreddit's rules on self-promotion first, and post only if they allow
 > - Live mode needs a few free tools (Homebrew, Firefox PWA, the Firefox engine). A welcome window shows what is missing and installs it in Terminal after you click.
 > - It is not notarized yet, so macOS asks you to confirm the first open.
 >
-> Code and download: https://github.com/manlybeachlabs/manly-calendar?utm_source=manly-calendar&utm_medium=community&utm_campaign=launch&utm_content=github
+> Code and download: https://github.com/manlybeachlabs/calendar-desk?utm_source=calendar-desk&utm_medium=community&utm_campaign=launch&utm_content=github
 >
 > I would like to hear what breaks, and what you would want next.
 
 ## LinkedIn (draft, not posted)
 
-> If your day is back-to-back calls, here is a small thing we made at Manly Beach Labs: Calendar Desk, a free Mac menu bar app for Google Calendar users. It shows your next meeting and the minutes left, gives every call a Join button and puts the meeting's documents one click away. Open source (MIT), no subscription.
+> If your day is back-to-back calls, here is a small thing we made at Manly Beach Labs: Calendar Desk, a free Mac app for Google Calendar users: its own window, and your next meeting in the menu bar. It shows your next meeting and the minutes left, gives every call a Join button and puts the meeting's documents one click away. Open source (MIT), no subscription.
 >
 > It is an early release, and live mode is unofficial: it uses Google's web endpoint with your own sign-in and may stop working. A private calendar address is the alternative. Feedback is very welcome.
 >
-> https://github.com/manlybeachlabs/manly-calendar?utm_source=manly-calendar&utm_medium=social&utm_campaign=launch&utm_content=github
+> https://github.com/manlybeachlabs/calendar-desk?utm_source=calendar-desk&utm_medium=social&utm_campaign=launch&utm_content=github
 
 ## Newsletter blurb (draft, not sent)
 
-> **Calendar Desk: your next meeting, in your menu bar.** A free, open source Mac app from Manly Beach Labs for Google Calendar users. It shows what is next and the minutes left, gives calls a Join button and lists the documents of the meeting. Early release; live mode is unofficial and may stop working, and a private calendar address is the alternative. [Get it on GitHub](https://github.com/manlybeachlabs/manly-calendar/releases?utm_source=manly-calendar&utm_medium=newsletter&utm_campaign=launch&utm_content=download).
+> **Calendar Desk: Google Calendar on your desk.** A free, open source Mac app from Manly Beach Labs for Google Calendar users. It shows what is next and the minutes left, gives calls a Join button and lists the documents of the meeting. Early release; live mode is unofficial and may stop working, and a private calendar address is the alternative. [Get it on GitHub](https://github.com/manlybeachlabs/calendar-desk/releases?utm_source=calendar-desk&utm_medium=newsletter&utm_campaign=launch&utm_content=download).

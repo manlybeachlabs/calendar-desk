@@ -6,7 +6,7 @@ Voice: relaxed, beach-side, warm. Short sentences, a little humour, never salesy
 
 ## Positioning
 
-Calendar Desk is a free, open source Mac menu bar app that shows your next Google Calendar meeting with a countdown, a Join button and the documents of the event. It needs no Google Cloud project and no extra account. It is an app from Manly Beach Labs: independent Mac apps, good software, better living.
+**Google Calendar on your desk.** Calendar Desk is a free, open source Mac app with two halves: your Google Calendar in its own window, with today's date on its Dock icon, and your next meeting in the menu bar, with a countdown and a one-click Join (plus the documents of the event). It needs no Google Cloud project and no extra account. It is an app from Manly Beach Labs: independent Mac apps, good software, better living.
 
 **Status: early release.** Say so wherever the app is announced.
 
@@ -18,29 +18,29 @@ Calendar Desk is a free, open source Mac menu bar app that shows your next Googl
 - *Secondary:* developers who like small, readable native Mac apps and might contribute.
 - *Not for:* people who need other calendars only (Outlook, iCloud) as a first-class feature, teams who need an admin console, anyone who needs an integration that Google itself supports.
 
-**Tagline (primary):** Your next meeting, in your menu bar. **Fallback:** See what's next. Join in one click. (All eight options and the reasons: [marketing.md](marketing.md).)
+**Tagline (primary):** Google Calendar on your desk. **Fallback:** Your next meeting, in your menu bar. Join in one click. (All eight options and the reasons: [marketing.md](marketing.md).)
 
 ## Copy blocks
 
-**Headline:** Your next meeting, in your menu bar.
-**Sub-line:** Calendar Desk shows what is next in your Google Calendar, with a countdown and a one-click Join. Free and open source.
+**Headline:** Google Calendar on your desk.
+**Sub-line:** Your Google Calendar in its own Mac window, with today's date on its Dock icon, and your next meeting in the menu bar with a one-click Join. Free and open source.
 
 **30 words**
 
-Calendar Desk puts your next Google Calendar meeting in your Mac menu bar, with a countdown and a Join button. Free and open source. Early release; live mode is unofficial.
+Calendar Desk puts Google Calendar on your desk: its own Mac window, with today's date on the Dock icon, and your next meeting in the menu bar with a one-click Join. Free and open source. Early release; live mode is unofficial.
 
 **60 words**
 
-Calendar Desk is a free Mac app for Google Calendar users. Your next meeting sits in the menu bar with the minutes left. One click on Join opens the call, and the documents of the meeting are one click away. No subscription, no extra account, and open source (MIT). Early release: live mode is unofficial and can stop working.
+Calendar Desk is a free Mac app for Google Calendar users. Your calendar has its own window, with today's date on its Dock icon. Your next meeting sits in the menu bar with the minutes left. One click on Join opens the call, and the documents of the meeting are one click away. No subscription, no extra account, and open source (MIT). Early release: live mode is unofficial and can stop working.
 
 **120 words**
 
-Calendar Desk is a small, free app for people who live in Google Calendar on a Mac. Your next meeting sits in the menu bar with a countdown. When it has a call link, Join opens the call in one click. The documents and links of the meeting are listed under it. Meetings open in a Calendar window of their own, not a browser tab. When your day is done, a small beach umbrella (a moon at night) replaces the text. It is open source (MIT), with no subscription, no server of ours and no analytics. Tests run without a network. Early release, Mac only. Live mode uses Google's web endpoint, which is unofficial and may break.
+Calendar Desk is a small, free app for people who live in Google Calendar on a Mac. Your calendar has its own window and Dock icon, with today's date on it, and your next meeting sits in the menu bar with a countdown. When it has a call link, Join opens the call in one click. The documents and links of the meeting are listed under it. Meetings open in the Calendar Desk window, not a browser tab. When your day is done, a small beach umbrella (a moon at night) replaces the text. It is open source (MIT), with no subscription, no server of ours and no analytics. Tests run without a network. Early release, Mac only. Live mode uses Google's web endpoint, which is unofficial and may break.
 
 **README hero** (the top of the README uses exactly this)
 
-- Headline: Your next meeting, in your menu bar.
-- Sub-line: Calendar Desk shows what is next in your Google Calendar, with a countdown and a one-click Join. Free and open source.
+- Headline: Google Calendar on your desk.
+- Sub-line: Your Google Calendar in its own Mac window, with today's date on its Dock icon, and your next meeting in the menu bar with a one-click Join. Free and open source.
 - Benefit 1 (screenshot `hero.png`): **Always in view.** Your next meeting and the minutes left, in the menu bar. Join in one click.
 - Benefit 2 (screenshot `menu-docs.png`): **Everything for the call.** The agenda, documents and links of a meeting are one click away.
 - Benefit 3 (screenshot `idle-beach.png`): **Quiet when you are done.** No more meetings today? A little beach umbrella replaces the text (a moon at night).
@@ -51,14 +51,14 @@ Calendar Desk is a small, free app for people who live in Google Calendar on a M
 1. **Your next meeting is always in the menu bar.** Title and minutes left, so you stop checking the calendar tab.
 2. **One-click Join.** Meet, Zoom, Teams, Webex, Whereby and GoTo links get their own button. ⌘J joins the running or next meeting.
 3. **The documents and links of the meeting are one click away.** Attachments and links from the description are listed under the meeting.
-4. **It opens in your own Calendar app window, not a browser tab.** Google Calendar gets its own window and Dock icon (live mode; without it, your default browser opens).
+4. **It opens in its own window, not a browser tab.** Google Calendar gets its own Calendar Desk window and a Dock icon with today's date (needs the free tools; without them, your default browser opens).
 5. **Free and open source.** MIT licence, no subscription, no account of ours, no analytics in the app.
 6. **A quiet end of day.** With nothing left today the menu bar shows a beach umbrella (a moon at night) instead of text.
 
 **FAQ (short)**
 
 - **Is it official?** No. Calendar Desk is an independent app from Manly Beach Labs and is not affiliated with Google. Live mode is unofficial. The private calendar address is the route Google provides.
-- **How does it read my calendar?** Live mode uses the sign-in of the Calendar app on your Mac and asks the web endpoint that calendar.google.com uses, from your Mac. Or you give it your calendar's private iCal address. There is no Calendar Desk server.
+- **How does it read my calendar?** Live mode uses the sign-in of the Calendar Desk window on your Mac and asks the web endpoint that calendar.google.com uses, from your Mac. Or you give it your calendar's private iCal address. There is no Calendar Desk server.
 - **Is it free?** Yes: free, open source (MIT), no subscription. Live mode installs free tools; the install guide lists them.
 - **What does it install?** The app is a drag-and-drop DMG. For live mode, a welcome window shows what is missing (Homebrew, Apple's developer tools, Firefox PWA, the Firefox engine) and installs it in a Terminal window you can watch, after you click. With a private calendar address it installs nothing else.
 - **Does it work with other calendars?** It is built for Google Calendar. An iCal address from another calendar may work as a private address, but we have not promised it.
@@ -70,7 +70,7 @@ Calendar Desk is a small, free app for people who live in Google Calendar on a M
 **Proof points (true today)**
 
 - Free, MIT license, source on GitHub.
-- Menu bar app for macOS 13 or later, for Apple silicon and Intel Macs.
+- Dock app with a window and a menu bar item, for macOS 13 or later, for Apple silicon and Intel Macs.
 - Shows the next meeting with a countdown; `▸` while one is running.
 - A separate Join button for Meet, Zoom, Teams, Webex, Whereby and GoTo links.
 - Lists Drive attachments and links of each event (up to 3 under a row).
@@ -80,7 +80,7 @@ Calendar Desk is a small, free app for people who live in Google Calendar on a M
 - No Google Cloud project, no OAuth setup, no extra account.
 - Runs on your Mac. No server of ours, no analytics in the app.
 - Tests cover parsing, repeat rules, menu text and link extraction (golden files, no network).
-- A **Live updates (unofficial)** switch in Settings & More turns live mode off (on by default); its help line says: "Asks Google's web service with your sign-in. May stop working."
+- A **Live updates (unofficial)** switch in Settings & More turns live updates off (on by default); its help line says: "Asks Google's web service with your sign-in. May stop working."
 - Live mode asks Google at most every 5 minutes and pauses for an hour after three refusals in a row.
 - Honest limit, always said: live mode uses Google's web endpoint, which is unofficial, may conflict with Google's API terms and can change. The private iCal address is the alternative.
 
@@ -106,7 +106,7 @@ Always include the limit: Google's web endpoint is unofficial and may change.
 
 **How it works, in five lines**
 
-1. The menu bar app (Swift, AppKit) copies the cookie store of a Calendar app, which is a Firefox PWA profile for calendar.google.com, and reads your Google cookies from the copy.
+1. The app (Swift, AppKit) copies the cookie store of the Calendar Desk window, which is a Firefox PWA profile for calendar.google.com, and reads your Google cookies from the copy.
 2. It signs requests the way the calendar web page does and calls the same web endpoint, with that page's own public key, read-only. Google expands repeating events. Gentle polling: at most every 5 minutes, a pause of an hour after three refusals.
 3. If that is not set up or fails, it falls back to your private iCal address, parsed by a built-in iCal and repeat-rule engine.
 4. The menu is built from upcoming events only. Join links and document links are extracted from attachments and descriptions.
@@ -119,7 +119,7 @@ Always include the limit: Google's web endpoint is unofficial and may change.
 **Roadmap: five ideas (plans, never promises)**
 
 1. Planned: an extension mode that reads the calendar page you already have open, so no private API requests are needed (not started, no date).
-2. A Homebrew cask, so `brew install --cask manly-calendar` works.
+2. A Homebrew cask, so `brew install --cask calendar-desk` works.
 3. Notarized releases (not started, no date).
 4. A reminder shortly before a meeting starts.
 5. A choice of calendar app: another browser engine instead of Firefox PWA.
@@ -131,7 +131,7 @@ Copy this into the GitHub release. Edit the signing line to match what really ha
 ```markdown
 ## Calendar Desk 0.2.0: the first public release (early release)
 
-Your next meeting, in your menu bar. Calendar Desk shows what is next in your Google Calendar, with a countdown, a one-click Join button and the documents of the event. Free and open source (MIT), for Mac.
+Google Calendar on your desk. Calendar Desk gives your Google Calendar its own Mac window, with today's date on the Dock icon, and shows your next meeting in the menu bar with a countdown and a one-click Join. Free and open source (MIT), for Mac.
 
 **Read this first:** this is an early release. Live mode is unofficial: it uses Google's web endpoint with your own sign-in, may conflict with Google's API terms, may stop working at any time, and you use it at your own risk. The private iCal address is the alternative Google offers. Calendar Desk is not affiliated with Google.
 
@@ -151,18 +151,18 @@ Your next meeting, in your menu bar. Calendar Desk shows what is next in your Go
 
 **What is unofficial, and known limits**
 - Live mode is the unofficial part (see above). You can switch it off in Settings & More.
-- It shows today and tomorrow, does not create or edit events, and works with one Google account (the first one in the Calendar app).
+- It shows today and tomorrow, does not create or edit events, and works with one Google account (the first one in the Calendar Desk window).
 - Live mode needs free tools (Homebrew, Apple's developer tools, Firefox PWA, the Firefox engine). The welcome window lists what is missing before you click.
 - Mac only, macOS 13 or later, Apple silicon and Intel. No auto-update: download the next version.
 - Early release: rough edges are likely. Please tell us in an issue.
 
-**Signing:** this build is signed ad hoc and is not notarized, so macOS asks you to confirm the first open. See the install guide: https://github.com/manlybeachlabs/manly-calendar/blob/main/docs/install.md
+**Signing:** this build is signed ad hoc and is not notarized, so macOS asks you to confirm the first open. See the install guide: https://github.com/manlybeachlabs/calendar-desk/blob/main/docs/install.md
 
 **Check your download:** the SHA-256 is in the attached `.sha256` file (`shasum -a 256 -c CalendarDesk-0.2.0.dmg.sha256`).
 
 **Thanks** to the Firefox PWA project, whose free and open source tool lets Google Calendar run as its own Mac app, and to Homebrew. Bug reports, ideas and pull requests are welcome.
 
-Calendar Desk is a free app from [Manly Beach Labs](https://manlybeachlabs.com/?utm_source=manly-calendar&utm_medium=release&utm_campaign=release_notes&utm_content=website). Follow [@manlybeachlabs](https://x.com/manlybeachlabs?utm_source=manly-calendar&utm_medium=release&utm_campaign=release_notes&utm_content=x).
+Calendar Desk is a free app from [Manly Beach Labs](https://manlybeachlabs.com/?utm_source=calendar-desk&utm_medium=release&utm_campaign=release_notes&utm_content=website). Follow [@manlybeachlabs](https://x.com/manlybeachlabs?utm_source=calendar-desk&utm_medium=release&utm_campaign=release_notes&utm_content=x).
 ```
 
 Mark the GitHub release as a pre-release (`--prerelease`). Edit the signing line to match what really happened (see [releasing.md](releasing.md)); say "notarized" only if the build summary and `spctl` say so.

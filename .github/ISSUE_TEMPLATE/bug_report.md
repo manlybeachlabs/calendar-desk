@@ -18,7 +18,7 @@ labels: bug
 
 - macOS version:
 - Calendar Desk version (Settings & More…):
-- Source: live mode (signed in to the Calendar app) / private calendar address
+- Source: live updates (signed in in the Calendar Desk window) / private calendar address
 - Mac: Apple silicon / Intel
 
 **Please do not paste** cookies, API keys, your private calendar address or screenshots that show your real meetings. Change titles and names first.

@@ -25,7 +25,7 @@ Run all three before you open a pull request. CI runs the same.
 - The test hooks keep their original prefix (`NEXTCAL_*`); renaming them would only be churn.
 - Tests run against `Tests/fixtures/sample.ics` with a fake clock (`NEXTCAL_NOW`) and a fixed time zone (`NEXTCAL_TZ`).
   Add a fixture event and a `check` line in `Tests/run.sh` for any parsing, menu or idle-icon change.
-- Use scratch folders when you try the app: `NEXTCAL_HOME=/tmp/manly-calendar-test` keeps your own settings out of it, and `NEXTCAL_OPEN_LOG=<file>` records the links the app would open instead of opening them.
+- Use scratch folders when you try the app: `NEXTCAL_HOME=/tmp/calendar-desk-test` keeps your own settings out of it, and `NEXTCAL_OPEN_LOG=<file>` records the links the app would open instead of opening them.
 - Never put real calendar data, cookies, API keys or private iCal addresses in fixtures, issues, screenshots or logs. Screenshots of the app must come from demo data.
 - Keep the menu bar title short: a crowded menu bar hides long items (macOS puts them behind the « chevron).
 - Links to Manly Beach Labs and X must go through `utmURL` in `Sources/CalendarDesk/Links+Brand.swift` and follow [docs/marketing.md](docs/marketing.md).
