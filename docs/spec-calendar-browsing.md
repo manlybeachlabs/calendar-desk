@@ -32,8 +32,8 @@ Not in scope: editing events, creating events, notifications and sounds, other d
 | REQ-BROWSE-07 | Under a row, up to 3 documents and links of the event are listed, attachments first, then links from the description and location. Call links, calendar pages and sign-in pages are left out; the same address is listed once. More than 3: a quiet "+N more" line that opens the event. | Confirmed | `[auto]` |
 | REQ-BROWSE-08 | A link of an event opens by its host. Google hosts (`google.com` and its sub-domains, `g.co`, `googleusercontent.com`) open in the Calendar app, as a new tab. Every other host opens in the default browser. | Confirmed | `[auto]` routing, `[vm]` the tab |
 | REQ-BROWSE-09 | Only `http` and `https` addresses that have a host and are at most 4096 characters long are ever opened. `javascript:`, `file:`, `data:`, `mailto:`, custom schemes, addresses without a host, and empty or very long text are dropped: nothing opens and nothing is shown to the person. | Confirmed | `[auto]` |
-| REQ-BROWSE-10 | Without the Calendar app (not set up, or its connector `firefoxpwa` missing) every click that would open it opens the default browser instead: the page itself, or `calendar.google.com` for "Open Google Calendar". A click is never lost. | Confirmed | `[auto]` the decision, `[vm]` the real fallback |
-| REQ-BROWSE-11 | "Open Google Calendar" (menu item and ⌘O) brings the existing Calendar window to the front. It never makes a second window. If the app is not running it starts it. | Confirmed | `[auto]` the decision, `[vm]` the window |
+| REQ-BROWSE-10 | Without the Calendar app (not set up, or its connector `firefoxpwa` missing) every click that would open it opens the default browser instead: the page itself, or `calendar.google.com` for "Open Calendar Desk". A click is never lost. | Confirmed | `[auto]` the decision, `[vm]` the real fallback |
+| REQ-BROWSE-11 | "Open Calendar Desk" (menu item and ⌘O) brings the existing Calendar window to the front. It never makes a second window. If the app is not running it starts it. | Confirmed | `[auto]` the decision, `[vm]` the window |
 | REQ-BROWSE-12 | A link opens as a new tab of the existing Calendar window. The tab the person was on is not reloaded and keeps its place. | Confirmed | `[auto]` the settings and command, `[vm]` the tabs |
 | REQ-BROWSE-13 | Calendar Desk never stops a Calendar app process that may still have a window (on screen, minimised, on another desktop, or closed with the process alive). It stops and restarts it only when it has no window-sized window at all, and then no window is lost. See the table in FLOW-05. | Confirmed | `[auto]` the decision, `[vm]` the real states |
 | REQ-BROWSE-14 | The menu lists upcoming and running meetings only: a meeting disappears from the minute it ends. Sections are "Today · <date>" and "Tomorrow · <date>"; all-day events come first, then by start time. A meeting that began before midnight and is still running stays under Today with the running mark `▸`. | Confirmed | `[auto]` |
@@ -43,7 +43,7 @@ Not in scope: editing events, creating events, notifications and sounds, other d
 | REQ-BROWSE-18 | Long titles are cut with "…": 44 characters in the menu, 16 in the menu bar. Titles with accents, other scripts and emoji are shown and opened like any other. | Confirmed | `[auto]` |
 | REQ-BROWSE-19 | The menu has a "Join “<title>”" item (⌘J) for the running meeting, or else the next one, when it has a call link. | Confirmed | `[auto]` |
 | REQ-BROWSE-20 | A click on a row, Join or a link closes the menu first. A row can also be chosen with the arrow keys and Return (it opens the event). | Confirmed | `[none]` (needs a person at the keyboard) |
-| REQ-BROWSE-21 | When the menu has no data it says why in one plain line, with Refresh now and Open Google Calendar still available: "Loading…", a plain error line (never a path or a raw error), or the live-updates pause line. | Confirmed | `[auto]` |
+| REQ-BROWSE-21 | When the menu has no data it says why in one plain line, with Refresh Now and Open Calendar Desk still available: "Loading…", a plain error line (never a path or a raw error), or the live-updates pause line. | Confirmed | `[auto]` |
 | REQ-BROWSE-22 | Starting the Calendar app is single-flight. After Calendar Desk has started (or restarted) it, for 5 seconds or until its window is on screen, a request without a page is dropped (the window is coming) and a request with a page waits. Of the pages that wait only the latest is opened, once, when the app is up (decision: the latest wins, earlier ones are dropped). The state is a small file with a lock, so requests from different processes count. | Confirmed | `[auto]` the decisions and ten processes at once, `[vm]` tabs after a cold start |
 | REQ-BROWSE-23 | The same address asked again within 2 seconds opens one tab, not one per click (also in the default browser). Different addresses each open. | Confirmed | `[auto]`, `[vm]` |
 | REQ-BROWSE-24 | After the Calendar app is started from nothing, its window is brought to the front once it is on screen, as when it was already running. | Confirmed | `[auto]` the plan, `[vm]` the real window |
@@ -200,15 +200,15 @@ Verification: all `[auto]` (`link-routes`, `open-link-clicks`, `unsafe-links-nev
 ## FLOW-04: open Google Calendar itself
 
 ```gherkin
-Feature: Open Google Calendar from the menu
+Feature: Open Calendar Desk from the menu
   Scenario: FLOW-04-M1 The Calendar window is already open
     Given the Calendar window is on screen
-    When the person chooses "Open Google Calendar" (or presses ⌘O)
+    When the person chooses "Open Calendar Desk" (or presses ⌘O)
     Then that window comes to the front
     And the window count of the Calendar app stays 1 and no tab is reloaded
 
   Scenario: FLOW-04-M2 The Calendar app is not running
-    When the person chooses "Open Google Calendar"
+    When the person chooses "Open Calendar Desk"
     Then the Calendar app starts and its window opens
 
   Scenario: FLOW-04-O1 Ten fast clicks
@@ -217,7 +217,7 @@ Feature: Open Google Calendar from the menu
 
   Scenario: FLOW-04-M3 Cold start comes to the front
     Given the Calendar app is not running and another app is in front
-    When the person chooses "Open Google Calendar"
+    When the person chooses "Open Calendar Desk"
     Then the app starts and, once its window is on screen, it is in front
 
   Scenario: FLOW-04-O2 Fast requests from a cold start
@@ -232,7 +232,7 @@ Feature: Open Google Calendar from the menu
 
   Scenario: FLOW-04-E1 No Calendar app
     Given the Calendar app is not set up or its connector is missing
-    When the person chooses "Open Google Calendar"
+    When the person chooses "Open Calendar Desk"
     Then the default browser opens calendar.google.com
 ```
 
@@ -283,7 +283,7 @@ Feature: The Calendar window states
 
   Scenario: FLOW-05-O5 Quit and start again
     Given the person quit the Calendar app
-    When the person clicks "Open Google Calendar"
+    When the person clicks "Open Calendar Desk"
     Then the app starts again with one window
 
   Scenario: FLOW-05-E1 No window-sized window at all
@@ -293,7 +293,7 @@ Feature: The Calendar window states
 
   Scenario: FLOW-05-E2 Connector missing or app not set up
     Given firefoxpwa is not installed
-    When the person clicks a row, Join on a Meet call, or Open Google Calendar
+    When the person clicks a row, Join on a Meet call, or Open Calendar Desk
     Then the default browser opens the matching page and Calendar Desk stops nothing
 ```
 
@@ -330,7 +330,7 @@ Feature: The menu
 
   Scenario: FLOW-06-O4 Empty calendar
     Given no events at all
-    Then the menu says "No more meetings today" and "No meetings", the bar shows the idle icon, and Refresh now, Open Google Calendar, Settings & About… and Quit are present
+    Then the menu says "No more meetings today" and "No meetings", the bar shows the idle icon, and Refresh Now, Open Calendar Desk, Settings & About… and Quit Calendar Desk are present
 
   Scenario: FLOW-06-O5 A meeting that began before midnight
     Given the clock is 00:10 and a meeting from 23:00 to 00:30 is running
@@ -338,7 +338,7 @@ Feature: The menu
 
   Scenario: FLOW-06-E1 Loading, not connected, an error
     Given the first load has not finished, or failed
-    Then the menu shows one plain line ("Loading…" or "⚠︎ " and a plain reason), Refresh now, Open Google Calendar, Settings & About… and Quit
+    Then the menu shows one plain line ("Loading…" or "⚠︎ " and a plain reason), Refresh Now, Open Calendar Desk, Settings & About… and Quit Calendar Desk
     And the line never shows a file path, an address or a raw error
 
   Scenario: FLOW-06-E2 Live updates paused

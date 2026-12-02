@@ -25,7 +25,7 @@ func loadEvents(from: Date, to: Date) -> LoadResult {
         let live = p is BrowserSessionProvider
         var guardState = LiveGuardStore.load()
         if live, guardState.isPaused(at: now()) {
-            liveNote = hasAddress ? Plain.pausedWithAddress : Plain.pausedNoAddress
+            liveNote = hasAddress ? Plain.pausedWithAddress : Plain.pausedUntil(menuTime(guardState.pausedUntil ?? now()))
             errors.append(liveNote!)
             continue
         }
@@ -41,7 +41,7 @@ func loadEvents(from: Date, to: Date) -> LoadResult {
                 let status = (error as? LiveError).flatMap { $0.kind == .http ? $0.status : nil }
                 let paused = guardState.recordFailure(status: status, at: now())
                 LiveGuardStore.save(guardState)
-                liveNote = paused ? (hasAddress ? Plain.pausedWithAddress : Plain.pausedNoAddress)
+                liveNote = paused ? (hasAddress ? Plain.pausedWithAddress : Plain.pausedUntil(menuTime(guardState.pausedUntil ?? now())))
                                   : (hasAddress ? Plain.liveFailedWithAddress : Plain.live(error))
                 errors.append(paused ? liveNote! : Plain.live(error))
             } else {

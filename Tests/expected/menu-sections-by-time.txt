@@ -1,136 +1,153 @@
 == 00:00
-TITLE: 1:1 with Sam · 09:45
-  Today · Tue 1 Dec
-  09:45–10:15  1:1 with Sam   [Join button]
-  10:15–10:30  Team standup (moved)   [Join button]
-  14:00–15:00  Monthly all-hands
-  15:00–16:00  Planning review   [Join button]
+TITLE: ⁨1:1 with Sam⁩ at 09:45
+  Today · Tue, Dec 1
+  09:45 – 10:15  1:1 with Sam   [Join button]
+  ALT: Join "1:1 with Sam"   [⌥]
+  10:15 – 10:30  Team standup (moved)   [Join button]
+  ALT: Join "Team standup (moved)"   [⌥]
+  14:00 – 15:00  Monthly all-hands
+  15:00 – 16:00  Planning review   [Join button]
+  ALT: Join "Planning review"   [⌥]
     Roadmap Q1.pdf
     Home screen designs
     Google Doc
     +3 more
-  16:00–17:00  Focus time
-  16:30–17:00  Many links
+  16:00 – 17:00  Focus time
+  16:30 – 17:00  Many links
     example.com/a
     example.com/b
     example.com/c
     +2 more
 == 09:44
-TITLE: 1:1 with Sam · 1m
-  Today · Tue 1 Dec
-  09:45–10:15  1:1 with Sam   [Join button]
-  10:15–10:30  Team standup (moved)   [Join button]
-  14:00–15:00  Monthly all-hands
-  15:00–16:00  Planning review   [Join button]
+TITLE: ⁨1:1 with Sam⁩ in 1m
+  Today · Tue, Dec 1
+  09:45 – 10:15  1:1 with Sam   [Join button]
+  ALT: Join "1:1 with Sam"   [⌥]
+  10:15 – 10:30  Team standup (moved)   [Join button]
+  ALT: Join "Team standup (moved)"   [⌥]
+  14:00 – 15:00  Monthly all-hands
+  15:00 – 16:00  Planning review   [Join button]
+  ALT: Join "Planning review"   [⌥]
     Roadmap Q1.pdf
     Home screen designs
     Google Doc
     +3 more
-  16:00–17:00  Focus time
-  16:30–17:00  Many links
+  16:00 – 17:00  Focus time
+  16:30 – 17:00  Many links
     example.com/a
     example.com/b
     example.com/c
     +2 more
 == 09:45
-TITLE: ▸ 1:1 with Sam · 30m
-  Today · Tue 1 Dec
-  ▸ 09:45–10:15  1:1 with Sam   [Join button]
-  10:15–10:30  Team standup (moved)   [Join button]
-  14:00–15:00  Monthly all-hands
-  15:00–16:00  Planning review   [Join button]
+TITLE: ▸ ⁨1:1 with S…⁩ · 30m left
+  Today · Tue, Dec 1
+  ▸ 09:45 – 10:15  1:1 with Sam   [Join button]
+  ALT: Join "1:1 with Sam"   [⌥]
+  10:15 – 10:30  Team standup (moved)   [Join button]
+  ALT: Join "Team standup (moved)"   [⌥]
+  14:00 – 15:00  Monthly all-hands
+  15:00 – 16:00  Planning review   [Join button]
+  ALT: Join "Planning review"   [⌥]
     Roadmap Q1.pdf
     Home screen designs
     Google Doc
     +3 more
-  16:00–17:00  Focus time
-  16:30–17:00  Many links
+  16:00 – 17:00  Focus time
+  16:30 – 17:00  Many links
     example.com/a
     example.com/b
     example.com/c
     +2 more
 == 10:14
-TITLE: ▸ 1:1 with Sam · 1m
-  Today · Tue 1 Dec
-  ▸ 09:45–10:15  1:1 with Sam   [Join button]
-  10:15–10:30  Team standup (moved)   [Join button]
-  14:00–15:00  Monthly all-hands
-  15:00–16:00  Planning review   [Join button]
+TITLE: ▸ ⁨1:1 with Sam⁩ · 1m left
+  Today · Tue, Dec 1
+  ▸ 09:45 – 10:15  1:1 with Sam   [Join button]
+  ALT: Join "1:1 with Sam"   [⌥]
+  10:15 – 10:30  Team standup (moved)   [Join button]
+  ALT: Join "Team standup (moved)"   [⌥]
+  14:00 – 15:00  Monthly all-hands
+  15:00 – 16:00  Planning review   [Join button]
+  ALT: Join "Planning review"   [⌥]
     Roadmap Q1.pdf
     Home screen designs
     Google Doc
     +3 more
-  16:00–17:00  Focus time
-  16:30–17:00  Many links
+  16:00 – 17:00  Focus time
+  16:30 – 17:00  Many links
     example.com/a
     example.com/b
     example.com/c
     +2 more
 == 10:15
-TITLE: ▸ Team standup (m… · 15m
-  Today · Tue 1 Dec
-  ▸ 10:15–10:30  Team standup (moved)   [Join button]
-  14:00–15:00  Monthly all-hands
-  15:00–16:00  Planning review   [Join button]
+TITLE: ▸ ⁨Team sta…⁩ · 15m left
+  Today · Tue, Dec 1
+  ▸ 10:15 – 10:30  Team standup (moved)   [Join button]
+  ALT: Join "Team standup (moved)"   [⌥]
+  14:00 – 15:00  Monthly all-hands
+  15:00 – 16:00  Planning review   [Join button]
+  ALT: Join "Planning review"   [⌥]
     Roadmap Q1.pdf
     Home screen designs
     Google Doc
     +3 more
-  16:00–17:00  Focus time
-  16:30–17:00  Many links
+  16:00 – 17:00  Focus time
+  16:30 – 17:00  Many links
     example.com/a
     example.com/b
     example.com/c
     +2 more
 == 10:30
-TITLE: Monthly all-han… · 14:00
-  Today · Tue 1 Dec
-  14:00–15:00  Monthly all-hands
-  15:00–16:00  Planning review   [Join button]
+TITLE: ⁨Monthly all-…⁩ at 14:00
+  Today · Tue, Dec 1
+  14:00 – 15:00  Monthly all-hands
+  15:00 – 16:00  Planning review   [Join button]
+  ALT: Join "Planning review"   [⌥]
     Roadmap Q1.pdf
     Home screen designs
     Google Doc
     +3 more
-  16:00–17:00  Focus time
-  16:30–17:00  Many links
+  16:00 – 17:00  Focus time
+  16:30 – 17:00  Many links
     example.com/a
     example.com/b
     example.com/c
     +2 more
 == 14:59
-TITLE: ▸ Monthly all-han… · 1m
-  Today · Tue 1 Dec
-  ▸ 14:00–15:00  Monthly all-hands
-  15:00–16:00  Planning review   [Join button]
+TITLE: ▸ ⁨Monthly all…⁩ · 1m left
+  Today · Tue, Dec 1
+  ▸ 14:00 – 15:00  Monthly all-hands
+  15:00 – 16:00  Planning review   [Join button]
+  ALT: Join "Planning review"   [⌥]
     Roadmap Q1.pdf
     Home screen designs
     Google Doc
     +3 more
-  16:00–17:00  Focus time
-  16:30–17:00  Many links
+  16:00 – 17:00  Focus time
+  16:30 – 17:00  Many links
     example.com/a
     example.com/b
     example.com/c
     +2 more
 == 15:00
-TITLE: ▸ Planning review · 1h
-  Today · Tue 1 Dec
-  ▸ 15:00–16:00  Planning review   [Join button]
+TITLE: ▸ ⁨Planning re…⁩ · 1h left
+  Today · Tue, Dec 1
+  ▸ 15:00 – 16:00  Planning review   [Join button]
+  ALT: Join "Planning review"   [⌥]
     Roadmap Q1.pdf
     Home screen designs
     Google Doc
     +3 more
-  16:00–17:00  Focus time
-  16:30–17:00  Many links
+  16:00 – 17:00  Focus time
+  16:30 – 17:00  Many links
     example.com/a
     example.com/b
     example.com/c
     +2 more
 == 16:59
-TITLE: ▸ Focus time · 1m
-  Today · Tue 1 Dec
-  ▸ 16:00–17:00  Focus time
-  ▸ 16:30–17:00  Many links
+TITLE: ▸ ⁨Focus time⁩ · 1m left
+  Today · Tue, Dec 1
+  ▸ 16:00 – 17:00  Focus time
+  ▸ 16:30 – 17:00  Many links
     example.com/a
     example.com/b
     example.com/c
@@ -138,10 +155,10 @@ TITLE: ▸ Focus time · 1m
 == 17:00
 TITLE:
 TOOLTIP:No more meetings today
-  Today · Tue 1 Dec
+  Today · Tue, Dec 1
     No more meetings today
 == 23:59
 TITLE:
 TOOLTIP:No more meetings today
-  Today · Tue 1 Dec
+  Today · Tue, Dec 1
     No more meetings today

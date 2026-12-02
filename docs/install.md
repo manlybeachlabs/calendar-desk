@@ -197,7 +197,7 @@ Choose **Settings & About…** in the Calendar Desk menu (`⌘,`). One page, no 
 - **Made by Manly Beach Labs**: Website, Follow on X, GitHub and AI Limiter.
 - **Uninstall Calendar Desk…**, and "Not affiliated with Google."
 
-The menu itself has only **Refresh now**, **Open Google Calendar**, **Settings & About…** and **Quit**.
+The menu itself has only **Refresh Now**, **Open Calendar Desk**, **Settings & About…** and **Quit Calendar Desk**.
 
 ## Start at login
 

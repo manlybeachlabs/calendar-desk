@@ -8,27 +8,56 @@ func idleSymbol(at date: Date) -> String {
     let hour = Calendar.current.component(.hour, from: date)
     return (5..<19).contains(hour) ? "beach.umbrella.fill" : "moon.stars.fill"
 }
+/// Times follow the Mac's 12 or 24 hour setting. NEXTCAL_LOCALE fixes the locale (tests).
+let menuLocale: Locale = ProcessInfo.processInfo.environment["NEXTCAL_LOCALE"].map { Locale(identifier: $0) } ?? Locale.current
+func makeTimeFormatter() -> DateFormatter { let f = DateFormatter(); f.locale = menuLocale; f.setLocalizedDateFormatFromTemplate("jmm"); return f }
 /// One formatter for the whole run (the title is refreshed every 20 seconds).
-let barTimeFormatter: DateFormatter = { let f = DateFormatter(); f.dateFormat = "HH:mm"; return f }()
+let barTimeFormatter: DateFormatter = makeTimeFormatter()
+func menuTime(_ d: Date) -> String { barTimeFormatter.string(from: d) }
 let idleTooltip = "No more meetings today"
 let defaultSymbol = "calendar"
+let barMaxWidth: CGFloat = 140
+let isolateStart = "\u{2068}", isolateEnd = "\u{2069}"   // keeps a right-to-left title from reordering the numbers around it
 
 /// What the menu bar item shows: some text next to the calendar symbol, or, with no meeting left today, no text and the idle symbol.
 struct BarLook: Equatable {
     var text: String        // empty = icon only
     var symbol: String
     var tooltip: String?
+    var spoken: String = "Calendar Desk"   // the VoiceOver label of the item
 }
+
+/// `prefix + title + suffix`, cut by width (not by characters) to `barMaxWidth` in the menu bar font; the title gives way, with "…".
+func fitBarText(prefix: String, title: String, suffix: String) -> String {
+    let font = NSFont.menuBarFont(ofSize: 0)
+    func width(_ t: String) -> CGFloat { (t as NSString).size(withAttributes: [.font: font]).width }
+    let chars = Array(title)
+    for n in stride(from: chars.count, through: 0, by: -1) {
+        let text = prefix + isolateStart + String(chars[0..<n]) + (n < chars.count ? "…" : "") + isolateEnd + suffix
+        if width(text) <= barMaxWidth || n == 0 { return text }
+    }
+    return prefix + suffix
+}
+func minutesWord(_ m: Int) -> String { m == 1 ? "1 minute" : "\(m) minutes" }
 
 /// `loaded`: events were fetched at least once. `failed`: the last fetch failed. `current`/`next`: the running meeting, the next one today.
 func barLook(loaded: Bool, failed: Bool, current: Event?, next: Event?, at t: Date) -> BarLook {
-    if !loaded { return BarLook(text: failed ? "Not connected" : "Loading…", symbol: defaultSymbol, tooltip: nil) }
-    if let c = current { return BarLook(text: "▸ \(short(c.title, 16)) · \(duration(max(1, Int(ceil(c.end.timeIntervalSince(t) / 60)))))", symbol: defaultSymbol, tooltip: nil) }   // ▸ = running, time = left
+    if !loaded {
+        return BarLook(text: failed ? "Not connected" : "Loading…", symbol: defaultSymbol, tooltip: nil, spoken: "Calendar Desk. " + (failed ? "Not connected" : "Loading"))
+    }
+    if let c = current {
+        let m = max(1, Int(ceil(c.end.timeIntervalSince(t) / 60)))
+        return BarLook(text: fitBarText(prefix: "▸ ", title: c.title, suffix: " · \(duration(m)) left"), symbol: defaultSymbol, tooltip: nil,   // ▸ = running
+                       spoken: "Calendar Desk. Now: \(c.title), \(minutesWord(m)) left")
+    }
     if let n = next {
         let m = Int(ceil(n.start.timeIntervalSince(t) / 60))
-        return BarLook(text: "\(short(n.title, 16)) · " + (m <= 60 ? "\(m)m" : barTimeFormatter.string(from: n.start)), symbol: defaultSymbol, tooltip: nil)
+        let soon = m <= 60
+        let when = menuTime(n.start)
+        return BarLook(text: fitBarText(prefix: "", title: n.title, suffix: soon ? " in \(m)m" : " at \(when)"), symbol: defaultSymbol, tooltip: nil,
+                       spoken: "Calendar Desk. Next: \(n.title), " + (soon ? "in \(minutesWord(m))" : "at \(when)"))
     }
-    return BarLook(text: "", symbol: idleSymbol(at: t), tooltip: idleTooltip)   // nothing left today: no text, just the fun icon
+    return BarLook(text: "", symbol: idleSymbol(at: t), tooltip: idleTooltip, spoken: "Calendar Desk. No more meetings today")   // nothing left today: no text, just the fun icon
 }
 
 /// The menu bar item: loads events, keeps the title fresh and builds the menu.
@@ -39,8 +68,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     var lastUpdated: Date?
     var lastError: String?
     var source: String?
-    let timeFmt: DateFormatter = { let f = DateFormatter(); f.dateFormat = "HH:mm"; return f }()
-    let dayFmt: DateFormatter = { let f = DateFormatter(); f.dateFormat = "EEE d MMM"; return f }()
+    var refusedRefresh = false   // the last "Refresh Now" was turned away by the one-minute gate: the data is up to date
+    var menuOpen = false
+    let timeFmt: DateFormatter = makeTimeFormatter()
+    let dayFmt: DateFormatter = { let f = DateFormatter(); f.locale = Locale(identifier: "en"); f.setLocalizedDateFormatFromTemplate("EEEdMMM"); return f }()   // day names stay English
+    let rangeFmt: DateIntervalFormatter = { let f = DateIntervalFormatter(); f.locale = menuLocale; f.timeStyle = .short; f.dateStyle = .none; return f }()
 
     func applicationWillTerminate(_ n: Notification) { gateCleanup() }   // the page hashes do not stay on disk after quit
 
@@ -66,6 +98,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             b.imagePosition = .imageLeading
         }
         item.autosaveName = "manly-calendar"
+        // after the Mac wakes: the network needs a moment, then fetch once (the gate lets .setup pass)
+        NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.didWakeNotification, object: nil, queue: .main) { [weak self] _ in
+            DispatchQueue.main.asyncAfter(deadline: .now() + 5) { self?.poll(.setup) }
+        }
         item.isVisible = true
         poll(.start)
         updateTitle()
@@ -81,7 +117,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         if reason == .showSettings { SettingsWindow.show() }   // from the Calendar app's "Calendar Desk Settings…"
         // Opening Calendar Desk opens the app: the Calendar window (not at login, not for the settings, not before the Welcome window has set it up).
         if launchOpensCalendarWindow(reason, calendarAppSetUp: calendarAppIsSetUp()) { openInCalendarApp(nil) }   // (a cold start renames the Calendar app first)
-        else { DispatchQueue.global(qos: .utility).async { CalendarAppName.ensure() } }   // an earlier build named it "Google Calendar"
+        else { DispatchQueue.global(qos: .utility).async { CalendarAppName.ensure() } }   // an earlier build named it after Google
         if ProcessInfo.processInfo.environment["NEXTCAL_DEBUG"] != nil {
             for t in [1.0, 4.0, 8.0] { DispatchQueue.main.asyncAfter(deadline: .now() + t) {
                 let w = self.item.button?.window
@@ -106,19 +142,23 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     var gate = RefreshGate()
 
     /// "Refresh now": a click by the user, still at most once a minute.
-    @objc func refresh() { poll(.manual) }
+    @objc func refresh() { if !poll(.manual) { refusedRefresh = true } }
 
-    func poll(_ trigger: RefreshGate.Trigger) {
-        guard gate.allow(trigger, at: now()) else { return }
+    @discardableResult
+    func poll(_ trigger: RefreshGate.Trigger) -> Bool {
+        guard gate.allow(trigger, at: now()) else { return false }
         let (from, to) = window()
         DispatchQueue.global(qos: .utility).async {
             let r = loadEvents(from: from, to: to)
             DispatchQueue.main.async {
                 if let ev = r.events { self.events = ev; self.lastUpdated = Date(); self.source = r.source }
                 self.lastError = r.problem
+                self.refusedRefresh = false
                 self.updateTitle()
+                if self.menuOpen { self.rebuild() }   // the open menu shows the new data
             }
         }
+        return true
     }
 
     var timed: [Event] { events.filter { !$0.allDay } }
@@ -143,7 +183,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         b.imagePosition = look.text.isEmpty ? .imageOnly : .imageLeading
         b.title = look.text.isEmpty ? "" : " " + look.text
         b.toolTip = look.tooltip
+        b.setAccessibilityLabel(look.spoken)
     }
+
+    func menuWillOpen(_ menu: NSMenu) { menuOpen = true }
+    func menuDidClose(_ menu: NSMenu) { menuOpen = false }
 
     func menuNeedsUpdate(_ menu: NSMenu) {
         rebuild()
@@ -151,16 +195,40 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         if ProcessInfo.processInfo.environment["NEXTCAL_DEBUG"] != nil { NSLog("manly-calendar debug: menu opens") }
     }
 
+    func symbol(_ name: String) -> NSImage? { NSImage(systemSymbolName: name, accessibilityDescription: nil) }
+
+    /// "Refresh Now" and "Open Calendar Desk": at the foot of every menu that has events or not.
+    func addRefreshAndOpen() {
+        let r = NSMenuItem(title: "Refresh Now", action: #selector(refresh), keyEquivalent: "r"); r.target = self
+        r.image = symbol("arrow.clockwise")
+        menu.addItem(r)
+        let o = NSMenuItem(title: "Open Calendar Desk", action: #selector(openCalendar), keyEquivalent: "o"); o.target = self
+        o.image = symbol("calendar")
+        menu.addItem(o)
+    }
+
+    /// An enabled item under a status line that has a way out: sign in again, or add the private address.
+    func addStatusAction(for line: String) {
+        switch Plain.action(for: line) {
+        case .signIn?:
+            let it = NSMenuItem(title: Plain.signInItem, action: #selector(signInAgain), keyEquivalent: ""); it.target = self
+            menu.addItem(it)
+        case .privateAddress?:
+            let it = NSMenuItem(title: Plain.addressItem, action: #selector(showSettings), keyEquivalent: ""); it.target = self
+            menu.addItem(it)
+        case nil: break
+        }
+    }
+
     func rebuild() {
         menu.removeAllItems()
         menu.minimumWidth = 400
         guard lastUpdated != nil else {   // nothing loaded yet: explain why and offer a way out
-            menu.addItem(withTitle: lastError.map { "⚠︎ \(short($0, 60))" } ?? "Loading…", action: nil, keyEquivalent: "")
+            let line = lastError ?? "Loading…"
+            menu.addItem(withTitle: lastError.map { "⚠︎ \(short($0, 60))" } ?? line, action: nil, keyEquivalent: "")
+            if let e = lastError { addStatusAction(for: e) }
             menu.addItem(.separator())
-            let r = NSMenuItem(title: "Refresh now", action: #selector(refresh), keyEquivalent: "r"); r.target = self
-            menu.addItem(r)
-            let o = NSMenuItem(title: "Open Google Calendar", action: #selector(openCalendar), keyEquivalent: "o"); o.target = self
-            menu.addItem(o)
+            addRefreshAndOpen()
             menu.addItem(.separator())
             addFooter()
             return
@@ -169,8 +237,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let days = [now(), cal.date(byAdding: .day, value: 1, to: now())!]
         for (i, day) in days.enumerated() {
             // today also lists a meeting that began before midnight and is still running (the bar shows it as running too)
-            let list = events.filter { cal.isDate($0.start, inSameDayAs: day) || ($0.allDay && $0.start <= day && $0.end > cal.startOfDay(for: day))
-                                       || (i == 0 && !$0.allDay && $0.start <= now() && $0.end > now()) }
+            let dayEvents = events.filter { cal.isDate($0.start, inSameDayAs: day) || ($0.allDay && $0.start <= day && $0.end > cal.startOfDay(for: day))
+                                            || (i == 0 && !$0.allDay && $0.start <= now() && $0.end > now()) }
+            let list = dayEvents
                 .filter { $0.allDay || $0.end > now() }   // upcoming (or running) only: finished meetings are hidden
                 .sorted { ($0.allDay ? 0 : 1, $0.start) < ($1.allDay ? 0 : 1, $1.start) }
             let head = NSMenuItem(title: (i == 0 ? "Today" : "Tomorrow") + " · " + dayFmt.string(from: day), action: nil, keyEquivalent: "")
@@ -179,7 +248,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             var seen = Set<String>()
             for e in list where seen.insert("\(e.uid)|\(e.start)").inserted {
                 let live = !e.allDay && e.start <= now() && e.end > now()
-                let when = e.allDay ? "All day" : "\(timeFmt.string(from: e.start))–\(timeFmt.string(from: e.end))"
+                let when = e.allDay ? "All day" : rangeFmt.string(from: e.start, to: e.end)
+                let spokenWhen = e.allDay ? "All day" : "\(timeFmt.string(from: e.start)) to \(timeFmt.string(from: e.end))"
                 let text = (live ? "▸ " : "") + "\(when)  \(short(e.title, 44))"
                 let m = NSMenuItem(title: text, action: #selector(openEvent(_:)), keyEquivalent: "")   // action = keyboard fallback
                 m.target = self
@@ -187,10 +257,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 m.representedObject = EventLinks(join: e.joinURL, page: page)
                 if !e.location.isEmpty && e.joinURL == nil { m.toolTip = e.location }
                 // Row click opens the event in the Calendar app; the Join button (if any) starts the call.
-                m.view = EventRowView(text: text, live: live, hasJoin: e.joinURL != nil,
+                m.view = EventRowView(text: text, live: live, hasJoin: e.joinURL != nil, title: e.title,
+                                      spoken: (live ? "Now: " : "") + "\(spokenWhen), \(e.title)" + (e.joinURL != nil ? ", has a call" : ""),
                                       onOpen: { openInCalendarApp(page) },
                                       onJoin: { if let j = e.joinURL { openJoinURL(j) } })
                 menu.addItem(m)
+                if let url = e.joinURL {   // holding ⌥ turns the row into its Join action (keyboard and VoiceOver users reach Join without the pill)
+                    let alt = NSMenuItem(title: "Join \"\(short(e.title, 36))\"", action: #selector(joinEvent(_:)), keyEquivalent: "")
+                    alt.target = self; alt.representedObject = EventLinks(join: url, page: nil)
+                    alt.isAlternate = true; alt.keyEquivalentModifierMask = .option
+                    menu.addItem(alt)
+                }
                 for l in e.links.prefix(3) { menu.addItem(linkItem(l)) }   // documents and links of the event, one click away
                 if e.links.count > 3 {
                     let more = NSMenuItem(title: "+\(e.links.count - 3) more", action: #selector(openEvent(_:)), keyEquivalent: "")
@@ -200,7 +277,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 }
             }
             if !list.contains(where: { !$0.allDay }) {
-                menu.addItem(withTitle: i == 0 ? "  No more meetings today" : "  No meetings", action: nil, keyEquivalent: "")
+                // "No more" only when the day had meetings and they are over
+                let hadMeetings = dayEvents.contains { !$0.allDay }
+                menu.addItem(withTitle: i == 0 ? (hadMeetings ? "  No more meetings today" : "  No meetings today") : "  No meetings", action: nil, keyEquivalent: "")
             }
             menu.addItem(.separator())
         }
@@ -209,13 +288,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             j.target = self; j.representedObject = EventLinks(join: url, page: nil)
             menu.addItem(j)
         }
-        let r = NSMenuItem(title: "Refresh now", action: #selector(refresh), keyEquivalent: "r"); r.target = self
-        menu.addItem(r)
-        let open = NSMenuItem(title: "Open Google Calendar", action: #selector(openCalendar), keyEquivalent: "o"); open.target = self
-        menu.addItem(open)
-        let src = source == "ics" ? "private address" : "live updates"
-        let status = lastError.map { "⚠︎ \(short($0, 64))" } ?? "Updated \(timeFmt.string(from: lastUpdated ?? now())) · \(src)"
-        menu.addItem(withTitle: status, action: nil, keyEquivalent: "")
+        addRefreshAndOpen()
+        if let err = lastError {
+            menu.addItem(withTitle: "⚠︎ \(short(err, 64))", action: nil, keyEquivalent: "")
+            addStatusAction(for: err)
+        } else {
+            let src = source == "ics" ? "private address" : "live updates"
+            let t = timeFmt.string(from: lastUpdated ?? now())
+            let text = refusedRefresh ? Plain.upToDate(t) : "Updated \(t) · \(src)"
+            let u = NSMenuItem(title: text, action: #selector(statusTapped), keyEquivalent: ""); u.target = self
+            u.view = StatusRowView(text: text)
+            menu.addItem(u)
+        }
         menu.addItem(.separator())
         addFooter()
     }
@@ -223,10 +307,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     /// The end of every menu: Settings & About… (⌘,) and Quit. Everything else lives in the Settings page.
     func addFooter() {
         let settings = NSMenuItem(title: "Settings & About…", action: #selector(showSettings), keyEquivalent: ","); settings.target = self
+        settings.image = symbol("gearshape")
         menu.addItem(settings)
-        menu.addItem(withTitle: "Quit", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+        menu.addItem(withTitle: "Quit Calendar Desk", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
     }
     @objc func showSettings() { SettingsWindow.show() }
+    @objc func signInAgain() { FirstRunWindow.show() }
+    @objc func statusTapped() {}   // the "Updated" line is a plain, readable row; a click only closes the menu
 
     func linkItem(_ l: EventLink) -> NSMenuItem {
         let it = NSMenuItem(title: short(l.title, 46), action: #selector(openLink(_:)), keyEquivalent: "")

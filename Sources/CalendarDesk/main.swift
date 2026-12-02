@@ -280,10 +280,12 @@ if CommandLine.arguments.contains("--menu") {
     if let tip = delegate.look.tooltip { print("TOOLTIP:\(tip)") }
     for m in delegate.menu.items {
         if m.isSeparatorItem { print("  ------"); continue }
+        if m.isAlternate { print("  ALT: \(m.title)   [⌥]"); continue }   // shown instead of the row above while ⌥ is held
         let key = m.keyEquivalent.isEmpty ? "" : "   [⌘\(m.keyEquivalent)]"
         let join = (m.representedObject as? EventLinks)?.join != nil && m.view != nil ? "   [Join button]" : ""
         print("  " + String(repeating: "  ", count: m.indentationLevel / 2) + m.title + key + join)
     }
+    print("SPOKEN:\(delegate.look.spoken)")   // the VoiceOver label of the menu bar item
     exit(0)
 }
 Config.prepareForLaunch()      // one-time copy from the early build: only here, never in the command-line modes

@@ -1,11 +1,13 @@
-40  Live updates paused. Using your address.
-32  Live updates paused for an hour.
-38  Live updates down. Using your address.
-38  Sign-in expired. Please sign in again.
+43  Live updates paused. Using private address.
+35  Live updates paused until 12:30 PM.
+41  Live updates down. Using private address.
+21  Signed out of Google.
+37  Google refused. Try signing in again.
 29  Can't reach Google right now.
 40  Google asked Calendar Desk to slow down.
-40  Couldn't read Google Calendar right now.
+38  Couldn't read your calendar right now.
 36  Couldn't read your calendar address.
 34  Can't reach your calendar address.
-37  Live updates are off. Add an address.
+44  Live updates are off. Add a private address.
 39  No calendar yet. Open Settings & About…
+29  Up to date · Updated 12:30 PM

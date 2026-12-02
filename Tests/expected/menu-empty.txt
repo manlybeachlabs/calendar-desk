@@ -1,15 +1,16 @@
 TITLE:
 ICON:beach.umbrella.fill
 TOOLTIP:No more meetings today
-  Today · Tue 1 Dec
-    No more meetings today
+  Today · Tue, Dec 1
+    No meetings today
   ------
-  Tomorrow · Wed 2 Dec
+  Tomorrow · Wed, Dec 2
     No meetings
   ------
-  Refresh now   [⌘r]
-  Open Google Calendar   [⌘o]
+  Refresh Now   [⌘r]
+  Open Calendar Desk   [⌘o]
   Updated 08:00 · private address
   ------
   Settings & About…   [⌘,]
-  Quit   [⌘q]
+  Quit Calendar Desk   [⌘q]
+SPOKEN:Calendar Desk. No more meetings today

@@ -12,6 +12,8 @@ final class JoinPill: NSView {
 
     override init(frame: NSRect) {
         super.init(frame: frame)
+        setAccessibilityElement(true)
+        setAccessibilityRole(.button)
         addTrackingArea(NSTrackingArea(rect: .zero, options: [.mouseEnteredAndExited, .activeAlways, .inVisibleRect], owner: self, userInfo: nil))
     }
     required init?(coder: NSCoder) { fatalError("not used") }
@@ -19,7 +21,11 @@ final class JoinPill: NSView {
     override func draw(_ dirtyRect: NSRect) {
         let ink = NSColor.labelColor.withAlphaComponent(0.78)
         NSColor.labelColor.withAlphaComponent(hovering ? 0.16 : 0.07).setFill()   // quiet neutral pill, a bit darker on hover
-        NSBezierPath(roundedRect: bounds, xRadius: bounds.height / 2, yRadius: bounds.height / 2).fill()
+        let shape = NSBezierPath(roundedRect: bounds.insetBy(dx: 0.5, dy: 0.5), xRadius: bounds.height / 2, yRadius: bounds.height / 2)
+        shape.fill()
+        if NSWorkspace.shared.accessibilityDisplayShouldIncreaseContrast {   // Increase Contrast: an outline instead of a faint fill
+            NSColor.labelColor.withAlphaComponent(0.6).setStroke(); shape.lineWidth = 1; shape.stroke()
+        }
         let text = NSAttributedString(string: "Join", attributes: [.font: NSFont.systemFont(ofSize: 11, weight: .medium), .foregroundColor: ink])
         let icon = NSImage(systemSymbolName: "video.fill", accessibilityDescription: "Join call")?
             .withSymbolConfiguration(NSImage.SymbolConfiguration(pointSize: 10, weight: .semibold).applying(.init(paletteColors: [ink])))
@@ -35,6 +41,27 @@ final class JoinPill: NSView {
     override func mouseEntered(with event: NSEvent) { hovering = true }
     override func mouseExited(with event: NSEvent) { hovering = false }
     override func mouseUp(with event: NSEvent) { enclosingMenuItem?.menu?.cancelTracking(); onClick() }
+    /// VoiceOver: the same as a click.
+    override func accessibilityPerformPress() -> Bool { enclosingMenuItem?.menu?.cancelTracking(); onClick(); return true }
+}
+
+/// The "Updated …" line: quiet, readable text in a row of its own (an enabled item, so VoiceOver reads it).
+final class StatusRowView: NSView {
+    init(text: String) {
+        super.init(frame: NSRect(x: 0, y: 0, width: 400, height: 22))
+        autoresizingMask = [.width]
+        let l = PassthroughLabel(labelWithString: text)
+        l.font = NSFont.menuFont(ofSize: 12)
+        l.textColor = .secondaryLabelColor
+        l.lineBreakMode = .byTruncatingTail
+        l.frame = NSRect(x: 14, y: 3, width: 370, height: 16)
+        l.autoresizingMask = [.width]
+        addSubview(l)
+        setAccessibilityElement(true)
+        setAccessibilityRole(.staticText)
+        setAccessibilityLabel(text)
+    }
+    required init?(coder: NSCoder) { fatalError("not used") }
 }
 
 /// One event row: the row (left) opens the event in the Calendar app, the Join pill (right) starts the call. Two separate targets.
@@ -45,15 +72,18 @@ final class EventRowView: NSView {
     private let onJoin: () -> Void
     private var hoveringEvent = false { didSet { needsDisplay = true } }
 
-    init(text: String, live: Bool, hasJoin: Bool, onOpen: @escaping () -> Void, onJoin: @escaping () -> Void) {
+    init(text: String, live: Bool, hasJoin: Bool, title: String, spoken: String, onOpen: @escaping () -> Void, onJoin: @escaping () -> Void) {
         label = PassthroughLabel(labelWithString: text)
         label.font = live ? NSFont.boldSystemFont(ofSize: 13) : NSFont.menuFont(ofSize: 0)
         label.lineBreakMode = .byTruncatingTail
         self.onOpen = onOpen
         self.onJoin = onJoin
-        if hasJoin { let p = JoinPill(frame: NSRect(x: 0, y: 0, width: 60, height: 22)); p.onClick = onJoin; pill = p } else { pill = nil }
+        if hasJoin { let p = JoinPill(frame: NSRect(x: 0, y: 0, width: 60, height: 22)); p.onClick = onJoin; p.setAccessibilityLabel("Join \(title)"); pill = p } else { pill = nil }
         super.init(frame: NSRect(x: 0, y: 0, width: 400, height: 28))
         autoresizingMask = [.width]
+        setAccessibilityElement(true)
+        setAccessibilityRole(.button)
+        setAccessibilityLabel(spoken)
         addSubview(label)
         if let p = pill { addSubview(p) }
         addTrackingArea(NSTrackingArea(rect: .zero, options: [.mouseEnteredAndExited, .mouseMoved, .activeAlways, .inVisibleRect], owner: self, userInfo: nil))
@@ -71,10 +101,21 @@ final class EventRowView: NSView {
         label.frame = NSRect(x: 14, y: (bounds.height - 17) / 2, width: max(0, eventAreaMaxX - 14 - 4), height: 17)
     }
 
+    /// Hover, or the keyboard highlight of the menu (arrow keys, Control-F8): the same selected look as a normal menu row.
+    private var selected: Bool { hoveringEvent || enclosingMenuItem?.isHighlighted == true }
+    override func accessibilityPerformPress() -> Bool { enclosingMenuItem?.menu?.cancelTracking(); onOpen(); return true }
+
     override func draw(_ dirtyRect: NSRect) {
-        guard hoveringEvent else { return }
-        NSColor.labelColor.withAlphaComponent(0.1).setFill()
-        NSBezierPath(roundedRect: NSRect(x: 5, y: 1, width: max(0, eventAreaMaxX - 5), height: bounds.height - 2), xRadius: 5, yRadius: 5).fill()
+        let on = selected
+        let ink: NSColor = on ? .selectedMenuItemTextColor : .labelColor
+        if label.textColor != ink { label.textColor = ink }
+        guard on else { return }
+        let shape = NSBezierPath(roundedRect: NSRect(x: 5, y: 1, width: max(0, eventAreaMaxX - 5), height: bounds.height - 2), xRadius: 5, yRadius: 5)
+        NSColor.selectedContentBackgroundColor.setFill()
+        shape.fill()
+        if NSWorkspace.shared.accessibilityDisplayShouldIncreaseContrast {
+            NSColor.labelColor.withAlphaComponent(0.6).setStroke(); shape.lineWidth = 1; shape.stroke()
+        }
     }
     private func track(_ e: NSEvent) { hoveringEvent = convert(e.locationInWindow, from: nil).x < eventAreaMaxX }
     override func mouseEntered(with event: NSEvent) { track(event) }

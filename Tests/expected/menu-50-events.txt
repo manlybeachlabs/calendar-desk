@@ -1,8 +1,9 @@
-TITLE: Event 01 · 60m
+TITLE: ⁨Event 01⁩ in 60m
 rows under Today: 30
 rows under Tomorrow: 20
 Join buttons: 16
-first: TITLE: Event 01 · 60m
-last of today:   11:25–11:30  Event 30   [Join button]
-last of tomorrow:   10:35–10:40  Event 50
-clicks that open something: 67
+first: TITLE: ⁨Event 01⁩ in 60m
+last of today:   11:25 – 11:30  Event 30   [Join button]
+  ALT: Join "Event 30"   [⌥]
+last of tomorrow:   10:35 – 10:40  Event 50
+clicks that open something: 83

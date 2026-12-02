@@ -14,7 +14,7 @@ SCRATCH=$(mktemp -d); trap 'rm -rf "$SCRATCH"' EXIT
 REAL_HOME_BEFORE_SCRATCH=$HOME
 export HOME="$SCRATCH/home" NEXTCAL_HOME="$SCRATCH/settings"; mkdir -p "$HOME" "$NEXTCAL_HOME"
 [ "${UPDATE:-0}" = 1 ] && echo "WARNING: UPDATE=1 rewrites ALL goldens; use UPDATE=<name> to rewrite one" >&2
-export NEXTCAL_ICS_FILE="$PWD/Tests/fixtures/sample.ics" NEXTCAL_TZ=Asia/Ho_Chi_Minh
+export NEXTCAL_ICS_FILE="$PWD/Tests/fixtures/sample.ics" NEXTCAL_TZ=Asia/Ho_Chi_Minh NEXTCAL_LOCALE=en_GB   # en_GB: 24-hour times whatever the Mac is set to
 fail=0
 
 check() {   # name, command...

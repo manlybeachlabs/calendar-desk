@@ -125,22 +125,37 @@ enum SettingsText {
 
 enum Plain {
     // Each sentence fits the 400 pt menu without being cut: at most 44 characters (checked by `--status-lines` in the tests).
-    static let pausedWithAddress = "Live updates paused. Using your address."
-    static let pausedNoAddress = "Live updates paused for an hour."
-    static let liveFailedWithAddress = "Live updates down. Using your address."
-    static let signedOut = "Sign-in expired. Please sign in again."
+    static let pausedWithAddress = "Live updates paused. Using private address."
+    static func pausedUntil(_ time: String) -> String { "Live updates paused until \(time)." }
+    static let pausedPrefix = "Live updates paused"
+    static let liveFailedWithAddress = "Live updates down. Using private address."
+    static let downPrefix = "Live updates down"
+    static let signedOut = "Signed out of Google."
+    static let googleRefused = "Google refused. Try signing in again."
     static let googleOffline = "Can't reach Google right now."
     static let slowDown = "Google asked Calendar Desk to slow down."
-    static let liveOther = "Couldn't read Google Calendar right now."
+    static let liveOther = "Couldn't read your calendar right now."
     static let addressUnreadable = "Couldn't read your calendar address."
     static let addressOffline = "Can't reach your calendar address."
-    static let liveOff = "Live updates are off. Add an address."
+    static let liveOff = "Live updates are off. Add a private address."
     static let noSource = "No calendar yet. Open Settings & About…"
+    static func upToDate(_ time: String) -> String { "Up to date · Updated \(time)" }
     static let maxLength = 44
 
+    /// What the item under a status line offers.
+    enum Action { case signIn, privateAddress }
+    static let signInItem = "Sign In Again…"
+    static let addressItem = "Use a Private Calendar Address…"
+    static func action(for line: String) -> Action? {
+        if line == signedOut || line == googleRefused { return .signIn }
+        if line.hasPrefix(pausedPrefix) || line.hasPrefix(downPrefix) { return .privateAddress }
+        return nil
+    }
+
+    /// Every sentence (the sample time stands in for the real one).
     static var all: [String] {
-        [pausedWithAddress, pausedNoAddress, liveFailedWithAddress, signedOut, googleOffline, slowDown, liveOther,
-         addressUnreadable, addressOffline, liveOff, noSource]
+        [pausedWithAddress, pausedUntil("12:30 PM"), liveFailedWithAddress, signedOut, googleRefused, googleOffline, slowDown, liveOther,
+         addressUnreadable, addressOffline, liveOff, noSource, upToDate("12:30 PM")]
     }
 
     /// A failure of live mode as one plain sentence.
@@ -149,7 +164,7 @@ enum Plain {
         switch e.kind {
         case .notSignedIn, .loginUnreadable: return signedOut
         case .offline: return googleOffline
-        case .http: return e.status == 401 ? signedOut : (e.status == 429 ? slowDown : liveOther)
+        case .http: return e.status == 401 ? signedOut : (e.status == 403 ? googleRefused : (e.status == 429 ? slowDown : liveOther))
         case .changed: return liveOther
         }
     }
