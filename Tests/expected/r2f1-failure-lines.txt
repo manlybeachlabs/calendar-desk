@@ -2,7 +2,7 @@
    reason admin: This needs a Mac administrator account.
    reason network: No internet connection. Connect and try again.
    reason clt-cancelled: Apple's installer was closed. Try again and click Install.
-   reason clt-timeout: Apple's installer did not finish. Try again.
-   reason brew: Homebrew did not install. Terminal says why.
-   reason pwa: Firefox PWA did not install. Terminal says why.
-   reason runtime: The Firefox engine did not download. Try again.
+   reason clt-timeout: Apple's installer did not finish. Try again. + note
+   reason brew: Homebrew did not install. + note
+   reason pwa: Firefox PWA did not install. + note
+   reason runtime: The Firefox engine did not download. Try again. + note

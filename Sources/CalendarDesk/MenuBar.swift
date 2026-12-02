@@ -98,6 +98,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     var events: [Event] = []
     var lastUpdated: Date?
     var lastError: String?
+    var lastLiveRead: Date?   // the last time a live read worked (the Welcome window asks, after "Sign In Again…")
     var source: String?
     /// Nil: follows the real state (the first-run flag). Tests (`--menu`): NEXTCAL_FAKE_SETUP=pending|done.
     var setUpOverride: Bool?
@@ -119,16 +120,30 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     func applicationDidFinishLaunching(_ n: Notification) {
         // One copy only: a second one (another copy of the app, or a start from the Calendar app's menu) hands over and quits.
-        if let id = Bundle.main.bundleIdentifier,
-           NSRunningApplication.runningApplications(withBundleIdentifier: id).contains(where: { $0.processIdentifier != ProcessInfo.processInfo.processIdentifier }) {
-            if CommandLine.arguments.contains("--show-settings") {
-                DistributedNotificationCenter.default().postNotificationName(AppDelegate.showSettingsName, object: nil, userInfo: nil, deliverImmediately: true)
+        // The exception: a copy that runs from the disk image can only say "drag me first", so the one from Applications takes over from it.
+        if let id = Bundle.main.bundleIdentifier {
+            let others = NSRunningApplication.runningApplications(withBundleIdentifier: id).filter { $0.processIdentifier != ProcessInfo.processInfo.processIdentifier }
+            if !others.isEmpty {
+                let fromImage = others.allSatisfy { app in
+                    guard let url = app.bundleURL else { return false }
+                    let ro = (try? url.resourceValues(forKeys: [.volumeIsReadOnlyKey]).volumeIsReadOnly) == true
+                    return runsFromDiskImage(path: url.path, volumeReadOnly: ro)
+                }
+                if launchHandover(otherFromDiskImage: fromImage, selfFromDiskImage: Requirements.runsFromDiskImageNow()) == .takeOver {
+                    others.forEach { $0.terminate() }
+                    for _ in 0..<30 where others.contains(where: { !$0.isTerminated }) { Thread.sleep(forTimeInterval: 0.1) }
+                    others.filter { !$0.isTerminated }.forEach { $0.forceTerminate() }
+                } else {
+                    if CommandLine.arguments.contains("--show-settings") {
+                        DistributedNotificationCenter.default().postNotificationName(AppDelegate.showSettingsName, object: nil, userInfo: nil, deliverImmediately: true)
+                    }
+                    exit(0)
+                }
             }
-            exit(0)
         }
         DistributedNotificationCenter.default().addObserver(forName: AppDelegate.showSettingsName, object: nil, queue: .main) { _ in SettingsWindow.show() }
-        // Settings and Welcome belong to a program with no menu of its own: while one of them is key it gets the small menu (Edit for the
-        // address field, ⌘Q, ⌘W), and the menu goes away when they close.
+        // Settings and Welcome belong to a program with no menu of its own: while one of them is key it gets the small menu (Edit,
+        // ⌘Q, ⌘W), and the menu goes away when they close.
         NotificationCenter.default.addObserver(forName: NSWindow.didBecomeKeyNotification, object: nil, queue: .main) { n in
             if n.object is AppWindow { NSApp.mainMenu = MinimalMenu.build() }
         }
@@ -154,16 +169,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let welcome = FirstRunWindow()
         welcome.onChanged = { [weak self] in self?.poll(.setup) }
         welcome.currentSource = { [weak self] in self?.source }
+        welcome.requestRead = { [weak self] in self?.poll(.setup) }
+        welcome.readWorked = { [weak self] since in (self?.lastLiveRead ?? .distantPast) > since }
         FirstRunWindow.shared = welcome
         SettingsWindow.shared.onChanged = { [weak self] in self?.poll(.setup) }
-        if !FirstRun.isDone { FirstRunWindow.show() }   // until the set-up is finished (a sign-in or a private address marks it done); the menu's "Set Up Calendar Desk…" opens it again
+        if !FirstRun.isDone { FirstRunWindow.show() }   // until the set-up is finished (a sign-in marks it done); the menu's "Set Up Calendar Desk…" opens it again
         else if FirstRun.installRequested, !ConnectFlow.isConnected() { FirstRunWindow.show() }   // the Terminal install ended and started Calendar Desk again
         let reason = launchReason(arguments: CommandLine.arguments, launchedAsLoginItem: launchedAsLoginItem())
         if loginStartsWindowApp(reason, calendarAppSetUp: calendarAppIsSetUp()) {   // one switch starts both parts, the window hidden
             hiddenStartUntil = Date().addingTimeInterval(20)
             startCalendarAppHidden()
         }
-        if reason == .showSettings { SettingsWindow.show() }   // from the Calendar app's "Calendar Desk Settings…"
+        if reason == .showSettings { SettingsWindow.show() }   // from the Calendar app's "Settings & More…"
         // Opening Calendar Desk opens the app: the Calendar window (not at login, not for the settings, not before the Welcome window has set it up).
         if launchOpensCalendarWindow(reason, calendarAppSetUp: calendarAppIsSetUp()) { openInCalendarApp(nil) }   // (a cold start renames the Calendar app first)
         else { DispatchQueue.global(qos: .utility).async { CalendarAppName.ensure() } }   // an earlier build named it after Google
@@ -182,6 +199,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
         if quitting { return true }
         if let t = hiddenStartUntil, Date() < t { return true }   // the hidden login start of the window app says hello with an `open`: stay hidden
+        if Requirements.runsFromDiskImageNow(), let copy = applicationsCopy() {   // macOS handed the open of the Applications copy to this one: start that one, it takes over
+            NSWorkspace.shared.openApplication(at: copy, configuration: { let c = NSWorkspace.OpenConfiguration(); c.createsNewApplicationInstance = true; return c }())
+            return true
+        }
         if !FirstRun.isDone { FirstRunWindow.show(); return true }   // set-up unfinished: a user launch shows the Welcome window again
         switch reopenAction(installRequested: FirstRun.installRequested, connected: ConnectFlow.isConnected(), hasVisibleWindows: flag, calendarAppSetUp: calendarAppIsSetUp()) {
         case .welcome: FirstRunWindow.show()
@@ -189,6 +210,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         case .settings: SettingsWindow.show()
         }
         return true
+    }
+
+    /// The copy of this app in /Applications, if there is one (and it is not this one).
+    func applicationsCopy() -> URL? {
+        let url = URL(fileURLWithPath: "/Applications").appendingPathComponent(Bundle.main.bundleURL.lastPathComponent)
+        return FileManager.default.fileExists(atPath: url.path) && url.path != Bundle.main.bundleURL.path ? url : nil
     }
 
     var gate = RefreshGate()
@@ -203,7 +230,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         DispatchQueue.global(qos: .utility).async {
             let r = loadEvents(from: from, to: to)
             DispatchQueue.main.async {
-                if let ev = r.events { self.events = ev; self.lastUpdated = Date(); self.source = r.source }
+                if let ev = r.events { self.events = ev; self.lastUpdated = Date(); self.source = r.source; if r.problem == nil, r.source == "calendar-app" { self.lastLiveRead = Date() } }
                 self.lastError = r.problem
                 self.refusedRefresh = false
                 self.updateTitle()
@@ -345,7 +372,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             }
             if shown.days[i].cut > 0 {   // a short screen: the rest of the day is one row that opens that day in the Calendar window
                 let n = shown.days[i].cut
-                let more = NSMenuItem(title: "\(n) more \(i == 0 ? "today" : "tomorrow")", action: #selector(openEvent(_:)), keyEquivalent: "")
+                let more = NSMenuItem(title: "\(n) more meetings \(i == 0 ? "today" : "tomorrow")", action: #selector(openEvent(_:)), keyEquivalent: "")
                 more.target = self; more.representedObject = EventLinks(join: nil, page: weekViewURL(eid: nil, start: day))
                 menu.addItem(more)
             } else if !list.contains(where: { !$0.allDay }) {

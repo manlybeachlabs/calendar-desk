@@ -19,7 +19,7 @@ r2f2_short_screen() {
   echo "$out" | grep -vE '^SPOKEN' | tail -n 16
   echo "ends with Quit: $([[ "$(echo "$out" | grep -v '^SPOKEN' | tail -n 1)" == *'Quit Calendar Desk'* ]] && echo yes || echo NO)"
   echo "the three Manly Beach Labs rows: $(echo "$out" | grep -cE 'Visit Manly Beach Labs|Follow Manly Beach Labs on X|View Calendar Desk on GitHub')"
-  echo "rows cut: $(echo "$out" | grep -E '^  [0-9]+ more (today|tomorrow)$' | tr '\n' '|')"
+  echo "rows cut: $(echo "$out" | grep -E '^  [0-9]+ more meetings (today|tomorrow)$' | tr '\n' '|')"
   echo "menu lines on the short screen: $(echo "$out" | wc -l | tr -d ' '); on a tall screen: $(NEXTCAL_ICS_FILE="$f" NEXTCAL_SCREEN_HEIGHT=5000 at 2026-12-01T08:00:00+07:00 "$BIN" --menu | wc -l | tr -d ' ')"
   echo "the first meeting keeps its place: $(echo "$out" | grep -m1 '^  [0-9].*Event 01')"
 }

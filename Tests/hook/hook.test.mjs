@@ -72,7 +72,7 @@ check("Calendar Desk's settings are opened by starting it with --show-settings (
 api.openSettings();
 check("openSettings runs /usr/bin/open with those arguments", launched.length === 1 && launched[0].file === "/usr/bin/open" && JSON.stringify(launched[0].args) === JSON.stringify(api.settingsOpenArgs()), JSON.stringify(launched));
 { // the menu bar program is gone: Settings & More… opens the removal steps on GitHub instead of doing nothing
-  const url = "https://github.com/manlybeachlabs/calendar-desk/blob/main/docs/install.md";
+  const url = "https://github.com/manlybeachlabs/calendar-desk/blob/main/docs/install.md#uninstall";
   const n = launched.length;
   launched[0].proc.exitValue = 0; launched[0].observer?.observe(null, "process-finished");
   check("when `open` of the menu bar program succeeds, nothing more is opened", launched.length === n);

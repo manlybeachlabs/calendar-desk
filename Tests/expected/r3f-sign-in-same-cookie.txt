@@ -1,0 +1,4 @@
+sign-in-again, same cookie, no live read: still signed out
+sign-in-again, same cookie, live read ok: signed in
+sign-in-again, new cookie, no live read: signed in
+sign-in-again, no cookie, live read ok: still signed out

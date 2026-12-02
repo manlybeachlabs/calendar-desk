@@ -33,6 +33,7 @@ enum Strings {
     static let signInButton = "Sign In to Google…"
     static let installButton = "Install in Terminal"
     static let showTerminalButton = "Show Terminal"
+    static let showAppleButton = "Show Apple's Installer"
     static let storageButton = "Open Storage Settings…"
     static let doneButton = "Done"
     static let storageURL = "x-apple.systempreferences:com.apple.settings.Storage"
@@ -57,8 +58,8 @@ enum Strings {
         case "network": return "No internet connection. Connect and try again."
         case "clt-cancelled": return "Apple's installer was closed. Try again and click Install."
         case "clt-timeout": return "Apple's installer did not finish. Try again."
-        case "brew": return "Homebrew did not install. Terminal says why."
-        case "pwa": return "Firefox PWA did not install. Terminal says why."
+        case "brew": return "Homebrew did not install."
+        case "pwa": return "Firefox PWA did not install."
         case "runtime": return "The Firefox engine did not download. Try again."
         default: return "That did not finish. Try again."
         }
@@ -66,6 +67,8 @@ enum Strings {
     /// The reasons the script can write, for the golden.
     static let failureReasons = ["admin", "network", "clt-cancelled", "clt-timeout", "brew", "pwa", "runtime"]
     static let failureNote = "The Terminal window shows what went wrong."
+    /// Only these reasons have something to read in Terminal (the others already say what to do).
+    static func failureHasNote(_ reason: String?) -> Bool { ["brew", "pwa", "runtime", "clt-timeout"].contains(reason ?? "") || !failureReasons.contains(reason ?? "") }
     static let lowSpaceLine = "Your Mac is almost out of space."
     static let lowSpaceNote = "Calendar Desk continues by itself when there's room."
     static let installed = "All the tools are installed."
@@ -84,14 +87,14 @@ enum Strings {
     static let terminalWelcome = "Setting up Calendar Desk. This takes a while. You can leave it running."
 
     /// `step`: the line for the waiting note, already worked out from the step marker. `failure`: the reason word of the last run.
-    static func look(_ stage: WelcomeStage, missing: [Requirement], step: String? = nil, failure: String? = nil, returning: Bool = false) -> WelcomeLook {
+    static func look(_ stage: WelcomeStage, missing: [Requirement], step: String? = nil, appleStep: Bool = false, failure: String? = nil, returning: Bool = false) -> WelcomeLook {
         let signLine = returning ? signInAgainLine : signInLine
         switch stage {
         case .moveFirst: return WelcomeLook(line: moveFirstLine)
         case .install: return WelcomeLook(line: installLine, tiles: missing, button: installButton, note: installNote, smallPrint: reassure(missing))
-        case .installFailed: return WelcomeLook(line: failureLine(failure), tiles: missing, button: installButton, note: failureNote)
+        case .installFailed: return WelcomeLook(line: failureLine(failure), tiles: missing, button: installButton, note: failureHasNote(failure) ? failureNote : nil)
         case .lowSpace: return WelcomeLook(line: lowSpaceLine, button: storageButton, note: lowSpaceNote)
-        case .waiting: return WelcomeLook(line: waitingLine, tiles: missing, button: showTerminalButton, note: step ?? waitingNoStep, busy: true)
+        case .waiting: return WelcomeLook(line: waitingLine, tiles: missing, button: appleStep ? showAppleButton : showTerminalButton, note: step ?? waitingNoStep, busy: true)
         case .flash: return WelcomeLook(line: installed)
         case .signIn: return WelcomeLook(line: signLine, button: signInButton, smallPrint: disclosure)
         case .preparing: return WelcomeLook(line: signLine, button: signInButton, buttonEnabled: false, note: preparing, busy: true, smallPrint: disclosure)
@@ -123,8 +126,9 @@ func welcomeStartStage(forceSignIn: Bool, connected: Bool, privateAddress: Bool,
 
 /// Pure. Whether the sign-in has happened. After "Sign In Again…" the cookie that was on disk before (`stale`) does not count:
 /// only a different one does.
-func welcomeConnected(cookiePresent: Bool, fingerprint: String?, stale: String?) -> Bool {
-    cookiePresent && (stale == nil || fingerprint != stale)
+/// A live read that worked after the window opened counts too (Google may keep the same cookie after a refusal or a re-confirmation).
+func welcomeConnected(cookiePresent: Bool, fingerprint: String?, stale: String?, liveReadOK: Bool = false) -> Bool {
+    cookiePresent && (stale == nil || fingerprint != stale || liveReadOK)
 }
 
 /// Pure. Whether the script is known to have started: it was seen, it runs now, or it left its "started" marker (a short script can
@@ -149,7 +153,7 @@ enum SettingsText {
     static let settingsHeading = "Settings"
     static let openAtLoginToggle = "Open at login"              // toggle label (not counted)
     static let liveToggle = "Live updates (unofficial)"         // toggle label (not counted)
-    static let liveHelp = "Asks Google's web service with your sign-in. May stop working."
+    static let liveHelp = "Asks Google's web service with your sign-in. May stop working. Off: no meetings in the menu."
     static let setupButton = "Set Up Calendar Desk…"
     static let madeHeading = "Made by \(Brand.name)"
     static let moreTools = "More free apps for your Mac."

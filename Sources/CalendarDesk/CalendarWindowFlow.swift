@@ -43,7 +43,7 @@ enum CalendarAppName {
 enum LaunchReason: String, CaseIterable {
     case user          // opened from Applications, Spotlight, Launchpad or the Dock
     case loginItem     // started by macOS when the person logged in
-    case showSettings  // "Calendar Desk Settings…" in the Calendar app: only the settings
+    case showSettings  // "Settings & More…" in the Calendar app: only the settings
     case background    // the Calendar app started it so the menu bar item is there: nothing to show
 }
 

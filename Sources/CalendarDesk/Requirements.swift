@@ -80,7 +80,23 @@ func runsFromDiskImage(path: String, volumeReadOnly: Bool) -> Bool {
     path.contains("/AppTranslocation/") || (path.hasPrefix("/Volumes/") && volumeReadOnly)
 }
 
+/// Pure. Two copies of the app are running (same bundle id): the one started from Applications takes over from a copy that runs from
+/// the disk image (that one can only say "drag me first"); in every other case the new copy hands over to the one already running.
+enum LaunchHandover: String { case takeOver, handOver }
+func launchHandover(otherFromDiskImage: Bool, selfFromDiskImage: Bool) -> LaunchHandover {
+    otherFromDiskImage && !selfFromDiskImage ? .takeOver : .handOver
+}
+
 extension Requirements {
+    /// Brings Apple's "Install Command Line Developer Tools" window forward; false when it is not running (the caller shows Terminal).
+    @discardableResult
+    static func showAppleInstaller() -> Bool {
+        let app = NSWorkspace.shared.runningApplications.first {
+            $0.bundleIdentifier == "com.apple.dt.CommandLineTools.installondemand" || $0.localizedName == "Install Command Line Developer Tools"
+        }
+        guard let a = app else { return false }
+        return a.activate(options: [.activateIgnoringOtherApps])
+    }
     /// NEXTCAL_FAKE_LOCATION=dmg|applications (tests) overrides where the app is believed to run from.
     static func runsFromDiskImageNow() -> Bool {
         switch ProcessInfo.processInfo.environment["NEXTCAL_FAKE_LOCATION"] {

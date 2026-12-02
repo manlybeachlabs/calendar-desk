@@ -31,7 +31,7 @@ Calendar Desk's live mode is **unofficial**. It does not use Google's Calendar A
 - That may conflict with Google's API terms.
 - Google can change or block it at any time, so it may stop working.
 - You use it at your own risk. Calendar Desk is not affiliated with Google. The name Calendar Desk is the maker's own; "Google Calendar" is a trademark of Google LLC.
-- You can switch live mode off at any time: **Live updates (unofficial)** in Settings & More. Its help line says the same in one sentence: "Asks Google's web service with your sign-in. May stop working."
+- You can switch live mode off at any time: **Live updates (unofficial)** in Settings & More. Its help line says the same in one sentence: "Asks Google's web service with your sign-in. May stop working. Off: no meetings in the menu."
 
 More in [Privacy](#privacy), [Limits](#limits-you-should-know) and [docs/privacy.md](docs/privacy.md).
 

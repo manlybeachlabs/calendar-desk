@@ -44,29 +44,6 @@ enum ConnectFlow {
     }
 }
 
-/// Google's "Secret address in iCal format". NEXTCAL_ALLOW_ANY_ICS=1 (tests only) also accepts a file path, file:// or any http(s) address.
-func isAcceptableICSAddress(_ s: String) -> Bool {
-    if s.hasPrefix("https://calendar.google.com/calendar/ical/"), s.hasSuffix(".ics") { return true }
-    guard ProcessInfo.processInfo.environment["NEXTCAL_ALLOW_ANY_ICS"] == "1" else { return false }
-    return s.hasPrefix("http://") || s.hasPrefix("https://") || s.hasPrefix("file://") || s.hasPrefix("/")
-}
-
-/// Saves and checks a calendar address: reads it once, stores it privately only if it works. Calls back on the main thread.
-func connectAddress(_ address: String, done: @escaping (Result<Int, Error>) -> Void) {
-    let (from, to) = CalendarDesk.window()
-    DispatchQueue.global(qos: .userInitiated).async {
-        do {
-            let events = try ICSProvider(source: address).fetch(from: from, to: to)
-            writePrivate(Data(address.utf8), to: Config.icsURLFile)   // owner-only file, never shown
-            FirstRun.markDone()   // a private address is a finished set-up too
-            DispatchQueue.main.async { done(.success(events.count)) }
-        } catch {
-            logDetail("calendar address: \(error.localizedDescription)")
-            DispatchQueue.main.async { done(.failure(error)) }
-        }
-    }
-}
-
 /// Technical detail for people who debug: goes to a log file in the settings folder, never into a window.
 private var lastLoggedDetail = ""
 func logDetail(_ text: String) {
@@ -124,6 +101,12 @@ final class FirstRunWindow: NSObject, NSWindowDelegate {
     /// After "Sign In Again…": the session that was on disk when the window opened. It does not count as a sign-in.
     private var staleSession: String?
     private var forcedSignIn = false
+    /// After "Sign In Again…" with the same cookie: a live read that worked after this moment counts as signed in.
+    private var liveReadSince = Date()
+    private var ticks = 0
+    /// Set by the menu bar part: asks for a live read now, and says whether one worked after the given moment.
+    var requestRead: () -> Void = {}
+    var readWorked: (Date) -> Bool = { _ in false }
 
     static func show(forceSignIn: Bool = false) {
         if shared == nil { shared = FirstRunWindow() }
@@ -132,7 +115,8 @@ final class FirstRunWindow: NSObject, NSWindowDelegate {
     /// Signed in now? After "Sign In Again…" the old cookie does not count; only a new one does.
     private func connectedNow() -> Bool {
         guard ConnectFlow.isConnected() else { return false }
-        return welcomeConnected(cookiePresent: true, fingerprint: ConnectFlow.fingerprint(), stale: forcedSignIn ? staleSession : nil)
+        return welcomeConnected(cookiePresent: true, fingerprint: ConnectFlow.fingerprint(), stale: forcedSignIn ? staleSession : nil,
+                                liveReadOK: forcedSignIn && readWorked(liveReadSince))
     }
     /// Tests (`--clipping`): builds the window and measures every text in the given stages.
     func clippingReport(stages: [WelcomeStage]) -> [String] {
@@ -167,8 +151,9 @@ final class FirstRunWindow: NSObject, NSWindowDelegate {
         errorText = nil; failureReason = nil
         let running = FileManager.default.fileExists(atPath: Requirements.runningMarker.path)
         let missing = !Requirements.missing().isEmpty
-        forcedSignIn = forceSignIn && !missing; staleSession = forcedSignIn ? ConnectFlow.fingerprint() : nil
-        stage = welcomeStartStage(forceSignIn: forcedSignIn, connected: ConnectFlow.isConnected(), privateAddress: currentSource() == "ics", missing: missing,
+        forcedSignIn = forceSignIn && !missing; staleSession = forcedSignIn ? ConnectFlow.fingerprint() : nil   // the cookie rule only applies when nothing is missing
+        liveReadSince = Date(); ticks = 0
+        stage = welcomeStartStage(forceSignIn: forceSignIn, connected: ConnectFlow.isConnected(), privateAddress: currentSource() == "ics", missing: missing,
                                   scriptRunning: running, lowSpace: missing && FreeSpace.isLow(), fromDiskImage: Requirements.runsFromDiskImageNow())
         if stage == .done { FirstRun.markDone() }
         if stage == .waiting { sawInstaller = true; installItems = Requirements.missing() } else { sawInstaller = false }
@@ -182,6 +167,7 @@ final class FirstRunWindow: NSObject, NSWindowDelegate {
     /// Closed windows are dropped (views, images); "Set Up Calendar Desk…" builds a fresh one.
     func windowWillClose(_ notification: Notification) {
         ticker?.invalidate(); ticker = nil
+        if stage == .moveFirst { DispatchQueue.main.async { NSApp.terminate(nil) } }   // the copy on the disk image can do nothing else; quitting lets the image be ejected
         DispatchQueue.main.async { [weak self] in self?.panel?.delegate = nil; self?.panel = nil }   // after the window has finished closing
         scheduleMemoryRelief()
     }
@@ -292,7 +278,7 @@ final class FirstRunWindow: NSObject, NSWindowDelegate {
         let missing = Requirements.missing()
         let items = stage == .waiting ? installItems : missing
         let marker = (try? String(contentsOf: Requirements.stepMarker, encoding: .utf8))?.trimmingCharacters(in: .whitespacesAndNewlines)
-        let look = Strings.look(stage, missing: items, step: waitingStepNote(marker: marker, items: items), failure: failureReason, returning: FirstRun.isDone)
+        let look = Strings.look(stage, missing: items, step: waitingStepNote(marker: marker, items: items), appleStep: marker == "clt", failure: failureReason, returning: FirstRun.isDone)
         lineLabel.stringValue = look.line ?? ""; lineLabel.isHidden = look.line == nil
         let current = marker.flatMap { Requirement(rawValue: $0) }.flatMap { items.firstIndex(of: $0) }
         tileRow.arrangedSubviews.forEach { tileRow.removeArrangedSubview($0); $0.removeFromSuperview() }
@@ -347,6 +333,8 @@ final class FirstRunWindow: NSObject, NSWindowDelegate {
         case .signIn, .watching, .stillWaiting:
             if stage == .watching, Date().timeIntervalSince(watchStarted) > ConnectFlow.timeout { stage = .stillWaiting; errorText = nil; render(); return }
             if stage == .signIn, !Requirements.missing().isEmpty { stage = installStage(); render(); return }   // something was removed meanwhile
+            ticks += 1
+            if forcedSignIn, stage != .signIn, ticks % 5 == 0 { requestRead() }   // every 10 s: the same cookie does not tell, a working read does
             DispatchQueue.global(qos: .utility).async {
                 let connected = self.connectedNow()
                 DispatchQueue.main.async { if connected, self.stage == .signIn || self.stage == .watching || self.stage == .stillWaiting { self.signedIn() } }
@@ -382,7 +370,10 @@ final class FirstRunWindow: NSObject, NSWindowDelegate {
         errorText = nil
         switch stage {
         case .install, .installFailed: installInTerminal()
-        case .waiting: NSWorkspace.shared.open(URL(fileURLWithPath: "/System/Applications/Utilities/Terminal.app"))
+        case .waiting:
+            let marker = (try? String(contentsOf: Requirements.stepMarker, encoding: .utf8))?.trimmingCharacters(in: .whitespacesAndNewlines)
+            if marker == "clt", Requirements.showAppleInstaller() { break }
+            NSWorkspace.shared.open(URL(fileURLWithPath: "/System/Applications/Utilities/Terminal.app"))
         case .lowSpace: if let u = URL(string: Strings.storageURL) { NSWorkspace.shared.open(u) }
         case .signIn, .watching, .stillWaiting: signIn()
         case .done: panel?.close()

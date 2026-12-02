@@ -1,7 +1,7 @@
-  38 more today
+  38 more meetings today
   ------
   Tomorrow · Wed, Dec 2
-  20 more tomorrow
+  20 more meetings tomorrow
   ------
   Refresh Now   [⌘r]
   Open Calendar Desk   [⌘o]
@@ -16,6 +16,6 @@
   Quit Calendar Desk   [⌘q]
 ends with Quit: yes
 the three Manly Beach Labs rows: 3
-rows cut:   38 more today|  20 more tomorrow|
+rows cut:   38 more meetings today|  20 more meetings tomorrow|
 menu lines on the short screen: 40; on a tall screen: 157
 the first meeting keeps its place:   09:00 – 09:05  Event 01

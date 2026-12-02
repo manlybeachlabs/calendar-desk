@@ -3,10 +3,10 @@ header and text:
   dev build · Free and open source (MIT)
   What's new
   Settings
-  Asks Google's web service with your sign-in. May stop working.
+  Asks Google's web service with your sign-in. May stop working. Off: no meetings in the menu.
   Made by Manly Beach Labs
   More free apps for your Mac.
 toggles (not counted): Open at login: off; Live updates (unofficial): on
 buttons (not counted): Set Up Calendar Desk… | Website | Follow on X | GitHub
 result line, one at a time:
-visible words: 34 at rest, 34 with the longest result line (limit 70)
+visible words: 40 at rest, 40 with the longest result line (limit 70)
