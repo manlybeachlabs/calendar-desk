@@ -54,8 +54,7 @@ enum Strings {
     static let stopInfo = "Finished steps are kept. Press Install to start again."
     static let stopButton = "Stop"
     static let keepButton = "Keep Going"
-    static let passwordLabel = "Mac password"
-    static let passwordHint = "Type your Mac password below. Nothing shows while you type."
+    static let passwordHint = "Your Mac asks for its password in the box below. Type it there and press Return. Nothing shows while you type."
     static let appleOwnWindowLine = "Apple's own installer is open. Click Install there."
     /// Apple's Developer Tools are free but not open source as a package, so "open source" is only said when they are not in the list.
     static func reassure(_ missing: [Requirement]) -> String {

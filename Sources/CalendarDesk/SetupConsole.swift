@@ -1,5 +1,6 @@
 import Foundation
 import Darwin
+import AppKit
 
 // MARK: - The setup inside the Welcome window
 // Calendar Desk runs its own setup script in a pseudo-terminal and shows the output in a read-only pane. Three pure parts (text
@@ -187,6 +188,25 @@ extension Strings {
 
 // MARK: The runner (pseudo-terminal)
 
+/// The setup pane: shows the terminal's text and, like Terminal, sends what is typed into it to the terminal.
+final class TerminalPaneView: NSTextView {
+    override var acceptsFirstResponder: Bool { true }
+    override func keyDown(with e: NSEvent) {
+        let runner = SetupRunner.shared
+        guard runner.running else { return super.keyDown(with: e) }
+        switch e.keyCode {
+        case 36, 76: runner.type([13])                      // Return, Enter
+        case 51: runner.type([127])                         // Delete (backspace)
+        case 53, 123, 124, 125, 126: return                 // Esc and arrows: nothing
+        default:
+            if e.modifierFlags.contains(.command) { return super.keyDown(with: e) }   // ⌘C, ⌘A keep working
+            if e.modifierFlags.contains(.control), let c = e.charactersIgnoringModifiers?.lowercased().unicodeScalars.first,
+               c.value >= 97, c.value <= 122 { runner.type([UInt8(c.value - 96)]); return }   // Ctrl-letter
+            if let s = e.characters, !s.isEmpty { runner.type(Array(s.utf8)) }
+        }
+    }
+}
+
 final class SetupRunner {
     static let shared = SetupRunner()
 
@@ -305,12 +325,14 @@ final class SetupRunner {
         onExit?(code, cancelled)
     }
 
-    /// One line to the script's terminal (a password for sudo). Nothing is kept.
-    func send(_ line: String) {
-        guard running, master >= 0, wantsHiddenLine else { return }   // only while the terminal hides the typing (never shown, never logged)
-        let bytes = Array((line + "\n").utf8)
+    /// Keystrokes typed into the pane go straight to the script's terminal, as in Terminal: macOS's own prompt ("Password:")
+    /// reads them, and while it hides the typing nothing is shown. Calendar Desk keeps no copy.
+    func type(_ bytes: [UInt8]) {
+        guard running, master >= 0, !bytes.isEmpty else { return }
         _ = bytes.withUnsafeBufferPointer { write(master, $0.baseAddress, $0.count) }
     }
+    /// Tests: one line typed into the terminal.
+    func send(_ line: String) { type(Array((line + "\r").utf8)) }
 
     /// Ctrl-C to the script; if it is still there after 2 seconds, SIGTERM to its whole group; after 2 more, SIGKILL.
     func cancel() {

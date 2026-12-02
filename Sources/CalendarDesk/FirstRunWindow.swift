@@ -114,9 +114,7 @@ final class FirstRunWindow: NSObject, NSWindowDelegate {
     private var percentLabel = NSTextField(labelWithString: "0 %")
     private var statusLabel = NSTextField(labelWithString: "")
     private var appleButton = NSButton(title: Strings.showAppleButton, target: nil, action: nil)
-    private var passwordRow = NSStackView()
-    private var passwordField = NSSecureTextField()
-    private var passwordHint = NSTextField(wrappingLabelWithString: Strings.passwordHint)
+    private var askedPassword = false
     private var paneScroll = NSScrollView()
     private var paneText = NSTextView()
     private var detailsToggle = NSButton(title: Strings.hideDetails, target: nil, action: nil)
@@ -499,23 +497,16 @@ extension FirstRunWindow {
         appleButton.bezelStyle = .rounded; appleButton.controlSize = .small; appleButton.isHidden = true
         let statusRow = NSStackView(views: [statusLabel, appleButton]); statusRow.orientation = .horizontal; statusRow.spacing = 8; statusRow.alignment = .centerY
         // the pane: read-only, dark, monospaced, about 10 lines
-        paneText = NSTextView(); paneText.isEditable = false; paneText.isSelectable = true; paneText.isRichText = false
+        paneText = TerminalPaneView(); paneText.isEditable = false; paneText.isSelectable = true; paneText.isRichText = false
         paneText.drawsBackground = true; paneText.backgroundColor = NSColor(white: 0.09, alpha: 1); paneText.textColor = NSColor(white: 0.88, alpha: 1)
         paneText.font = .monospacedSystemFont(ofSize: 11, weight: .regular); paneText.textContainerInset = NSSize(width: 6, height: 6)
         paneText.isVerticallyResizable = true; paneText.isHorizontallyResizable = false; paneText.autoresizingMask = [.width]
         paneText.textContainer?.widthTracksTextView = true
-        paneText.setAccessibilityLabel("Setup details")
+        paneText.setAccessibilityLabel("Setup terminal")
         paneScroll = NSScrollView(); paneScroll.documentView = paneText; paneScroll.hasVerticalScroller = true; paneScroll.drawsBackground = true
         paneScroll.backgroundColor = paneText.backgroundColor; paneScroll.borderType = .noBorder; paneScroll.wantsLayer = true; paneScroll.layer?.cornerRadius = 6
         paneScroll.translatesAutoresizingMaskIntoConstraints = false; paneScroll.setAccessibilityIdentifier("details")
         paneScroll.heightAnchor.constraint(equalToConstant: 170).isActive = true
-        passwordHint.isHidden = true
-        passwordField = NSSecureTextField(); passwordField.placeholderString = Strings.passwordLabel; passwordField.target = self; passwordField.action = #selector(passwordEntered)
-        passwordField.setAccessibilityLabel(Strings.passwordLabel); passwordField.setAccessibilityIdentifier("password")
-        passwordField.translatesAutoresizingMaskIntoConstraints = false; passwordField.widthAnchor.constraint(equalToConstant: 220).isActive = true
-        let pl = label(Strings.passwordLabel, size: 12, color: .secondaryLabelColor)
-        passwordRow = NSStackView(views: [pl, passwordField]); passwordRow.orientation = .horizontal; passwordRow.spacing = 8; passwordRow.alignment = .centerY
-        passwordRow.isHidden = true; passwordRow.setAccessibilityIdentifier("password-row")
         for (b, sel, id) in [(detailsToggle, #selector(toggleDetails), "details-toggle"), (terminalLink, #selector(openInTerminalClicked), "terminal-link")] {
             b.target = self; b.action = sel; b.isBordered = false; b.focusRingType = .none; b.setAccessibilityIdentifier(id)
             b.attributedTitle = NSAttributedString(string: b.title, attributes: [.font: NSFont.systemFont(ofSize: 11), .foregroundColor: NSColor.secondaryLabelColor,
@@ -526,7 +517,7 @@ extension FirstRunWindow {
         cancelButton.setAccessibilityIdentifier("cancel")
         let spacer = NSView(); spacer.setContentHuggingPriority(.defaultLow, for: .horizontal)
         let bottom = NSStackView(views: [detailsToggle, spacer, terminalLink, cancelButton]); bottom.orientation = .horizontal; bottom.spacing = 12; bottom.alignment = .centerY
-        installingView = NSStackView(views: [checklist, barRow, statusRow, paneScroll, passwordRow, bottom])
+        installingView = NSStackView(views: [checklist, barRow, statusRow, paneScroll, bottom])
         installingView.orientation = .vertical; installingView.alignment = .centerX; installingView.spacing = 10
         installingView.setCustomSpacing(16, after: checklist); installingView.setAccessibilityIdentifier("installing")
         installingView.isHidden = true
@@ -580,10 +571,14 @@ extension FirstRunWindow {
         let status = wantsPassword ? Strings.passwordHint : Strings.installStatus(item: st.current, percent: st.current.flatMap { st.percents[$0] }, appleWindow: appleOpen)
         if status != statusLabel.stringValue { statusLabel.stringValue = status; announce(status, ""); changedLayout = true }
         if appleButton.isHidden == appleOpen { appleButton.isHidden = !appleOpen }
-        if passwordRow.isHidden == wantsPassword {
-            if !wantsPassword { passwordField.stringValue = "" }   // cleared before the row hides: nothing half typed is sent
-            passwordRow.isHidden = !wantsPassword; changedLayout = true
-            if wantsPassword { panel?.makeFirstResponder(passwordField) }
+        if askedPassword != wantsPassword {   // macOS's own prompt waits in the terminal: show it, put the typing there, outline it
+            askedPassword = wantsPassword
+            if wantsPassword {
+                if !detailsShown { toggleDetails() }
+                panel?.makeFirstResponder(paneText)
+            }
+            paneScroll.layer?.borderWidth = wantsPassword ? 2 : 0
+            paneScroll.layer?.borderColor = NSColor.controlAccentColor.cgColor
         }
         if paneScroll.isHidden == detailsShown { paneScroll.isHidden = !detailsShown; changedLayout = true }
         if paneRevision != runner.console.revision {
@@ -595,10 +590,6 @@ extension FirstRunWindow {
         if changedLayout { fit() }
     }
 
-    @objc fileprivate func passwordEntered() {
-        SetupRunner.shared.send(passwordField.stringValue)
-        passwordField.stringValue = ""
-    }
     @objc fileprivate func toggleDetails() {
         detailsShown.toggle()
         detailsToggle.title = detailsShown ? Strings.hideDetails : Strings.showDetails; styleLinks()
