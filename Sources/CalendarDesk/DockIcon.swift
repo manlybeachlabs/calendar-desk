@@ -333,7 +333,7 @@ enum DockIcon {
         if (topic === "domwindowopened") subject.addEventListener("DOMContentLoaded", () => tweak(subject), { once: true });
       },
     });
-    Services.obs.addObserver({ observe(subject) { applyDockIcon(); guardPreferences(subject); setTimeout(() => { tweak(subject); guardPreferences(subject); brandWindow(subject); dockMenu(); startTimers(); startCalendarDesk(); }, 1500); } }, "browser-delayed-startup-finished");
+    Services.obs.addObserver({ observe(subject) { applyDockIcon(); guardPreferences(subject); brandWindow(subject); setTimeout(() => { tweak(subject); guardPreferences(subject); brandWindow(subject); dockMenu(); startTimers(); startCalendarDesk(); }, 1500); } }, "browser-delayed-startup-finished");
     Services.obs.addObserver({ observe() { quitCalendarDesk(); } }, "quit-application-granted");
     for (const win of Services.wm.getEnumerator("navigator:browser")) setTimeout(() => { tweak(win); guardPreferences(win); brandWindow(win); startTimers(); }, 500);
     setTimeout(dockMenu, 8000);

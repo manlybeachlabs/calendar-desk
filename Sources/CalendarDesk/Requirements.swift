@@ -185,6 +185,7 @@ enum Requirements {
         let list = items.map { "#   - " + $0.sentence }.joined(separator: "\n")
         let say = { (r: Requirement, text: String) in installStepLine(r, items: items, text) }
         let skip = { (r: Requirement) in "\(r.name): already installed. Skipping." }
+        let done = { (r: Requirement) in "\(r.name): installed." }
         let q = shellQuote
         return #"""
         #!/bin/bash
@@ -423,6 +424,10 @@ enum Requirements {
         id -Gn | grep -qw admin || stop admin "This needs a Mac administrator account."
         curl -fsI https://github.com --connect-timeout 15 >/dev/null || stop network "No internet connection. Connect and try again."
 
+        # what was there before this run (the administrator steps may install Apple's tools and Homebrew before their own steps)
+        CLT_AT_START=0; xcode-select -p >/dev/null 2>&1 && CLT_AT_START=1
+        BREW_AT_START=0; command -v brew >/dev/null 2>&1 && BREW_AT_START=1
+
         # The Firefox engine downloads in the background while the other steps run.
         [ -d "$RUNTIME_APP" ] || start_engine_download
 
@@ -446,7 +451,7 @@ enum Requirements {
 
         emit "step clt"; echo clt > "$STEP"
         if xcode-select -p >/dev/null 2>&1; then
-          echo \#(q(skip(.clt)))
+          if [ "$CLT_AT_START" = 1 ]; then echo \#(q(skip(.clt))); else echo \#(q(done(.clt))); fi
         else
           echo \#(q(say(.clt, "Apple Developer Tools (Apple's command line tools).")))
           # Homebrew's own route (softwareupdate), without Apple's window (in the Welcome window the administrator steps did it)
@@ -482,7 +487,7 @@ enum Requirements {
 
         emit "step brew"; echo brew > "$STEP"
         if command -v brew >/dev/null 2>&1; then
-          echo \#(q(skip(.brew)))
+          if [ "$BREW_AT_START" = 1 ]; then echo \#(q(skip(.brew))); else echo \#(q(done(.brew))); fi
         else
           echo \#(q(say(.brew, "installing Homebrew with Homebrew's own installer.")))
           if [ "$PKG_ROUTE" = 1 ]; then

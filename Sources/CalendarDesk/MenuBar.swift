@@ -182,7 +182,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
         if reason == .showSettings { SettingsWindow.show() }   // from the Calendar app's "Settings & More…"
         // Opening Calendar Desk opens the app: the Calendar window (not at login, not for the settings, not before the Welcome window has set it up).
-        if launchOpensCalendarWindow(reason, calendarAppSetUp: calendarAppIsSetUp()) { openInCalendarApp(nil) }   // (a cold start renames the Calendar app first)
+        // set-up unfinished (not signed in yet): the Welcome window alone, in front; its Sign In opens the Calendar window
+        if launchOpensCalendarWindow(reason, calendarAppSetUp: calendarAppIsSetUp()), FirstRun.isDone { openInCalendarApp(nil) }   // (a cold start renames the Calendar app first)
         else { DispatchQueue.global(qos: .utility).async { CalendarAppName.ensure() } }   // an earlier build named it after Google
         if ProcessInfo.processInfo.environment["NEXTCAL_DEBUG"] != nil {
             for t in [1.0, 4.0, 8.0] { DispatchQueue.main.asyncAfter(deadline: .now() + t) {
