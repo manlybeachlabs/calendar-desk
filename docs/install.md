@@ -23,7 +23,7 @@ Next: the welcome window, below.
 
 One window, one button. The button changes by itself:
 
-1. **Welcome and tiles.** Shown only when something is missing. The window says "Let's get your meetings into your menu bar." and shows one tile for each missing tool, built from the check, so the tiles are exactly what will be installed: **Homebrew** ("Installs Mac tools"), **Apple Developer Tools** ("From Apple"; these are Apple's Command Line Tools), **Firefox PWA** ("Calendar as an app") and **Firefox** ("From Mozilla"; the Firefox engine). The tiles are our own drawings, not the tools' logos. Under them the window says "All free and well known." and "A few minutes. Terminal may ask for your password." (when only Firefox PWA and Firefox are missing it says "All free, open source and well known.", which is true for those two). The window shows no sizes; the sizes are in the table below, and the Terminal window prints what it downloads. Click **Install in Terminal** and a new Terminal window opens and runs the install script (below). When it says "All set. Returning to Calendar Desk…", Calendar Desk comes to the front by itself and the button becomes the next one. If you close Terminal early, the button is available again. If your Mac has very little free disk space, the window says "Please free up some space and try again." and shows **Check again** instead of the button; free some space and press it.
+1. **Welcome and tiles.** Shown only when something is missing. The window says "Let's get your meetings into your menu bar." and shows one tile for each missing tool, built from the check, so the tiles are exactly what will be installed: **Homebrew** ("Installs Mac tools"), **Apple Developer Tools** ("From Apple"; these are Apple's Command Line Tools), **Firefox PWA** ("Calendar window") and **Firefox engine** ("From Mozilla"). The tiles are our own drawings, not the tools' logos. Under them the window says "All free and well known." and "A few minutes. Terminal may ask for your password." (when only Firefox PWA and Firefox are missing it says "All free, open source and well known.", which is true for those two). The window shows no sizes; the sizes are in the table below, and the Terminal window prints what it downloads. Click **Install in Terminal** and a new Terminal window opens and runs the install script (below). When it says "All set. You can close this Terminal window. Returning to Calendar Desk…", Calendar Desk comes to the front by itself and the button becomes the next one. If you close Terminal early, the button is available again. If your Mac has very little free disk space, the window says "Please free up some space and try again." and shows **Check again** instead of the button; free some space and press it.
 2. **Sign in to Google Calendar.** Calendar Desk sets up the Calendar app, opens its window on Google's sign-in page and watches for your sign-in. When it sees it, it says "You're all set. Your next meeting is in the menu bar. Enjoy!" and closes the window.
 3. **You're set.**
 
@@ -56,80 +56,100 @@ To remove the Calendar app but keep the tools: `firefoxpwa site list` shows its 
 
 ## What the install script does
 
-When you click **Install in Terminal**, Calendar Desk writes `CalendarDesk-install.command` into its settings folder (`~/.config/manly-calendar/`, mode 755) and opens it with Terminal. It is plain bash. This is the version for a Mac that has none of the tools; on yours, only the missing steps are listed in the header, and each step is skipped when it is already done, so running it twice is safe. The real file has your full folder path where this copy has `$HOME`. `CalendarDesk --print-install-script` prints the current version.
+When you click **Install in Terminal**, Calendar Desk writes `Calendar Desk Setup.command` into its settings folder (`~/.config/manly-calendar/`, mode 755) and opens it with Terminal. It is plain bash. This is the version for a Mac that has none of the tools; on yours, only the missing steps are listed in the header, and each step is skipped when it is already done, so running it twice is safe. The real file has your full folder path where this copy has `$HOME`. `CalendarDesk --print-install-script` prints the current version.
 
 ```bash
 #!/bin/bash
 # Calendar Desk: installs what the Calendar window needs. Written by Calendar Desk and opened in a new Terminal window.
 # It installs only this:
-#   - Homebrew: Installs Mac tools
 #   - Apple Developer Tools: From Apple
-#   - Firefox PWA: Calendar as an app
-#   - Firefox: From Mozilla
+#   - Homebrew: Installs Mac tools
+#   - Firefox PWA: Calendar window
+#   - Firefox engine: From Mozilla
 # Nothing else is installed. Terminal may ask for your password.
 # Safe to run again: steps that are already done are skipped.
+SETUP='$HOME/.config/manly-calendar/Calendar Desk Setup.command'
 MARKER='$HOME/.config/manly-calendar/CalendarDesk-install.running'
+STEP='$HOME/.config/manly-calendar/CalendarDesk-install.step'
+FAILED='$HOME/.config/manly-calendar/CalendarDesk-install.failed'
 trap 'rm -f "$MARKER"' EXIT
+rm -f "$STEP" "$FAILED"
 touch "$MARKER" '$HOME/.config/manly-calendar/CalendarDesk-install.started'
 export PATH="$PATH:/opt/homebrew/bin:/usr/local/bin"
 
 stop() {
+  echo "$1" > "$FAILED"
   echo
-  echo "$1"
-  echo "To try again: bash '$HOME/.config/manly-calendar/CalendarDesk-install.command'"
-  echo "Close this window and press Install in Terminal again."
+  echo "$2"
+  echo "Close this window, then press Install in Terminal in Calendar Desk to try again."
+  echo
+  echo "(For experts: bash "$SETUP")"
   exit 1
 }
 
-echo 'Setting up Calendar Desk. This takes a few minutes, you can leave it running.'
+echo 'Setting up Calendar Desk. This takes a while. You can leave it running.'
 echo
 
+id -Gn | grep -qw admin || stop admin "This needs a Mac administrator account."
+curl -fsI https://github.com >/dev/null || stop network "No internet connection. Connect and try again."
+
+echo clt > "$STEP"
 if xcode-select -p >/dev/null 2>&1; then
   echo "Step 1 of 4: Apple's Command Line Tools are already installed. Skipping."
 else
-  echo "Step 1 of 4: Apple's Command Line Tools. macOS opens its own installer window: click Install and wait."
+  echo "Step 1 of 4: Apple Developer Tools (Apple's command line tools). macOS opens its own installer window: click Install (not Get Xcode) and wait."
   echo "Not visible? It can hide behind this window: click its icon in the Dock."
   xcode-select --install >/dev/null 2>&1
   # Apple's dialog opens behind Terminal; asking its app to open again brings it to the front (it is already running: no second install)
   sleep 2; open -b com.apple.dt.CommandLineTools.installondemand >/dev/null 2>&1 || true
-  waited=0
+  waited=0; gone=0
   until xcode-select -p >/dev/null 2>&1; do
     sleep 5; waited=$((waited + 5))
-    [ "$waited" -ge 1800 ] && stop "Apple's Command Line Tools did not finish installing."
+    # closed without installing: no installer process for 15 seconds in a row
+    if pgrep -f "Install Command Line Developer Tools" >/dev/null 2>&1 || pgrep -x installondemand >/dev/null 2>&1; then gone=0; else gone=$((gone + 5)); fi
+    if [ "$gone" -ge 15 ] && ! xcode-select -p >/dev/null 2>&1; then stop clt-cancelled "Apple's installer was closed before it finished."; fi
+    [ "$waited" -ge 1800 ] && stop clt-timeout "Apple's Command Line Tools did not finish installing."
   done
 fi
 
+echo brew > "$STEP"
 if command -v brew >/dev/null 2>&1; then
   echo "Step 2 of 4: Homebrew is already installed. Skipping."
 else
-  echo "Step 2 of 4: installing Homebrew with its official installer (it asks for your Mac password)."
-  /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)" || stop "Homebrew did not install."
+  echo "Type your Mac password and press Return. Nothing shows while you type; that is normal."
+  sudo -v || stop admin "This needs a Mac administrator account and its password."
+  echo "Step 2 of 4: installing Homebrew with Homebrew's own installer."
+  NONINTERACTIVE=1 /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)" || stop brew "Homebrew did not install."
   if ! command -v brew >/dev/null 2>&1; then
     for b in /opt/homebrew/bin/brew /usr/local/bin/brew; do [ -x "$b" ] && eval "$("$b" shellenv)"; done
   fi
-  command -v brew >/dev/null 2>&1 || stop "Homebrew did not install."
+  command -v brew >/dev/null 2>&1 || stop brew "Homebrew did not install."
+  echo 'Calendar Desk does not need the "Next steps" or the note above. You can ignore them.'
 fi
 
+echo firefoxpwa > "$STEP"
 if command -v firefoxpwa >/dev/null 2>&1; then
   echo "Step 3 of 4: Firefox PWA is already installed. Skipping."
 else
-  echo "Step 3 of 4: brew install firefoxpwa"
-  brew install firefoxpwa || stop "Firefox PWA did not install."
+  echo "Step 3 of 4: installing Firefox PWA with Homebrew."
+  brew install firefoxpwa || stop pwa "Firefox PWA did not install."
+  echo 'Calendar Desk does not need the "Next steps" or the note above. You can ignore them.'
 fi
 
+echo runtime > "$STEP"
 if [ -d "$HOME/Library/Application Support/firefoxpwa/runtime/Firefox.app" ]; then
   echo "Step 4 of 4: the Firefox engine is already installed. Skipping."
 else
-  echo "Step 4 of 4: firefoxpwa runtime install"
-  firefoxpwa runtime install || stop "The Firefox engine did not download."
+  echo "Step 4 of 4: downloading the Firefox engine from Mozilla."
+  firefoxpwa runtime install || stop runtime "The Firefox engine did not download."
 fi
 
 echo
-echo "All set. Returning to Calendar Desk…"
+echo "All set. You can close this Terminal window. Returning to Calendar Desk…"
 open -b com.manlybeachlabs.calendar
 ```
 
-You can read it, run it yourself (`bash ~/.config/manly-calendar/CalendarDesk-install.command`) or install the same things by hand: `brew install firefoxpwa` and `firefoxpwa runtime install`.
+You can read it, run it yourself (`bash "$HOME/.config/manly-calendar/Calendar Desk Setup.command"`) or install the same things by hand: `brew install firefoxpwa` and `firefoxpwa runtime install`.
 
 ## First time you open it (macOS warnings)
 

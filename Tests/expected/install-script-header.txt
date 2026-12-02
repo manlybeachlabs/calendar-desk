@@ -3,11 +3,11 @@
 # It installs only this:
 #   - Apple Developer Tools: From Apple
 #   - Homebrew: Installs Mac tools
-#   - Firefox PWA: Calendar as an app
-#   - Firefox: From Mozilla
+#   - Firefox PWA: Calendar window
+#   - Firefox engine: From Mozilla
 # Nothing else is installed. Terminal may ask for your password.
 # Safe to run again: steps that are already done are skipped.
+SETUP='/nonexistent-manly-calendar-test/home/Calendar Desk Setup.command'
 MARKER='/nonexistent-manly-calendar-test/home/CalendarDesk-install.running'
-trap 'rm -f "$MARKER"' EXIT
-touch "$MARKER" '/nonexistent-manly-calendar-test/home/CalendarDesk-install.started'
+STEP='/nonexistent-manly-calendar-test/home/CalendarDesk-install.step'
 open -b com.manlybeachlabs.calendar

@@ -111,13 +111,13 @@ settings[result 4] "Uninstall Calendar Desk…": needs 14 pt, box 14 pt
 == NEXTCAL_FAKE_DEPS=missing:brew,clt,firefoxpwa,runtime
 welcome[install] "Welcome to Calendar Desk!": needs 28 pt, box 28 pt
 welcome[install] "Let's get your meetings int…": needs 17 pt, box 17 pt
-welcome[install] "Homebrew": needs 15 pt, box 32 pt
-welcome[install] "Installs Mac tools": needs 14 pt, box 14 pt
 welcome[install] "Apple Developer Tools": needs 30 pt, box 32 pt
 welcome[install] "From Apple": needs 14 pt, box 14 pt
+welcome[install] "Homebrew": needs 15 pt, box 32 pt
+welcome[install] "Installs Mac tools": needs 14 pt, box 14 pt
 welcome[install] "Firefox PWA": needs 15 pt, box 32 pt
-welcome[install] "Calendar as an app": needs 28 pt, box 28 pt
-welcome[install] "Firefox": needs 15 pt, box 32 pt
+welcome[install] "Calendar window": needs 14 pt, box 14 pt
+welcome[install] "Firefox engine": needs 15 pt, box 32 pt
 welcome[install] "From Mozilla": needs 14 pt, box 14 pt
 welcome[install] "All free and well known.": needs 16 pt, box 16 pt
 welcome[install] "A few minutes. Terminal may…": needs 15 pt, box 15 pt
@@ -125,13 +125,13 @@ welcome[install] "Install in Terminal": needs 16 pt, box 16 pt
 welcome[install] "Made by Manly Beach Labs": needs 14 pt, box 14 pt
 welcome[installFailed] "Welcome to Calendar Desk!": needs 28 pt, box 28 pt
 welcome[installFailed] "That did not finish. Press …": needs 17 pt, box 17 pt
-welcome[installFailed] "Homebrew": needs 15 pt, box 32 pt
-welcome[installFailed] "Installs Mac tools": needs 14 pt, box 14 pt
 welcome[installFailed] "Apple Developer Tools": needs 30 pt, box 32 pt
 welcome[installFailed] "From Apple": needs 14 pt, box 14 pt
+welcome[installFailed] "Homebrew": needs 15 pt, box 32 pt
+welcome[installFailed] "Installs Mac tools": needs 14 pt, box 14 pt
 welcome[installFailed] "Firefox PWA": needs 15 pt, box 32 pt
-welcome[installFailed] "Calendar as an app": needs 28 pt, box 28 pt
-welcome[installFailed] "Firefox": needs 15 pt, box 32 pt
+welcome[installFailed] "Calendar window": needs 14 pt, box 14 pt
+welcome[installFailed] "Firefox engine": needs 15 pt, box 32 pt
 welcome[installFailed] "From Mozilla": needs 14 pt, box 14 pt
 welcome[installFailed] "Install in Terminal": needs 16 pt, box 16 pt
 welcome[installFailed] "Made by Manly Beach Labs": needs 14 pt, box 14 pt

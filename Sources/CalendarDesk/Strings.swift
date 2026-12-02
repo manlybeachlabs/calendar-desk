@@ -54,7 +54,7 @@ enum Strings {
     static let errorOpen = "Couldn't open Google Calendar. Please try again."
     static let errorInstaller = "Couldn't prepare the installer. Please try again."
     /// First line the Terminal window prints.
-    static let terminalWelcome = "Setting up Calendar Desk. This takes a few minutes, you can leave it running."
+    static let terminalWelcome = "Setting up Calendar Desk. This takes a while. You can leave it running."
 
     static func look(_ stage: WelcomeStage, missing: [Requirement]) -> WelcomeLook {
         switch stage {

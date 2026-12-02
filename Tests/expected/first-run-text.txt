@@ -32,28 +32,28 @@ requirements missing: none
    line: You're all set. Your next meeting is in the menu bar. Enjoy!
    visible words: 16 (limit 20)
 == NEXTCAL_FAKE_DEPS=missing:brew,clt,firefoxpwa,runtime
-requirements missing: brew,clt,firefoxpwa,runtime
+requirements missing: clt,brew,firefoxpwa,runtime
 free space: ok (the window starts at install)
 -- install
    title: Welcome to Calendar Desk!
    line: Let's get your meetings into your menu bar.
-   tile: Homebrew | Installs Mac tools | icon shippingbox.fill
    tile: Apple Developer Tools | From Apple | icon hammer.fill
-   tile: Firefox PWA | Calendar as an app | icon macwindow
-   tile: Firefox | From Mozilla | icon globe
+   tile: Homebrew | Installs Mac tools | icon shippingbox.fill
+   tile: Firefox PWA | Calendar window | icon macwindow
+   tile: Firefox engine | From Mozilla | icon globe
    reassure: All free and well known.
    footer: A few minutes. Terminal may ask for your password.
    button: Install in Terminal
-   visible words: 44 (limit 45)
+   visible words: 43 (limit 45)
 -- installFailed
    title: Welcome to Calendar Desk!
    line: That did not finish. Press Install in Terminal to try again.
-   tile: Homebrew | Installs Mac tools | icon shippingbox.fill
    tile: Apple Developer Tools | From Apple | icon hammer.fill
-   tile: Firefox PWA | Calendar as an app | icon macwindow
-   tile: Firefox | From Mozilla | icon globe
+   tile: Homebrew | Installs Mac tools | icon shippingbox.fill
+   tile: Firefox PWA | Calendar window | icon macwindow
+   tile: Firefox engine | From Mozilla | icon globe
    button: Install in Terminal
-   visible words: 33 (limit 45)
+   visible words: 32 (limit 45)
 -- lowSpace
    title: Welcome to Calendar Desk!
    line: Let's get your meetings into your menu bar.
@@ -71,19 +71,19 @@ free space: ok (the window starts at install)
 -- install
    title: Welcome to Calendar Desk!
    line: Let's get your meetings into your menu bar.
-   tile: Firefox PWA | Calendar as an app | icon macwindow
-   tile: Firefox | From Mozilla | icon globe
+   tile: Firefox PWA | Calendar window | icon macwindow
+   tile: Firefox engine | From Mozilla | icon globe
    reassure: All free, open source and well known.
    footer: A few minutes. Terminal may ask for your password.
    button: Install in Terminal
-   visible words: 37 (limit 45)
+   visible words: 36 (limit 45)
 -- installFailed
    title: Welcome to Calendar Desk!
    line: That did not finish. Press Install in Terminal to try again.
-   tile: Firefox PWA | Calendar as an app | icon macwindow
-   tile: Firefox | From Mozilla | icon globe
+   tile: Firefox PWA | Calendar window | icon macwindow
+   tile: Firefox engine | From Mozilla | icon globe
    button: Install in Terminal
-   visible words: 24 (limit 45)
+   visible words: 23 (limit 45)
 -- lowSpace
    title: Welcome to Calendar Desk!
    line: Let's get your meetings into your menu bar.
@@ -101,17 +101,17 @@ free space: ok (the window starts at install)
 -- install
    title: Welcome to Calendar Desk!
    line: Let's get your meetings into your menu bar.
-   tile: Firefox | From Mozilla | icon globe
+   tile: Firefox engine | From Mozilla | icon globe
    reassure: All free, open source and well known.
    footer: A few minutes. Terminal may ask for your password.
    button: Install in Terminal
-   visible words: 31 (limit 45)
+   visible words: 32 (limit 45)
 -- installFailed
    title: Welcome to Calendar Desk!
    line: That did not finish. Press Install in Terminal to try again.
-   tile: Firefox | From Mozilla | icon globe
+   tile: Firefox engine | From Mozilla | icon globe
    button: Install in Terminal
-   visible words: 18 (limit 45)
+   visible words: 19 (limit 45)
 -- lowSpace
    title: Welcome to Calendar Desk!
    line: Let's get your meetings into your menu bar.
@@ -124,28 +124,28 @@ free space: ok (the window starts at install)
    note: Waiting for the installation… (spinner)
    visible words: 8 (limit 45)
 == NEXTCAL_FAKE_DEPS=missing:brew,clt,firefoxpwa,runtime NEXTCAL_FAKE_FREE_SPACE=low
-requirements missing: brew,clt,firefoxpwa,runtime
+requirements missing: clt,brew,firefoxpwa,runtime
 free space: low (the window starts at lowSpace)
 -- install
    title: Welcome to Calendar Desk!
    line: Let's get your meetings into your menu bar.
-   tile: Homebrew | Installs Mac tools | icon shippingbox.fill
    tile: Apple Developer Tools | From Apple | icon hammer.fill
-   tile: Firefox PWA | Calendar as an app | icon macwindow
-   tile: Firefox | From Mozilla | icon globe
+   tile: Homebrew | Installs Mac tools | icon shippingbox.fill
+   tile: Firefox PWA | Calendar window | icon macwindow
+   tile: Firefox engine | From Mozilla | icon globe
    reassure: All free and well known.
    footer: A few minutes. Terminal may ask for your password.
    button: Install in Terminal
-   visible words: 44 (limit 45)
+   visible words: 43 (limit 45)
 -- installFailed
    title: Welcome to Calendar Desk!
    line: That did not finish. Press Install in Terminal to try again.
-   tile: Homebrew | Installs Mac tools | icon shippingbox.fill
    tile: Apple Developer Tools | From Apple | icon hammer.fill
-   tile: Firefox PWA | Calendar as an app | icon macwindow
-   tile: Firefox | From Mozilla | icon globe
+   tile: Homebrew | Installs Mac tools | icon shippingbox.fill
+   tile: Firefox PWA | Calendar window | icon macwindow
+   tile: Firefox engine | From Mozilla | icon globe
    button: Install in Terminal
-   visible words: 33 (limit 45)
+   visible words: 32 (limit 45)
 -- lowSpace
    title: Welcome to Calendar Desk!
    line: Let's get your meetings into your menu bar.

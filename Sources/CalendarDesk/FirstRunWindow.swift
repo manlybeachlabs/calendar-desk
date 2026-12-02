@@ -301,7 +301,7 @@ final class FirstRunWindow: NSObject, NSWindowDelegate {
     }
 
     private func installInTerminal() {
-        try? FileManager.default.removeItem(at: Requirements.startedMarker)   // before the script can create it again
+        Requirements.clearMarkers()   // started, step and failed markers, before the script can create it again
         guard Requirements.writeAndOpenInstaller() else { fail(Strings.errorInstaller); return }
         writePrivate(Data("1\n".utf8), to: FirstRun.installRequestedFlag)
         installClicked = Date(); sawInstaller = false

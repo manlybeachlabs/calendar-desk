@@ -1,22 +1,29 @@
 bash -n: ok
 header lists: 1 item(s)
 waits for the Command Line Tools at most: 1800 seconds, then stops
+script contains sudo -v: yes
+script contains NONINTERACTIVE=1: yes
+script contains pgrep: yes
+script contains .step: yes
+script contains .failed: yes
 last line: open -b com.manlybeachlabs.calendar
 == run 1
-Setting up Calendar Desk. This takes a few minutes, you can leave it running.
+Setting up Calendar Desk. This takes a while. You can leave it running.
 Step 1 of 4: Apple's Command Line Tools are already installed. Skipping.
 Step 2 of 4: Homebrew is already installed. Skipping.
 Step 3 of 4: Firefox PWA is already installed. Skipping.
-Step 4 of 4: firefoxpwa runtime install
-All set. Returning to Calendar Desk…
+Step 4 of 4: downloading the Firefox engine from Mozilla.
+All set. You can close this Terminal window. Returning to Calendar Desk…
 marker removed at the end: yes
+step marker at the end: runtime; failed marker: no
 == run 2
-Setting up Calendar Desk. This takes a few minutes, you can leave it running.
+Setting up Calendar Desk. This takes a while. You can leave it running.
 Step 1 of 4: Apple's Command Line Tools are already installed. Skipping.
 Step 2 of 4: Homebrew is already installed. Skipping.
 Step 3 of 4: Firefox PWA is already installed. Skipping.
 Step 4 of 4: the Firefox engine is already installed. Skipping.
-All set. Returning to Calendar Desk…
+All set. You can close this Terminal window. Returning to Calendar Desk…
 marker removed at the end: yes
+step marker at the end: runtime; failed marker: no
 returned to the app: fake open -b com.manlybeachlabs.calendar
 fake open -b com.manlybeachlabs.calendar

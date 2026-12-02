@@ -91,16 +91,20 @@ install_script_run() {
   printf '#!/bin/bash\necho fake brew "$@"\n' > "$t/bin/brew"
   printf '#!/bin/bash\nif [ "$1 $2" = "runtime install" ]; then echo "fake: downloading the engine"; mkdir -p "%s/runtime/Firefox.app"; fi\n' "$t/pwa" > "$t/bin/firefoxpwa"
   printf '#!/bin/bash\necho "fake open $*" >> "%s/open.log"\n' "$t" > "$t/bin/open"
+  printf '#!/bin/bash\necho staff admin\n' > "$t/bin/id"       # the script's admin check and network check must not depend on this Mac
+  printf '#!/bin/bash\nexit 0\n' > "$t/bin/curl"
   chmod +x "$t/bin/"*
   NEXTCAL_HOME="$t/home" NEXTCAL_PWA_DIR="$t/pwa" NEXTCAL_FAKE_DEPS=missing:runtime "$BIN" --print-install-script > "$t/install.command"
   echo "bash -n: $(bash -n "$t/install.command" && echo ok)"
   echo "header lists: $(grep -c '^#   - ' "$t/install.command") item(s)"
-  echo "waits for the Command Line Tools at most: $(grep -oE -e '-ge [0-9]+' "$t/install.command" | head -1 | cut -d' ' -f2) seconds, then stops"
+  echo "waits for the Command Line Tools at most: $(grep -E 'waited" -ge' "$t/install.command" | grep -oE -e '-ge [0-9]+' | head -1 | cut -d' ' -f2) seconds, then stops"
+  for w in 'sudo -v' 'NONINTERACTIVE=1' 'pgrep' '.step' '.failed'; do echo "script contains $w: $(grep -cF -e "$w" "$t/install.command" | sed 's/^[1-9][0-9]*$/yes/;s/^0$/NO/')"; done
   echo "last line: $(tail -n 1 "$t/install.command" | sed 's/^ *//')"
   for run in 1 2; do
     echo "== run $run"
     PATH="$t/bin:/usr/bin:/bin" bash "$t/install.command" 2>&1 | grep -E '^(Setting up|Step|All set|That did)'
     echo "marker removed at the end: $([ -e "$t/home/CalendarDesk-install.running" ] && echo no || echo yes)"
+    echo "step marker at the end: $(cat "$t/home/CalendarDesk-install.step"); failed marker: $([ -e "$t/home/CalendarDesk-install.failed" ] && echo yes || echo no)"
   done
   echo "returned to the app: $(cat "$t/open.log")"
   rm -rf "$t"

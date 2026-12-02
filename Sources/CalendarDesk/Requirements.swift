@@ -4,14 +4,14 @@ import Cocoa
 // The Calendar app needs four things on the Mac: Apple's Command Line Tools and Homebrew (to install the next one), the
 // `firefoxpwa` program, and the Firefox engine that `firefoxpwa runtime install` downloads. Calendar Desk only LOOKS for them
 // (files that exist; nothing is run or installed by the app). To install what is missing it writes a small script,
-// CalendarDesk-install.command, and opens it: macOS then opens a NEW Terminal window that runs it in plain sight. The app
+// Calendar Desk Setup.command, and opens it: macOS then opens a NEW Terminal window that runs it in plain sight. The app
 // never sees a password and never installs anything in the background.
 //
 // The window shows exactly what is missing as a row of tiles, and the script's header lists the same items, both built
 // from the same check result, so what the user read is what runs.
 
 enum Requirement: String, CaseIterable {
-    case brew, clt, firefoxpwa, runtime
+    case clt, brew, firefoxpwa, runtime
 
     /// The tile of the Welcome window: a name and a caption of at most four words. No sizes.
     var name: String {
@@ -19,14 +19,14 @@ enum Requirement: String, CaseIterable {
         case .brew: return "Homebrew"
         case .clt: return "Apple Developer Tools"
         case .firefoxpwa: return "Firefox PWA"
-        case .runtime: return "Firefox"
+        case .runtime: return "Firefox engine"
         }
     }
     var caption: String {
         switch self {
         case .brew: return "Installs Mac tools"
         case .clt: return "From Apple"
-        case .firefoxpwa: return "Calendar as an app"
+        case .firefoxpwa: return "Calendar window"
         case .runtime: return "From Mozilla"
         }
     }
@@ -68,7 +68,7 @@ enum FreeSpace {
 }
 
 enum Requirements {
-    static let scriptName = "CalendarDesk-install.command"
+    static let scriptName = "Calendar Desk Setup.command"
     static let bundleID = "com.manlybeachlabs.calendar"
 
     static var scriptURL: URL { Config.dir.appendingPathComponent(scriptName) }
@@ -77,6 +77,10 @@ enum Requirements {
     /// Created when the script starts and kept after it ends (the window removes it at each click), so even a script that finishes
     /// between two checks of the window is known to have run.
     static var startedMarker: URL { Config.dir.appendingPathComponent("CalendarDesk-install.started") }
+    /// The script writes the raw value of the step it starts (`clt`, `brew`, `firefoxpwa`, `runtime`); the window reads it.
+    static var stepMarker: URL { Config.dir.appendingPathComponent("CalendarDesk-install.step") }
+    /// `stop()` in the script writes one reason word: admin, network, clt-cancelled, brew, pwa, runtime (clt-timeout when Apple's tools never finish).
+    static var failedMarker: URL { Config.dir.appendingPathComponent("CalendarDesk-install.failed") }
     static var runtimeApp: URL { Config.pwaBase.appendingPathComponent("runtime/Firefox.app") }
 
     static func commandLineToolsInstalled() -> Bool {
@@ -94,7 +98,7 @@ enum Requirements {
         if let fake = fromFile ?? ProcessInfo.processInfo.environment["NEXTCAL_FAKE_DEPS"], !fake.isEmpty {
             if fake == "ready" { return [] }
             if fake == "missing" { return Requirement.allCases }
-            if fake.hasPrefix("missing:") { return fake.dropFirst(8).split(separator: ",").compactMap { Requirement(rawValue: String($0)) } }
+            if fake.hasPrefix("missing:") { let some = fake.dropFirst(8).split(separator: ",").compactMap { Requirement(rawValue: String($0)) }; return Requirement.allCases.filter(some.contains) }
         }
         var m: [Requirement] = []
         let brew = homebrewPath() != nil, pwa = firefoxPWAPath() != nil
@@ -103,6 +107,18 @@ enum Requirements {
         if !pwa { m.append(.firefoxpwa) }
         if !FileManager.default.fileExists(atPath: runtimeApp.path) { m.append(.runtime) }
         return Requirement.allCases.filter(m.contains)
+    }
+
+    /// The reason the last script run stopped, or nil when there is none.
+    static func lastFailure() -> String? {
+        guard let t = try? String(contentsOf: failedMarker, encoding: .utf8) else { return nil }
+        let w = t.trimmingCharacters(in: .whitespacesAndNewlines)
+        return w.isEmpty ? nil : w
+    }
+
+    /// Deletes the step, failed and started markers. Called before the script is opened, so none of them is left from an earlier run.
+    static func clearMarkers() {
+        for u in [stepMarker, failedMarker, startedMarker] { try? FileManager.default.removeItem(at: u) }
     }
 
     static func shellQuote(_ s: String) -> String { "'" + s.replacingOccurrences(of: "'", with: "'\\''") + "'" }
@@ -114,6 +130,8 @@ enum Requirements {
         let marker = shellQuote(runningMarker.path)
         let script = shellQuote(scriptURL.path)
         let started = shellQuote(startedMarker.path)
+        let step = shellQuote(stepMarker.path)
+        let failed = shellQuote(failedMarker.path)
         let list = items.map { "#   - " + $0.sentence }.joined(separator: "\n")
         return """
         #!/bin/bash
@@ -122,64 +140,84 @@ enum Requirements {
         \(list.isEmpty ? "#   (nothing: everything is already there)" : list)
         # Nothing else is installed. Terminal may ask for your password.
         # Safe to run again: steps that are already done are skipped.
+        SETUP=\(script)
         MARKER=\(marker)
+        STEP=\(step)
+        FAILED=\(failed)
         trap 'rm -f "$MARKER"' EXIT
+        rm -f "$STEP" "$FAILED"
         touch "$MARKER" \(started)
         export PATH="$PATH:/opt/homebrew/bin:/usr/local/bin"
 
         stop() {
+          echo "$1" > "$FAILED"
           echo
-          echo "$1"
-          echo "To try again: bash \(script)"
-          echo "Close this window and press Install in Terminal again."
+          echo "$2"
+          echo "Close this window, then press Install in Terminal in Calendar Desk to try again."
+          echo
+          echo "(For experts: bash \"$SETUP\")"
           exit 1
         }
 
         echo \(shellQuote(Strings.terminalWelcome))
         echo
 
+        id -Gn | grep -qw admin || stop admin "This needs a Mac administrator account."
+        curl -fsI https://github.com >/dev/null || stop network "No internet connection. Connect and try again."
+
+        echo clt > "$STEP"
         if xcode-select -p >/dev/null 2>&1; then
           echo "Step 1 of 4: Apple's Command Line Tools are already installed. Skipping."
         else
-          echo "Step 1 of 4: Apple's Command Line Tools. macOS opens its own installer window: click Install and wait."
+          echo "Step 1 of 4: Apple Developer Tools (Apple's command line tools). macOS opens its own installer window: click Install (not Get Xcode) and wait."
           echo "Not visible? It can hide behind this window: click its icon in the Dock."
           xcode-select --install >/dev/null 2>&1
           # Apple's dialog opens behind Terminal; asking its app to open again brings it to the front (it is already running: no second install)
           sleep 2; open -b com.apple.dt.CommandLineTools.installondemand >/dev/null 2>&1 || true
-          waited=0
+          waited=0; gone=0
           until xcode-select -p >/dev/null 2>&1; do
             sleep 5; waited=$((waited + 5))
-            [ "$waited" -ge 1800 ] && stop "Apple's Command Line Tools did not finish installing."
+            # closed without installing: no installer process for 15 seconds in a row
+            if pgrep -f "Install Command Line Developer Tools" >/dev/null 2>&1 || pgrep -x installondemand >/dev/null 2>&1; then gone=0; else gone=$((gone + 5)); fi
+            if [ "$gone" -ge 15 ] && ! xcode-select -p >/dev/null 2>&1; then stop clt-cancelled "Apple's installer was closed before it finished."; fi
+            [ "$waited" -ge 1800 ] && stop clt-timeout "Apple's Command Line Tools did not finish installing."
           done
         fi
 
+        echo brew > "$STEP"
         if command -v brew >/dev/null 2>&1; then
           echo "Step 2 of 4: Homebrew is already installed. Skipping."
         else
-          echo "Step 2 of 4: installing Homebrew with its official installer (it asks for your Mac password)."
-          /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)" || stop "Homebrew did not install."
+          echo "Type your Mac password and press Return. Nothing shows while you type; that is normal."
+          sudo -v || stop admin "This needs a Mac administrator account and its password."
+          echo "Step 2 of 4: installing Homebrew with Homebrew's own installer."
+          NONINTERACTIVE=1 /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)" || stop brew "Homebrew did not install."
           if ! command -v brew >/dev/null 2>&1; then
             for b in /opt/homebrew/bin/brew /usr/local/bin/brew; do [ -x "$b" ] && eval "$("$b" shellenv)"; done
           fi
-          command -v brew >/dev/null 2>&1 || stop "Homebrew did not install."
+          command -v brew >/dev/null 2>&1 || stop brew "Homebrew did not install."
+          echo 'Calendar Desk does not need the "Next steps" or the note above. You can ignore them.'
         fi
 
+        echo firefoxpwa > "$STEP"
         if command -v firefoxpwa >/dev/null 2>&1; then
           echo "Step 3 of 4: Firefox PWA is already installed. Skipping."
         else
-          echo "Step 3 of 4: brew install firefoxpwa"
-          brew install firefoxpwa || stop "Firefox PWA did not install."
+          echo "Step 3 of 4: installing Firefox PWA with Homebrew."
+          brew install firefoxpwa || stop pwa "Firefox PWA did not install."
+          echo 'Calendar Desk does not need the "Next steps" or the note above. You can ignore them.'
         fi
 
+        echo runtime > "$STEP"
         if [ -d \(runtime) ]; then
           echo "Step 4 of 4: the Firefox engine is already installed. Skipping."
         else
-          echo "Step 4 of 4: firefoxpwa runtime install"
-          firefoxpwa runtime install || stop "The Firefox engine did not download."
+          echo "Step 4 of 4: downloading the Firefox engine from Mozilla."
+          firefoxpwa runtime install || stop runtime "The Firefox engine did not download."
         fi
 
         echo
-        echo "All set. Returning to Calendar Desk…"
+        echo "All set. You can close this Terminal window. Returning to Calendar Desk…"
         open -b \(bundleID)
 
         """
