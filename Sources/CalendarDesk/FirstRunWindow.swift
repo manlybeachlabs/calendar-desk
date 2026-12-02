@@ -283,11 +283,13 @@ final class FirstRunWindow: NSObject, NSWindowDelegate {
         square.heightAnchor.constraint(equalToConstant: 32).isActive = true
         let sym = NSImage(systemSymbolName: r.symbol, accessibilityDescription: nil)?.withSymbolConfiguration(.init(pointSize: 15, weight: .semibold).applying(.init(paletteColors: [.white])))
         let iv = NSImageView(image: sym ?? NSImage()); iv.translatesAutoresizingMaskIntoConstraints = false
+        iv.setAccessibilityElement(false); iv.cell?.setAccessibilityElement(false)   // decorative: VoiceOver reads the name and caption below, not the symbol's name ("Box")
         square.addSubview(iv)
         NSLayoutConstraint.activate([iv.centerXAnchor.constraint(equalTo: square.centerXAnchor), iv.centerYAnchor.constraint(equalTo: square.centerYAnchor)])
         if installed {
             let tick = NSImage(systemSymbolName: "checkmark.circle.fill", accessibilityDescription: nil)?.withSymbolConfiguration(.init(pointSize: 12, weight: .regular).applying(.init(paletteColors: [.white, .systemGreen])))
             let tv = NSImageView(image: tick ?? NSImage()); tv.translatesAutoresizingMaskIntoConstraints = false
+            tv.setAccessibilityElement(false); tv.cell?.setAccessibilityElement(false)
             square.addSubview(tv)
             NSLayoutConstraint.activate([tv.centerXAnchor.constraint(equalTo: square.trailingAnchor, constant: -1), tv.centerYAnchor.constraint(equalTo: square.topAnchor, constant: 1)])
             square.layer?.masksToBounds = false
@@ -484,7 +486,7 @@ extension FirstRunWindow {
     fileprivate func buildInstallingView() {
         checklist = NSStackView(); checklist.orientation = .vertical; checklist.alignment = .leading; checklist.spacing = 5
         checklist.setAccessibilityIdentifier("checklist")
-        bar = NSProgressIndicator(); bar.style = .bar; bar.isIndeterminate = false; bar.minValue = 0; bar.maxValue = 100; bar.doubleValue = 0
+        bar = NSProgressIndicator(); bar.style = .bar; bar.isIndeterminate = false; bar.minValue = 0; bar.maxValue = 100; bar.doubleValue = 0; bar.setAccessibilityLabel("Setup progress")
         bar.translatesAutoresizingMaskIntoConstraints = false; bar.setAccessibilityIdentifier("progress")
         bar.setAccessibilityLabel("Setup progress")
         percentLabel = NSTextField(labelWithString: "0 %"); percentLabel.font = .monospacedDigitSystemFont(ofSize: 12, weight: .medium)
@@ -543,6 +545,7 @@ extension FirstRunWindow {
             mark = NSImageView(image: img ?? NSImage())
         }
         mark.translatesAutoresizingMaskIntoConstraints = false
+        mark.setAccessibilityElement(false); (mark as? NSImageView)?.cell?.setAccessibilityElement(false)   // the row says "Homebrew, done"
         mark.widthAnchor.constraint(equalToConstant: 16).isActive = true; mark.heightAnchor.constraint(equalToConstant: 16).isActive = true
         let t = NSTextField(labelWithString: r.name); t.font = .systemFont(ofSize: 13, weight: state == .working ? .semibold : .regular)
         t.textColor = state == .waiting ? .secondaryLabelColor : .labelColor
