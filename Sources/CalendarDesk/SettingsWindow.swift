@@ -51,7 +51,7 @@ final class LinkButton: NSButton {
         showTitle(underlined: !quiet)
         self.target = self
         self.action = #selector(go)
-        self.toolTip = url.absoluteString
+        self.toolTip = linkTooltip(url)
         self.setAccessibilityIdentifier(id)
         self.setAccessibilityLabel(title)
     }
@@ -166,6 +166,7 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
     private var targets: [LinkTarget] = []
     private var loginBox = NSButton(checkboxWithTitle: SettingsText.openAtLoginToggle, target: nil, action: nil)
     private var liveBox = NSButton(checkboxWithTitle: SettingsText.liveToggle, target: nil, action: nil)
+    private var addressButton: NSButton?
     private var result = NSTextField(wrappingLabelWithString: "")
 
     static func show() { shared.show() }
@@ -207,7 +208,7 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
         let h = LinkTarget(url: url)
         targets.append(h)   // a button does not retain its target
         let b = pill(title, id, target: h, action: #selector(LinkTarget.go))
-        b.toolTip = url.absoluteString
+        b.toolTip = linkTooltip(url)
         return b
     }
     private func heading(_ text: String) -> NSTextField {
@@ -224,8 +225,11 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
         let name = label(SettingsText.name, size: 20, weight: .bold); name.alignment = .left
         let version = label(SettingsText.versionLine(versionLine()), size: 12, color: .secondaryLabelColor); version.alignment = .left
         version.toolTip = buildNumber().map { "Build \($0)" }
-        let titles = NSStackView(views: [name, version]); titles.orientation = .vertical; titles.alignment = .leading; titles.spacing = 2
+        let whatsNew = LinkButton(title: SettingsText.whatsNew, url: BrandLinks.settingsWhatsNew, id: "whats-new", size: 12)
+        let versionRow = NSStackView(views: [version, whatsNew]); versionRow.orientation = .horizontal; versionRow.spacing = 8; versionRow.alignment = .firstBaseline
+        let titles = NSStackView(views: [name, versionRow]); titles.orientation = .vertical; titles.alignment = .leading; titles.spacing = 2
         let header = NSStackView(views: [icon, titles]); header.orientation = .horizontal; header.spacing = 14; header.alignment = .centerY
+        header.edgeInsets = NSEdgeInsets(top: 0, left: -5, bottom: 0, right: 0)   // the icon art sits 5 pt off the text edge
 
         // Settings
         loginBox.target = self; loginBox.action = #selector(loginToggled); loginBox.setAccessibilityIdentifier("open-at-login")
@@ -234,6 +238,7 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
         help.preferredMaxLayoutWidth = 340
         let helpRow = NSStackView(views: [help]); helpRow.edgeInsets = NSEdgeInsets(top: 0, left: 20, bottom: 0, right: 0)   // under the toggle label
         let address = pill(SettingsText.addressButton, "use-address", target: self, action: #selector(useAddress))
+        addressButton = address
         let setup = pill(SettingsText.setupButton, "setup-google", target: self, action: #selector(setupGoogle))
         let actions = NSStackView(views: [address, setup]); actions.orientation = .horizontal; actions.spacing = 8
         result.font = .systemFont(ofSize: 12); result.textColor = .secondaryLabelColor; result.alignment = .left
@@ -252,9 +257,9 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
         let made = NSStackView(views: [heading(SettingsText.madeHeading), more, links]); made.orientation = .vertical; made.alignment = .leading; made.spacing = 8
 
         // Footer
-        let fine = label(SettingsText.notAffiliated, size: 11, color: .tertiaryLabelColor); fine.alignment = .left
+        let fine = label(SettingsText.notAffiliated, size: 11, color: .secondaryLabelColor); fine.alignment = .left
         let un = NSButton(title: "", target: self, action: #selector(uninstall))
-        un.isBordered = false; un.setButtonType(.momentaryChange); un.focusRingType = .none; un.refusesFirstResponder = true
+        un.isBordered = false; un.setButtonType(.momentaryChange)
         un.attributedTitle = NSAttributedString(string: SettingsText.uninstallButton, attributes: [.font: NSFont.systemFont(ofSize: 11), .foregroundColor: NSColor.secondaryLabelColor])
         un.setAccessibilityIdentifier("uninstall")
         let spacer = NSView(); spacer.setContentHuggingPriority(.defaultLow, for: .horizontal)
@@ -266,7 +271,7 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
         stack.translatesAutoresizingMaskIntoConstraints = false
         for v in stack.arrangedSubviews where v is NSBox || v === footer { v.widthAnchor.constraint(equalTo: stack.widthAnchor, constant: -56).isActive = true }
 
-        let w = AppWindow(contentRect: NSRect(x: 0, y: 0, width: 460, height: 400), styleMask: [.titled, .closable], backing: .buffered, defer: false)
+        let w = AppWindow(contentRect: NSRect(x: 0, y: 0, width: 460, height: 400), styleMask: [.titled, .closable, .miniaturizable], backing: .buffered, defer: false)
         w.title = "Settings & More"
         w.isReleasedWhenClosed = false
         w.delegate = self
@@ -312,7 +317,9 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
         let s = NSPasteboard.general.string(forType: .string)?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
         guard isAcceptableICSAddress(s) else { say(SettingsText.addressEmpty); return }
         say(SettingsText.addressChecking)
+        addressButton?.isEnabled = false   // one check at a time
         connectAddress(s) { [weak self] r in
+            self?.addressButton?.isEnabled = true
             switch r {
             case .success(let n): self?.say(SettingsText.addressConnected(n)); self?.onChanged()
             case .failure: self?.say(SettingsText.addressFailed)

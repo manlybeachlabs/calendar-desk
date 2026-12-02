@@ -25,8 +25,8 @@ macOS hides menu bar items that do not fit. If your menu bar is crowded (a notch
 
 Calendar Desk has no calendar to read yet.
 
-- Choose **Settings & More…** in the Calendar Desk menu, then **Set up Google Calendar…**. The welcome window shows the next step: **Install in Terminal** (if tools are missing) or **Sign In to Google…**. Until set-up is finished the menu bar says "Set up" and the menu starts with **Set Up Calendar Desk…**.
-- Or choose **Use a private calendar address…** on the same page (no install, no sign-in). Google only shows the address in **Settings > your calendar > Integrate calendar > Secret address in iCal format**. If you reset the address in Google, copy the new one and choose the button again.
+- Choose **Settings & More…** in the Calendar Desk menu, then **Set Up Calendar Desk…**. The welcome window shows the next step: **Install in Terminal** (if tools are missing) or **Sign In to Google…**. Until set-up is finished the menu bar says "Set up" and the menu starts with **Set Up Calendar Desk…**.
+- Or choose **Paste Private Calendar Address** on the same page (no install, no sign-in). Google only shows the address in **Settings > your calendar > Integrate calendar > Secret address in iCal format**. If you reset the address in Google, copy the new one and choose the button again.
 - If the menu says "Live updates are off. Add an address.", switch **Live updates (unofficial)** back on in Settings & More, or add a private address.
 
 ## The install in Terminal did not finish
@@ -44,7 +44,7 @@ Calendar Desk has no calendar to read yet.
 
 Live mode reads the sign-in of the Calendar Desk window. When Google signs you out there, Calendar Desk cannot read your calendar.
 
-1. Choose **Settings & More…**, then **Set up Google Calendar…** and **Sign In to Google…** (or **Open Calendar Desk** in the menu, then sign in).
+1. Choose **Settings & More…**, then **Set Up Calendar Desk…** and **Sign In to Google…** (or **Open Calendar Desk** in the menu, then sign in).
 2. Choose **Refresh Now** in the Calendar Desk menu.
 
 Until then Calendar Desk uses your private calendar address if you set one, which can be a few hours behind.
@@ -59,7 +59,7 @@ Calendar Desk uses Google's web endpoint, not the official Calendar API. It is u
 
 ## The Join button does nothing
 
-- With the Calendar Desk window set up, Google Meet calls and Google documents open in its window (as a new tab). Zoom, Teams, Webex, Whereby calls and pages on other sites open in your default browser. Use **Settings & More…**, then **Set up Google Calendar…**, if you have not done that yet.
+- With the Calendar Desk window set up, Google Meet calls and Google documents open in its window (as a new tab). Zoom, Teams, Webex, Whereby calls and pages on other sites open in your default browser. Use **Settings & More…**, then **Set Up Calendar Desk…**, if you have not done that yet.
 - With no Calendar Desk window (not set up, or Firefox PWA missing), every click opens your default browser: Join, documents, the event page and **Open Calendar Desk**.
 - If Calendar Desk is running but its Calendar window is closed, Calendar Desk restarts it. If you only minimised its window or moved it to another desktop, Calendar Desk brings that window back and does not restart anything. Give it a few seconds.
 - The call may not be a Meet, Zoom, Teams, Webex or Whereby link. Other links are listed as normal links under the event.

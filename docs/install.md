@@ -31,9 +31,9 @@ One window, one button. The button changes by itself:
 2. **Sign In to Google…** Calendar Desk sets up its window, opens it on Google's sign-in page and watches for your sign-in. A line under the button says "Unofficial: Calendar Desk reads your calendar with this sign-in. It may stop working." When it sees the sign-in, the window says "You're all set. Calendar Desk is in your Dock, your next meeting in the menu bar." and waits for you to click **Done**.
 3. **You're set.**
 
-Reopen the window any time: choose **Settings & More…** in the Calendar Desk menu, then **Set up Google Calendar…**.
+Reopen the window any time: choose **Settings & More…** in the Calendar Desk menu, then **Set Up Calendar Desk…**.
 
-If you do not want any of this, skip the window and use the private address: copy the **Secret address in iCal format** from Google Calendar settings (your calendar > Integrate calendar), then choose **Settings & More…** in the Calendar Desk menu and **Use a private calendar address…**. This needs no installs and no sign-in. Google updates that address with a delay of up to a few hours.
+If you do not want any of this, skip the window and use the private address: copy the **Secret address in iCal format** from Google Calendar settings (your calendar > Integrate calendar), then choose **Settings & More…** in the Calendar Desk menu and **Paste Private Calendar Address**. This needs no installs and no sign-in. Google updates that address with a delay of up to a few hours.
 
 ## Why Terminal?
 
@@ -193,7 +193,7 @@ It should print `CalendarDesk-<version>.dmg: OK`. This proves the file is the on
 Choose **Settings & More…** in the Calendar Desk menu (`⌘,`). One page, no tabs:
 
 - **Open at login** (off by default) and **Live updates (unofficial)** (on by default; help line: "Asks Google's web service with your sign-in. May stop working.").
-- **Use a private calendar address…** and **Set up Google Calendar…**.
+- **Paste Private Calendar Address** and **Set Up Calendar Desk…**.
 - **Made by Manly Beach Labs**: Website, Follow on X, GitHub and AI Limiter.
 - **Uninstall Calendar Desk…**, and "Not affiliated with Google."
 

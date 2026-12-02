@@ -1,0 +1,4 @@
+button title Google Calendar…: absent
+tertiaryLabelColor in SettingsWindow.swift: absent
+miniaturizable: yes
+uninstall link refuses focus: no

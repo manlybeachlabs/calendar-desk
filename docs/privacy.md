@@ -11,7 +11,7 @@ Short version: Calendar Desk runs on your Mac and talks only to Google, with you
 | The Calendar app's profile (a Firefox PWA profile): its list of web apps and a **temporary copy** of its cookie store | To use the same Google sign-in as the Calendar app, so no extra login or Google Cloud project is needed | Live mode only, on every refresh. The copy is deleted right away |
 | All `google.com` cookies in that copy (names and values), including your session cookies | To send them to Google the way your browser does, and to sign the request the way the calendar web page does | Live mode only. Cookies are never printed, logged or written to another file |
 | The calendar web page (calendar.google.com) | To find the web client's public key, if it is not cached yet | Live mode only |
-| The text on your clipboard | To read the private address when you choose **Use a private calendar address…** in Settings & More | Only when you choose that button |
+| The text on your clipboard | To read the private address when you choose **Paste Private Calendar Address** in Settings & More | Only when you choose that button |
 | Your calendar events (titles, times, call links, attachments, links) | To build the menu | Live mode: at most every 5 minutes. Private address: on a timer and on **Refresh Now** |
 | Whether the Homebrew, Firefox PWA and Firefox engine tools exist (a few file and folder checks, `xcode-select -p`) | To show the first-run window the right button | While the welcome window is open |
 

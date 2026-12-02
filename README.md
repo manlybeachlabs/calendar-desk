@@ -31,7 +31,7 @@ Calendar Desk's live mode is **unofficial**. It does not use Google's Calendar A
 - That may conflict with Google's API terms.
 - Google can change or block it at any time, so it may stop working.
 - You use it at your own risk. Calendar Desk is not affiliated with Google. The name Calendar Desk is the maker's own; "Google Calendar" is a trademark of Google LLC.
-- The alternative that Google itself offers is your calendar's **private iCal address**: choose **Settings & More…** in the Calendar Desk menu, then **Use a private calendar address…**. It needs no sign-in and no extra software, but Google updates it with a delay of up to a few hours.
+- The alternative that Google itself offers is your calendar's **private iCal address**: choose **Settings & More…** in the Calendar Desk menu, then **Paste Private Calendar Address**. It needs no sign-in and no extra software, but Google updates it with a delay of up to a few hours.
 - You can switch live mode off at any time: **Live updates (unofficial)** in Settings & More. Its help line says the same in one sentence: "Asks Google's web service with your sign-in. May stop working."
 
 More in [Privacy](#privacy), [Limits](#limits-you-should-know) and [docs/privacy.md](docs/privacy.md).
@@ -66,7 +66,7 @@ Step by step, with the SHA-256 check: [docs/install.md](docs/install.md).
 - **A Join button on every call.** Google Meet, Zoom, Microsoft Teams, Webex, Whereby and GoTo links get their own button. `⌘J` joins the current or next meeting.
 - **Documents and links of each event.** Drive attachments and links in the description (Google Docs, Sheets, Slides, Figma, Notion, GitHub and others) are listed under the event.
 - **Calendar Desk is Google Calendar as a Mac app.** Open it and Google Calendar opens in its own window with its own Dock icon (today's date), its own menus and a clean title bar, and the next meeting sits in the menu bar. **Calendar as its own Mac app.** Google Calendar gets its own window, Dock icon and tabs, and an icon that shows today's weekday and day number, also in the Dock while the app is open: it changes at midnight by itself.
-- **One Settings & More page.** Open at login (off until you switch it on), Live updates, the private calendar address, Set up Google Calendar and Uninstall are all in one place. Uninstall tells you what it will remove before it does anything.
+- **One Settings & More page.** Open at login (off until you switch it on), Live updates, the private calendar address, Set Up Calendar Desk and Uninstall are all in one place. Uninstall tells you what it will remove before it does anything.
 - **Free and open source (MIT).** It runs on your Mac and has no analytics. See [Privacy](#privacy).
 
 When nothing is left today, the menu bar shows a picture instead of text. By night it is a moon with stars:
@@ -75,9 +75,9 @@ When nothing is left today, the menu bar shows a picture instead of text. By nig
 
 **Settings & More** is one page, opened from the menu (`⌘,`). It holds the settings and the way to find the people behind Calendar Desk:
 
-![The Settings & More page: the Open at login and Live updates switches, the private calendar address and Set up Google Calendar buttons, links to Manly Beach Labs, X, GitHub and AI Limiter, and Uninstall](docs/images/settings.png)
+![The Settings & More page: the Open at login and Live updates switches, the private calendar address and Set Up Calendar Desk buttons, links to Manly Beach Labs, X, GitHub and AI Limiter, and Uninstall](docs/images/settings.png)
 
-- **Settings:** **Open at login** (off by default), **Live updates (unofficial)** (on by default), **Use a private calendar address…** and **Set up Google Calendar…**.
+- **Settings:** **Open at login** (off by default), **Live updates (unofficial)** (on by default), **Paste Private Calendar Address** and **Set Up Calendar Desk…**.
 - **Made by Manly Beach Labs:** buttons for the website, X, GitHub and AI Limiter.
 - **Footer:** "Not affiliated with Google." and **Uninstall Calendar Desk…**.
 
@@ -91,7 +91,7 @@ The first time Calendar Desk opens, it shows one small window with one button. T
 2. **Sign In to Google…** Calendar Desk makes Google Calendar a separate Mac app (using [Firefox PWA](https://pwasforfirefox.filips.si/)) and opens its window. Sign in to Google there. Calendar Desk notices by itself, and the window says "You're all set." with a **Done** button. Until you finish this step the menu bar says "Set up", and opening Calendar Desk brings the window back.
 3. **You're set.** Your next meeting is in the menu bar. Calendar Desk does not start at login unless you switch **Open at login** on in Settings & More.
 
-Reopen the window any time: **Settings & More…**, then **Set up Google Calendar…**.
+Reopen the window any time: **Settings & More…**, then **Set Up Calendar Desk…**.
 
 ### What the live mode needs
 
@@ -104,7 +104,7 @@ The welcome window does not show these sizes, but the Terminal window prints wha
 
 ### Without a sign-in: the private calendar address
 
-In Google Calendar, open the settings of your calendar, find **Integrate calendar**, copy the **Secret address in iCal format**, then open **Settings & More…** in the Calendar Desk menu and choose **Use a private calendar address…**. Treat the address like a password: anyone who has it can read your calendar. You can reset it in Google Calendar settings.
+In Google Calendar, open the settings of your calendar, find **Integrate calendar**, copy the **Secret address in iCal format**, then open **Settings & More…** in the Calendar Desk menu and choose **Paste Private Calendar Address**. Treat the address like a password: anyone who has it can read your calendar. You can reset it in Google Calendar settings.
 
 ## Privacy
 
