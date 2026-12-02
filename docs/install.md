@@ -4,7 +4,7 @@ Calendar Desk is a normal Mac app. You download one file, drag the app into Appl
 
 Needs macOS 13 (Ventura) or later. Works on Apple silicon and Intel Macs.
 
-**Read this first.** Calendar Desk's live mode is unofficial: it uses Google's web endpoint with your own sign-in, may conflict with Google's API terms, may stop working at any time, and you use it at your own risk. **Live updates (unofficial)** in Settings & More switches live mode off. Details: [README](../README.md#read-this-first).
+**Read this first.** Calendar Desk's live mode is unofficial: it uses Google's web endpoint with your own sign-in, may conflict with Google's API terms, may stop working at any time, and you use it at your own risk. **Live updates** in Settings & More switches live mode off. Details: [README](../README.md#read-this-first).
 
 ## Install
 
@@ -59,7 +59,7 @@ One window, one button. The button changes by itself:
    - **Cancel** asks "Stop the setup?" once, then stops the script and everything it started. Finished steps are kept, and the window says "The setup was stopped. Press Install to start again.";
    - **Open in Terminal instead** stops the run and runs the same script in a Terminal window (the old way). The window then says "Installing in Terminal…" and the button is **Show Terminal**.
    Apple's tools install with the same `softwareupdate` route Homebrew's own installer uses first. If macOS has no such update to offer, Apple's own installer window opens (it cannot be put inside our window): the status line says "Apple's own installer is open. Click Install there." and a small **Show Apple's Installer** button next to it brings that window forward. Closing the window does not stop the setup; the menu bar item keeps it, and opening the welcome window again (**Settings & More…**, then **Set Up Calendar Desk…**) shows the same stage. When the script ends, Calendar Desk checks the tools and shows the next step by itself. If it stopped, the window says why: "This needs a Mac administrator account.", "No internet connection. Connect and try again.", "Apple's installer was closed. Try again and click Install.", "Apple's installer did not finish. Try again.", "Homebrew did not install.", "Firefox PWA did not install." or "The Firefox engine did not download. Try again.", and, for the Homebrew, Firefox PWA, engine and timeout cases (and any other), the note "The setup log in the settings folder shows what went wrong." (the file is `Calendar Desk Setup.log`), and the button is **Install** again. If Calendar Desk runs from the disk image (or from where macOS put it without moving it), the window says "Drag Calendar Desk to Applications first, then open it from there." and offers no button until you do; closing that window quits the copy on the disk image so it can be ejected, and opening the copy in Applications takes over from it. If your Mac is almost out of space, the window says "Your Mac is almost out of space." and shows **Open Storage Settings…**; it carries on by itself when there is room.
-2. **Sign In to Google…** Calendar Desk sets up its window, opens it on Google's sign-in page and watches for your sign-in. A line under the button says "Unofficial: Calendar Desk reads your calendar with this sign-in. It may stop working." When it sees the sign-in, the window says "You're all set. Calendar Desk is in your Dock, your next meeting in the menu bar." and waits for you to click **Done**.
+2. **Sign In to Google…** Calendar Desk sets up its window, opens it on Google's sign-in page and watches for your sign-in. A line under the button says (no notice in the app: the README says live mode is unofficial) When it sees the sign-in, the window says "You're all set. Calendar Desk is in your Dock, your next meeting in the menu bar." and waits for you to click **Done**.
 3. **You're set.**
 
 Reopen the window any time: choose **Settings & More…** in the Calendar Desk menu, then **Set Up Calendar Desk…**.
@@ -471,7 +471,7 @@ It should print `CalendarDesk-<version>.dmg: OK`. This proves the file is the on
 
 Choose **Settings & More…** in the Calendar Desk menu (`⌘,`). One page, no tabs:
 
-- **Open at login** (off by default) and **Live updates (unofficial)** (on by default; help line: "Asks Google's web service with your sign-in. May stop working. Off: no meetings in the menu.").
+- **Open at login** (off by default) and **Live updates** (on by default; help line: "Your next meetings in the menu bar. Off: no meetings in the menu.").
 - **Set Up Calendar Desk…**.
 - **Made by Manly Beach Labs** ("More free apps for your Mac."): Website, Follow on X and GitHub.
 - At the top: the icon, the name, the version and a **What's new** link.

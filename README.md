@@ -31,7 +31,7 @@ Calendar Desk's live mode is **unofficial**. It does not use Google's Calendar A
 - That may conflict with Google's API terms.
 - Google can change or block it at any time, so it may stop working.
 - You use it at your own risk. Calendar Desk is not affiliated with Google. The name Calendar Desk is the maker's own; "Google Calendar" is a trademark of Google LLC.
-- You can switch live mode off at any time: **Live updates (unofficial)** in Settings & More. Its help line says the same in one sentence: "Asks Google's web service with your sign-in. May stop working. Off: no meetings in the menu."
+- You can switch live mode off at any time: **Live updates** in Settings & More. Its help line: "Your next meetings in the menu bar. Off: no meetings in the menu."
 
 More in [Privacy](#privacy), [Limits](#limits-you-should-know) and [docs/privacy.md](docs/privacy.md).
 
@@ -77,7 +77,7 @@ When nothing is left today, the menu bar shows a picture instead of text. By nig
 ![The Settings & More page: the app icon, name and version with a What's new link, the Open at login and Live updates switches, the Set Up Calendar Desk button, and links to Manly Beach Labs, X and GitHub](docs/images/settings.png)
 
 - **Top:** the icon, the name, the version and a **What's new** link.
-- **Settings:** **Open at login** (off by default), **Live updates (unofficial)** (on by default, with a help line) and **Set Up Calendar Desk…**.
+- **Settings:** **Open at login** (off by default), **Live updates** (on by default, with a help line) and **Set Up Calendar Desk…**.
 - **Made by Manly Beach Labs:** "More free apps for your Mac." and buttons for the website, X and GitHub.
 
 The menu bar menu has the same links after **Settings & More…**: **Visit Manly Beach Labs**, **Follow Manly Beach Labs on X** and **View Calendar Desk on GitHub**.
@@ -112,7 +112,7 @@ Calendar Desk reads your calendar with your own Google sign-in in the Calendar D
 - It has no analytics, no tracking and no crash reporting of its own, and it does not check for updates.
 - Live mode reads a temporary copy of the Calendar Desk window's cookie store and sends your Google cookies to Google, the way your browser does. The copy is deleted right away, and cookies are never printed, logged or written anywhere else.
 - It keeps a few small files in `~/.config/manly-calendar/`: a calendar address saved earlier (if there is one), a cached public web key, the live-mode pause, a short-lived hash of the pages it just opened (never the address), a log file and a few markers (first run done, your Live updates choice).
-- Live mode asks Google at most every 5 minutes, and never when you switch **Live updates (unofficial)** off in Settings & More. After three refusals in a row it pauses for an hour, and says so in the menu.
+- Live mode asks Google at most every 5 minutes, and never when you switch **Live updates** off in Settings & More. After three refusals in a row it pauses for an hour, and says so in the menu.
 - The links to Manly Beach Labs in the app (Settings & More page, welcome window, menu bar menu) and in this repo carry a small tag (`utm_`). The tag only travels when you click a link. The app itself sends nothing.
 
 The full list of what is read, stored and sent, and how to check it yourself: [docs/privacy.md](docs/privacy.md).

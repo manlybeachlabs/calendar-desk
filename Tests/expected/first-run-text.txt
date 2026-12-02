@@ -13,30 +13,26 @@ ORDER: icon title line primary note tiles small made
    title: Welcome to Calendar Desk!
    line: One last step: sign in to Google.
    button: Sign In to Google…
-   small print: Unofficial: Calendar Desk reads your calendar with this sign-in. It may stop working.
    line when returning: Sign in to Google again.
-   visible words: 24 (BUDGET signIn ≤ 32)
+   visible words: 11 (BUDGET signIn ≤ 32)
 -- preparing
    title: Welcome to Calendar Desk!
    line: One last step: sign in to Google.
    button: Sign In to Google… (disabled)
    note: Getting things ready… (spinner)
-   small print: Unofficial: Calendar Desk reads your calendar with this sign-in. It may stop working.
-   visible words: 27 (BUDGET preparing ≤ 32)
+   visible words: 14 (BUDGET preparing ≤ 32)
 -- watching
    title: Welcome to Calendar Desk!
    line: One last step: sign in to Google.
    button: Sign In to Google…
    note: Waiting for you to sign in… (spinner)
-   small print: Unofficial: Calendar Desk reads your calendar with this sign-in. It may stop working.
-   visible words: 30 (BUDGET watching ≤ 32)
+   visible words: 17 (BUDGET watching ≤ 32)
 -- stillWaiting
    title: Welcome to Calendar Desk!
    line: One last step: sign in to Google.
    button: Sign In to Google…
    note: Window closed? Click Sign In to Google again.
-   small print: Unofficial: Calendar Desk reads your calendar with this sign-in. It may stop working.
-   visible words: 32 (BUDGET stillWaiting ≤ 32)
+   visible words: 19 (BUDGET stillWaiting ≤ 32)
 -- done
    title: Welcome to Calendar Desk!
    line: You're all set. Calendar Desk is in your Dock, your next meeting in the menu bar.

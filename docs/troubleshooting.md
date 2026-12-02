@@ -26,7 +26,7 @@ macOS hides menu bar items that do not fit. If your menu bar is crowded (a notch
 Calendar Desk has no calendar to read yet.
 
 - Choose **Settings & More…** in the Calendar Desk menu, then **Set Up Calendar Desk…**. The welcome window shows the next step: **Install** (if tools are missing) or **Sign In to Google…**. Until set-up is finished the menu bar says "Set up", and the menu starts with **Set Up Calendar Desk…**.
-- If the menu says "Live updates are off.", choose **Turn On Live Updates** right under it (or switch **Live updates (unofficial)** back on in Settings & More).
+- If the menu says "Live updates are off.", choose **Turn On Live Updates** right under it (or switch **Live updates** back on in Settings & More).
 
 ## The install did not finish
 

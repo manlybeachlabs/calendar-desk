@@ -100,7 +100,6 @@ enum Strings {
     static let signInLine = "One last step: sign in to Google."
     /// Someone who finished the set-up before (Sign In Again…, or tools removed since) is not a newcomer.
     static let signInAgainLine = "Sign in to Google again."
-    static let disclosure = "Unofficial: Calendar Desk reads your calendar with this sign-in. It may stop working."
     static let preparing = "Getting things ready…"
     static let watching = "Waiting for you to sign in…"
     static let stillWaiting = "Window closed? Click Sign In to Google again."
@@ -122,10 +121,10 @@ enum Strings {
         case .installing: return WelcomeLook(title: installingTitle, tiles: [], button: nil)
         case .waiting: return WelcomeLook(line: waitingLine, tiles: missing, button: appleStep ? showAppleButton : showTerminalButton, note: step ?? waitingNoStep, busy: true)
         case .flash: return WelcomeLook(line: installed)
-        case .signIn: return WelcomeLook(line: signLine, button: signInButton, smallPrint: disclosure)
-        case .preparing: return WelcomeLook(line: signLine, button: signInButton, buttonEnabled: false, note: preparing, busy: true, smallPrint: disclosure)
-        case .watching: return WelcomeLook(line: signLine, button: signInButton, note: watching, busy: true, smallPrint: disclosure)
-        case .stillWaiting: return WelcomeLook(line: signLine, button: signInButton, note: stillWaiting, smallPrint: disclosure)
+        case .signIn: return WelcomeLook(line: signLine, button: signInButton)
+        case .preparing: return WelcomeLook(line: signLine, button: signInButton, buttonEnabled: false, note: preparing, busy: true)
+        case .watching: return WelcomeLook(line: signLine, button: signInButton, note: watching, busy: true)
+        case .stillWaiting: return WelcomeLook(line: signLine, button: signInButton, note: stillWaiting)
         case .done: return WelcomeLook(line: done, button: doneButton)
         }
     }
@@ -178,8 +177,8 @@ enum SettingsText {
     static func versionLine(_ version: String) -> String { "\(version) · Free and open source (\(Brand.license))" }
     static let settingsHeading = "Settings"
     static let openAtLoginToggle = "Open at login"              // toggle label (not counted)
-    static let liveToggle = "Live updates (unofficial)"         // toggle label (not counted)
-    static let liveHelp = "Asks Google's web service with your sign-in. May stop working. Off: no meetings in the menu."
+    static let liveToggle = "Live updates"         // toggle label (not counted)
+    static let liveHelp = "Your next meetings in the menu bar. Off: no meetings in the menu."
     static let setupButton = "Set Up Calendar Desk…"
     static let madeHeading = "Made by \(Brand.name)"
     static let moreTools = "More free apps for your Mac."

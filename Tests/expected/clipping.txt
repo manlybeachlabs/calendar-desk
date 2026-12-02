@@ -7,22 +7,18 @@ welcome[flash] "All the tools are installed.": needs 17 pt, box 17 pt
 welcome[flash] "Made by Manly Beach Labs": needs 14 pt, box 14 pt
 welcome[signIn] "Welcome to Calendar Desk!": needs 28 pt, box 28 pt
 welcome[signIn] "One last step: sign in to G…": needs 17 pt, box 17 pt
-welcome[signIn] "Unofficial: Calendar Desk r…": needs 28 pt, box 28 pt
 welcome[signIn] "Made by Manly Beach Labs": needs 14 pt, box 14 pt
 welcome[preparing] "Welcome to Calendar Desk!": needs 28 pt, box 28 pt
 welcome[preparing] "One last step: sign in to G…": needs 17 pt, box 17 pt
 welcome[preparing] "Getting things ready…": needs 15 pt, box 15 pt
-welcome[preparing] "Unofficial: Calendar Desk r…": needs 28 pt, box 28 pt
 welcome[preparing] "Made by Manly Beach Labs": needs 14 pt, box 14 pt
 welcome[watching] "Welcome to Calendar Desk!": needs 28 pt, box 28 pt
 welcome[watching] "One last step: sign in to G…": needs 17 pt, box 17 pt
 welcome[watching] "Waiting for you to sign in…": needs 15 pt, box 15 pt
-welcome[watching] "Unofficial: Calendar Desk r…": needs 28 pt, box 28 pt
 welcome[watching] "Made by Manly Beach Labs": needs 14 pt, box 14 pt
 welcome[stillWaiting] "Welcome to Calendar Desk!": needs 28 pt, box 28 pt
 welcome[stillWaiting] "One last step: sign in to G…": needs 17 pt, box 17 pt
 welcome[stillWaiting] "Window closed? Click Sign I…": needs 15 pt, box 15 pt
-welcome[stillWaiting] "Unofficial: Calendar Desk r…": needs 28 pt, box 28 pt
 welcome[stillWaiting] "Made by Manly Beach Labs": needs 14 pt, box 14 pt
 welcome[done] "Welcome to Calendar Desk!": needs 28 pt, box 28 pt
 welcome[done] "You're all set. Calendar De…": needs 38 pt, box 38 pt
@@ -32,8 +28,8 @@ settings[result 0] "dev build · Free and open s…": needs 15 pt, box 15 pt
 settings[result 0] "What's new": needs 15 pt, box 15 pt
 settings[result 0] "Settings": needs 16 pt, box 16 pt
 settings[result 0] "Open at login": needs 16 pt, box 16 pt
-settings[result 0] "Live updates (unofficial)": needs 16 pt, box 16 pt
-settings[result 0] "Asks Google's web service w…": needs 28 pt, box 28 pt
+settings[result 0] "Live updates": needs 16 pt, box 16 pt
+settings[result 0] "Your next meetings in the m…": needs 28 pt, box 28 pt
 settings[result 0] "Set Up Calendar Desk…": needs 16 pt, box 16 pt
 settings[result 0] "Made by Manly Beach Labs": needs 16 pt, box 16 pt
 settings[result 0] "More free apps for your Mac.": needs 15 pt, box 15 pt

@@ -79,7 +79,7 @@ Calendar Desk is a small, free app for people who live in Google Calendar on a M
 - No Google Cloud project, no OAuth setup, no extra account.
 - Runs on your Mac. No server of ours, no analytics in the app.
 - Tests cover parsing, repeat rules, menu text and link extraction (golden files, no network).
-- A **Live updates (unofficial)** switch in Settings & More turns live updates off (on by default); its help line says: "Asks Google's web service with your sign-in. May stop working. Off: no meetings in the menu."
+- A **Live updates** switch in Settings & More turns live updates off (on by default); its help line says: "Your next meetings in the menu bar. Off: no meetings in the menu."
 - Live mode asks Google at most every 5 minutes and pauses for an hour after three refusals in a row.
 - Honest limit, always said: live mode uses Google's web endpoint, which is unofficial, may conflict with Google's API terms and can change. 
 
@@ -145,7 +145,7 @@ Google Calendar on your desk. Calendar Desk gives your Google Calendar its own M
 - The documents and links of each meeting, one click away.
 - Google Calendar in a window of its own, with a date icon.
 - A beach umbrella (a moon at night) when nothing is left today.
-- One Settings & More page: Open at login (off until you switch it on), a Live updates (unofficial) switch, Set Up Calendar Desk, and links to Manly Beach Labs, X and GitHub. Removing it is by hand, and the install guide shows how.
+- One Settings & More page: Open at login (off until you switch it on), a Live updates switch, Set Up Calendar Desk, and links to Manly Beach Labs, X and GitHub. Removing it is by hand, and the install guide shows how.
 - Live mode asks Google at most every 5 minutes and pauses for an hour after three refusals in a row.
 
 **What is unofficial, and known limits**
