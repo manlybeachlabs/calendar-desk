@@ -1,0 +1,10 @@
+TITLE: Set up
+ICON:calendar
+  Set Up Calendar Desk…
+  ------
+  Refresh Now   [⌘r]
+  Open Calendar Desk   [⌘o]
+  ------
+  Settings & About…   [⌘,]
+  Quit Calendar Desk   [⌘q]
+SPOKEN:Calendar Desk. Set up needed

@@ -171,6 +171,15 @@ if CommandLine.arguments.contains("--welcome-transitions") {   // what the Welco
         print("\(what), 3 s: \(stageAfterWaiting(missing: true, scriptSeen: seen, scriptRunning: running, secondsSinceClick: 3, lowSpace: false)?.rawValue ?? "keep waiting")")
     }
     print("script ended, everything installed: \(stageAfterWaiting(missing: false, scriptSeen: true, scriptRunning: false, secondsSinceClick: 40, lowSpace: false)!.rawValue)")
+    // low space: the window waits while the disk is full and goes back to the install stage by itself (no "Check again")
+    for low in [true, false] { print("lowSpace, disk nearly full \(low ? "yes" : "no"): \(stageAfterLowSpace(lowSpace: low)?.rawValue ?? "keep waiting")") }
+    // the waiting note follows the script's step marker (the script writes the raw value of the step it starts)
+    for (marker, items) in [(nil, Requirement.allCases), ("clt", Requirement.allCases), ("brew", Requirement.allCases), ("runtime", Requirement.allCases), ("brew", [Requirement.firefoxpwa, .runtime]), ("runtime", [Requirement.runtime])] as [(String?, [Requirement])] {
+        print("waiting, marker \(marker ?? "(none)"), items \(items.map { $0.rawValue }.joined(separator: ",")): \(waitingStepNote(marker: marker, items: items) ?? Strings.waitingNoStep)")
+    }
+    // done: one button "Done" (Return closes the window); nothing closes it by itself
+    let done = Strings.look(.done, missing: [])
+    print("done: button \"\(done.button ?? "none")\" (Return), the window stays until it is clicked")
     exit(0)
 }
 if CommandLine.arguments.contains("--first-run-text") {   // every visible string of the Welcome window, per stage, with word counts
@@ -178,6 +187,8 @@ if CommandLine.arguments.contains("--first-run-text") {   // every visible strin
     print("requirements missing: " + (m.isEmpty ? "none" : m.map { $0.rawValue }.joined(separator: ",")))
     if !m.isEmpty { print("free space: " + (FreeSpace.isLow() ? "low" : "ok") + " (the window starts at " + (FreeSpace.isLow() ? "lowSpace" : "install") + ")") }
     var over = false
+    _ = NSApplication.shared
+    print(FirstRunWindow().stackOrder())
     for stage in WelcomeStage.allCases {
         let installStages: [WelcomeStage] = [.install, .installFailed, .lowSpace, .waiting]
         if m.isEmpty == installStages.contains(stage) { continue }    // with requirements missing only the install stages occur, otherwise only the others
@@ -185,14 +196,13 @@ if CommandLine.arguments.contains("--first-run-text") {   // every visible strin
         print("-- \(stage.rawValue)")
         print("   title: \(Strings.welcomeTitle)")
         if let x = l.line { print("   line: \(x)") }
-        for t in l.tiles { print("   tile: \(t.name) | \(t.caption) | icon \(t.symbol)") }
-        if let x = l.reassure { print("   reassure: \(x)") }
-        if let x = l.footer { print("   footer: \(x)") }
         if let x = l.button { print("   button: \(x)" + (l.buttonEnabled ? "" : " (disabled)")) }
         if let x = l.note { print("   note: \(x)" + (l.busy ? " (spinner)" : "")) }
+        for t in l.tiles { print("   tile: \(t.name) | \(t.caption) | icon \(t.symbol)") }
+        if let x = l.smallPrint { print("   small print: \(x)") }
         let budget = Strings.budget(stage)
         if l.visibleWords > budget { over = true }
-        print("   visible words: \(l.visibleWords) (limit \(budget))" + (l.visibleWords > budget ? "  OVER BUDGET" : ""))
+        print("   visible words: \(l.visibleWords) (BUDGET \(stage.rawValue) ≤ \(budget))" + (l.visibleWords > budget ? "  OVER BUDGET" : ""))
     }
     exit(over ? 1 : 0)
 }
@@ -204,6 +214,11 @@ if CommandLine.arguments.contains("--clipping") {   // Welcome (every stage) and
     let lines = FirstRunWindow().clippingReport(stages: stages) + (m.isEmpty ? SettingsWindow.shared.clippingReport() : [])
     lines.forEach { print($0) }
     exit(lines.contains { $0.hasSuffix("CLIPPED") } ? 1 : 0)
+}
+if CommandLine.arguments.contains("--welcome-frames") {   // the install stage laid out: where the button sits and how it looks
+    _ = NSApplication.shared
+    FirstRunWindow().framesReport().forEach { print($0) }
+    exit(0)
 }
 if CommandLine.arguments.contains("--status-lines") {   // every status sentence of the menu with its length (limit: fits the menu)
     var long = false
@@ -273,6 +288,7 @@ if CommandLine.arguments.contains("--menu") {
     let r = loadEvents(from: from, to: to)
     if let ev = r.events { delegate.events = ev; delegate.lastUpdated = now(); delegate.source = r.source }
     delegate.lastError = r.problem
+    delegate.setUpOverride = ProcessInfo.processInfo.environment["NEXTCAL_FAKE_SETUP"] == "pending"   // tests: never the real first-run flag
     delegate.updateTitle()
     delegate.rebuild()
     print("TITLE:\(delegate.item.button?.title ?? "")")

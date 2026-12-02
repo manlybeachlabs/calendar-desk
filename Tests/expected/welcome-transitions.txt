@@ -9,3 +9,12 @@ Terminal never started the script, 31 s, disk nearly full: lowSpace
 short script, ended before the first check (started marker left), 3 s: installFailed
 Terminal not started yet (no marker at all), 3 s: keep waiting
 script ended, everything installed: flash
+lowSpace, disk nearly full yes: keep waiting
+lowSpace, disk nearly full no: install
+waiting, marker (none), items clt,brew,firefoxpwa,runtime: Follow the steps in Terminal.
+waiting, marker clt, items clt,brew,firefoxpwa,runtime: Step 1 of 4: Apple Developer Tools. Follow the steps in Terminal.
+waiting, marker brew, items clt,brew,firefoxpwa,runtime: Step 2 of 4: Homebrew. Follow the steps in Terminal.
+waiting, marker runtime, items clt,brew,firefoxpwa,runtime: Step 4 of 4: Firefox engine. Follow the steps in Terminal.
+waiting, marker brew, items firefoxpwa,runtime: Follow the steps in Terminal.
+waiting, marker runtime, items runtime: Step 1 of 1: Firefox engine. Follow the steps in Terminal.
+done: button "Done" (Return), the window stays until it is clicked

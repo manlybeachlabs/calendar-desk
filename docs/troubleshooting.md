@@ -25,7 +25,7 @@ macOS hides menu bar items that do not fit. If your menu bar is crowded (a notch
 
 Calendar Desk has no calendar to read yet.
 
-- Choose **Settings & About…** in the Calendar Desk menu, then **Set up Google Calendar…**. The welcome window shows the next step: **Install in Terminal** (if tools are missing) or **Sign in to Google Calendar**.
+- Choose **Settings & About…** in the Calendar Desk menu, then **Set up Google Calendar…**. The welcome window shows the next step: **Install in Terminal** (if tools are missing) or **Sign In to Google…**. Until set-up is finished the menu bar says "Set up" and the menu starts with **Set Up Calendar Desk…**.
 - Or choose **Use a private calendar address…** on the same page (no install, no sign-in). Google only shows the address in **Settings > your calendar > Integrate calendar > Secret address in iCal format**. If you reset the address in Google, copy the new one and choose the button again.
 - If the menu says "Live updates are off. Add an address.", switch **Live updates (unofficial)** back on in Settings & About, or add a private address.
 
@@ -35,7 +35,7 @@ Calendar Desk has no calendar to read yet.
 - If the script stops, it prints one line saying what failed and the command to try again. Close that window and press the button again.
 - If the script ended and something is still missing, the welcome window says **That did not finish. Press Install in Terminal to try again.** Press the button again.
 - **Command Line Tools:** macOS opens its own installer window. Click **Install** there and wait; the script continues when it is done. This download can take a while. The window can open behind Terminal: Calendar Desk's script asks it to come forward; if you still do not see it, click its icon in the Dock.
-- **"Please free up some space and try again."** The welcome window shows this instead of the button when the Mac is very low on free disk space. Free some space (empty the Trash, remove large files) and press **Check again**.
+- **"Your Mac is almost out of space."** The welcome window shows this when the Mac is very low on free disk space. Press **Open Storage Settings…**, free some space (empty the Trash, remove large files); the window carries on by itself.
 - **Homebrew** asks for your Mac password in Terminal (nothing shows while you type; that is normal). You need an administrator account.
 - No internet or a firewall that blocks `raw.githubusercontent.com`, GitHub or Mozilla's download servers stops the install. Try another network.
 - You can read the script before you run it: [install.md](install.md#what-the-install-script-does).
@@ -44,7 +44,7 @@ Calendar Desk has no calendar to read yet.
 
 Live mode reads the sign-in of the Calendar Desk window. When Google signs you out there, Calendar Desk cannot read your calendar.
 
-1. Choose **Settings & About…**, then **Set up Google Calendar…** and **Sign in to Google Calendar** (or **Open Calendar Desk** in the menu, then sign in).
+1. Choose **Settings & About…**, then **Set up Google Calendar…** and **Sign In to Google…** (or **Open Calendar Desk** in the menu, then sign in).
 2. Choose **Refresh Now** in the Calendar Desk menu.
 
 Until then Calendar Desk uses your private calendar address if you set one, which can be a few hours behind.
