@@ -400,6 +400,9 @@ check launch-path-call      launch_call
 quit_call() { grep -c 'func applicationWillTerminate.*gateCleanup()' Sources/CalendarDesk/MenuBar.swift || true; }   # the quit hook deletes the gate file
 check quit-cleanup-call     quit_call
 
+# One file per fix task in Tests/checks/: each only calls `check` (loaded here so tasks never edit this file at the same time).
+for f in Tests/checks/*.sh; do [ -f "$f" ] && . "$f"; done
+
 # Nothing in the suite touched the scratch HOME (every command ran with NEXTCAL_HOME set or its own home)
 if [ -z "$(find "$HOME" -mindepth 1 2>/dev/null | head -1)" ]; then echo "ok       suite-leaves-home-empty"; else echo "FAILED   suite-leaves-home-empty"; find "$HOME" | head; fail=1; fi
 
