@@ -137,7 +137,7 @@ final class CalendarSetup {
         } else {
             try FileManager.default.createDirectory(at: profileDir, withIntermediateDirectories: true)
             for p in CalendarSetup.prefs { try CalendarSetup.setPref(p.key, p.value, in: profileDir.appendingPathComponent("user.js")) }
-            if let icns = DateIcon.icns(date: now()) { _ = try? DockIcon.install(profile: profileDir, icns: icns) }   // so the very first start already has it
+            if let icns = DateIcon.icns(date: now(), dark: DateIcon.systemIsDark) { _ = try? DockIcon.install(profile: profileDir, icns: icns) }   // so the very first start already has it
             log("  done")
         }
 

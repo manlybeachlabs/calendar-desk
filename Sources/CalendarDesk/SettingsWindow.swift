@@ -56,7 +56,7 @@ final class LinkButton: NSButton {
         self.setAccessibilityLabel(title)
     }
     private func showTitle(underlined: Bool) {
-        var attrs: [NSAttributedString.Key: Any] = [.font: NSFont.systemFont(ofSize: linkSize), .foregroundColor: quiet ? NSColor.secondaryLabelColor : NSColor.linkColor]
+        var attrs: [NSAttributedString.Key: Any] = [.font: NSFont.systemFont(ofSize: linkSize), .foregroundColor: quiet ? NSColor.secondaryLabelColor : Brand.accent]
         if underlined { attrs[.underlineStyle] = NSUnderlineStyle.single.rawValue }
         attributedTitle = NSAttributedString(string: title, attributes: attrs)
     }
@@ -80,7 +80,7 @@ final class AccentButton: NSButton {
     override var alignmentRectInsets: NSEdgeInsets { NSEdgeInsets() }   // the frame is the drawn button: 260 wide means 260 wide
     override func draw(_ dirtyRect: NSRect) {
         let path = NSBezierPath(roundedRect: bounds.insetBy(dx: 0.5, dy: 0.5), xRadius: 7, yRadius: 7)
-        (isEnabled ? NSColor.controlAccentColor.withAlphaComponent(isHighlighted ? 0.85 : 1) : NSColor.disabledControlTextColor.withAlphaComponent(0.3)).setFill()
+        (isEnabled ? (bezelColor ?? Brand.accent).withAlphaComponent(isHighlighted ? 0.85 : 1) : NSColor.disabledControlTextColor.withAlphaComponent(0.3)).setFill()
         path.fill()
         let para = NSMutableParagraphStyle(); para.alignment = .center
         let text = NSAttributedString(string: title, attributes: [.font: NSFont.systemFont(ofSize: 13, weight: .medium), .foregroundColor: NSColor.white, .paragraphStyle: para])
@@ -98,32 +98,6 @@ func label(_ text: String, size: CGFloat = 13, weight: NSFont.Weight = .regular,
     l.alignment = .center
     l.isSelectable = false
     return l
-}
-
-/// The icon the windows show, as one small bitmap (twice the point size, for sharp text on Retina): the .icns holds sizes
-/// up to 1024 px and a window that stays open should not keep those in memory.
-func appIconImage(points: CGFloat = 96) -> NSImage {
-    var source: NSImage?
-    if Bundle.main.bundleIdentifier != nil, Bundle.main.path(forResource: "AppIcon", ofType: "icns") != nil { source = NSApp.applicationIconImage }
-    else {   // a development build: look for assets/AppIcon.icns above the executable
-        var dir = URL(fileURLWithPath: CommandLine.arguments[0]).standardizedFileURL.deletingLastPathComponent()
-        for _ in 0..<5 where source == nil {
-            source = NSImage(contentsOf: dir.appendingPathComponent("assets/AppIcon.icns"))
-            dir.deleteLastPathComponent()
-        }
-    }
-    guard let src = source else { return NSApp.applicationIconImage }
-    let px = Int(points * 2)
-    guard let rep = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: px, pixelsHigh: px, bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true,
-                                     isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0) else { return src }
-    rep.size = NSSize(width: points, height: points)
-    NSGraphicsContext.saveGraphicsState()
-    NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: rep)
-    NSGraphicsContext.current?.imageInterpolation = .high
-    src.draw(in: NSRect(x: 0, y: 0, width: points, height: points), from: .zero, operation: .copy, fraction: 1)
-    NSGraphicsContext.restoreGraphicsState()
-    let img = NSImage(size: rep.size); img.addRepresentation(rep)
-    return img
 }
 
 /// "Version 0.2.0" from the bundle, "dev build" when the program does not run from an app bundle.

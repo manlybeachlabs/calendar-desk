@@ -1,36 +1,8 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
-  <!-- Calendar Desk app icon. Original artwork (Manly Beach Labs, MIT): a calendar tile with a "next" chevron and a small beach umbrella. -->
-  <defs>
-    <linearGradient id="tile" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#e9f1f6"/>
-    </linearGradient>
-    <linearGradient id="band" x1="0" y1="0" x2="1" y2="0">
-      <stop offset="0" stop-color="#ff7a45"/><stop offset="1" stop-color="#ff4d6d"/>
-    </linearGradient>
-    <linearGradient id="sea" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#1fb5c4"/><stop offset="1" stop-color="#0b6e87"/>
-    </linearGradient>
-    <clipPath id="clip"><rect x="100" y="100" width="824" height="824" rx="185"/></clipPath>
-    <filter id="sh" x="-10%" y="-10%" width="120%" height="125%">
-      <feDropShadow dx="0" dy="12" stdDeviation="14" flood-color="#000" flood-opacity="0.28"/>
-    </filter>
-  </defs>
-  <rect x="100" y="100" width="824" height="824" rx="185" fill="url(#tile)" filter="url(#sh)"/>
-  <g clip-path="url(#clip)">
-    <rect x="100" y="100" width="824" height="250" fill="url(#band)"/>
-    <!-- beach umbrella in the header -->
-    <g transform="translate(742 232)">
-      <path d="M-86 0 A86 86 0 0 1 86 0 Z" fill="#ffffff"/>
-      <path d="M-86 0 A86 86 0 0 1 -29 -81 L-29 0 Z M29 -81 A86 86 0 0 1 86 0 L29 0 Z" fill="#ffd6dd"/>
-      <rect x="-7" y="0" width="14" height="92" rx="7" fill="#ffffff"/>
-    </g>
-    <!-- dots of the binding, big enough to survive small sizes -->
-    <circle cx="300" cy="225" r="34" fill="#ffffff" fill-opacity="0.9"/>
-    <circle cx="430" cy="225" r="34" fill="#ffffff" fill-opacity="0.9"/>
-  </g>
-  <!-- the "next" chevrons -->
-  <g fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="104">
-    <polyline points="330,470 500,650 330,830" stroke="url(#sea)" stroke-opacity="0.35"/>
-    <polyline points="520,470 690,650 520,830" stroke="url(#sea)"/>
-  </g>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024" role="img" aria-label="Calendar Desk light logo"><defs><linearGradient id="tile" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#FFFFFF"/><stop offset="1" stop-color="#EDEDF5"/></linearGradient><linearGradient id="purple" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#6450D5"/><stop offset="1" stop-color="#34218F"/></linearGradient><linearGradient id="paper" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#FFFFFF"/><stop offset="1" stop-color="#F8F8FC"/></linearGradient><linearGradient id="fold" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#E5E3F4"/><stop offset="1" stop-color="#C9C6E7"/></linearGradient><linearGradient id="ring" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#FFFFFF"/><stop offset="1" stop-color="#D5D3EB"/></linearGradient><filter id="shadow" x="-30%" y="-30%" width="160%" height="180%" color-interpolation-filters="sRGB"><feGaussianBlur stdDeviation="17"/></filter><filter id="smallshadow" x="-30%" y="-30%" width="160%" height="180%" color-interpolation-filters="sRGB"><feGaussianBlur stdDeviation="10"/></filter></defs><rect x="88" y="96" width="848" height="848" rx="212" fill="#4B3C91" opacity=".13" filter="url(#shadow)" transform="translate(0 12)"/><rect x="88" y="88" width="848" height="848" rx="212" fill="url(#tile)" stroke="#EEEEF6" stroke-width="2"/><rect x="257" y="313" width="510" height="425" rx="76" fill="#201751" opacity=".09" filter="url(#smallshadow)" transform="translate(0 7)"/>
+        <rect x="257" y="305" width="510" height="425" rx="76" fill="url(#purple)"/>
+        <path d="M 305 408 Q 305 397 318 397 H 705 Q 720 397 720 413 V 621 Q 720 641 700 644 H 667 Q 635 644 635 678 V 681 Q 635 688 624 688 H 347 Q 305 688 305 646 Z" fill="url(#paper)"/>
+        <path d="M 635 688 V 670 Q 635 627 678 627 H 720 L 658 688 Z" fill="#34218F" opacity=".95"/>
+        <path d="M 635 688 L 720 627 Q 716 658 690 679 Q 666 701 635 688" fill="#6450D5" opacity=".7"/>
+        <rect x="369" y="246" width="62" height="108" rx="31" fill="#34218F" opacity=".35" transform="translate(0 5)"/><rect x="593" y="246" width="62" height="108" rx="31" fill="#34218F" opacity=".35" transform="translate(0 5)"/>
+        <rect x="369" y="246" width="62" height="100" rx="31" fill="url(#purple)"/><rect x="593" y="246" width="62" height="100" rx="31" fill="url(#purple)"/>
+        <path transform="translate(512 542) scale(.98)" fill="#36238F" d="M -8 -106 L 39 -106 Q 49 -106 44 -96 L 8 -26 L 53 -26 Q 66 -26 58 -15 L -40 106 Q -48 116 -44 102 L -16 18 L -58 18 Q -68 18 -62 9 L -18 -100 Q -15 -106 -8 -106 Z"/></svg>

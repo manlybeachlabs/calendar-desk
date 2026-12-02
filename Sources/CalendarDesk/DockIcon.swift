@@ -300,7 +300,7 @@ enum DockIcon {
     /// says where Calendar Desk's own settings are. Also puts Calendar Desk's name and icon in place of Google's mark in the header
     /// of calendar.google.com (only that page; one block, deleting it leaves Google's header). Lives in the Calendar app's profile
     /// as chrome/userContent.css. `headerIcon` is the 28 px icon as base64 PNG; without it there is no header block.
-    static func styles(headerIcon: String?) -> String {
+    static func styles(headerIcon: String?, headerIconDark: String? = nil) -> String {
         var css = #"""
     /* Calendar Desk: a shorter page for the browser's own settings (safe to delete). */
     @-moz-document url-prefix("about:preferences") {
@@ -324,6 +324,8 @@ enum DockIcon {
     }
     """#
         if let icon = headerIcon {
+            // the dark logo for dark appearance, inside the same media query as the dark text colour
+            let darkContent = headerIconDark.map { " content: url(\"data:image/png;base64,\($0)\") \"  Calendar Desk\";" } ?? ""
             // UNVERIFIED against the real page: the anchor selector is a candidate (no capture of Google's page exists yet).
             // Both rules use the same selector, so when it stops matching both fail together and Google's header shows unchanged.
             css += "\n" + #"""
@@ -336,7 +338,7 @@ enum DockIcon {
         max-width: 220px; white-space: nowrap; overflow: hidden;
       }
       @media (prefers-color-scheme: dark) {
-        header a:has(> img[src*="/calendar/images/dynamiclogo"])::before { color: #e3e3e3; }
+        header a:has(> img[src*="/calendar/images/dynamiclogo"])::before { color: #e3e3e3;\#(darkContent) }
       }
     }
     /* Calendar Desk header: end */
@@ -363,17 +365,14 @@ enum DockIcon {
     /// `<profile>/chrome/user`: where firefoxpwa looks for user code.
     static func folder(profile: URL) -> URL { profile.appendingPathComponent("chrome/user") }
 
-    /// The icon as small PNGs for the tab (32 pt) and the page header (28 pt), drawn from the app icon.
+    /// The icon as small PNGs for the tab (the light logo, 32 pt) and the page header (28 pt, light and dark logo).
     struct Art {
         var tab: Data?
         var header: Data?
+        var headerDark: Data?
         static func current() -> Art {
             _ = NSApplication.shared
-            func png(_ points: CGFloat) -> Data? {
-                guard let rep = appIconImage(points: points).representations.first as? NSBitmapImageRep else { return nil }
-                return rep.representation(using: .png, properties: [:])
-            }
-            return Art(tab: png(32), header: png(28))
+            return Art(tab: Brand.png(dark: false, points: 32), header: Brand.png(dark: false, points: 28), headerDark: Brand.png(dark: true, points: 28))
         }
     }
 
@@ -401,7 +400,7 @@ enum DockIcon {
             try fm.createDirectory(at: tabIcon.deletingLastPathComponent(), withIntermediateDirectories: true)
             if (try? Data(contentsOf: tabIcon)) != png { try png.write(to: tabIcon, options: .atomic); wrote.append("tab-icon.png") }
         }
-        for (name, text) in [("userContent.css", styles(headerIcon: art.header?.base64EncodedString())), ("userChrome.css", chromeStyles)] {
+        for (name, text) in [("userContent.css", styles(headerIcon: art.header?.base64EncodedString(), headerIconDark: art.headerDark?.base64EncodedString())), ("userChrome.css", chromeStyles)] {
             let css = profile.appendingPathComponent("chrome/\(name)")
             let body = Data((text + "\n").utf8)
             let existing = try? String(contentsOf: css, encoding: .utf8)
@@ -423,7 +422,7 @@ enum DockIcon {
         let dir = folder(profile: profile)
         guard (try? Data(contentsOf: dir.appendingPathComponent("boot.sys.mjs"))) == Data((script + "\n").utf8),
               let content = try? String(contentsOf: profile.appendingPathComponent("chrome/userContent.css"), encoding: .utf8),
-              withoutIcon(content) == withoutIcon(styles(headerIcon: "") + "\n"),
+              withoutIcon(content) == withoutIcon(styles(headerIcon: "", headerIconDark: "") + "\n"),
               fileExists(profile.appendingPathComponent("chrome/tab-icon.png")),
               (try? Data(contentsOf: profile.appendingPathComponent("chrome/userChrome.css"))) == Data((chromeStyles + "\n").utf8),
               let m = (try? FileManager.default.attributesOfItem(atPath: dir.appendingPathComponent("dock-icon.icns").path))?[.modificationDate] as? Date
@@ -437,7 +436,7 @@ enum DockIcon {
         defer { try? FileManager.default.removeItem(at: tmp) }
         var out: [String] = []
         let a = Data("icon-A".utf8), b = Data("icon-B".utf8)
-        let art = Art(tab: Data("tab-png".utf8), header: Data("header-png".utf8))   // stand-ins: the test draws nothing
+        let art = Art(tab: Data("tab-png".utf8), header: Data("header-png".utf8), headerDark: Data("header-dark-png".utf8))   // stand-ins: the test draws nothing
         out.append("first install: " + ((try? install(profile: tmp, icns: a, art: art))?.joined(separator: ", ") ?? "failed"))
         out.append("same again: " + ((try? install(profile: tmp, icns: a, art: art))?.joined(separator: ", ")).map { $0.isEmpty ? "nothing written" : $0 }!)
         out.append("next day's icon: " + ((try? install(profile: tmp, icns: b, art: art))?.joined(separator: ", ") ?? "failed"))
