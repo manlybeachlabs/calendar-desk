@@ -1,1 +1,2 @@
-waiting, marker clt, items clt,brew,firefoxpwa,runtime: Step 1 of 4: Apple Developer Tools. Click Install in Apple's window.
+waiting, marker clt, items clt,brew,firefoxpwa,runtime: Step 1 of 4: Apple Developer Tools. Follow the steps in Terminal.
+waiting, marker clt-window, items clt,brew,firefoxpwa,runtime: Step 1 of 4: Apple Developer Tools. Click Install in Apple's window.

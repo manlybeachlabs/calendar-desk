@@ -212,7 +212,7 @@ enum Requirements {
         MOZ_TEAM=43AQ936H96
         RUNTIME_APP=\#(runtime)
         RUNTIME_DIR=$(dirname "$RUNTIME_APP")
-        DL_PID=""; MON_PID=""; KEEP_PID=""
+        DL_PID=""; MON_PID=""; KEEP_PID=""; ENGINE_MNT=""; CLT_PLACEHOLDER=""
 
         # Descriptor 3 carries the machine lines to the Welcome window. In Terminal it is closed: they are skipped.
         if { true >&3; } 2>/dev/null; then FD3=1; else FD3=0; fi
@@ -224,6 +224,9 @@ enum Requirements {
             pkill -P "$p" 2>/dev/null
             kill "$p" 2>/dev/null
           done
+          # stopped half way: the Firefox disk image still attached, Apple's placeholder file still there
+          [ -n "${ENGINE_MNT:-}" ] && { hdiutil detach -force "$ENGINE_MNT" -quiet >/dev/null 2>&1; rmdir "$ENGINE_MNT" 2>/dev/null; }
+          [ -n "${CLT_PLACEHOLDER:-}" ] && sudo -n /bin/rm -f "$CLT_PLACEHOLDER" 2>/dev/null
           rm -f "$MARKER"
         }
 
@@ -317,6 +320,7 @@ enum Requirements {
           local mnt rc=1
           mnt=$(mktemp -d "${TMPDIR:-/tmp}/calendar-desk-firefox.XXXXXX") || return 1
           if hdiutil attach -readonly -nobrowse -noverify -noautoopen -mountpoint "$mnt" "$DMG" >/dev/null 2>&1; then
+            ENGINE_MNT=$mnt
             if [ -d "$mnt/Firefox.app" ] && codesign --verify --deep --strict "$mnt/Firefox.app" >/dev/null 2>&1 \
                && codesign -dv "$mnt/Firefox.app" 2>&1 | grep -q "^TeamIdentifier=$MOZ_TEAM\$"; then
               if mkdir -p "$RUNTIME_DIR" && find "$RUNTIME_DIR" -mindepth 1 -maxdepth 1 -exec rm -rf {} + \
@@ -324,12 +328,14 @@ enum Requirements {
               else rm -rf "$RUNTIME_DIR/Firefox.app.part"; fi
             else rc=2; fi
             hdiutil detach "$mnt" -quiet >/dev/null 2>&1 || hdiutil detach -force "$mnt" -quiet >/dev/null 2>&1
+            ENGINE_MNT=""
           else rc=2; fi
           rmdir "$mnt" 2>/dev/null
           return $rc
         }
         engine_from_download() {
-          wait_engine_download || return 1
+          # the background download may have given up (offline for minutes while Apple's tools installed): one more resumable go
+          wait_engine_download || { start_engine_download; wait_engine_download || return 1; }
           install_engine_from_file; local rc=$?
           if [ "$rc" = 2 ]; then   # a broken file: delete it and download once more
             rm -f "$DMG"
@@ -380,8 +386,9 @@ enum Requirements {
             sudo -n /usr/sbin/softwareupdate -i --verbose "$CLT_LABEL"
             sudo -n /usr/bin/xcode-select --switch /Library/Developer/CommandLineTools 2>/dev/null
           fi
-          sudo -n /bin/rm -f "$CLT_PLACEHOLDER" 2>/dev/null
+          sudo -n /bin/rm -f "$CLT_PLACEHOLDER" 2>/dev/null; CLT_PLACEHOLDER=""
           if ! xcode-select -p >/dev/null 2>&1; then
+            echo clt-window > "$STEP"   # the window and the Terminal fallback say "Apple's installer" only now
             echo "macOS opens its own installer window: click Install (not Get Xcode) and wait."
             echo "Not visible? It can hide behind this window: click its icon in the Dock."
             xcode-select --install >/dev/null 2>&1

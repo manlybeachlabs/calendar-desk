@@ -267,20 +267,30 @@ final class SetupRunner {
         ps.resume(); procSource = ps
     }
 
-    private func readAll(_ fd: Int32) -> Data {
+    /// Everything there is to read now, and whether the other side is gone: end of file, or an error other than "nothing yet"
+    /// (EAGAIN) or "interrupted" (EINTR). The pty reports the end of the script with EIO.
+    private func readAll(_ fd: Int32) -> (data: Data, ended: Bool) {
         var out = Data(), buf = [UInt8](repeating: 0, count: 4096)
         while true {
             let n = read(fd, &buf, buf.count)
-            if n <= 0 { break }
-            out.append(buf, count: n)
+            if n > 0 { out.append(buf, count: n); continue }
+            if n == 0 { return (out, true) }
+            let e = errno
+            if e == EINTR { continue }
+            return (out, e != EAGAIN && e != EWOULDBLOCK)
         }
-        return out
     }
-    private func drainOutput() { let d = readAll(master); if !d.isEmpty { console.feed(d) } else { readSource?.cancel(); readSource = nil } }
+    private func drainOutput() {
+        guard master >= 0 else { return }
+        let r = readAll(master)
+        if !r.data.isEmpty { console.feed(r.data) }
+        if r.ended { readSource?.cancel(); readSource = nil }
+    }
     private func drainEvents() {
-        let d = readAll(events)
-        if d.isEmpty { eventSource?.cancel(); eventSource = nil; return }
-        for l in lines.feed(d) { if let e = parseMachineLine(l) { state.apply(e) } }
+        guard events >= 0 else { return }
+        let r = readAll(events)
+        for l in lines.feed(r.data) { if let e = parseMachineLine(l) { state.apply(e) } }
+        if r.ended { eventSource?.cancel(); eventSource = nil }
     }
 
     private func processEnded() {
@@ -297,7 +307,7 @@ final class SetupRunner {
 
     /// One line to the script's terminal (a password for sudo). Nothing is kept.
     func send(_ line: String) {
-        guard running, master >= 0 else { return }
+        guard running, master >= 0, wantsHiddenLine else { return }   // only while the terminal hides the typing (never shown, never logged)
         let bytes = Array((line + "\n").utf8)
         _ = bytes.withUnsafeBufferPointer { write(master, $0.baseAddress, $0.count) }
     }

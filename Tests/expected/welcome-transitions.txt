@@ -12,7 +12,8 @@ script ended, everything installed: flash
 lowSpace, disk nearly full yes: keep waiting
 lowSpace, disk nearly full no: install
 waiting, marker (none), items clt,brew,firefoxpwa,runtime: Follow the steps in Terminal.
-waiting, marker clt, items clt,brew,firefoxpwa,runtime: Step 1 of 4: Apple Developer Tools. Click Install in Apple's window.
+waiting, marker clt, items clt,brew,firefoxpwa,runtime: Step 1 of 4: Apple Developer Tools. Follow the steps in Terminal.
+waiting, marker clt-window, items clt,brew,firefoxpwa,runtime: Step 1 of 4: Apple Developer Tools. Click Install in Apple's window.
 waiting, marker brew, items clt,brew,firefoxpwa,runtime: Step 2 of 4: Homebrew. Follow the steps in Terminal.
 waiting, marker runtime, items clt,brew,firefoxpwa,runtime: Step 4 of 4: Firefox engine. Follow the steps in Terminal.
 waiting, marker brew, items firefoxpwa,runtime: Follow the steps in Terminal.

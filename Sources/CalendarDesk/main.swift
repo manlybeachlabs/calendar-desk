@@ -170,7 +170,7 @@ if CommandLine.arguments.contains("--welcome-transitions") {   // what the Welco
     // low space: the window waits while the disk is full and goes back to the install stage by itself (no "Check again")
     for low in [true, false] { print("lowSpace, disk nearly full \(low ? "yes" : "no"): \(stageAfterLowSpace(lowSpace: low)?.rawValue ?? "keep waiting")") }
     // the waiting note follows the script's step marker (the script writes the raw value of the step it starts)
-    for (marker, items) in [(nil, Requirement.allCases), ("clt", Requirement.allCases), ("brew", Requirement.allCases), ("runtime", Requirement.allCases), ("brew", [Requirement.firefoxpwa, .runtime]), ("runtime", [Requirement.runtime])] as [(String?, [Requirement])] {
+    for (marker, items) in [(nil, Requirement.allCases), ("clt", Requirement.allCases), ("clt-window", Requirement.allCases), ("brew", Requirement.allCases), ("runtime", Requirement.allCases), ("brew", [Requirement.firefoxpwa, .runtime]), ("runtime", [Requirement.runtime])] as [(String?, [Requirement])] {
         print("waiting, marker \(marker ?? "(none)"), items \(items.map { $0.rawValue }.joined(separator: ",")): \(waitingStepNote(marker: marker, items: items) ?? Strings.waitingNoStep)")
     }
     // the first stage the window opens at ("Sign In Again…" always opens the sign-in, even with an old cookie on disk)

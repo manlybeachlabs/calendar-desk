@@ -55,6 +55,7 @@ rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp "$BIN" "$APP/Contents/MacOS/$EXE_NAME"
 cp assets/AppIcon.icns "$APP/Contents/Resources/AppIcon.icns"
+cp THIRD-PARTY-NOTICES.md "$APP/Contents/Resources/THIRD-PARTY-NOTICES.md"   # the BSD-2 notice of the Homebrew lines the setup script uses
 cp assets/AppIcon-dark.icns "$APP/Contents/Resources/AppIcon-dark.icns"   # the dark logo, for windows in dark appearance (see Brand.swift)
 cat > "$APP/Contents/Info.plist" <<PLIST_EOF
 <?xml version="1.0" encoding="UTF-8"?>

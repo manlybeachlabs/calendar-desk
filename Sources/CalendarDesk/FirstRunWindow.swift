@@ -63,8 +63,9 @@ func eventCountText(_ n: Int) -> String { "\(n) event" + (n == 1 ? "" : "s") }
 /// Pure. "Step 2 of 4: Homebrew. Follow the steps in Terminal." from the script's step marker and the items it installs (script order);
 /// nil when there is no marker yet or the marker names something that is not on the list.
 func waitingStepNote(marker: String?, items: [Requirement]) -> String? {
-    guard let m = marker, let r = Requirement(rawValue: m), let i = items.firstIndex(of: r) else { return nil }
-    return r == .clt ? Strings.waitingStepApple(i + 1, of: items.count, r.name) : Strings.waitingStep(i + 1, of: items.count, r.name)
+    // "clt-window": the script fell back to Apple's own installer window (the softwareupdate route opens none)
+    guard let m = marker, let r = Requirement(rawValue: m == "clt-window" ? "clt" : m), let i = items.firstIndex(of: r) else { return nil }
+    return m == "clt-window" ? Strings.waitingStepApple(i + 1, of: items.count, r.name) : Strings.waitingStep(i + 1, of: items.count, r.name)
 }
 /// Pure. While the disk is nearly full the window waits by itself; once there is room it goes back to the install stage.
 func stageAfterLowSpace(lowSpace: Bool) -> WelcomeStage? { lowSpace ? nil : .install }
@@ -311,7 +312,7 @@ final class FirstRunWindow: NSObject, NSWindowDelegate {
         let missing = Requirements.missing()
         let items = (stage == .waiting || stage == .installing) ? installItems : missing
         let marker = (try? String(contentsOf: Requirements.stepMarker, encoding: .utf8))?.trimmingCharacters(in: .whitespacesAndNewlines)
-        let look = Strings.look(stage, missing: items, step: waitingStepNote(marker: marker, items: items), appleStep: marker == "clt", failure: failureReason, returning: FirstRun.isDone)
+        let look = Strings.look(stage, missing: items, step: waitingStepNote(marker: marker, items: items), appleStep: marker == "clt-window", failure: failureReason, returning: FirstRun.isDone)
         titleLabel.stringValue = look.title ?? Strings.welcomeTitle
         iconView.isHidden = stage == .installing
         installingView.isHidden = stage != .installing
@@ -580,8 +581,9 @@ extension FirstRunWindow {
         if status != statusLabel.stringValue { statusLabel.stringValue = status; announce(status, ""); changedLayout = true }
         if appleButton.isHidden == appleOpen { appleButton.isHidden = !appleOpen }
         if passwordRow.isHidden == wantsPassword {
+            if !wantsPassword { passwordField.stringValue = "" }   // cleared before the row hides: nothing half typed is sent
             passwordRow.isHidden = !wantsPassword; changedLayout = true
-            if wantsPassword { panel?.makeFirstResponder(passwordField) } else { passwordField.stringValue = "" }
+            if wantsPassword { panel?.makeFirstResponder(passwordField) }
         }
         if paneScroll.isHidden == detailsShown { paneScroll.isHidden = !detailsShown; changedLayout = true }
         if paneRevision != runner.console.revision {
