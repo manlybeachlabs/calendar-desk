@@ -7,7 +7,6 @@ import Cocoa
 //   CalendarDesk --menu            print the menu bar title and menu as text, then exit
 //   CalendarDesk --open-calendar [url]   exercise the "open in the Calendar app" logic, then exit
 //   CalendarDesk --setup-calendar-app [--dry-run]   set up the Calendar app (--dry-run only prints the steps and commands), then exit
-//   CalendarDesk --uninstall-plan  print what "Uninstall Calendar Desk…" would do (it does nothing), then exit
 //   CalendarDesk --check-requirements     say whether Homebrew, firefoxpwa and its runtime are there (looks only), then exit
 //   CalendarDesk --first-run-text         print every visible string of the Welcome window per stage, with word counts, then exit
 //   CalendarDesk --status-lines           print every status sentence of the menu with its length, then exit
@@ -147,23 +146,6 @@ if CommandLine.arguments.contains("--rename-table") { CalendarWindowFlowTables.r
 if CommandLine.arguments.contains("--open-table") { BrowseTables.openTable().forEach { print($0) }; exit(0) }
 if let i = CommandLine.arguments.firstIndex(of: "--open-link") {   // the click on a document link: with NEXTCAL_OPEN_LOG it only records where it would go
     if let u = CommandLine.arguments.dropFirst(i + 1).first.flatMap({ URL(string: $0) }) { openLinkURL(u) }
-    exit(0)
-}
-// CalendarDesk --uninstall-settings-sim: what ticking "Also delete my settings" removes (the same list and function), then exits
-if CommandLine.arguments.contains("--uninstall-settings-sim") {
-    let failed = Uninstaller.removeSettings(Uninstaller.settingsFolders())
-    print(failed.isEmpty ? "settings removed" : "failed: \(failed.count)"); exit(0)
-}
-if CommandLine.arguments.contains("--uninstall-plan") {
-    // every combination of the two boxes, with Open at login on and the app installed as an app
-    for w in [true, false] { for s in [false, true] {
-        print("Uninstall Calendar Desk?  [\(w ? "x" : " ")] \(Uninstaller.windowBox)  [\(s ? "x" : " ")] \(Uninstaller.settingsBox)")
-        print(Uninstaller.informativeText(loginItemOn: true, bundled: true, removeWindow: w, deleteSettings: s))
-        if w { Uninstaller.removeWindow(dryRun: true) { print($0) } }
-        print("")
-    } }
-    print("Buttons: Move to Trash | Cancel (Return)")
-    print("Window not removed: " + Uninstaller.windowFailed)
     exit(0)
 }
 if CommandLine.arguments.contains("--print-install-script") { print(Requirements.installScript(items: Requirements.missing()), terminator: ""); exit(0) }

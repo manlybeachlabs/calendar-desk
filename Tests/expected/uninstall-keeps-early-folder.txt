@@ -1,5 +1,0 @@
-tick: settings removed
-Calendar Desk settings folder: gone
-early NextCal folder identical: yes
-tick again (folder already gone): settings removed
-early NextCal folder still identical: yes

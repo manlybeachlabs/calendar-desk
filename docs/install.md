@@ -4,7 +4,7 @@ Calendar Desk is a normal Mac app. You download one file, drag the app into Appl
 
 Needs macOS 13 (Ventura) or later. Works on Apple silicon and Intel Macs.
 
-**Read this first.** Calendar Desk's live mode is unofficial: it uses Google's web endpoint with your own sign-in, may conflict with Google's API terms, may stop working at any time, and you use it at your own risk. The private iCal address is the alternative Google offers, and **Live updates (unofficial)** in Settings & More switches live mode off. Details: [README](../README.md#read-this-first).
+**Read this first.** Calendar Desk's live mode is unofficial: it uses Google's web endpoint with your own sign-in, may conflict with Google's API terms, may stop working at any time, and you use it at your own risk. **Live updates (unofficial)** in Settings & More switches live mode off. Details: [README](../README.md#read-this-first).
 
 ## Install
 
@@ -15,13 +15,36 @@ Needs macOS 13 (Ventura) or later. Works on Apple silicon and Intel Macs.
 
 3. Drag **Calendar Desk** onto **Applications**.
 4. Eject the disk image (right-click it in Finder, **Eject**) and delete the download if you like.
-5. Open **Applications** and double-click **Calendar Desk**. A welcome window opens.
+5. Open **Applications** and double-click **Calendar Desk**. A welcome window opens. The first time, macOS may instead say it could not verify the app: click **Done** (not Move to Trash) and follow [First time you open it](#first-time-you-open-it-macos-warnings) just below.
 
 Calendar Desk opens in its own window, with today's date on its Dock icon, and puts your next meeting in the menu bar.
 
 Homebrew may print a note about its own analytics; `brew analytics off` turns them off. Calendar Desk sends nothing.
 
-Next: the welcome window, below.
+Next: the first-open warning, then the welcome window.
+
+## First time you open it (macOS warnings)
+
+macOS checks apps that came from the internet before it opens them. A build that Apple has notarized opens after one "Are you sure?" click. Until a release is notarized, macOS asks you to approve Calendar Desk in System Settings, which takes a few more clicks and needs an administrator password. Each release's notes say whether that build is notarized. It does not mean the file is damaged.
+
+**macOS 15 (Sequoia) and later**
+
+1. Double-click **Calendar Desk**. macOS says "Apple could not verify Calendar Desk is free of malware" and offers **Move to Trash** (the default button) and **Done**. Click **Done**.
+2. Open **System Settings > Privacy & Security** and scroll down to the **Security** section.
+3. Next to "Calendar Desk was blocked", click **Open Anyway**. Confirm in the next dialog, then enter your Mac password (an administrator account). A standard (non-admin) user cannot continue: ask an administrator to do this step.
+4. Open **Calendar Desk** again.
+
+Right-clicking the app and choosing Open no longer works on macOS 15 and later.
+
+**macOS 13 and 14**
+
+Control-click **Calendar Desk** in **Applications**, choose **Open**, then click **Open** in the dialog. macOS remembers your choice, and next time a double-click works. (We have tested the macOS 15 and later steps; this older route we have not.)
+
+If you prefer Terminal and trust the download, this removes the "from the internet" flag, so macOS does not ask:
+
+```bash
+xattr -dr com.apple.quarantine "/Applications/Calendar Desk.app"
+```
 
 ## The welcome window
 
@@ -154,29 +177,6 @@ open -b com.manlybeachlabs.calendar
 
 You can read it, run it yourself (`bash "$HOME/.config/manly-calendar/Calendar Desk Setup.command"`) or install the same things by hand: `brew install firefoxpwa` and `firefoxpwa runtime install`.
 
-## First time you open it (macOS warnings)
-
-macOS checks apps that came from the internet before it opens them. A build that Apple has notarized opens after one "Are you sure?" click. Until a release is notarized, macOS asks you to approve Calendar Desk in System Settings, which takes a few more clicks and needs an administrator password. Each release's notes say whether that build is notarized. It does not mean the file is damaged.
-
-**macOS 15 (Sequoia) and later**
-
-1. Double-click **Calendar Desk**. macOS says "Apple could not verify Calendar Desk is free of malware" and offers **Move to Trash** (the default button) and **Done**. Click **Done**.
-2. Open **System Settings > Privacy & Security** and scroll down to the **Security** section.
-3. Next to "Calendar Desk was blocked", click **Open Anyway**. Confirm in the next dialog, then enter your Mac password (an administrator account). A standard (non-admin) user cannot continue: ask an administrator to do this step.
-4. Open **Calendar Desk** again.
-
-Right-clicking the app and choosing Open no longer works on macOS 15 and later.
-
-**macOS 13 and 14**
-
-Control-click **Calendar Desk** in **Applications**, choose **Open**, then click **Open** in the dialog. macOS remembers your choice, and next time a double-click works. (We have tested the macOS 15 and later steps; this older route we have not.)
-
-If you prefer Terminal and trust the download, this removes the "from the internet" flag, so macOS does not ask:
-
-```bash
-xattr -dr com.apple.quarantine "/Applications/Calendar Desk.app"
-```
-
 ## Check your download (optional)
 
 Each release has a `CalendarDesk-<version>.dmg.sha256` file next to the DMG. Put both in the same folder and run:
@@ -193,7 +193,7 @@ Choose **Settings & More…** in the Calendar Desk menu (`⌘,`). One page, no t
 
 - **Open at login** (off by default) and **Live updates (unofficial)** (on by default; help line: "Asks Google's web service with your sign-in. May stop working.").
 - **Set Up Calendar Desk…**.
-- **Made by Manly Beach Labs** ("More free apps from Manly Beach Labs."): Website, Follow on X and GitHub.
+- **Made by Manly Beach Labs** ("More free apps for your Mac."): Website, Follow on X and GitHub.
 - At the top: the icon, the name, the version and a **What's new** link.
 
 The menu itself has **Refresh Now**, **Open Calendar Desk**, **Settings & More…**, then **Visit Manly Beach Labs**, **Follow Manly Beach Labs on X** and **View Calendar Desk on GitHub**, and **Quit Calendar Desk**.
@@ -212,15 +212,15 @@ There is no uninstall button; you remove Calendar Desk by hand. Four steps, in t
 
 1. **Switch off Open at login** (only if you switched it on): in **Settings & More…** untick **Open at login**. If you skip this, remove the entry yourself in **System Settings > General > Login Items & Extensions** (**Login Items** on macOS 13 and 14).
 2. **Quit** with **Quit Calendar Desk** in the menu bar menu. This also closes the Calendar window.
-3. **Move the app to the Trash:** in Finder, open **Applications** and drag **Calendar Desk** to the Trash.
-4. **Remove the Calendar Desk window.** It is a separate small app that Firefox PWA made: its own app in the Applications folder of your home folder (in Finder, **Go > Home**, then open **Applications**), named **Calendar Desk** (an early build may have named it **Calendar**). The clean way is Firefox PWA's own command, in Terminal:
+3. **Move the app to the Trash:** in Finder, open **Applications** and drag **Calendar Desk** to the Trash. This is not enough on its own: step 4 removes the second "Calendar Desk" that stays behind.
+4. **Remove the Calendar Desk window.** It is a separate small app that Firefox PWA made: its own app in the Applications folder of your home folder, also named **Calendar Desk** (an early build may have named it **Calendar**). Without Terminal: in Finder choose **Go > Home**, open **Applications** and drag **Calendar Desk** to the Trash. The clean way is Firefox PWA's own command, in Terminal:
 
    ```bash
    firefoxpwa site list
    firefoxpwa site uninstall <id>
    ```
 
-   `site list` prints each web app with its id; use the id of the Google Calendar one. This removes the window app and its profile, which holds your Google sign-in in that window. If **Calendar Desk** is still in that folder afterwards, drag it to the Trash. If the `firefoxpwa` command is not found, drag **Calendar Desk** from the Applications folder of your home folder to the Trash instead, and delete the folder `~/Library/Application Support/firefoxpwa` if you do not use Firefox PWA for anything else (it holds the window's profile, with your Google sign-in in it).
+   `site list` prints each web app with its id; use the id of the site named **Calendar Desk** (its address is calendar.google.com; an early build may show Google Calendar or Calendar). This removes the window app and its profile, which holds your Google sign-in in that window. If **Calendar Desk** is still in that folder afterwards, drag it to the Trash. If the `firefoxpwa` command is not found, drag **Calendar Desk** from the Applications folder of your home folder to the Trash instead, and delete the folder `~/Library/Application Support/firefoxpwa` if you do not use Firefox PWA for anything else (it holds the window's profile, with your Google sign-in in it).
 
 Optional:
 

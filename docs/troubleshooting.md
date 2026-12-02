@@ -9,10 +9,10 @@ Calendar Desk is two programs that work as one app. Open **Calendar Desk** from 
 Any of these opens **Settings & More**:
 
 - Click the Calendar Desk item in the menu bar, then **Settings & More…** (⌘,).
-- In the Calendar window: the menu named after the app (next to the Apple menu), then **Calendar Desk Settings…** (⌘,). The same item is first in the Dock menu of the Calendar Desk window (right-click its Dock icon).
+- In the Calendar window: the menu named after the app (next to the Apple menu), then **Settings & More…** (⌘,). The same item is first in the Dock menu of the Calendar Desk window (right-click its Dock icon).
 - Open **Calendar Desk** again from Applications or Launchpad while it is running.
 
-If Calendar Desk is not running, the first two start it and open the settings. The settings of the browser that runs the Calendar Desk window are in the Calendar window's **Tools** menu, named **Browser Settings (advanced)…**; you should rarely need them.
+If Calendar Desk is not running, the first two start it and open the settings. The settings of the browser that runs the Calendar Desk window are in the Calendar window's **Tools** menu, named **Advanced Browser Settings…**; you should rarely need them.
 
 ## I cannot see Calendar Desk in the menu bar
 
@@ -32,7 +32,7 @@ Calendar Desk has no calendar to read yet.
 
 - The button in the welcome window is available again if you close the Terminal window early. Press **Install in Terminal** again: steps that are already done are skipped.
 - If the script stops, it prints one line saying what failed and the command to try again. Close that window and press the button again.
-- If the script ended and something is still missing, the welcome window says **That did not finish. Press Install in Terminal to try again.** Press the button again.
+- If the script ended and something is still missing, the welcome window says why, for example "This needs a Mac administrator account.", "No internet connection. Connect and try again.", "Apple's installer was closed. Try again and click Install." or "That did not finish. Try again." Press **Install in Terminal** again.
 - **Command Line Tools:** macOS opens its own installer window. Click **Install** there and wait; the script continues when it is done. This download can take a while. The window can open behind Terminal: Calendar Desk's script asks it to come forward; if you still do not see it, click its icon in the Dock.
 - **"Your Mac is almost out of space."** The welcome window shows this when the Mac is very low on free disk space. Press **Open Storage Settings…**, free some space (empty the Trash, remove large files); the window carries on by itself.
 - **Homebrew** asks for your Mac password in Terminal (nothing shows while you type; that is normal). You need an administrator account.
@@ -66,9 +66,9 @@ Calendar Desk uses Google's web endpoint, not the official Calendar API. It is u
 
 Closing the last Calendar window can leave Calendar Desk running without one. Click **Open Calendar Desk** in the Calendar Desk menu: Calendar Desk restarts the app and a window opens. If that does not help, quit the app from the Dock and try again.
 
-## ⌘Q in the Calendar Desk window asks "Quit Firefox or close current tab?"
+## ⌘Q in the Calendar Desk window asks a question from Firefox
 
-That question comes from Firefox, which runs the Calendar Desk window. It is not a Calendar Desk message and nothing is wrong. Choose **Quit Firefox** to quit the Calendar Desk window (or **Close current tab** to keep it). If Firefox asks whether to quit, update Calendar Desk.
+Calendar Desk sets Firefox so that ⌘Q quits without asking. If Firefox asks whether to quit, update Calendar Desk.
 
 ## Events are missing or late
 

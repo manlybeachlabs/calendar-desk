@@ -1,0 +1,11 @@
+Uninstall.swift: gone
+uninstall modes in main.swift: 0
+golden uninstall-plan: gone
+golden uninstall-keeps-early-folder: gone
+golden t3-destructive-button: gone
+golden t3-no-calendar-app: gone
+golden t3-window-command: gone
+uninstall mentions in README and how-it-works modes: 0
+check-repo allows ai-limiter: 0
+stale 'Uninstall link' comments in SettingsWindow: 0
+scripts/uninstall.sh (undocumented, named a button that is gone): gone

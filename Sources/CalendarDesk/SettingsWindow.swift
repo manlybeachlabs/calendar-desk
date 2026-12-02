@@ -133,7 +133,7 @@ func clippingLines(in root: NSView, prefix: String) -> [String] {
 
 final class SettingsWindow: NSObject, NSWindowDelegate {
     static let shared = SettingsWindow()
-    /// Called after a setting changed that the menu bar must pick up (live updates, a new address).
+    /// Called after a setting changed that the menu bar must pick up (live updates).
     var onChanged: () -> Void = {}
 
     private var window: NSWindow?
@@ -242,7 +242,7 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
         // (uninstalling: quit, then drag Calendar Desk to the Trash; docs/install.md).
         let stack = NSStackView(views: [header, rule(), settings, rule(), made])
         stack.orientation = .vertical; stack.alignment = .leading; stack.spacing = 14
-        stack.edgeInsets = NSEdgeInsets(top: 24, left: 28, bottom: 16, right: 28)
+        stack.edgeInsets = NSEdgeInsets(top: 24, left: 28, bottom: 24, right: 28)
         stack.translatesAutoresizingMaskIntoConstraints = false
         for v in stack.arrangedSubviews where v is NSBox { v.widthAnchor.constraint(equalTo: stack.widthAnchor, constant: -56).isActive = true }
 

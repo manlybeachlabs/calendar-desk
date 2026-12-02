@@ -1,0 +1,5 @@
+Settings bottom inset 24: yes
+Settings line: More free apps for your Mac.: yes
+What's new has its own tag: yes
+marketing.md lists the What's new link: yes
+check-repo knows the whats_new tag: yes

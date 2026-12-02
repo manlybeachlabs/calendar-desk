@@ -1,0 +1,4 @@
+install.md steps link the first-open warning: yes
+first-open section before the install script: yes
+README step names the password prompt: yes
+install.md names the site Calendar Desk: yes

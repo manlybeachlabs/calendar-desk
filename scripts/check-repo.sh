@@ -243,9 +243,15 @@ done < "$TMP/md.txt"
 scan retired "$TMP/prose.list" '\(about [0-9.]+ ?(GB|MB), a few minutes\)|window (shows|says|lists)[^.]*[0-9] ?(GB|MB)' -i
 [ "$FAILS" = "$before" ] && ok "screenshot list uses settings.png; no retired About window, menu items or auto login wording"
 
+# ---------------------------------------------------------------- doc strings (the docs quote only what the app shows)
+before=$FAILS
+scripts/doc-strings.sh > "$TMP/docstrings.txt" 2>&1 || true
+while IFS= read -r line; do [ -n "$line" ] && fail docs "$line (docs may quote only menu items and lines from Strings.swift, MenuBar.swift or hook-menus.txt; see scripts/doc-strings.sh)"; done < "$TMP/docstrings.txt"
+[ "$FAILS" = "$before" ] && ok "docs quote only menu items and lines that exist in the app"
+
 # ---------------------------------------------------------------- utm links (convention: docs/marketing.md)
 before=$FAILS
-UTM_RE='^https?://(manlybeachlabs\.com|x\.com/manlybeachlabs|github\.com/manlybeachlabs/(calendar-desk|ai-limiter))[^?#]*\?utm_source=calendar-desk&utm_medium=(app|github|release|social|community|newsletter)&utm_campaign=(settings|first_run|menu|readme|release_notes|launch)&utm_content=(website|x|github|apps|download)(#[^ ]*)?$'
+UTM_RE='^https?://(manlybeachlabs\.com|x\.com/manlybeachlabs|github\.com/manlybeachlabs/calendar-desk)[^?#]*\?utm_source=calendar-desk&utm_medium=(app|github|release|social|community|newsletter)&utm_campaign=(settings|first_run|menu|readme|release_notes|launch)&utm_content=(website|x|github|whats_new|apps|download)(#[^ ]*)?$'
 tr '\n' '\0' < "$TMP/text.txt" | xargs -0 -r grep -HoIE -e "https?://[^][:space:])\"'<>\`\\\\]*utm_[^][:space:])\"'<>\`\\\\]*" 2>/dev/null > "$TMP/utm.txt" || true
 while IFS= read -r line; do
   url=${line#*:}; url=${url#*:}; url=$(printf '%s' "$line" | sed -E 's/^[^:]*:(https?:)/\1/')
@@ -334,7 +340,7 @@ done
 # CONTRIBUTING.md. The NEXT""CAL_* environment hooks of the tests keep their prefix on purpose and are ignored here.
 before=$FAILS
 W_OLDNAME="next""cal|next ""cal|next-""cal"; W_OLDHOME="letscode""tothebeach"
-GOLD_OLD="Tests/expected/home-untouched.txt Tests/expected/migration-from-next""cal.txt Tests/expected/uninstall-keeps-early-folder.txt"
+GOLD_OLD="Tests/expected/home-untouched.txt Tests/expected/migration-from-next""cal.txt"
 OLD_ALLOWED="Sources/CalendarDesk/LegacyMigration.swift Tests/run.sh docs/troubleshooting.md docs/privacy.md CHANGELOG.md CONTRIBUTING.md $GOLD_OLD"
 while IFS= read -r f; do
   case " $OLD_ALLOWED " in *" $f "*) continue ;; esac

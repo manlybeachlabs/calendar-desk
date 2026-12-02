@@ -49,9 +49,6 @@ setup_dry_run() {
     NEXTCAL_FIREFOXPWA=/test/bin/firefoxpwa NEXTCAL_NOW=2026-12-01T09:00:00+07:00 "$BIN" --setup-calendar-app --dry-run
 }
 check setup-dry-run         setup_dry_run
-# Uninstall: what the confirmation would list (it removes nothing here), with a fake settings folder and no Calendar app.
-uninstall_plan() { NEXTCAL_HOME=/nonexistent-manly-calendar-test/home NEXTCAL_PWA_DIR=/nonexistent-manly-calendar-test/firefoxpwa "$BIN" --uninstall-plan; }
-check uninstall-plan        uninstall_plan
 # First-run window: every visible string per stage, for several results of the requirements check and of the free-space check
 # (nothing is installed or run). The tiles are exactly the missing items; no sizes appear anywhere.
 first_run_text() {
@@ -310,7 +307,7 @@ check migration-from-nextcal migration
 # Nothing may be created or copied under that HOME; the listing shows only what was planted.
 home_untouched() {
   local h="$SCRATCH/emptyhome"; rm -rf "$h"; mkdir -p "$h/.config/nextcal"; echo "https://example.invalid/a.ics" > "$h/.config/nextcal/ics-url.txt"
-  for mode in --dump --menu --brand-links --config-dir --gate-table --window-table --link-routes --open-table --status-lines --uninstall-plan \
+  for mode in --dump --menu --brand-links --config-dir --gate-table --window-table --link-routes --open-table --status-lines \
               --first-run-text --settings-text --welcome-transitions --week-view-table --click-all --print-install-script --clipping; do
     env -u NEXTCAL_HOME HOME="$h" NEXTCAL_NOW=2026-12-01T09:00:00+07:00 NEXTCAL_FAKE_DEPS=ready "$BIN" $mode >/dev/null 2>&1 || true
   done
@@ -354,19 +351,6 @@ clt_dialog_lines() {
 }
 check install-script-clt-dialog clt_dialog_lines
 
-# Uninstall: ticking "Also delete my settings" removes Calendar Desk's folder and leaves the early NextCal folder byte for byte as it was.
-uninstall_settings() {
-  local S="$SCRATCH/un"; rm -rf "$S"; mkdir -p "$S/home/.config/nextcal/sub" "$S/home/.config/manly-calendar"
-  echo "https://example.invalid/a.ics" > "$S/home/.config/nextcal/ics-url.txt"; echo key > "$S/home/.config/nextcal/web-api-key.txt"; echo x > "$S/home/.config/nextcal/sub/y"
-  echo "mine" > "$S/home/.config/manly-calendar/ics-url.txt"
-  local before; before=$(cd "$S/home/.config/nextcal" && find . | sort | xargs shasum 2>/dev/null | shasum)
-  echo "tick: $(env -u NEXTCAL_HOME HOME="$S/home" "$BIN" --uninstall-settings-sim)"
-  echo "Calendar Desk settings folder: $([ -e "$S/home/.config/manly-calendar" ] && echo still there || echo gone)"
-  echo "early NextCal folder identical: $([ "$before" = "$(cd "$S/home/.config/nextcal" && find . | sort | xargs shasum 2>/dev/null | shasum)" ] && echo yes || echo NO)"
-  echo "tick again (folder already gone): $(env -u NEXTCAL_HOME HOME="$S/home" "$BIN" --uninstall-settings-sim)"
-  echo "early NextCal folder still identical: $([ "$before" = "$(cd "$S/home/.config/nextcal" && find . | sort | xargs shasum 2>/dev/null | shasum)" ] && echo yes || echo NO)"
-}
-check uninstall-keeps-early-folder uninstall_settings
 
 # Privacy: the launch gate keeps no page address on disk: only a hash, mode 600, entries pruned, file deleted when nothing is left.
 gate_file_privacy() {

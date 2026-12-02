@@ -5,8 +5,8 @@ header and text:
   Settings
   Asks Google's web service with your sign-in. May stop working.
   Made by Manly Beach Labs
-  More free apps from Manly Beach Labs.
+  More free apps for your Mac.
 toggles (not counted): Open at login: off; Live updates (unofficial): on
 buttons (not counted): Set Up Calendar Desk… | Website | Follow on X | GitHub
 result line, one at a time:
-visible words: 35 at rest, 35 with the longest result line (limit 70)
+visible words: 34 at rest, 34 with the longest result line (limit 70)
