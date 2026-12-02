@@ -359,6 +359,19 @@ while IFS= read -r f; do
 done < "$TMP/text.txt"
 [ "$FAILS" = "$before" ] && ok "the working name Manly Calendar is gone; the product is called Calendar Desk"
 
+# ---------------------------------------------------------------- words the product no longer uses (user-facing docs)
+# Calendar Desk has a Dock icon and a Calendar window; the pieces are not "the Calendar app". The words are built from pieces so this file does not match itself.
+# (The longer specs and test-case pages are not covered yet; they still use the old wording.)
+before=$FAILS
+W_NODOCK="no Dock"" icon"; W_CALAPP="Calendar"" app"; W_QUOTE="/Applications/Calendar Desk"".app"
+for f in README.md docs/install.md docs/troubleshooting.md; do
+  [ -f "$f" ] || continue
+  hit=$(grep -nE "$W_NODOCK" "$f" | head -1); [ -n "$hit" ] && fail wording "$f: Calendar Desk has a Dock icon; found: ${hit%%:*}"
+  hit=$(grep -nE "$W_CALAPP" "$f" | head -1); [ -n "$hit" ] && fail wording "$f: say Calendar Desk window, not the other name; found: ${hit%%:*}"
+  hit=$(grep -nE "(^|[^\"])${W_QUOTE}" "$f" | head -1); [ -n "$hit" ] && fail wording "$f: the path with a space must be in quotes; found: ${hit%%:*}"
+done
+[ "$FAILS" = "$before" ] && ok "no 'no Dock icon', no old Calendar window name, paths with spaces quoted"
+
 # ---------------------------------------------------------------- result
 echo
 if [ "$FAILS" -gt 0 ]; then

@@ -1,0 +1,7 @@
+## Google Calendar on your desk.: 1
+with today.s date on its Dock icon: 2
+brew analytics off: 1
+If Firefox asks whether to quit, update Calendar Desk.: 1
+xattr -dr com.apple.quarantine "/Applications/Calendar Desk.app": 1
+its own app in the Applications folder of your home folder: 1
+old wording: 0

@@ -4,9 +4,9 @@
 [![License](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 [![Release](https://img.shields.io/github/v/release/manlybeachlabs/manly-calendar?include_prereleases&color=purple)](https://github.com/manlybeachlabs/manly-calendar/releases)
 
-## Your next meeting, in your menu bar.
+## Google Calendar on your desk.
 
-Calendar Desk shows what is next in your Google Calendar, with a countdown and a one-click Join. A free, open source Mac menu bar app from Manly Beach Labs.
+Calendar Desk puts your Google Calendar in its own Mac window, with today's date on its Dock icon, and your next meeting in the menu bar with a one-click Join. Free and open source, from Manly Beach Labs.
 
 **[Download for Mac](#download)** · early release, and live mode is unofficial: [read this first](#read-this-first).
 
@@ -20,13 +20,13 @@ Calendar Desk shows what is next in your Google Calendar, with a countdown and a
 
   ![The idle menu bar icon by day: a beach umbrella](docs/images/idle-beach.png)
 
-A Google Calendar menu bar app for Mac: see your next meeting, join a meeting from the menu bar, and open its documents. No subscription, no extra account, no Google Cloud project.
+Your Google Calendar in its own Mac window, with your next meeting in the menu bar: join a meeting in one click and open its documents. No subscription, no extra account, no Google Cloud project.
 
 ## Read this first
 
 **This is an early release.** Expect rough edges, and tell us what you find in an [issue](https://github.com/manlybeachlabs/manly-calendar/issues).
 
-Calendar Desk's live mode is **unofficial**. It does not use Google's Calendar API the way Google documents it. It reads the sign-in of the Calendar app on your Mac and asks the same web endpoint that calendar.google.com uses, signed with your own Google sign-in and with that web app's own key.
+Calendar Desk's live mode is **unofficial**. It does not use Google's Calendar API the way Google documents it. It reads the sign-in of the Calendar Desk window on your Mac and asks the same web endpoint that calendar.google.com uses, signed with your own Google sign-in and with that web app's own key.
 
 - That may conflict with Google's API terms.
 - Google can change or block it at any time, so it may stop working.
@@ -98,7 +98,7 @@ Reopen the window any time: **Settings & About…**, then **Set up Google Calend
 | You want | You need | Disk |
 |---|---|---|
 | The menu bar with your **private calendar address** | Nothing | nothing extra |
-| **Live updates**, and Meet and documents in their own **Calendar app** | [Homebrew](https://brew.sh) (the standard Mac package manager), Apple's Command Line Tools (needed by Homebrew; macOS shows its own installer), Firefox PWA (`firefoxpwa`), and the Firefox engine that Firefox PWA downloads from Mozilla | Command Line Tools about 1 GB, Firefox engine about 530 MB |
+| **Live updates**, and Meet and documents in their own **Calendar Desk window** | [Homebrew](https://brew.sh) (the standard Mac package manager), Apple's Command Line Tools (needed by Homebrew; macOS shows its own installer), Firefox PWA (`firefoxpwa`), and the Firefox engine that Firefox PWA downloads from Mozilla | Command Line Tools about 1 GB, Firefox engine about 530 MB |
 
 The welcome window does not show these sizes, but the Terminal window prints what it downloads. Calendar Desk installs only what is missing, and only when you click **Install in Terminal**. To remove it later: `brew uninstall firefoxpwa`, then delete the folder `~/Library/Application Support/firefoxpwa`. More in [docs/install.md](docs/install.md#requirements-and-how-to-remove-them).
 
@@ -110,7 +110,7 @@ In Google Calendar, open the settings of your calendar, find **Integrate calenda
 
 - Calendar Desk talks to Google from your Mac, with your own sign-in (live mode) or your own private calendar address. There is no Calendar Desk server.
 - It has no analytics, no tracking and no crash reporting of its own, and it does not check for updates.
-- Live mode reads a temporary copy of the Calendar app's cookie store and sends your Google cookies to Google, the way your browser does. The copy is deleted right away, and cookies are never printed, logged or written anywhere else.
+- Live mode reads a temporary copy of the Calendar Desk window's cookie store and sends your Google cookies to Google, the way your browser does. The copy is deleted right away, and cookies are never printed, logged or written anywhere else.
 - It keeps a few small files in `~/.config/manly-calendar/`: your private address if you use one, a cached public web key, the live-mode pause, a short-lived hash of the pages it just opened (never the address), a log file and a few markers (first run done, your Live updates choice).
 - Live mode asks Google at most every 5 minutes, and never when you switch **Live updates (unofficial)** off in Settings & About. After three refusals in a row it pauses for an hour, switches to your private address if you set one, and says so in the menu.
 - The links to Manly Beach Labs in the app (Settings & About page, welcome window) and in this repo carry a small tag (`utm_`). The tag only travels when you click a link. The app itself sends nothing.
@@ -120,7 +120,7 @@ The full list of what is read, stored and sent, and how to check it yourself: [d
 ## Limits you should know
 
 - **Live mode uses Google's web endpoint, not the official Calendar API.** That is why you need no Google Cloud project. It is unofficial: it may conflict with Google's API terms, and Google can change or block it without notice. When that happens Calendar Desk shows a warning and switches to your private calendar address if you set one (slower) until it is updated. Whether this suits Google's terms for your account is for you to judge, and you use it at your own risk.
-- It uses the first Google account of the Calendar app. Calendars you switched off in Google Calendar are not shown.
+- It uses the first Google account of the Calendar Desk window. Calendars you switched off in Google Calendar are not shown.
 - It shows today and tomorrow. Events you declined and cancelled events are hidden.
 - Live mode needs Homebrew, Firefox PWA and some free disk space, on a Mac that has none of them (see [First run](#first-run)).
 - macOS hides menu bar items that do not fit. If Calendar Desk disappears behind the « chevron, close another menu bar item. More in [docs/troubleshooting.md](docs/troubleshooting.md).
@@ -139,7 +139,7 @@ The full list of what is read, stored and sent, and how to check it yourself: [d
 
 **How do I update?** Download the new DMG from the releases page and drag Calendar Desk onto Applications again. Your settings stay.
 
-**How do I remove it?** Open **Settings & About…** and choose **Uninstall Calendar Desk…** at the bottom. It lists what it will remove and asks first. Your Calendar app and the tools above are kept; [docs/install.md](docs/install.md#requirements-and-how-to-remove-them) shows how to remove them too.
+**How do I remove it?** Open **Settings & About…** and choose **Uninstall Calendar Desk…** at the bottom. It lists what it will remove and asks first. Your Calendar Desk window and the tools above are kept; [docs/install.md](docs/install.md#requirements-and-how-to-remove-them) shows how to remove them too.
 
 **Does it work with other calendars?** It is built for Google Calendar. A calendar address in iCal format from another calendar may work as a private address, but we have not promised it.
 
@@ -163,11 +163,11 @@ scripts/build-release.sh      # universal Calendar Desk.app and dist/CalendarDes
 scripts/install.sh            # build and copy Calendar Desk.app into ~/Applications (no launch agent)
 ```
 
-- **How it works:** [docs/how-it-works.md](docs/how-it-works.md). In live mode the app copies the cookie store of the Calendar app (a Firefox PWA profile), signs requests like the calendar web page does and asks Google's web endpoint for events. It falls back to the private iCal address. Read the data flow there before you decide to build on it.
+- **How it works:** [docs/how-it-works.md](docs/how-it-works.md). In live mode the app copies the cookie store of the Calendar Desk window (a Firefox PWA profile), signs requests like the calendar web page does and asks Google's web endpoint for events. It falls back to the private iCal address. Read the data flow there before you decide to build on it.
 - **Testing without touching your own data:** the tests run on `Tests/fixtures/sample.ics` with a fake clock (`NEXTCAL_NOW`) and time zone (`NEXTCAL_TZ`). `NEXTCAL_HOME` points the app at a scratch settings folder, and `NEXTCAL_FAKE_DEPS` and `NEXTCAL_FAKE_SESSION` fake the first-run checks, so no software is installed.
 - **Command line modes:** `--dump`, `--menu`, `--brand-links`, `--first-run-text`, `--setup-calendar-app [--dry-run]`, `--update-icon`, `--dock-hook-script`, `--dock-hook-test`, `--launch-table`, `--rename-table`, `--menu`, `--status-lines`, `--settings-text`, `--live-sim`, `--window-table`, `--uninstall-plan`, `--print-install-script`, `--check-requirements`, `--open-calendar`.
 - **How clicks behave (spec and test cases):** [docs/spec-calendar-browsing.md](docs/spec-calendar-browsing.md) and [docs/test-cases-calendar-browsing.md](docs/test-cases-calendar-browsing.md): what a click on a meeting, Join, a document or Open Google Calendar does in every state of the Calendar window.
-- **The Calendar window's menus, settings and Dock icon (test cases):** [docs/test-cases-calendar-window.md](docs/test-cases-calendar-window.md): where Calendar Desk's settings are, what the Calendar app's menus show and how each is checked.
+- **The Calendar window's menus, settings and Dock icon (test cases):** [docs/test-cases-calendar-window.md](docs/test-cases-calendar-window.md): where Calendar Desk's settings are, what the Calendar Desk window's menus show and how each is checked.
 - **Releasing:** [docs/releasing.md](docs/releasing.md).
 - **Contributing:** [CONTRIBUTING.md](CONTRIBUTING.md). Please read the [Code of Conduct](CODE_OF_CONDUCT.md). Security reports: [SECURITY.md](SECURITY.md).
 - **Planned:** an extension mode that reads the calendar page you already have open, so no private API requests are needed (not started, no date). It is a plan, not a promise.

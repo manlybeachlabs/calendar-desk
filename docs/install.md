@@ -15,7 +15,11 @@ Needs macOS 13 (Ventura) or later. Works on Apple silicon and Intel Macs.
 
 3. Drag **Calendar Desk** onto **Applications**.
 4. Eject the disk image (right-click it in Finder, **Eject**) and delete the download if you like.
-5. Open **Applications** and double-click **Calendar Desk**. A welcome window opens and a small icon appears in the menu bar. Calendar Desk has no Dock icon: it lives in the menu bar.
+5. Open **Applications** and double-click **Calendar Desk**. A welcome window opens.
+
+Calendar Desk opens in its own window, with today's date on its Dock icon, and puts your next meeting in the menu bar.
+
+Homebrew may print a note about its own analytics; `brew analytics off` turns them off. Calendar Desk sends nothing.
 
 Next: the welcome window, below.
 
@@ -24,7 +28,7 @@ Next: the welcome window, below.
 One window, one button. The button changes by itself:
 
 1. **Welcome and tiles.** Shown only when something is missing. The window says "Let's get your meetings into your menu bar." and shows one tile for each missing tool, built from the check, so the tiles are exactly what will be installed: **Homebrew** ("Installs Mac tools"), **Apple Developer Tools** ("From Apple"; these are Apple's Command Line Tools), **Firefox PWA** ("Calendar as an app") and **Firefox** ("From Mozilla"; the Firefox engine). The tiles are our own drawings, not the tools' logos. Under them the window says "All free and well known." and "A few minutes. Terminal may ask for your password." (when only Firefox PWA and Firefox are missing it says "All free, open source and well known.", which is true for those two). The window shows no sizes; the sizes are in the table below, and the Terminal window prints what it downloads. Click **Install in Terminal** and a new Terminal window opens and runs the install script (below). When it says "All set. Returning to Calendar Desk…", Calendar Desk comes to the front by itself and the button becomes the next one. If you close Terminal early, the button is available again. If your Mac has very little free disk space, the window says "Please free up some space and try again." and shows **Check again** instead of the button; free some space and press it.
-2. **Sign in to Google Calendar.** Calendar Desk sets up the Calendar app, opens its window on Google's sign-in page and watches for your sign-in. When it sees it, it says "You're all set. Your next meeting is in the menu bar. Enjoy!" and closes the window.
+2. **Sign in to Google Calendar.** Calendar Desk sets up its window, opens it on Google's sign-in page and watches for your sign-in. When it sees it, it says "You're all set. Your next meeting is in the menu bar. Enjoy!" and closes the window.
 3. **You're set.**
 
 Reopen the window any time: choose **Settings & About…** in the Calendar Desk menu, then **Set up Google Calendar…**.
@@ -45,14 +49,14 @@ Per feature (the first-run window shows these as tiles, without sizes):
 | Feature | Needs | Disk | How to remove |
 |---|---|---|---|
 | Menu bar with a private calendar address | nothing | none | none |
-| Live updates and the Calendar app | Apple's **Command Line Tools** (needed by Homebrew; macOS shows its own installer; only if missing) | about 1 GB | Leave them (other tools use them), or follow Apple's steps to remove them |
+| Live updates and the Calendar Desk window | Apple's **Command Line Tools** (needed by Homebrew; macOS shows its own installer; only if missing) | about 1 GB | Leave them (other tools use them), or follow Apple's steps to remove them |
 | | **Homebrew**, the standard Mac package manager (only if you do not have it) | varies (not measured) | Homebrew's own uninstall script: <https://github.com/Homebrew/install#uninstall-homebrew> |
 | | **Firefox PWA** (`firefoxpwa`), free and open source: runs Google Calendar as its own Mac app | small | `brew uninstall firefoxpwa` |
-| | **Firefox engine**, downloaded from Mozilla by Firefox PWA | about 530 MB | delete the folder `~/Library/Application Support/firefoxpwa` (this also removes the Calendar app's profile, your Google sign-in in it, and its settings) |
+| | **Firefox engine**, downloaded from Mozilla by Firefox PWA | about 530 MB | delete the folder `~/Library/Application Support/firefoxpwa` (this also removes the Calendar Desk window's profile, your Google sign-in in it, and its settings) |
 
 Nothing else is installed. Calendar Desk itself never runs these steps in the background and never sees your password: the steps run in the Terminal window that you open with the button.
 
-To remove the Calendar app but keep the tools: `firefoxpwa site list` shows its id, then `firefoxpwa site uninstall <id>`.
+To remove the Calendar Desk window but keep the tools: `firefoxpwa site list` shows its id, then `firefoxpwa site uninstall <id>`.
 
 ## What the install script does
 
@@ -151,7 +155,7 @@ Control-click **Calendar Desk** in **Applications**, choose **Open**, then click
 If you prefer Terminal and trust the download, this removes the "from the internet" flag, so macOS does not ask:
 
 ```bash
-xattr -dr com.apple.quarantine /Applications/Calendar Desk.app
+xattr -dr com.apple.quarantine "/Applications/Calendar Desk.app"
 ```
 
 ## Check your download (optional)
@@ -191,6 +195,6 @@ Choose **Settings & About…** in the Calendar Desk menu, then **Uninstall Calen
 - your Calendar Desk settings folder (`~/.config/manly-calendar`), only if you tick "also delete my settings",
 - the Calendar Desk app itself, moved to the Trash.
 
-The Calendar app (the separate Google Calendar window) and the tools from the table above are kept. To remove them too, see [Requirements and how to remove them](#requirements-and-how-to-remove-them).
+The Calendar Desk window (its own app in the Applications folder of your home folder) and the tools from the table above are kept. To remove them too, see [Requirements and how to remove them](#requirements-and-how-to-remove-them).
 
 If Calendar Desk does not open, you can remove it by hand: quit it from its menu, drag `Calendar Desk` from Applications to the Trash, and delete the folder `~/.config/manly-calendar` if you want your settings gone.
