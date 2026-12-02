@@ -213,7 +213,7 @@ Choose **Settings & About…** in the Calendar Desk menu, then **Uninstall Calen
 
 - the login item (the "Open at login" setting), if it is on,
 - the Calendar Desk app itself, moved to the Trash (the button is **Move to Trash**),
-- the Calendar Desk window and its Google sign-in, unless you untick "Also remove the Calendar Desk window and its Google sign-in",
+- the Calendar Desk window (its own app in the Applications folder of your home folder) and its Google sign-in, unless you untick "Also remove the Calendar Desk window and its Google sign-in",
 - your Calendar Desk settings folder (`~/.config/manly-calendar`), only if you tick "Also delete my settings".
 
 Your Google account and calendars, and the tools from the table above (Homebrew, Firefox PWA and the Firefox engine), are kept because other apps may use them. To remove them too, see [Requirements and how to remove them](#requirements-and-how-to-remove-them).
