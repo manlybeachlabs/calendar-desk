@@ -10,7 +10,7 @@ which shows what they sell against, not how many people feel it.
 ## Personas (from observed behaviour, not interviews)
 
 ### P1 · Deep-work maker
-Engineer, designer or writer who works in full-screen apps with Focus on, and has meetings a few times a day.
+Engineer, designer or writer who works in full-screen apps and has meetings a few times a day. (Focus mode use is `[Hypothesis]`; Focus hiding Calendar notices is `#7`.)
 - Tunes banners out: "No matter how many notifications popped up, he'd keep coding right through them" `#9`; "those tiny banners
   never work when you're deep in focus" `#11`; "I kept missing meetings during deep work" `#13` (vendor). `[Source]`
 - Lives in full-screen apps, so the menu bar is hidden: "I spend my time in fullscreen apps. The menubar is never visible." `#16` `[Source]`
@@ -52,7 +52,7 @@ the reminder. `[Hypothesis]`
 | Two at once | One banner hides another `#4` `#35` | One notice, one row per meeting, each with Join | REQ-REM-09, 36 |
 | Focus / Do Not Disturb on | System notices are held back `#7` | Our own window still shows | REQ-REM-40 |
 | Full-screen app / second screen | Menu bar hidden `#16`; alert on the wrong display `#17` `#18` | Notice over full-screen apps, on the screen in use | REQ-REM-41, 42 |
-| Screen sharing | Risk of showing private titles `#83` | Kept out of the shared picture | REQ-REM-43 |
+| Screen sharing | Risk of showing private titles `#83`; In Your Face says it cannot detect sharing `#47` | Full screen falls back to the notice while the microphone is in use; capture exclusion tried but unverified | REQ-REM-30, 43 |
 | Sleep and wake | Timers stop while asleep | A due reminder appears right after wake; ended meetings never | REQ-REM-50..53 |
 | Two accounts | Only account 1 is read | Both accounts, one list, account shown | REQ-ACC-01..12 |
 
@@ -60,12 +60,13 @@ the reminder. `[Hypothesis]`
 
 Ranked by how many independent sources show it and how much it costs (a missed meeting > clutter).
 
-1. **Banners vanish or are ignored during deep work.** About 8 sources: `#6` `#9` `#11` `#12` `#13` `#14` `#19` `#77`. → a notice that
+1. **Banners vanish or are ignored during deep work.** 4 independent sources (`#6` `#9` `#11` `#19`) and 3 vendor makers (`#12` `#13` `#14`). → a notice that
    stays until acted on, plus an optional full-screen reminder.
 2. **Google's own notices depend on an open tab, a browser permission, and not mirroring the screen.** `#1` `#2` `#3` `#5`.
    → reminders from the always-running menu bar app.
-3. **Focus / Do Not Disturb silences calendar notices.** `#7` `#8`; also why Notion Calendar's notice (a system notification,
-   needs permission, see Notion help `#30`) can be missed. → our own window, not a system notification.
+3. **Focus / Do Not Disturb silences calendar notices.** `#7` `#8`. `[Hypothesis]` Notion Calendar's notice is a desktop notification
+   that needs permission (a search summary of Notion's help says "allowing them in your device's settings"; not in the raw notes), so
+   Focus can hold it back too. → our own window, not a system notification.
 4. **Overlapping and back-to-back meetings: one alert, or alerts hiding each other.** `#4` `#35` `#36` `#37` `#38`. → one combined notice.
 5. **Wrong or noisy reminders and clutter across calendars and accounts** (birthdays, holidays, focus blocks, personal blocks,
    duplicates). `#39` `#55` `#56` `#59` `#66` `#68` `#69`. → per-calendar tick, holidays and birthdays off by default, no reminders

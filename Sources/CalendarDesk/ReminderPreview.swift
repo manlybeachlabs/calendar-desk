@@ -59,26 +59,25 @@ struct ReminderNotice: View {
         VStack(alignment: .leading, spacing: 0) {
             ForEach(Array(meetings.enumerated()), id: \.offset) { i, m in
                 if i > 0 { Divider().padding(.leading, 26).padding(.vertical, 8) }
-                row(m, first: i == 0)
+                row(m, first: i == 0, single: meetings.count == 1)
+            }
+            if meetings.count > 1 {
+                Divider().padding(.vertical, 8)
+                HStack { Text("Join closes only its own row").font(.system(size: 11)).foregroundColor(.secondary); Spacer(); PillButton(title: "Dismiss All") }
             }
         }
         .padding(12)
         .frame(width: 360, alignment: .leading)
         .modifier(MaterialCard(radius: 16))
-        .overlay(alignment: .topLeading) {   // the close button, as on macOS notifications (shown on hover)
-            Image(systemName: "xmark").font(.system(size: 8, weight: .bold)).foregroundColor(.secondary)
-                .frame(width: 18, height: 18).background(Circle().fill(.background)).overlay(Circle().strokeBorder(Color.primary.opacity(0.15), lineWidth: 0.5))
-                .offset(x: -6, y: -6)
-        }
     }
-    func row(_ m: PreviewData.Meeting, first: Bool) -> some View {
+    func row(_ m: PreviewData.Meeting, first: Bool, single: Bool) -> some View {
         HStack(alignment: .top, spacing: 10) {
             RoundedRectangle(cornerRadius: 2).fill(m.color).frame(width: 4, height: 38).padding(.top, 1)
             VStack(alignment: .leading, spacing: 3) {
                 HStack(spacing: 6) {
                     Text(m.title).font(.system(size: 13, weight: .semibold)).lineLimit(1)
                     Spacer(minLength: 4)
-                    if first {
+                    do {
                         Text(countdown).font(.system(size: 11, weight: .semibold)).monospacedDigit()
                             .foregroundColor(urgent ? .white : .secondary)
                             .padding(.horizontal, 7).padding(.vertical, 2)
@@ -90,7 +89,7 @@ struct ReminderNotice: View {
                     if let c = m.call { PillButton(title: "Join", symbol: "video.fill", prominent: true); Text(c).font(.system(size: 11)).foregroundColor(.secondary) }
                     else { PillButton(title: "Open Event", symbol: "calendar"); Text("No call link").font(.system(size: 11)).foregroundColor(.secondary) }
                     Spacer()
-                    if first { PillButton(title: "Dismiss") }
+                    if single { PillButton(title: "Dismiss") }
                 }.padding(.top, 5)
             }
         }
@@ -99,7 +98,7 @@ struct ReminderNotice: View {
 
 /// REQ-REM-BAR: the menu bar strip with the Calendar Desk item, one frame of the signal.
 struct MenuBarFrame: View {
-    enum Phase { case normal, pulseLow, pulseHigh, now, nowHigh, after, reduced }
+    enum Phase { case normal, pulseLow, pulseHigh, now, nowHigh, after, reduced, nowReduced }
     @Environment(\.colorScheme) var scheme
     var phase: Phase
     var text: String
@@ -125,14 +124,14 @@ struct MenuBarFrame: View {
         .frame(width: 520, height: 26)
         .background(scheme == .dark ? Color(white: 0.12) : Color(white: 0.93))
     }
-    var fg: Color { (phase == .now || phase == .nowHigh) ? .white : .primary }
+    var fg: Color { (phase == .now || phase == .nowHigh || phase == .nowReduced) ? .white : .primary }
     var fill: Color {
         switch phase {
         case .normal, .after: return .clear
         case .pulseLow: return Color.accentColor.opacity(0.12)
         case .pulseHigh: return Color.accentColor.opacity(0.32)
         case .now: return Color.red.opacity(0.78)
-        case .nowHigh: return Color.red
+        case .nowHigh, .nowReduced: return Color.red
         case .reduced: return Color.accentColor.opacity(0.22)
         }
     }
@@ -142,35 +141,60 @@ struct MenuBarFrame: View {
 /// REQ-REM-FULL: the full-screen reminder.
 struct FullScreenReminder: View {
     @Environment(\.colorScheme) var scheme
-    var meeting: PreviewData.Meeting
-    var others: Int = 0
+    var meetings: [PreviewData.Meeting]
     var body: some View {
         ZStack {
             Wallpaper(scheme: scheme)
-            (scheme == .dark ? Color.black.opacity(0.62) : Color.white.opacity(0.55))
+            Color.black.opacity(scheme == .dark ? 0.62 : 0.40)   // over the blurred desktop in the app
             VStack(spacing: 18) {
                 HStack(spacing: 8) {
                     Circle().fill(Color.red).frame(width: 10, height: 10)
-                    Text("STARTING NOW").font(.system(size: 13, weight: .semibold)).tracking(1.2).foregroundColor(.secondary)
+                    Text(meetings.count > 1 ? "\(meetings.count) MEETINGS STARTING NOW" : "STARTING NOW").font(.system(size: 13, weight: .semibold)).tracking(1.2).foregroundColor(.secondary)
                 }
-                Text(meeting.title).font(.system(size: 40, weight: .bold)).multilineTextAlignment(.center).lineLimit(2)
-                HStack(spacing: 8) {
-                    RoundedRectangle(cornerRadius: 2).fill(meeting.color).frame(width: 4, height: 16)
-                    Text("\(meeting.time) · \(meeting.calendar) · \(meeting.account)").font(.system(size: 15)).foregroundColor(.secondary)
+                if meetings.count == 1, let m = meetings.first {
+                    Text(m.title).font(.system(size: 40, weight: .bold)).multilineTextAlignment(.center).lineLimit(2)
+                    detail(m)
+                    HStack(spacing: 12) {
+                        join(m, key: "↩")
+                        PillButton(title: "Dismiss", key: "esc", big: true)
+                    }.padding(.top, 10)
+                } else {
+                    VStack(spacing: 14) {
+                        ForEach(Array(meetings.prefix(3).enumerated()), id: \.offset) { i, m in
+                            HStack(spacing: 14) {
+                                VStack(alignment: .leading, spacing: 4) {
+                                    Text(m.title).font(.system(size: 24, weight: .bold)).lineLimit(1)
+                                    detail(m)
+                                }
+                                Spacer()
+                                join(m, key: i == 0 ? "↩" : "\(i + 1)", big: false)
+                            }
+                        }
+                    }
+                    PillButton(title: "Dismiss All", key: "esc", big: true).padding(.top, 6)
                 }
-                HStack(spacing: 12) {
-                    if let c = meeting.call { PillButton(title: "Join \(c)", symbol: "video.fill", prominent: true, key: "↩", big: true) }
-                    else { PillButton(title: "Open Event", symbol: "calendar", prominent: true, key: "↩", big: true) }
-                    PillButton(title: "Dismiss", key: "esc", big: true)
-                }.padding(.top, 10)
-                Text("Snooze 1 minute  ·  S").font(.system(size: 12, weight: .medium)).foregroundColor(.secondary)
-                if others > 0 { Text("+\(others) more meeting starting now · see the menu bar").font(.system(size: 12)).foregroundColor(.secondary) }
+                HStack(spacing: 6) {
+                    Image(systemName: "moon.zzz").font(.system(size: 12))
+                    Text("Snooze 1 minute").font(.system(size: 13, weight: .medium))
+                    Text("S").font(.system(size: 10, weight: .medium)).padding(.horizontal, 5).padding(.vertical, 1)
+                        .background(RoundedRectangle(cornerRadius: 4).strokeBorder(Color.primary.opacity(0.35), lineWidth: 0.7))
+                }.foregroundColor(.secondary).padding(.horizontal, 10).padding(.vertical, 4)
             }
             .padding(48)
-            .frame(width: 620)
+            .frame(width: 640)
             .modifier(MaterialCard(radius: 26))
         }
         .frame(width: 1280, height: 800)
+    }
+    func detail(_ m: PreviewData.Meeting) -> some View {
+        HStack(spacing: 8) {
+            RoundedRectangle(cornerRadius: 2).fill(m.color).frame(width: 4, height: 16)
+            Text("\(m.time) · \(m.calendar) · \(m.account)").font(.system(size: 15)).foregroundColor(.secondary)
+        }
+    }
+    @ViewBuilder func join(_ m: PreviewData.Meeting, key: String, big: Bool = true) -> some View {
+        if let c = m.call { PillButton(title: "Join \(c)", symbol: "video.fill", prominent: true, key: key, big: big) }
+        else { PillButton(title: "Open Event", symbol: "calendar", prominent: true, key: key, big: big) }
     }
 }
 
@@ -225,10 +249,10 @@ enum SettingsPreview {
         let bar = check("Animate the menu bar 1 minute before and at the start", true)
         let barHelp = indent(small("Stops when you click the menu bar. Works even with the notice off."))
         let full = check("Cover the screen when a meeting starts", false)
-        let fullHelp = indent(small("A full-screen reminder you cannot miss, with Join (Return) and Dismiss (Esc)."))
+        let fullHelp = indent(small("A full-screen reminder you cannot miss, with Join (Return), Dismiss (Esc) and Snooze (S). While your microphone is in use the notice is shown instead."))
         let sound = NSPopUpButton(frame: .zero, pullsDown: false); sound.addItems(withTitles: ["No sound", "Glass", "Ping", "Tink"]); sound.selectItem(at: 0)
         let soundRow = row([label("Sound", size: 13), sound])
-        let focus = small("Reminders are Calendar Desk's own windows: they show during Focus and Do Not Disturb, and are kept out of screen sharing.")
+        let focus = small("Reminders are Calendar Desk’s own windows, so they show during Focus and Do Not Disturb. Dismiss ends every reminder for that meeting.")
         let s = NSStackView(views: [head("Reminders"), whenRow, bar, barHelp, full, fullHelp, soundRow, focus])
         s.orientation = .vertical; s.alignment = .leading; s.spacing = 8
         s.setCustomSpacing(2, after: bar); s.setCustomSpacing(2, after: full)
@@ -238,7 +262,7 @@ enum SettingsPreview {
     static func calendars() -> NSView {
         func account(_ email: String, _ cals: [(String, NSColor, Bool)], primary: Bool) -> NSView {
             let name = label(email, size: 12, weight: .medium); name.alignment = .left
-            let tag = small(primary ? "Signed in · account 1" : "Signed in · account 2")
+            let tag = small("Signed in")
             var views: [NSView] = [row([NSImageView(image: NSImage(systemSymbolName: "person.crop.circle", accessibilityDescription: nil)!), name, tag], spacing: 6)]
             for (t, c, on) in cals { views.append(indent(row([check("", on), dot(c), label(t, size: 13)], spacing: 4), 22)) }
             let s = NSStackView(views: views); s.orientation = .vertical; s.alignment = .leading; s.spacing = 4
@@ -263,7 +287,8 @@ enum SettingsPreview {
         stack.orientation = .vertical; stack.alignment = .leading; stack.spacing = 14
         stack.edgeInsets = NSEdgeInsets(top: 20, left: 28, bottom: 24, right: 28)
         for v in stack.arrangedSubviews where v is NSBox { v.widthAnchor.constraint(equalToConstant: 404).isActive = true }
-        let box = NSView(); box.wantsLayer = true; box.layer?.backgroundColor = NSColor.windowBackgroundColor.cgColor
+        let box = NSView(); box.wantsLayer = true
+        NSAppearance.currentDrawing().performAsCurrentDrawingAppearance { box.layer?.backgroundColor = NSColor.windowBackgroundColor.cgColor }
         stack.translatesAutoresizingMaskIntoConstraints = false; box.addSubview(stack)
         NSLayoutConstraint.activate([stack.leadingAnchor.constraint(equalTo: box.leadingAnchor), stack.topAnchor.constraint(equalTo: box.topAnchor),
                                      stack.trailingAnchor.constraint(equalTo: box.trailingAnchor), stack.bottomAnchor.constraint(equalTo: box.bottomAnchor),
@@ -295,20 +320,66 @@ enum ReminderPreview {
         let dir = URL(fileURLWithPath: folder); try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         for dark in [false, true] {
             let sfx = dark ? "dark" : "light"
+            NSApp.appearance = NSAppearance(named: dark ? .darkAqua : .aqua)   // AppKit colours resolve against it
             png(host(NoticeInPlace(notice: ReminderNotice(meetings: [PreviewData.design], countdown: "in 2 min")), dark: dark), dir.appendingPathComponent("notice-\(sfx).png"), dark: dark)
             png(host(NoticeInPlace(notice: ReminderNotice(meetings: [PreviewData.design, PreviewData.sync], countdown: "now", urgent: true), bar: "Design review · now", clock: "10:00"), dark: dark), dir.appendingPathComponent("notice-two-at-once-\(sfx).png"), dark: dark)
             png(host(NoticeInPlace(notice: ReminderNotice(meetings: [PreviewData.noCall], countdown: "in 5 min"), bar: "Coffee with Lan in 5m", clock: "14:55"), dark: dark), dir.appendingPathComponent("notice-no-call-\(sfx).png"), dark: dark)
             let frames: [(MenuBarFrame.Phase, String, String)] = [
                 (.normal, "Design review in 2m", "09:58  2 min before: still"), (.pulseLow, "Design review in 1m", "09:59  1 min: soft glow, dim"),
                 (.pulseHigh, "Design review in 1m", "09:59  1 min: soft glow, bright"), (.now, "Design review · now", "10:00  start: red, dim"),
-                (.nowHigh, "Design review · now", "10:00  start: red, bright"), (.after, "▸ Design review · 30m left", "10:00  after your click: still"),
-                (.reduced, "Design review in 1m", "09:59  Reduce Motion: steady")]
+                (.nowHigh, "Design review · now", "10:00  start: red, bright (60 s)"), (.nowHigh, "Design review · now", "10:01  then steady red until click"), (.after, "▸ Design review · 30m left", "10:00  after click: usual title"),
+                (.reduced, "Design review in 1m", "09:59  Reduce Motion: steady"), (.nowReduced, "Design review · now", "10:00  Reduce Motion: steady red")]
             let strip = VStack(spacing: 6) { ForEach(Array(frames.enumerated()), id: \.offset) { _, f in
                 HStack(spacing: 10) { Text(f.2).font(.system(size: 11, design: .monospaced)).foregroundColor(.secondary).frame(width: 230, alignment: .leading)
                     MenuBarFrame(phase: f.0, text: f.1, clock: String(f.2.prefix(5))) } } }.padding(12).background(dark ? Color(white: 0.08) : Color.white)
             png(host(strip, dark: dark), dir.appendingPathComponent("menubar-frames-\(sfx).png"), dark: dark)
-            png(host(FullScreenReminder(meeting: PreviewData.design, others: 1), dark: dark), dir.appendingPathComponent("fullscreen-\(sfx).png"), dark: dark)
-            png(SettingsPreview.page(), dir.appendingPathComponent("settings-\(sfx).png"), dark: dark)
+            png(host(FullScreenReminder(meetings: [PreviewData.design]), dark: dark), dir.appendingPathComponent("fullscreen-\(sfx).png"), dark: dark)
+            png(host(FullScreenReminder(meetings: [PreviewData.design, PreviewData.sync]), dark: dark), dir.appendingPathComponent("fullscreen-two-at-once-\(sfx).png"), dark: dark)
+            NSAppearance(named: dark ? .darkAqua : .aqua)!.performAsCurrentDrawingAppearance {
+                png(SettingsPreview.page(), dir.appendingPathComponent("settings-\(sfx).png"), dark: dark)
+            }
         }
+        sheet(folder)
+    }
+}
+
+/// One sheet for the early look: every picture with a caption, ours next to the public In Your Face screenshot (reference/).
+struct EarlyLookSheet: View {
+    var dir: URL
+    func img(_ name: String, _ w: CGFloat) -> some View {
+        Group { if let i = NSImage(contentsOf: dir.appendingPathComponent(name)) { Image(nsImage: i).resizable().aspectRatio(contentMode: .fit).frame(width: w) } }
+            .clipShape(RoundedRectangle(cornerRadius: 6))
+    }
+    func cap(_ t: String) -> some View { Text(t).font(.system(size: 13, weight: .medium)).foregroundColor(Color(white: 0.3)) }
+    var body: some View {
+        VStack(alignment: .leading, spacing: 18) {
+            Text("Calendar Desk · reminders and accounts · early look (made-up meetings)").font(.system(size: 22, weight: .bold))
+            HStack(alignment: .top, spacing: 18) {
+                VStack(alignment: .leading, spacing: 6) { cap("1 · Notice, 2 min before (light)"); img("notice-light.png", 470) }
+                VStack(alignment: .leading, spacing: 6) { cap("Notice (dark)"); img("notice-dark.png", 470) }
+                VStack(alignment: .leading, spacing: 6) { cap("Two meetings at once: one notice, a Join each"); img("notice-two-at-once-light.png", 470) }
+            }
+            HStack(alignment: .top, spacing: 18) {
+                VStack(alignment: .leading, spacing: 6) { cap("2 · Menu bar: glow at 1 min, red at the start, stops on click"); img("menubar-frames-light.png", 720) }
+                VStack(alignment: .leading, spacing: 6) { cap("No call link: Open Event"); img("notice-no-call-dark.png", 470) }
+                VStack(alignment: .leading, spacing: 6) { cap("4 · Settings & More (new part)"); img("settings-light.png", 230) }
+            }
+            HStack(alignment: .top, spacing: 18) {
+                VStack(alignment: .leading, spacing: 6) { cap("3 · Full screen at the start (ours, light)"); img("fullscreen-light.png", 470) }
+                VStack(alignment: .leading, spacing: 6) { cap("Two at once (dark): a Join each"); img("fullscreen-two-at-once-dark.png", 470) }
+                VStack(alignment: .leading, spacing: 6) { cap("In Your Face (public screenshot, setapp.com)"); img("reference/iyf-setapp-01.png", 470) }
+            }
+            Text("Notion Calendar: no public screenshot of its meeting notice was found, so it is not shown here (see the question in the card). Ours is the app’s own window, not a system notification.")
+                .font(.system(size: 12)).foregroundColor(Color(white: 0.35))
+        }
+        .padding(28).frame(width: 1500, alignment: .leading).background(Color.white).environment(\.colorScheme, .light)
+    }
+}
+extension ReminderPreview {
+    static func sheet(_ folder: String) {
+        _ = NSApplication.shared
+        let dir = URL(fileURLWithPath: folder)
+        NSApp.appearance = NSAppearance(named: .aqua)
+        png(host(EarlyLookSheet(dir: dir), dark: false), dir.appendingPathComponent("early-look-side-by-side.png"), dark: false)
     }
 }

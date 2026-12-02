@@ -76,7 +76,8 @@ Read on 2026-12-02 from `origin/ux1-staging` (3b3578b). Labels: `[Code]` seen in
   Focus / Do Not Disturb do not hide it (they only filter system notifications). That is the point of the feature (missed
   banners are the top pain); it is written in Settings.
 - It shows over full-screen apps and on every Space. It does not take the keyboard focus (typing continues).
-- Several screens: the notice shows on the screen in use (`NSScreen.main`, the one with the active window), top-right under the
+- Several screens: `NSScreen.main` is the screen of *our* key window, so for an accessory app it is not the screen in use.
+  Use the frontmost app's frontmost window (`CGWindowListCopyWindowInfo`, layer 0) or the mouse location. Top-right under the
   menu bar, 12 pt in. The full-screen reminder covers every screen; its card and keys are on the screen in use.
 - `[Platform]` Screen sharing: the notice is a normal window, so it can show in a shared screen. Proposed: set
   `sharingType = .none` on the panels (macOS keeps them out of most capture). `[Hypothesis]` that Zoom, Meet and Teams honour it.
@@ -89,12 +90,14 @@ Read on 2026-12-02 from `origin/ux1-staging` (3b3578b). Labels: `[Code]` seen in
 
 | # | Risk | Likelihood | Effect | Mitigation |
 |---|---|---|---|---|
-| R1 | `X-Goog-AuthUser: N` does not work the same way through `clients6` with the page key | Medium | No second account | Check first in job 2 with a throwaway Google account in a scratch profile; fallback: read `calendar.google.com/calendar/u/N/` page key per account |
+| R1 | `X-Goog-AuthUser: N` does not work the same way through `clients6` with the page key | Medium | **High**: no second account, T6 live fails | Check first in job 2 with a throwaway Google account in a scratch profile; fallback: read `calendar.google.com/calendar/u/N/` page key per account |
 | R2 | Account indexes change after a sign-out | Medium | Wrong account label | Key everything by address; re-discover on every list read |
 | R3 | More calls per 5 min → 429 and a one-hour pause | Low | No live data | Lists every 30 min; events only for ticked calendars; LiveGuard unchanged |
 | R4 | App Nap or sleep delays the timer | Medium | Late reminder (T7 fails) | One-shot timer + activity assertion 15 s before + re-plan on wake |
-| R5 | Notice shows during screen sharing | Medium | Embarrassing | `sharingType = .none`; Dismiss in one click |
+| R5 | Notice shows during screen sharing (`sharingType = .none` may be ignored by ScreenCaptureKit on macOS 15+) | Medium | Embarrassing | Full screen falls back to the notice while the mic is in use; test with Meet and Zoom (CASE-REM-24); no promise in the UI |
 | R6 | Full-screen reminder steals keys while typing | Medium | Lost keystrokes | It appears only at the start, ignores keys for the first 0.6 s, Return = Join only after that |
 | R7 | A Meet link opens in the wrong account | High with 2 accounts | Wrong account in the call | `authuser=<address>` on Meet links |
-| R8 | A cancel within the last 5 minutes still reminds | Low | False reminder | Extra read 60 s before; close the notice when the event disappears |
+| R8 | A cancel within the last 5 minutes still reminds | Medium (the 2-min default sits inside the 5-min poll) | False reminder | Extra read 60 s before; close the notice when the event disappears |
+| R10 | Display asleep or screen locked while the Mac is awake | Medium | Reminder fires unseen | Hold marks; show on unlock (REQ-REM-54) |
+| R11 | No public picture of Notion Calendar's notice | Certain | T1's side-by-side incomplete | Owner screenshot or accepted exception (card question) |
 | R9 | The feature cannot be shown with real data (rules: no owner data) | Certain | Evidence uses fake ICS only | `NEXTCAL_ICS_FILES` and `NEXTCAL_NOW`; the 2-account live read is checked with a test account only |
