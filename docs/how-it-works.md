@@ -7,13 +7,13 @@
 | Piece | What it is | Where |
 |---|---|---|
 | Calendar Desk app (Dock icon, windows and menu bar item) | Swift, AppKit, no third-party dependencies | `Sources/CalendarDesk/` |
-| Calendar app | calendar.google.com as a Mac app, made with [Firefox PWA](https://pwasforfirefox.filips.si/). Needed for live mode; not needed for the private address | made by Calendar Desk itself (`CalendarSetup.swift`) |
+| Calendar app | calendar.google.com as a Mac app, made with [Firefox PWA](https://pwasforfirefox.filips.si/). Needed for live mode, the only route in the app | made by Calendar Desk itself (`CalendarSetup.swift`) |
 | Requirements check and install script | Looks for Command Line Tools, Homebrew, `firefoxpwa` and the Firefox engine; writes a script that installs what is missing and opens it in a new Terminal window | `Requirements.swift` |
 | One app: Calendar Desk | To the person Calendar Desk is Google Calendar as a Mac app: a Dock icon with today's date, its own window and menus, and a menu bar item. Two programs make it. The **Calendar app** (a web app run by firefoxpwa, a real Firefox engine, so Google sign-in just works) owns the window and the Dock icon and is named **Calendar Desk** (an earlier build named it "Google Calendar"; it is renamed once, when it is not running). **Calendar Desk's own program** (`/Applications/Calendar Desk.app`, no Dock icon) owns the menu bar item, the settings and the date icon. They start each other: opening Calendar Desk opens the Calendar window (not at login, not for the settings); starting the Calendar app starts the menu bar program in the background; opening Calendar Desk again while it runs brings the Calendar window to the front. Both show up as "Calendar Desk" in Spotlight; either opens the same app | `CalendarWindowFlow.swift`, `MenuBar.swift`, `CalendarApp.swift` |
 | Date icon | The Calendar app's icon, drawn with AppKit in Calendar Desk's own look: a purple calendar with a lightning mark, showing today's weekday, day and month on a paper with a folded corner. It comes in a light and a dark version and the running app's Dock icon follows your Mac's appearance. It uses none of Google's colours. Calendar Desk refreshes it at midnight, when the Mac wakes and when the Mac switches between light and dark, and also sets the light one through `NSWorkspace` so Finder and the Dock show it for the closed app. `CalendarDesk --date-icon-check` measures it | `DateIcon.swift` |
 | Dock icon of the running app | A running app's Dock icon can only be changed by that app itself (Apple Calendar and ChatGPT do it from inside). The Calendar app is a Firefox engine, so Calendar Desk puts a short script and the day's picture into its profile (`chrome/user/boot.sys.mjs` and `dock-icon.icns`, the place firefoxpwa provides for user code). The script runs inside the Calendar app, checks the picture every 5 seconds and sets it as the Dock icon. The Calendar app is also started through its own app file, so the Dock shows its own icon and not the Firefox logo | `DockIcon.swift`, `CalendarApp.swift` |
 | Menus and settings of the Calendar window | The Calendar window belongs to a Firefox engine, so its menus were Firefox's. The same script in the Calendar app's profile (see the row above) makes them the app's: the application menu has **Calendar Desk Settings…** (⌘,) first and the app's name instead of "Firefox", **Calendar Desk Settings…** is first in the Dock menu, and History, Bookmarks, Help and most items of File, View and Tools are hidden. **Settings…** never opens Firefox's own page: a settings tab that nobody asked for through **Tools, Browser Settings (advanced)…** is closed and Calendar Desk's Settings opens instead. A second style file (`chrome/userChrome.css`) takes the browser's buttons out of the window (site information, tracking, extensions, the tab list, the menu button), so what is left is the tab strip. The browser's settings page itself is shortened (a style file in the profile, `chrome/userContent.css`, hides Sync, Home, Search, passwords, languages, AI and Labs and adds one line that says where Calendar Desk's settings are). Calendar Desk's Settings open through `open -b com.manlybeachlabs.calendar` (the running copy opens them; when it is not running it is started with `--show-settings`). Only one copy of Calendar Desk runs: a second copy hands over and quits | `DockIcon.swift` (the script and the style), `MenuBar.swift` (`--show-settings`, one copy, reopen) |
-| Welcome, Settings & More, Uninstall, login item | Two small windows for a normal Mac app experience | `FirstRunWindow.swift`, `SettingsWindow.swift`, `Strings.swift`, `Uninstall.swift`, `LoginItem.swift` |
+| Welcome, Settings & More, login item | Two small windows for a normal Mac app experience | `FirstRunWindow.swift`, `SettingsWindow.swift`, `Strings.swift`, `LoginItem.swift` |
 | Release script | Universal build, app bundle, DMG, checksum, optional signing | `scripts/build-release.sh` |
 
 The hidden settings folder is still called `~/.config/manly-calendar`, after the app's first working name. It stays as it is so nobody loses their settings; the name you see everywhere else is Calendar Desk.
@@ -34,8 +34,8 @@ Users never need Python, Xcode or a copy of this repo. The shell scripts that us
 | `Requirements.swift` | the requirements check and the `CalendarDesk-install.command` script |
 | `CalendarSetup.swift`, `CalendarWindowFlow.swift`, `DateIcon.swift`, `DockIcon.swift` | sets up the Calendar app (create the profile and web app, write the prefs) and draws its date icon |
 | `FirstRunWindow.swift`, `Strings.swift` | the welcome window (one screen, one button) and every visible string of it and of the Settings & More page, with word budgets |
-| `SettingsWindow.swift` | the Settings & More page: Open at login, Live updates (unofficial), private calendar address, Set Up Calendar Desk, the Manly Beach Labs links, Uninstall |
-| `LoginItem.swift`, `Uninstall.swift` | Open at login (`SMAppService`, off by default) and Uninstall |
+| `SettingsWindow.swift` | the Settings & More page: Open at login, Live updates (unofficial), Set Up Calendar Desk, the Manly Beach Labs links |
+| `LoginItem.swift`, `Uninstall.swift` | Open at login (`SMAppService`, off by default) and the old uninstall code (not shown in the app; see [install.md](install.md#uninstall)) |
 | `Links+Brand.swift` | `utmURL(...)`: the one function that builds every tagged brand link |
 | `Links.swift` | documents and links of an event |
 | `ICS.swift`, `Recurrence.swift`, `EventBuilding.swift` | private-address source: iCal parsing, repeat rules, event building |
@@ -64,13 +64,13 @@ In plain words: Calendar Desk acts as the Calendar web page would, with the cred
 
 ### Gentle polling and stopping
 
-- **Live updates (unofficial)** is a switch on the Settings & More page, on by default. When it is off, live mode never calls Google: the private iCal address is used if there is one, and otherwise the status line says "Live updates are off. Add an address." The choice is stored in the settings folder.
+- **Live updates (unofficial)** is a switch on the Settings & More page, on by default. When it is off, live mode never calls Google: a saved iCal address is used if there is one, and otherwise the status line says "Live updates are off. Add an address." The choice is stored in the settings folder.
 - Live mode asks Google at most every 5 minutes, and opening the menu does not trigger more than one refresh a minute.
-- After 3 refusals in a row (HTTP 401, 403 or 429) live mode pauses for 1 hour, uses the private iCal address if there is one, and shows one plain line in the menu. There are no retry storms.
+- After 3 refusals in a row (HTTP 401, 403 or 429) live mode pauses for 1 hour, uses a saved iCal address if there is one, and shows one plain line in the menu. There are no retry storms.
 
 ### Source order
 
-`Loading.swift` asks the sources in order: live mode first, the private iCal address second. The first that succeeds wins. They are not merged: a stale iCal feed would bring back events that were deleted in Google. With no Calendar app set up, only the private address is used.
+`Loading.swift` asks the sources in order: live mode first, a saved iCal address second (the app no longer has a way to add one). The first that succeeds wins. They are not merged: a stale iCal feed would bring back events that were deleted in Google. With no Calendar app set up, only a saved address can be used.
 
 ### From events to the menu
 
@@ -86,7 +86,7 @@ An extension mode that reads the calendar page you already have open, so no priv
 - A running meeting shows `▸ title · minutes left`; the next meeting shows `title · minutes`.
 - "Set up" (until the Welcome window's set-up is finished), "Not connected" and "Loading…" are shown as text.
 - **Idle:** when events have loaded and nothing is running or upcoming today, the item has no text, only a template image (so it follows light, dark and tinted menu bars): `beach.umbrella.fill` from 05:00 to 18:59 and `moon.stars.fill` otherwise. The tooltip says "No more meetings today". The rule is a small pure function that uses `now()`, so tests can fake the time.
-- The menu footer: Refresh Now (`⌘R`), Open Calendar Desk (`⌘O`), Settings & More… (`⌘,`), Quit Calendar Desk (`⌘Q`). Everything else lives on the Settings & More page (below).
+- The menu footer: Refresh Now (`⌘R`), Open Calendar Desk (`⌘O`), Settings & More… (`⌘,`), then Visit Manly Beach Labs, Follow Manly Beach Labs on X and Calendar Desk on GitHub, then Quit Calendar Desk (`⌘Q`). Everything else lives on the Settings & More page (below).
 
 ## The welcome window
 
@@ -103,9 +103,10 @@ The check only looks at what exists (`brew`, `firefoxpwa` in `/opt/homebrew/bin`
 One window, no tabs, opened from the menu item **Settings & More…** (`⌘,`). Every string is in `Strings.swift`, with a budget of 70 visible words besides button and toggle labels, and none contains a path.
 
 1. Header: app icon, "Calendar Desk", "Version <x> · Free and open source (MIT)" (the version comes from the app bundle; "dev build" when not bundled).
-2. **Settings:** the toggle **Open at login** (off by default, `SMAppService`, nothing switches it on by itself); the toggle **Live updates (unofficial)** (on by default) with the grey help line "Asks Google's web service with your sign-in. May stop working."; the button **Paste Private Calendar Address** (reads the clipboard, shows a one-line result); the button **Set Up Calendar Desk…** (reopens the welcome window, which never repeats finished work).
-3. **Made by Manly Beach Labs:** "More free apps from Manly Beach Labs." and the buttons Website, Follow on X, GitHub and AI Limiter. All four are built by `utmURL` with `utm_campaign=settings`.
-4. Footer: "Not affiliated with Google." and the quiet button **Uninstall Calendar Desk…** (a confirmation alert lists what will be removed; the Google account and the installed tools are kept; the Calendar Desk window and its sign-in go too unless you untick that box).
+2. **Settings:** the toggle **Open at login** (off by default, `SMAppService`, nothing switches it on by itself); the toggle **Live updates (unofficial)** (on by default) with the grey help line "Asks Google's web service with your sign-in. May stop working."; the button **Set Up Calendar Desk…** (reopens the welcome window, which never repeats finished work).
+3. **Made by Manly Beach Labs:** "More free apps from Manly Beach Labs." and the buttons Website, Follow on X and GitHub. All three are built by `utmURL` with `utm_campaign=settings`.
+
+There is no button to add a private calendar address, no footer line and no uninstall button. The menu bar menu has the same three links after **Settings & More…** (Visit Manly Beach Labs, Follow Manly Beach Labs on X, Calendar Desk on GitHub; `utm_campaign=menu`). The code that reads a saved address (`ics-url.txt`) stays, so an address saved earlier still works, but the app never asks for one. Uninstalling is done by hand: [install.md](install.md#uninstall).
 
 ## Setting up the Calendar app
 
@@ -138,7 +139,7 @@ Event links use `calendar.google.com/calendar/u/0/r/week/<year>/<month>/<day>?ei
 - Reading cookies with the right host rules matters: mixing cookies of different hosts makes Google redirect to the sign-in page.
 - The web endpoint rejects requests whose `Origin` header does not match; the working combination is `Origin: https://clients6.google.com` with `X-Origin: https://calendar.google.com`.
 - macOS hides status items that do not fit in the menu bar, so the title is kept short and the idle state has no text at all.
-- The web endpoint is unofficial. It can change without notice, which is why the private iCal address exists.
+- The web endpoint is unofficial. It can change without notice.
 
 ## Environment variables (tests and development)
 
@@ -147,7 +148,7 @@ Event links use `calendar.google.com/calendar/u/0/r/week/<year>/<month>/<day>?ei
 | `NEXTCAL_NOW` | fake the current time (ISO 8601) |
 | `NEXTCAL_TZ` | fix the time zone (for example `Europe/Berlin`) |
 | `NEXTCAL_ICS_FILE` | use only this ICS file or address as the source |
-| `NEXTCAL_ALLOW_ANY_ICS` | accept any address in the private-address menu item (tests) |
+| `NEXTCAL_ALLOW_ANY_ICS` | accept any address as the iCal source (tests) |
 | `NEXTCAL_HOME` | use this folder instead of `~/.config/manly-calendar` |
 | `NEXTCAL_OPEN_LOG` | write the URLs and files the app would open to this file instead of opening them |
 | `NEXTCAL_PROFILE_DIR` | use this Firefox PWA profile folder |

@@ -38,7 +38,7 @@ X counts any link as 23 characters. The counts below are the text without the li
 
 **2.** What it does: shows your next meeting and the minutes left, gives every call a Join button, and lists the documents and links of the meeting under it. One click each. [attach menu-docs.png]
 
-**3.** The honest part. Live mode is unofficial: it asks the web endpoint that calendar.google.com uses, with your own sign-in. It may conflict with Google's API terms, may stop any day, and is at your own risk. The private iCal address is the alternative.
+**3.** The honest part. Live mode is unofficial: it asks the web endpoint that calendar.google.com uses, with your own sign-in. It may conflict with Google's API terms, may stop any day, and is at your own risk.
 
 **4.** Nothing left today? The text goes away and a beach umbrella takes its place (a moon at night). It is free, MIT, with no subscription, no server of ours and no analytics. Mac only, macOS 13+. [attach idle-beach.png]
 
@@ -56,11 +56,11 @@ X counts any link as 23 characters. The counts below are the text without the li
 
 > Hi HN, I'm the maker. Calendar Desk is a small Mac app for people who live in Google Calendar: Google Calendar on your desk. It gives the calendar its own window, with today's date on the Dock icon, and shows your next meeting in the menu bar with a countdown, a Join button and the docs and links of the meeting. Free, MIT, no account of ours, no analytics, no server.
 >
-> The honest part first: live mode is unofficial. It does not use Google's Calendar API the way Google documents it. It copies the cookie store of a Firefox PWA that runs calendar.google.com on your Mac, signs read-only requests the way the calendar web page does, and calls the same web endpoint with that page's public key. That may conflict with Google's API terms, it can break whenever Google changes something, and you use it at your own risk. It polls at most every 5 minutes and pauses for an hour after three refusals in a row. The alternative Google provides is your calendar's private iCal address, which the app also supports (slower, nothing to install). There is a switch to turn live mode off.
+> The honest part first: live mode is unofficial. It does not use Google's Calendar API the way Google documents it. It copies the cookie store of a Firefox PWA that runs calendar.google.com on your Mac, signs read-only requests the way the calendar web page does, and calls the same web endpoint with that page's public key. That may conflict with Google's API terms, it can break whenever Google changes something, and you use it at your own risk. It polls at most every 5 minutes and pauses for an hour after three refusals in a row. There is a switch to turn live mode off.
 >
 > Why do it this way? No Google Cloud project or OAuth setup for you to create, and expanded repeating events come for free. If this early release works out, I would like to look at an extension mode that reads the calendar page you already have open, so no private requests are needed. That is a plan, not started, with no date.
 >
-> How it is built: Swift and AppKit, no dependencies. A built-in iCal and repeat-rule parser for the fallback. Golden-file tests with a fake clock and time zone, so no network and no Google account are needed to run them. The live calls and the windows are checked by hand. Install is a DMG, ad-hoc signed and not notarized yet, so macOS asks you to confirm the first open. Live mode needs Homebrew, Firefox PWA and the Firefox engine; a welcome window installs what is missing in a Terminal window you can watch, after you click.
+> How it is built: Swift and AppKit, no dependencies. A built-in iCal and repeat-rule parser for events from an iCal source. Golden-file tests with a fake clock and time zone, so no network and no Google account are needed to run them. The live calls and the windows are checked by hand. Install is a DMG, ad-hoc signed and not notarized yet, so macOS asks you to confirm the first open. Live mode needs Homebrew, Firefox PWA and the Firefox engine; a welcome window installs what is missing in a Terminal window you can watch, after you click.
 >
 > What I would like feedback on: is the unofficial route acceptable to you, and what would you do instead? Does it work with your Workspace account? What breaks on your Mac? Code and notes on how it works: the repo, docs/how-it-works.md.
 
@@ -76,7 +76,7 @@ X counts any link as 23 characters. The counts below are the text without the li
 
 > Hi, I'm the maker. I wanted to see what is next, and to join, without hunting for the right browser tab. So Calendar Desk keeps the next meeting in the menu bar, gives every call a Join button and lists the documents under the meeting. When the day is done, a little beach umbrella replaces the text (a moon at night).
 >
-> It is free and open source (MIT), with no subscription and no analytics. It is an early release, Mac only. One thing to know: live mode is unofficial. It uses Google's web endpoint with your own sign-in, may stop working at any time and is used at your own risk; the private calendar address is the alternative. I would love to hear what breaks and what you miss.
+> It is free and open source (MIT), with no subscription and no analytics. It is an early release, Mac only. One thing to know: live mode is unofficial. It uses Google's web endpoint with your own sign-in, may stop working at any time and is used at your own risk. I would love to hear what breaks and what you miss.
 >
 > https://github.com/manlybeachlabs/calendar-desk?utm_source=calendar-desk&utm_medium=community&utm_campaign=launch&utm_content=github
 
@@ -94,7 +94,7 @@ Check the subreddit's rules on self-promotion first, and post only if they allow
 >
 > Things you should know before you try it:
 > - It is an early release. Mac only, macOS 13 or later.
-> - Live mode is unofficial. It uses Google's web endpoint with your own sign-in, may break at any time and may conflict with Google's API terms. The alternative is your calendar's private iCal address, which needs no sign-in and nothing to install.
+> - Live mode is unofficial. It uses Google's web endpoint with your own sign-in, may break at any time and may conflict with Google's API terms.
 > - Live mode needs a few free tools (Homebrew, Firefox PWA, the Firefox engine). A welcome window shows what is missing and installs it in Terminal after you click.
 > - It is not notarized yet, so macOS asks you to confirm the first open.
 >
@@ -106,10 +106,10 @@ Check the subreddit's rules on self-promotion first, and post only if they allow
 
 > If your day is back-to-back calls, here is a small thing we made at Manly Beach Labs: Calendar Desk, a free Mac app for Google Calendar users: its own window, and your next meeting in the menu bar. It shows your next meeting and the minutes left, gives every call a Join button and puts the meeting's documents one click away. Open source (MIT), no subscription.
 >
-> It is an early release, and live mode is unofficial: it uses Google's web endpoint with your own sign-in and may stop working. A private calendar address is the alternative. Feedback is very welcome.
+> It is an early release, and live mode is unofficial: it uses Google's web endpoint with your own sign-in and may stop working. Feedback is very welcome.
 >
 > https://github.com/manlybeachlabs/calendar-desk?utm_source=calendar-desk&utm_medium=social&utm_campaign=launch&utm_content=github
 
 ## Newsletter blurb (draft, not sent)
 
-> **Calendar Desk: Google Calendar on your desk.** A free, open source Mac app from Manly Beach Labs for Google Calendar users. It shows what is next and the minutes left, gives calls a Join button and lists the documents of the meeting. Early release; live mode is unofficial and may stop working, and a private calendar address is the alternative. [Get it on GitHub](https://github.com/manlybeachlabs/calendar-desk/releases?utm_source=calendar-desk&utm_medium=newsletter&utm_campaign=launch&utm_content=download).
+> **Calendar Desk: Google Calendar on your desk.** A free, open source Mac app from Manly Beach Labs for Google Calendar users. It shows what is next and the minutes left, gives calls a Join button and lists the documents of the meeting. Early release; live mode is unofficial and may stop working. [Get it on GitHub](https://github.com/manlybeachlabs/calendar-desk/releases?utm_source=calendar-desk&utm_medium=newsletter&utm_campaign=launch&utm_content=download).

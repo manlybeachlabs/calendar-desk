@@ -26,8 +26,7 @@ macOS hides menu bar items that do not fit. If your menu bar is crowded (a notch
 Calendar Desk has no calendar to read yet.
 
 - Choose **Settings & More…** in the Calendar Desk menu, then **Set Up Calendar Desk…**. The welcome window shows the next step: **Install in Terminal** (if tools are missing) or **Sign In to Google…**. Until set-up is finished the menu bar says "Set up" and the menu starts with **Set Up Calendar Desk…**.
-- Or choose **Paste Private Calendar Address** on the same page (no install, no sign-in). Google only shows the address in **Settings > your calendar > Integrate calendar > Secret address in iCal format**. If you reset the address in Google, copy the new one and choose the button again.
-- If the menu says "Live updates are off. Add an address.", switch **Live updates (unofficial)** back on in Settings & More, or add a private address.
+- If the menu says "Live updates are off. See Settings & More.", switch **Live updates (unofficial)** back on in Settings & More.
 
 ## The install in Terminal did not finish
 
@@ -47,15 +46,13 @@ Live mode reads the sign-in of the Calendar Desk window. When Google signs you o
 1. Choose **Settings & More…**, then **Set Up Calendar Desk…** and **Sign In to Google…** (or **Open Calendar Desk** in the menu, then sign in).
 2. Choose **Refresh Now** in the Calendar Desk menu.
 
-Until then Calendar Desk uses your private calendar address if you set one, which can be a few hours behind.
-
 ## Calendar Desk says live mode is paused
 
-Live mode is unofficial. If Google refuses three requests in a row (HTTP 401, 403 or 429), Calendar Desk pauses live mode for an hour so it does not keep knocking, uses your private calendar address if you set one, and says so in one line in the menu. Nothing is wrong with your Mac. Try again after the hour, sign in again in the Calendar Desk window, or use the private address. If it keeps happening, Google may have changed or blocked the endpoint: check the [releases page](https://github.com/manlybeachlabs/calendar-desk/releases) and open an [issue](https://github.com/manlybeachlabs/calendar-desk/issues).
+Live mode is unofficial. If Google refuses three requests in a row (HTTP 401, 403 or 429), Calendar Desk pauses live mode for an hour so it does not keep knocking, and says so in one line in the menu. Nothing is wrong with your Mac. Try again after the hour, or sign in again in the Calendar Desk window. If it keeps happening, Google may have changed or blocked the endpoint: check the [releases page](https://github.com/manlybeachlabs/calendar-desk/releases) and open an [issue](https://github.com/manlybeachlabs/calendar-desk/issues).
 
 ## Calendar Desk says Google changed something
 
-Calendar Desk uses Google's web endpoint, not the official Calendar API. It is unofficial and Google can change it without notice. Calendar Desk then falls back to your private calendar address. Check the releases page for an update, and open an issue if there is none yet.
+Calendar Desk uses Google's web endpoint, not the official Calendar API. It is unofficial and Google can change it without notice. Check the releases page for an update, and open an issue if there is none yet.
 
 ## The Join button does nothing
 
@@ -77,7 +74,6 @@ That question comes from Firefox, which runs the Calendar Desk window. It is not
 
 - Calendar Desk shows today and tomorrow, and hides events you declined and cancelled events.
 - Calendars you switched off in Google Calendar are not shown.
-- With a private address (not the live sign-in), Google can take up to a few hours to update the feed.
 - Live mode asks Google at most every 5 minutes. **Refresh Now** reloads sooner.
 
 ## macOS will not open Calendar Desk
@@ -100,8 +96,8 @@ See [Requirements and how to remove them](install.md#requirements-and-how-to-rem
 
 ## I used the early NextCal build
 
-Calendar Desk copies your settings once from the early build's folder `~/.config/nextcal` into `~/.config/manly-calendar` and never changes or deletes the early folder, and "Uninstall Calendar Desk…" with "Also delete my settings" ticked does not touch it either. The early build may still be installed, so it is yours to remove: quit it, drag NextCal.app to the Trash, switch it off in System Settings, General, Login Items, and delete that folder by hand if you want it gone. If you ticked "Also delete my settings" and the early folder still exists, installing Calendar Desk again copies the early settings again (including your private calendar address). To avoid it, remove the early folder by hand first.
+Calendar Desk copies your settings once from the early build's folder `~/.config/nextcal` into `~/.config/manly-calendar` and never changes or deletes the early folder and deleting `~/.config/manly-calendar` does not touch it either. The early build may still be installed, so it is yours to remove: quit it, drag NextCal.app to the Trash, switch it off in System Settings, General, Login Items, and delete that folder by hand if you want it gone. If you deleted `~/.config/manly-calendar` and the early folder still exists, opening Calendar Desk again copies the early settings again. To avoid it, remove the early folder by hand first.
 
 ## Report a problem
 
-Open an [issue](https://github.com/manlybeachlabs/calendar-desk/issues) and say which macOS version you use, which Calendar Desk version (Settings & More… shows it) and what you did. Never paste cookies, API keys or your private calendar address.
+Open an [issue](https://github.com/manlybeachlabs/calendar-desk/issues) and say which macOS version you use, which Calendar Desk version (Settings & More… shows it) and what you did. Never paste cookies or API keys.
