@@ -105,7 +105,7 @@ https://manlybeachlabs.com/?utm_source=calendar-desk&utm_medium=app&utm_campaign
 | Welcome window, "Made by Manly Beach Labs" line | `app` | `first_run` | `website` | `https://manlybeachlabs.com/?utm_source=calendar-desk&utm_medium=app&utm_campaign=first_run&utm_content=website` |
 | Menu bar menu, Visit Manly Beach Labs | `app` | `menu` | `website` | `https://manlybeachlabs.com/?utm_source=calendar-desk&utm_medium=app&utm_campaign=menu&utm_content=website` |
 | Menu bar menu, Follow Manly Beach Labs on X | `app` | `menu` | `x` | `https://x.com/manlybeachlabs?utm_source=calendar-desk&utm_medium=app&utm_campaign=menu&utm_content=x` |
-| Menu bar menu, Calendar Desk on GitHub | `app` | `menu` | `github` | `https://github.com/manlybeachlabs/calendar-desk?utm_source=calendar-desk&utm_medium=app&utm_campaign=menu&utm_content=github` |
+| Menu bar menu, View Calendar Desk on GitHub | `app` | `menu` | `github` | `https://github.com/manlybeachlabs/calendar-desk?utm_source=calendar-desk&utm_medium=app&utm_campaign=menu&utm_content=github` |
 | README, "Made by" (site) | `github` | `readme` | `website` | `https://manlybeachlabs.com/?utm_source=calendar-desk&utm_medium=github&utm_campaign=readme&utm_content=website` |
 | README, "Made by" (X) | `github` | `readme` | `x` | `https://x.com/manlybeachlabs?utm_source=calendar-desk&utm_medium=github&utm_campaign=readme&utm_content=x` |
 | README, "More free tools" (site) | `github` | `readme` | `apps` | `https://manlybeachlabs.com/?utm_source=calendar-desk&utm_medium=github&utm_campaign=readme&utm_content=apps` |

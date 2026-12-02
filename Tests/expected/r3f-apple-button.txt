@@ -1,0 +1,2 @@
+button, waiting at Apple's step: Show Apple's Installer
+button, waiting at another step: Show Terminal

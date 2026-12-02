@@ -194,6 +194,17 @@ if CommandLine.arguments.contains("--welcome-transitions") {   // what the Welco
     print("done: button \"\(done.button ?? "none")\" (Return), the window stays until it is clicked")
     exit(0)
 }
+if CommandLine.arguments.contains("--r3f-lines") {   // the two pure decisions, one golden line each
+    for (other, mine) in [(true, false), (true, true), (false, true), (false, false)] {
+        print("handover: other from \(other ? "disk image" : "Applications"), this one from \(mine ? "disk image" : "Applications"): \(launchHandover(otherFromDiskImage: other, selfFromDiskImage: mine).rawValue)")
+    }
+    for (what, fp, stale, live) in [("same cookie, no live read", "a", "a", false), ("same cookie, live read ok", "a", "a", true), ("new cookie, no live read", "b", "a", false)] as [(String, String, String?, Bool)] {
+        print("sign-in-again, \(what): \(welcomeConnected(cookiePresent: true, fingerprint: fp, stale: stale, liveReadOK: live) ? "signed in" : "still signed out")")
+    }
+    for apple in [true, false] { print("button, waiting\(apple ? " at Apple's step" : " at another step"): \(Strings.look(.waiting, missing: Requirement.allCases, appleStep: apple).button ?? "none")") }
+    print("sign-in-again, no cookie, live read ok: \(welcomeConnected(cookiePresent: false, fingerprint: nil, stale: "a", liveReadOK: true) ? "signed in" : "still signed out")")
+    exit(0)
+}
 if CommandLine.arguments.contains("--first-run-text") {   // every visible string of the Welcome window, per stage, with word counts
     let m = Requirements.missing()
     print("requirements missing: " + (m.isEmpty ? "none" : m.map { $0.rawValue }.joined(separator: ",")))
@@ -214,7 +225,7 @@ if CommandLine.arguments.contains("--first-run-text") {   // every visible strin
         if let x = l.smallPrint { print("   small print: \(x)") }
         let budget = Strings.budget(stage)
         if l.visibleWords > budget { over = true }
-        if stage == .installFailed { for r in Strings.failureReasons { print("   reason \(r): \(Strings.failureLine(r))") } }
+        if stage == .installFailed { for r in Strings.failureReasons { print("   reason \(r): \(Strings.failureLine(r))" + (Strings.failureHasNote(r) ? " + note" : "")) } }
         if stage == .signIn { print("   line when returning: \(Strings.look(.signIn, missing: [], returning: true).line ?? "")") }
         print("   visible words: \(l.visibleWords) (BUDGET \(stage.rawValue) ≤ \(budget))" + (l.visibleWords > budget ? "  OVER BUDGET" : ""))
     }

@@ -31,7 +31,7 @@ enum DockIcon {
     // is there.
     const calendarDeskArgs = (extra) => ["-g", "-b", BUNDLE_ID, "--args", extra];
     const settingsOpenArgs = () => ["-b", BUNDLE_ID, "--args", "--show-settings"];
-    const REMOVAL_URL = "https://github.com/manlybeachlabs/calendar-desk/blob/main/docs/install.md";
+    const REMOVAL_URL = "https://github.com/manlybeachlabs/calendar-desk/blob/main/docs/install.md#uninstall";
     // `onFail` runs when `open` ends with an error (for example, no program with that bundle id is left on this Mac).
     const runOpen = (args, onFail) => {
       try {
