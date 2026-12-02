@@ -15,6 +15,7 @@ import Cocoa
 //   CalendarDesk --settings-text          print every visible string of the Settings & More page with its word count, then exit
 //   CalendarDesk --print-install-script   print the script the Welcome window opens in Terminal, then exit
 //   CalendarDesk --update-icon     draw today's date on the Calendar app's icon, then exit
+//   CalendarDesk --date-icon-png DIR  draw the date icon (light and dark, 1024 and 64 px) for 2 December 2026 into DIR, then exit
 //   CalendarDesk --date-icon-check  measure the date icon (band hue, distance from Google's colours, readability at 32 px, PNG hashes), then exit
 //   CalendarDesk --live-sim <polls> [seconds] [timer|menu]   play the live-mode safeguards with fake HTTP statuses, then exit
 //   CalendarDesk --week-view-table / --link-routes / --open-table   print what a click opens, where links go, what each window state does, then exit
@@ -257,6 +258,17 @@ if CommandLine.arguments.contains("--settings-text") {   // every visible string
 if CommandLine.arguments.contains("--dock-hook-script") { print(DockIcon.script); exit(0) }
 if CommandLine.arguments.contains("--dock-hook-test") { DockIcon.selfTest().forEach { print($0) }; exit(0) }
 if CommandLine.arguments.contains("--date-icon-check") { DateIcon.dateIconCheck(); exit(0) }
+if let i = CommandLine.arguments.firstIndex(of: "--date-icon-png"), i + 1 < CommandLine.arguments.count {   // draw the date icon (light and dark, 1024 and 64 px) into a folder, to look at
+    let dir = URL(fileURLWithPath: CommandLine.arguments[i + 1])
+    try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+    var c = DateComponents(); c.year = 2026; c.month = 12; c.day = 2; c.hour = 12
+    let date = Calendar(identifier: .gregorian).date(from: c) ?? Date()
+    for dark in [false, true] { for size in [1024, 64] {
+        let rep = DateIcon.render(date: date, size: size, dark: dark)
+        try? DateIcon.png(of: rep, size: size)?.write(to: dir.appendingPathComponent("date-\(dark ? "dark" : "light")-\(size).png"))
+    } }
+    exit(0)
+}
 if CommandLine.arguments.contains("--update-icon") {
     do { print(try DateIcon.updateCalendarAppIcon()); exit(0) } catch { print("error: \(error.localizedDescription)"); exit(1) }
 }

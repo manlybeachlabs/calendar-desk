@@ -136,7 +136,7 @@ enum DateIcon {
         return rep
     }
 
-    private static func png(of image: NSBitmapImageRep, size: Int) -> Data? {
+    static func png(of image: NSBitmapImageRep, size: Int) -> Data? {
         let rep = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: size, pixelsHigh: size, bitsPerSample: 8, samplesPerPixel: 4,
                                    hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0)!
         rep.size = NSSize(width: size, height: size)
