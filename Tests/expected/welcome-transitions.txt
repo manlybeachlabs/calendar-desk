@@ -18,6 +18,7 @@ waiting, marker brew, items clt,brew,firefoxpwa,runtime: Step 2 of 4: Homebrew. 
 waiting, marker runtime, items clt,brew,firefoxpwa,runtime: Step 4 of 4: Firefox engine. Follow the steps in Terminal.
 waiting, marker brew, items firefoxpwa,runtime: Follow the steps in Terminal.
 waiting, marker runtime, items runtime: Step 1 of 1: Firefox engine. Follow the steps in Terminal.
+reopen keeps the stage: installing, preparing, watching
 signed in, normal open: done
 sign-in-again with a stale cookie: signIn
 sign-in-again, tools removed meanwhile: install

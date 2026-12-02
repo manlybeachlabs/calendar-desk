@@ -451,7 +451,11 @@ enum Requirements {
 
         emit "step clt"; echo clt > "$STEP"
         if xcode-select -p >/dev/null 2>&1; then
-          if [ "$CLT_AT_START" = 1 ]; then echo \#(q(skip(.clt))); else echo \#(q(done(.clt))); fi
+          if [ "$CLT_AT_START" = 1 ]; then
+            echo \#(q(skip(.clt)))
+          else
+            echo \#(q(done(.clt)))
+          fi
         else
           echo \#(q(say(.clt, "Apple Developer Tools (Apple's command line tools).")))
           # Homebrew's own route (softwareupdate), without Apple's window (in the Welcome window the administrator steps did it)
@@ -487,7 +491,11 @@ enum Requirements {
 
         emit "step brew"; echo brew > "$STEP"
         if command -v brew >/dev/null 2>&1; then
-          if [ "$BREW_AT_START" = 1 ]; then echo \#(q(skip(.brew))); else echo \#(q(done(.brew))); fi
+          if [ "$BREW_AT_START" = 1 ]; then
+            echo \#(q(skip(.brew)))
+          else
+            echo \#(q(done(.brew)))
+          fi
         else
           echo \#(q(say(.brew, "installing Homebrew with Homebrew's own installer.")))
           if [ "$PKG_ROUTE" = 1 ]; then

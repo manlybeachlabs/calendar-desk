@@ -227,6 +227,14 @@ enum DockIcon {
           const k = d.getElementById(id);
           if (k) k.setAttribute("disabled", "true");
         }
+        // ⌘K, ⌘J, ⌘E: the browser's web search and downloads shortcuts. This window has no search bar, so they opened an empty
+        // "[JavaScript Application] null" prompt (seen by the owner). Found by their wording key, so a renamed id is still caught.
+        try {
+          for (const k of Array.from(d.querySelectorAll("key"))) {
+            const l = k.getAttribute("data-l10n-id") || "";
+            if (k.id === "key_search" || l === "search-focus-shortcut" || l === "search-focus-shortcut-alt" || l === "downloads-shortcut") k.setAttribute("disabled", "true");
+          }
+        } catch (_) {}   // on its own: a failure here must not stop the menu trimming below
         trim(d, "file-menu", ["menu_newNavigatorTab", "menu_newNavigator", "menu_close", "menu_closeWindow", "menu_print"]);
         trim(d, "view-menu", ["viewFullZoomMenu", "enterFullScreenItem", "exitFullScreenItem"]);
         trim(d, "tools-menu", ["menu_openDownloads", "menu_pageInfo", "calendar-desk-browser-settings"]);
@@ -333,7 +341,7 @@ enum DockIcon {
         if (topic === "domwindowopened") subject.addEventListener("DOMContentLoaded", () => tweak(subject), { once: true });
       },
     });
-    Services.obs.addObserver({ observe(subject) { applyDockIcon(); guardPreferences(subject); brandWindow(subject); setTimeout(() => { tweak(subject); guardPreferences(subject); brandWindow(subject); dockMenu(); startTimers(); startCalendarDesk(); }, 1500); } }, "browser-delayed-startup-finished");
+    Services.obs.addObserver({ observe(subject) { guardPreferences(subject); brandWindow(subject); applyDockIcon(); setTimeout(() => { tweak(subject); guardPreferences(subject); brandWindow(subject); dockMenu(); startTimers(); startCalendarDesk(); }, 1500); } }, "browser-delayed-startup-finished");
     Services.obs.addObserver({ observe() { quitCalendarDesk(); } }, "quit-application-granted");
     for (const win of Services.wm.getEnumerator("navigator:browser")) setTimeout(() => { tweak(win); guardPreferences(win); brandWindow(win); startTimers(); }, 500);
     setTimeout(dockMenu, 8000);
@@ -342,7 +350,7 @@ enum DockIcon {
       if (timersStarted) return;
       timersStarted = true;
       setInterval(fixAppMenu, 250);
-      setInterval(applyDockIcon, 2000);
+      setInterval(applyDockIcon, 5000);
     }
     """#
 

@@ -174,6 +174,8 @@ if CommandLine.arguments.contains("--welcome-transitions") {   // what the Welco
     for (marker, items) in [(nil, Requirement.allCases), ("clt", Requirement.allCases), ("clt-window", Requirement.allCases), ("brew", Requirement.allCases), ("runtime", Requirement.allCases), ("brew", [Requirement.firefoxpwa, .runtime]), ("runtime", [Requirement.runtime])] as [(String?, [Requirement])] {
         print("waiting, marker \(marker ?? "(none)"), items \(items.map { $0.rawValue }.joined(separator: ",")): \(waitingStepNote(marker: marker, items: items) ?? Strings.waitingNoStep)")
     }
+    // a reopen of Calendar Desk (the Calendar window's hello at its start) keeps a sign-in or a setup under way as it is
+    print("reopen keeps the stage: " + WelcomeStage.allCases.filter { keepsGoingOnReopen($0) }.map { $0.rawValue }.joined(separator: ", "))
     // the first stage the window opens at ("Sign In Again…" always opens the sign-in, even with an old cookie on disk)
     for (what, force, connected, missing, dmg) in [("signed in, normal open", false, true, false, false), ("sign-in-again with a stale cookie", true, true, false, false),
                                                   ("sign-in-again, tools removed meanwhile", true, true, true, false), ("not signed in, tools ready", false, false, false, false),

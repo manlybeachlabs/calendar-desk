@@ -19,7 +19,10 @@ fail=0
 
 check() {   # name, command...
   local name=$1; shift
-  local actual; actual=$("$@")
+  # a command that fails still has its output compared (and the run goes on): under set -e a failing command used to end the
+  # whole run quietly, so the checks after it were never run and nothing said FAILED
+  local actual rc=0; actual=$("$@") || rc=$?
+  [ "$rc" = 0 ] || actual="$actual"$'\n'"(exit status $rc)"
   if [ "${UPDATE:-0}" = 1 ] || [ "${UPDATE:-0}" = "$name" ]; then printf '%s\n' "$actual" > "Tests/expected/$name.txt"; echo "updated  $name"; return; fi
   if diff <(printf '%s\n' "$actual") "Tests/expected/$name.txt" >/dev/null; then echo "ok       $name"
   else echo "FAILED   $name"; diff <(printf '%s\n' "$actual") "Tests/expected/$name.txt" | head -20 || true; fail=1; fi

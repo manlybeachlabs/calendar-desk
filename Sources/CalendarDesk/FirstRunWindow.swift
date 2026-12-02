@@ -67,6 +67,8 @@ func waitingStepNote(marker: String?, items: [Requirement]) -> String? {
     guard let m = marker, let r = Requirement(rawValue: m == "clt-window" ? "clt" : m), let i = items.firstIndex(of: r) else { return nil }
     return m == "clt-window" ? Strings.waitingStepApple(i + 1, of: items.count, r.name) : Strings.waitingStep(i + 1, of: items.count, r.name)
 }
+/// Pure. Stages a reopen of Calendar Desk leaves as they are (a sign-in under way, the tools being installed).
+func keepsGoingOnReopen(_ stage: WelcomeStage) -> Bool { [.preparing, .watching, .installing].contains(stage) }
 /// Pure. While the disk is nearly full the window waits by itself; once there is room it goes back to the install stage.
 func stageAfterLowSpace(lowSpace: Bool) -> WelcomeStage? { lowSpace ? nil : .install }
 
@@ -141,6 +143,12 @@ final class FirstRunWindow: NSObject, NSWindowDelegate {
     }
     static func show(forceSignIn: Bool = false) {
         if shared == nil { shared = FirstRunWindow() }
+        // A sign-in or a setup in progress is not started over by a reopen: the Calendar window says hello with an `open` when it
+        // starts (that reopened Calendar Desk, rebuilt this window over Google's sign-in page and lost "Waiting for you to sign in").
+        if !forceSignIn, shared.panel != nil, keepsGoingOnReopen(shared.stage) {
+            if shared.stage != .watching { (shared.panel as? AppWindow)?.presentInFront() }   // while waiting it stays out of the sign-in's way
+            return
+        }
         shared.present(forceSignIn: forceSignIn)
     }
     /// Signed in now? After "Sign In Again…" the old cookie does not count; only a new one does.
