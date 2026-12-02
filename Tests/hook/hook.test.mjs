@@ -58,7 +58,7 @@ const Services = {
 const Cc = { "@mozilla.org/file/local;1": { createInstance: () => ({ initWithPath(p) { this.path = p; } }) },
   "@mozilla.org/process/util;1": { createInstance: () => ({ init(f) { this.file = f; }, runAsync(args, n, observer) { launched.push({ file: this.file.path, args, n, observer, proc: this }); } }) } };
 const ChromeUtils = { importESModule: () => ({ setInterval: (f, ms) => timers.push({ f, ms }), setTimeout: (f, ms) => { timers.push({ f, ms, once: true }); return 0; } }) };
-const api = new Function("ChromeUtils", "Services", "PathUtils", "IOUtils", "Cc", "Ci", source + "\nreturn { trim, hideMenu, tweak, guardPreferences, dockMenu, settingsOpenArgs, calendarDeskArgs, openSettings, startCalendarDesk, quitArgs, quitCalendarDesk, startTimers, fixAppMenu, brandWindow, windowTitleFor, tabLabelFor, signInInsteadOf };")(
+const api = new Function("ChromeUtils", "Services", "PathUtils", "IOUtils", "Cc", "Ci", source + "\nreturn { trim, hideMenu, tweak, guardPreferences, dockMenu, settingsOpenArgs, calendarDeskArgs, openSettings, startCalendarDesk, quitArgs, quitCalendarDesk, startTimers, fixAppMenu, brandWindow, windowTitleFor, tabLabelFor, signInInsteadOf, ourAbout, closeFirefoxAbout };")(
   ChromeUtils, Services, { join: (...p) => p.join("/") }, { stat: async () => ({ lastModified: 1 }) }, Cc, { nsIFile: {} });
 
 // ---- checks ------------------------------------------------------------------------------------------------------
@@ -171,6 +171,20 @@ check("quit asks the menu bar part to quit (when the window app's quit is grante
   api.tweak(win); const n = launched.length;
   let stopped = 0; handlers.forEach((h) => h({ target: { id: "aboutName" }, stopImmediatePropagation() { stopped++; }, preventDefault() {} }));
   check("the About item opens Settings & More (Firefox's About window does not open)", launched.length === n + 1 && stopped === 1 && JSON.stringify(launched[n].args) === JSON.stringify(api.settingsOpenArgs()));
+  // the owner saw Firefox's About window from the application menu: Firefox's menu code calls openAboutDialog itself
+  let firefoxAbout = 0; win.openAboutDialog = () => { firefoxAbout++; }; win.calendarDeskAbout = false;
+  api.ourAbout(win); const m = launched.length; win.openAboutDialog();
+  check("the window's openAboutDialog (what the application menu's About calls) opens Settings & More, never Firefox's About", firefoxAbout === 0 && launched.length === m + 1 && JSON.stringify(launched[m].args) === JSON.stringify(api.settingsOpenArgs()));
+  const fresh = { document: fakeDocument(menuBar()), addEventListener() {}, openAboutDialog: () => { firefoxAbout++; } }; fresh.document.documentElement.add(menuBar());
+  api.tweak(fresh); const k = launched.length; fresh.openAboutDialog();
+  check("tweak replaces openAboutDialog in each window", firefoxAbout === 0 && launched.length === k + 1);
+  const hiddenWin = Services.appShell.hiddenDOMWindow; hiddenWin.openAboutDialog = () => { firefoxAbout++; }; hiddenWin.calendarDeskAbout = false;
+  api.dockMenu(); const h = launched.length; hiddenWin.openAboutDialog();
+  check("the hidden window's openAboutDialog (the menu while no window is open) opens Settings & More too", firefoxAbout === 0 && launched.length === h + 1);
+  let closedAbout = 0; const aboutWin = { document: { documentURI: "chrome://browser/content/aboutDialog.xhtml" }, close() { closedAbout++; } };
+  const a = launched.length; const r = api.closeFirefoxAbout(aboutWin);
+  check("a Firefox About window that opens anyway is closed at once and Settings & More opens", r === true && closedAbout === 1 && launched.length === a + 1);
+  check("other windows are not closed", api.closeFirefoxAbout({ document: d, close() { closedAbout++; } }) === false && closedAbout === 1);
 }
 { // names
   const t = api.tabLabelFor, w = api.windowTitleFor, cal = "https://calendar.google.com/calendar/u/0/r/week";

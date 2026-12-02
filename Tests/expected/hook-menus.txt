@@ -41,6 +41,11 @@ ok       the Dock menu gets 'Settings & More…' first, once
 ok       the Dock menu item is named 'Settings & More…'
 ok       the Dock menu loses 'New Private Window'
 ok       the About item opens Settings & More (Firefox's About window does not open)
+ok       the window's openAboutDialog (what the application menu's About calls) opens Settings & More, never Firefox's About
+ok       tweak replaces openAboutDialog in each window
+ok       the hidden window's openAboutDialog (the menu while no window is open) opens Settings & More too
+ok       a Firefox About window that opens anyway is closed at once and Settings & More opens
+ok       other windows are not closed
 ok       tab label, personal account
 ok       tab label, Workspace account
 ok       tab label, event page

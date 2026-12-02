@@ -174,6 +174,25 @@ function hideMenu(d, id) {
   new d.defaultView.MutationObserver(() => { if (!m.hidden) m.hidden = true; }).observe(m, { attributes: true, attributeFilter: ["hidden"] });
 }
 
+// About Calendar Desk is Calendar Desk's (it shows its Settings & More, where the version and the credits are), never Firefox's
+// About window. Firefox opens that window from its own menu code (openAboutDialog), which the application menu's About reaches
+// without passing the window's command listener, so the function itself is replaced in each window, the hidden one included.
+function ourAbout(win) {
+  try {
+    if (!win || win.calendarDeskAbout || typeof win.openAboutDialog !== "function") return;
+    win.calendarDeskAbout = true;
+    win.openAboutDialog = function () { openSettings(); };
+  } catch (_) {}
+}
+// The last line: a Firefox About window that opens anyway (a path not known today) closes at once and Settings & More opens.
+const FIREFOX_ABOUT = "chrome://browser/content/aboutDialog.xhtml";
+function closeFirefoxAbout(win) {
+  try {
+    if (win && win.document && win.document.documentURI === FIREFOX_ABOUT) { win.close(); openSettings(); return true; }
+  } catch (_) {}
+  return false;
+}
+
 function tweak(win) {
   try {
     const d = win.document;
@@ -195,6 +214,7 @@ function tweak(win) {
         e.stopImmediatePropagation(); e.preventDefault(); openSettings();
       }
     }, true);
+    ourAbout(win);
     const tools = d.getElementById("tools-menu");
     const pop = tools && tools.querySelector("menupopup");
     if (pop) {
@@ -312,6 +332,7 @@ function brandWindow(win) {
 function dockMenu() {
   try {
     const d = Services.appShell.hiddenDOMWindow.document;
+    ourAbout(Services.appShell.hiddenDOMWindow);   // the application menu while no window is open
     const menu = d.getElementById("menu_mac_dockmenu");
     if (!menu || d.getElementById("calendar-desk-dock-settings")) return;
     const item = d.createXULElement("menuitem");
@@ -327,7 +348,7 @@ function dockMenu() {
 // The application menu is built when a window has loaded, so the window is changed at DOMContentLoaded, before that.
 Services.ww.registerNotification({
   observe(subject, topic) {
-    if (topic === "domwindowopened") subject.addEventListener("DOMContentLoaded", () => tweak(subject), { once: true });
+    if (topic === "domwindowopened") subject.addEventListener("DOMContentLoaded", () => { if (!closeFirefoxAbout(subject)) tweak(subject); }, { once: true });
   },
 });
 Services.obs.addObserver({ observe(subject) { guardPreferences(subject); brandWindow(subject); applyDockIcon(); setTimeout(() => { tweak(subject); guardPreferences(subject); brandWindow(subject); dockMenu(); startTimers(); startCalendarDesk(); }, 1500); } }, "browser-delayed-startup-finished");
