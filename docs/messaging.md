@@ -40,7 +40,9 @@ Calendar Desk is a small, free app for people who live in Google Calendar on a M
 **README hero** (the top of the README uses exactly this)
 
 - Headline: Google Calendar on your desk.
-- Sub-line: Your Google Calendar in its own Mac window, with today's date on its Dock icon, and your next meeting in the menu bar with a one-click Join. Free and open source.
+- Sub-line: A free Mac app for people whose day is Google Calendar meetings: your next meeting in the menu bar with a one-click Join, and Google Calendar in its own Mac window, with today's date on its Dock icon.
+- Then the Download button, the badges (latest release, macOS 13+, MIT, free) and the top of the menu (`hero-top.png`, cut from `hero.png`).
+- Below, "Why you'll like it" as jobs: get to every call on time, see your day at a glance, everything for the meeting, Google Calendar as its own Mac app, a calm menu bar, private and free. The benefits below are the short form.
 - Benefit 1 (screenshot `hero.png`): **Always in view.** Your next meeting and the minutes left, in the menu bar. Join in one click.
 - Benefit 2 (screenshot `menu-docs.png`): **Everything for the call.** The agenda, documents and links of a meeting are one click away.
 - Benefit 3 (screenshot `idle-beach.png`): **Quiet when you are done.** No more meetings today? A little beach umbrella replaces the text (a moon at night).
@@ -65,7 +67,7 @@ Calendar Desk is a small, free app for people who live in Google Calendar on a M
 - **What happens if Google changes something?** Live mode may stop working. The menu then says so, until an update. There is no auto-update: you download the new version.
 - **How do I remove it?** By hand: quit with Quit Calendar Desk in the menu, drag Calendar Desk from Applications to the Trash and remove the Calendar Desk window app (`firefoxpwa site uninstall`). The install guide has every step and how to remove the tools too.
 
-**What's coming** (plans, never promises): a Homebrew cask and a reminder shortly before a meeting are ideas. An extension mode that needs no private API requests is a plan we would like to look at if this early release works out; it is not started and has no date.
+**What's coming** (plans, never promises; the list for users is [roadmap.md](roadmap.md)): reminders before a meeting, several calendars and accounts, profiles and AI agents with a `cdesk` command line tool, and a Homebrew cask. An extension mode that needs no private API requests is a plan we would like to look at if this early release works out; it is not started and has no date.
 
 **Proof points (true today)**
 

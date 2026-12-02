@@ -1,10 +1,20 @@
 # Contributing to Calendar Desk
 
-Thank you for helping. Issues and pull requests are welcome. By taking part you agree to follow the [Code of Conduct](CODE_OF_CONDUCT.md).
+Thank you for helping. Issues and pull requests are welcome, and small ones are the best kind. By taking part you agree to follow the [Code of Conduct](CODE_OF_CONDUCT.md).
+
+## Your first contribution, in five steps
+
+1. Pick something: a bug you hit, a line in the docs that confused you, or an idea from the [roadmap](docs/roadmap.md). For anything bigger than a small fix, open an issue first and say what you plan, so nobody builds the same thing twice.
+2. Fork the repo and make a branch.
+3. Build and run the checks below. They need no network and no Google account, and take a few minutes at most.
+4. Make your change, with a test if it changes what the app shows (see "How to work on it").
+5. Open a pull request. The template asks what changes for the user and what you tested.
+
+Never used Swift? The code is plain AppKit with no dependencies, and [docs/how-it-works.md](docs/how-it-works.md) says which file does what.
 
 ## Report a problem or suggest something
 
-Use the issue templates. Say which macOS version and which Calendar Desk version you use (Settings & More shows it). Never paste cookies, API keys or your private calendar address into an issue, a screenshot or a log. For a security problem, read [SECURITY.md](SECURITY.md) first.
+Use the [issue templates](https://github.com/manlybeachlabs/calendar-desk/issues/new/choose): one for a bug, one for an idea. Say which macOS version and which Calendar Desk version you use (Settings & More shows it). Never paste cookies, API keys or your private calendar address into an issue, a screenshot or a log. For a security problem, read [SECURITY.md](SECURITY.md) first.
 
 ## Build and test
 
@@ -14,7 +24,7 @@ You need macOS 13 or later and the Xcode command line tools (`xcode-select --ins
 swift build -c release     # build
 Tests/run.sh               # golden-file tests (no network, no Google account); with node installed it also runs Tests/hook/hook.test.mjs
 UPDATE=1 Tests/run.sh      # accept new output; read the diff of Tests/expected before committing
-scripts/check-repo.sh      # repo gate: links, utm tags, secrets, placeholders, shell syntax
+scripts/check-repo.sh      # repo gate: links, utm tags, secrets, placeholders, shell syntax, marketing claims
 ```
 
 Run all three before you open a pull request. CI runs the same.
@@ -33,6 +43,10 @@ Run all three before you open a pull request. CI runs the same.
 - Test the welcome window without installing anything: `NEXTCAL_FAKE_DEPS=missing:brew,clt,firefoxpwa,runtime` (or `ready`) fakes the requirements check, `NEXTCAL_FAKE_SESSION` fakes a sign-in, and `NEXTCAL_OPEN_LOG` records the install script instead of opening Terminal. Do not run the real install in tests.
 - Keep live mode gentle: no shorter polling interval and no retries on HTTP 401, 403 or 429 (it pauses instead). It is unofficial, so every change to it is read with the [data flow in docs/how-it-works.md](docs/how-it-works.md) in mind. Keep the "Read this first" block of the README true.
 - Keep the app free of analytics, tracking and background network calls other than the calendar requests. A change that adds any needs a clear discussion first.
+
+## Writing docs
+
+The docs use plain words and short sentences: say what the app does and what the reader does, and say the limits. They quote only what the app really shows: `scripts/doc-strings.sh` (part of `scripts/check-repo.sh`) checks every **bold** menu item and every quoted line against the app's strings. No numbers we have not measured, no user counts, and no claims from the "What NOT to claim" list in [docs/messaging.md](docs/messaging.md); the gate catches the common ones. Pictures in `docs/images/` are made with `scripts/make-screenshots.sh` from demo data.
 
 ## Pull requests
 
