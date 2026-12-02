@@ -18,5 +18,5 @@ Step 3: applying the settings of the app (tabs on, links in new tabs)
 Step 4: starting the app once (a profile is only complete after its first start)
   $ open "/nonexistent-manly-calendar-test/Applications/Calendar Desk.app"   (only if it is not running; then waits up to 20 seconds; started through its own app so the Dock shows its own icon)
 Step 5: putting today's date on the icon
-  draws TUE 1 into /nonexistent-manly-calendar-test/Applications/Calendar Desk.app/Contents/Resources/app.icns
+  draws Tue 01 into /nonexistent-manly-calendar-test/Applications/Calendar Desk.app/Contents/Resources/app.icns
 Dry run finished: nothing was changed.

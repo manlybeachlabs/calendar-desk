@@ -141,7 +141,7 @@ final class FirstRunWindow: NSObject, NSWindowDelegate {
         guard let w = panel, let content = w.contentView else { return [] }
         content.layoutSubtreeIfNeeded()
         let p = content.convert(primary.bounds, from: primary), t = content.convert(tileRow.bounds, from: tileRow)
-        let accent = primary.bezelColor?.isEqual(NSColor.controlAccentColor) == true
+        let accent = primary.bezelColor?.isEqual(Brand.accent) == true
         return ["primary.width=\(Int(primary.frame.width.rounded())) primary.y > tiles.y: \(p.minY > t.maxY ? "yes" : "NO") bezel=\(accent ? "accent" : "NOT accent") focusRing=\(primary.focusRingType == .none ? "none" : "default") window=\(Int(w.frame.width)) wide, title text \(w.titleVisibility == .hidden ? "hidden" : "shown")"]
     }
     static var isVisible: Bool { shared?.panel?.isVisible ?? false }
@@ -189,7 +189,7 @@ final class FirstRunWindow: NSObject, NSWindowDelegate {
         smallLabel.font = .systemFont(ofSize: 11); smallLabel.textColor = .secondaryLabelColor; smallLabel.setAccessibilityIdentifier("small")
 
         primary.bezelStyle = .rounded; primary.controlSize = .large; primary.keyEquivalent = "\r"
-        primary.bezelColor = .controlAccentColor; primary.contentTintColor = .white   // the focus ring stays on (default)
+        primary.bezelColor = Brand.accent; primary.contentTintColor = .white   // the focus ring stays on (default)
         primary.translatesAutoresizingMaskIntoConstraints = false
         primary.widthAnchor.constraint(equalToConstant: 260).isActive = true
         primary.target = self; primary.action = #selector(primaryClicked); primary.setAccessibilityIdentifier("primary")
