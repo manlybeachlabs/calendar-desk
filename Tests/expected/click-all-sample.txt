@@ -1,23 +1,27 @@
-row  09:45–10:15  1:1 with Sam -> calendar-app https://calendar.google.com/calendar/u/0/r/week/2026/12/1
-join 09:45–10:15  1:1 with Sam -> https://us02web.zoom.us/j/123456789?pwd=abc
-row  10:15–10:30  Team standup (moved) -> calendar-app https://calendar.google.com/calendar/u/0/r/week/2026/12/1
-join 10:15–10:30  Team standup (moved) -> calendar-app https://meet.google.com/aaa-bbbb-ccc
-row  14:00–15:00  Monthly all-hands -> calendar-app https://calendar.google.com/calendar/u/0/r/week/2026/12/1
-row  15:00–16:00  Planning review -> calendar-app https://calendar.google.com/calendar/u/0/r/week/2026/12/1
-join 15:00–16:00  Planning review -> calendar-app https://meet.google.com/abc-defg-hij
+row  09:45 – 10:15  1:1 with Sam -> calendar-app https://calendar.google.com/calendar/u/0/r/week/2026/12/1
+join 09:45 – 10:15  1:1 with Sam -> https://us02web.zoom.us/j/123456789?pwd=abc
+menu Join "1:1 with Sam" -> https://us02web.zoom.us/j/123456789?pwd=abc
+row  10:15 – 10:30  Team standup (moved) -> calendar-app https://calendar.google.com/calendar/u/0/r/week/2026/12/1
+join 10:15 – 10:30  Team standup (moved) -> calendar-app https://meet.google.com/aaa-bbbb-ccc
+menu Join "Team standup (moved)" -> calendar-app https://meet.google.com/aaa-bbbb-ccc
+row  14:00 – 15:00  Monthly all-hands -> calendar-app https://calendar.google.com/calendar/u/0/r/week/2026/12/1
+row  15:00 – 16:00  Planning review -> calendar-app https://calendar.google.com/calendar/u/0/r/week/2026/12/1
+join 15:00 – 16:00  Planning review -> calendar-app https://meet.google.com/abc-defg-hij
+menu Join "Planning review" -> calendar-app https://meet.google.com/abc-defg-hij
 link Roadmap Q1.pdf -> calendar-app https://drive.google.com/open?id=123
 link Home screen designs -> https://www.figma.com/file/abc/Home?node=1&t=2
 link Google Doc -> calendar-app https://docs.google.com/document/d/1AbC/edit
 more +3 more -> calendar-app https://calendar.google.com/calendar/u/0/r/week/2026/12/1
-row  16:00–17:00  Focus time -> calendar-app https://calendar.google.com/calendar/u/0/r/week/2026/12/1
-row  16:30–17:00  Many links -> calendar-app https://calendar.google.com/calendar/u/0/r/week/2026/12/1
+row  16:00 – 17:00  Focus time -> calendar-app https://calendar.google.com/calendar/u/0/r/week/2026/12/1
+row  16:30 – 17:00  Many links -> calendar-app https://calendar.google.com/calendar/u/0/r/week/2026/12/1
 link example.com/a -> https://example.com/a
 link example.com/b -> https://example.com/b
 link example.com/c -> https://example.com/c
 more +2 more -> calendar-app https://calendar.google.com/calendar/u/0/r/week/2026/12/1
 row  All day  Company holiday -> calendar-app https://calendar.google.com/calendar/u/0/r/week/2026/12/2
-row  10:00–11:00  Design review -> calendar-app https://calendar.google.com/calendar/u/0/r/week/2026/12/2
-join 10:00–11:00  Design review -> calendar-app https://meet.google.com/xyz-uvwx-yza
-row  16:00–17:00  Focus time -> calendar-app https://calendar.google.com/calendar/u/0/r/week/2026/12/2
+row  10:00 – 11:00  Design review -> calendar-app https://calendar.google.com/calendar/u/0/r/week/2026/12/2
+join 10:00 – 11:00  Design review -> calendar-app https://meet.google.com/xyz-uvwx-yza
+menu Join "Design review" -> calendar-app https://meet.google.com/xyz-uvwx-yza
+row  16:00 – 17:00  Focus time -> calendar-app https://calendar.google.com/calendar/u/0/r/week/2026/12/2
 menu Join “1:1 with Sam” -> https://us02web.zoom.us/j/123456789?pwd=abc
-menu Open Google Calendar -> calendar-app (bring to front)
+menu Open Calendar Desk -> calendar-app (bring to front)

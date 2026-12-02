@@ -1,0 +1,24 @@
+== live answers 401, no private address
+TITLE: Not connected
+ICON:calendar
+  ⚠︎ Signed out of Google.
+  Sign In Again…
+  ------
+  Refresh Now   [⌘r]
+  Open Calendar Desk   [⌘o]
+  ------
+  Settings & About…   [⌘,]
+  Quit Calendar Desk   [⌘q]
+SPOKEN:Calendar Desk. Not connected
+== live answers 403, no private address
+TITLE: Not connected
+ICON:calendar
+  ⚠︎ Google refused. Try signing in again.
+  Sign In Again…
+  ------
+  Refresh Now   [⌘r]
+  Open Calendar Desk   [⌘o]
+  ------
+  Settings & About…   [⌘,]
+  Quit Calendar Desk   [⌘q]
+SPOKEN:Calendar Desk. Not connected

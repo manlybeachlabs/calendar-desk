@@ -83,7 +83,7 @@ An extension mode that reads the calendar page you already have open, so no priv
 - A running meeting shows `▸ title · minutes left`; the next meeting shows `title · minutes`.
 - "Not connected" and "Loading…" are shown as text.
 - **Idle:** when events have loaded and nothing is running or upcoming today, the item has no text, only a template image (so it follows light, dark and tinted menu bars): `beach.umbrella.fill` from 05:00 to 18:59 and `moon.stars.fill` otherwise. The tooltip says "No more meetings today". The rule is a small pure function that uses `now()`, so tests can fake the time.
-- The menu footer: Refresh now (`⌘R`), Open Google Calendar (`⌘O`), Settings & About… (`⌘,`), Quit (`⌘Q`). Everything else lives on the Settings & About page (below).
+- The menu footer: Refresh Now (`⌘R`), Open Calendar Desk (`⌘O`), Settings & About… (`⌘,`), Quit Calendar Desk (`⌘Q`). Everything else lives on the Settings & About page (below).
 
 ## The welcome window
 

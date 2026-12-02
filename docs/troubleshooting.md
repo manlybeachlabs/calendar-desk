@@ -2,7 +2,7 @@
 
 ## Where is the Calendar Desk app?
 
-Calendar Desk is two programs that work as one app. Open **Calendar Desk** from Applications, Launchpad or Spotlight: the Calendar window opens, its icon (today's date) is in the Dock, and the menu bar item shows the next meeting. If only the menu bar item is there, open Calendar Desk again (or choose **Open Google Calendar** in its menu). Quitting the Calendar window (⌘Q) leaves the menu bar item; quit that from its menu. Spotlight lists two "Calendar Desk" apps (the Calendar window and the menu bar program); either one opens the same app.
+Calendar Desk is two programs that work as one app. Open **Calendar Desk** from Applications, Launchpad or Spotlight: the Calendar window opens, its icon (today's date) is in the Dock, and the menu bar item shows the next meeting. If only the menu bar item is there, open Calendar Desk again (or choose **Open Calendar Desk** in its menu). Quitting the Calendar window (⌘Q) leaves the menu bar item; quit that from its menu. Spotlight lists two "Calendar Desk" apps (the Calendar window and the menu bar program); either one opens the same app.
 
 ## Where are Calendar Desk's settings?
 
@@ -40,12 +40,12 @@ Calendar Desk has no calendar to read yet.
 - No internet or a firewall that blocks `raw.githubusercontent.com`, GitHub or Mozilla's download servers stops the install. Try another network.
 - You can read the script before you run it: [install.md](install.md#what-the-install-script-does).
 
-## "Sign-in expired" or "Not signed in"
+## "Signed out of Google" or "Not connected"
 
 Live mode reads the sign-in of the Calendar app. When Google signs you out there, Calendar Desk cannot read your calendar.
 
-1. Choose **Settings & About…**, then **Set up Google Calendar…** and **Sign in to Google Calendar** (or **Open Google Calendar** in the menu, then sign in).
-2. Choose **Refresh now** in the Calendar Desk menu.
+1. Choose **Settings & About…**, then **Set up Google Calendar…** and **Sign in to Google Calendar** (or **Open Calendar Desk** in the menu, then sign in).
+2. Choose **Refresh Now** in the Calendar Desk menu.
 
 Until then Calendar Desk uses your private calendar address if you set one, which can be a few hours behind.
 
@@ -60,14 +60,14 @@ Calendar Desk uses Google's web endpoint, not the official Calendar API. It is u
 ## The Join button does nothing
 
 - With the Calendar app set up, Google Meet calls and Google documents open in its window (as a new tab). Zoom, Teams, Webex, Whereby calls and pages on other sites open in your default browser. Use **Settings & About…**, then **Set up Google Calendar…**, if you have not done that yet.
-- With no Calendar app (not set up, or Firefox PWA missing), every click opens your default browser: Join, documents, the event page and **Open Google Calendar**.
+- With no Calendar app (not set up, or Firefox PWA missing), every click opens your default browser: Join, documents, the event page and **Open Calendar Desk**.
 - If the Calendar app is open but has no window at all, Calendar Desk restarts it. If you only minimised its window or moved it to another desktop, Calendar Desk brings that window back and does not restart anything. Give it a few seconds.
 - The call may not be a Meet, Zoom, Teams, Webex or Whereby link. Other links are listed as normal links under the event.
 - If your browser or the meeting app asks for permission, allow it once.
 
 ## The Calendar app has no window
 
-Closing the last window of the Calendar app can leave it running without a window. Click **Open Google Calendar** in the Calendar Desk menu: Calendar Desk restarts the app and a window opens. If that does not help, quit the app from the Dock and try again.
+Closing the last window of the Calendar app can leave it running without a window. Click **Open Calendar Desk** in the Calendar Desk menu: Calendar Desk restarts the app and a window opens. If that does not help, quit the app from the Dock and try again.
 
 ## ⌘Q in the Calendar app asks "Quit Firefox or close current tab?"
 
@@ -78,7 +78,7 @@ That question comes from Firefox, which runs the Calendar app. It is not a Calen
 - Calendar Desk shows today and tomorrow, and hides events you declined and cancelled events.
 - Calendars you switched off in Google Calendar are not shown.
 - With a private address (not the live sign-in), Google can take up to a few hours to update the feed.
-- Live mode asks Google at most every 5 minutes. **Refresh now** reloads sooner.
+- Live mode asks Google at most every 5 minutes. **Refresh Now** reloads sooner.
 
 ## macOS will not open Calendar Desk
 

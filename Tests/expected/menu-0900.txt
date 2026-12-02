@@ -1,30 +1,35 @@
-TITLE: 1:1 with Sam · 45m
+TITLE: ⁨1:1 with Sam⁩ in 45m
 ICON:calendar
-  Today · Tue 1 Dec
-  09:45–10:15  1:1 with Sam   [Join button]
-  10:15–10:30  Team standup (moved)   [Join button]
-  14:00–15:00  Monthly all-hands
-  15:00–16:00  Planning review   [Join button]
+  Today · Tue, Dec 1
+  09:45 – 10:15  1:1 with Sam   [Join button]
+  ALT: Join "1:1 with Sam"   [⌥]
+  10:15 – 10:30  Team standup (moved)   [Join button]
+  ALT: Join "Team standup (moved)"   [⌥]
+  14:00 – 15:00  Monthly all-hands
+  15:00 – 16:00  Planning review   [Join button]
+  ALT: Join "Planning review"   [⌥]
     Roadmap Q1.pdf
     Home screen designs
     Google Doc
     +3 more
-  16:00–17:00  Focus time
-  16:30–17:00  Many links
+  16:00 – 17:00  Focus time
+  16:30 – 17:00  Many links
     example.com/a
     example.com/b
     example.com/c
     +2 more
   ------
-  Tomorrow · Wed 2 Dec
+  Tomorrow · Wed, Dec 2
   All day  Company holiday
-  10:00–11:00  Design review   [Join button]
-  16:00–17:00  Focus time
+  10:00 – 11:00  Design review   [Join button]
+  ALT: Join "Design review"   [⌥]
+  16:00 – 17:00  Focus time
   ------
   Join “1:1 with Sam”   [⌘j]
-  Refresh now   [⌘r]
-  Open Google Calendar   [⌘o]
+  Refresh Now   [⌘r]
+  Open Calendar Desk   [⌘o]
   Updated 09:00 · private address
   ------
   Settings & About…   [⌘,]
-  Quit   [⌘q]
+  Quit Calendar Desk   [⌘q]
+SPOKEN:Calendar Desk. Next: 1:1 with Sam, in 45 minutes

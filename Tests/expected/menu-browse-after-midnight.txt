@@ -1,18 +1,21 @@
-TITLE: ▸ Night release · 20m
+TITLE: ▸ ⁨Night rel…⁩ · 20m left
 ICON:calendar
-  Today · Wed 2 Dec
+  Today · Wed, Dec 2
   All day  Offsite (three days)
-  ▸ 23:00–00:30  Night release   [Join button]
-  08:00–09:00  Early tomorrow   [Join button]
+  ▸ 01/12/2026, 23:00 – 02/12/2026, 00:30  Night release   [Join button]
+  ALT: Join "Night release"   [⌥]
+  08:00 – 09:00  Early tomorrow   [Join button]
+  ALT: Join "Early tomorrow"   [⌥]
   ------
-  Tomorrow · Thu 3 Dec
+  Tomorrow · Thu, Dec 3
   All day  Offsite (three days)
     No meetings
   ------
   Join “Night release”   [⌘j]
-  Refresh now   [⌘r]
-  Open Google Calendar   [⌘o]
+  Refresh Now   [⌘r]
+  Open Calendar Desk   [⌘o]
   Updated 00:10 · private address
   ------
   Settings & About…   [⌘,]
-  Quit   [⌘q]
+  Quit Calendar Desk   [⌘q]
+SPOKEN:Calendar Desk. Now: Night release, 20 minutes left
