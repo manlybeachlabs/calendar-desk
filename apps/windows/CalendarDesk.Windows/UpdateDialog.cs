@@ -13,6 +13,9 @@ public static class UpdateDialog
 
     public static void Show()
     {
+        // TaskDialog is a common control of version 6: a WPF app has no visual styles unless it asks (without this, ShowDialog throws
+        // and the menu item did nothing; seen on qwin1, 4 Dec)
+        Application.EnableVisualStyles();
         var open = new TaskDialogButton(UpdateInfo.OpenButton);
         var close = TaskDialogButton.Close;
         var page = new TaskDialogPage
