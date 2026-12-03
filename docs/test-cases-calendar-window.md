@@ -1,8 +1,8 @@
 # Calendar window: menus, settings and Dock icon: test cases
 
-What the Calendar app's window does besides showing Google Calendar (the code is `Sources/CalendarDesk/DockIcon.swift`, `MenuBar.swift`; the behaviour is described in [how-it-works.md](how-it-works.md)). Two kinds of check:
+What the Calendar app's window does besides showing Google Calendar (the code is `apps/macos/Sources/CalendarDesk/DockIcon.swift`, `MenuBar.swift`; the behaviour is described in [how-it-works.md](how-it-works.md)). Two kinds of check:
 
-- **Auto**: `Tests/run.sh` on any Mac. The script that runs inside the Calendar app is loaded with small stand-ins for Firefox (`Tests/hook/hook.test.mjs`, needs `node`; skipped without it) and its functions are called. No window, no Calendar app, no account.
+- **Auto**: `apps/macos/Tests/run.sh` on any Mac. The script that runs inside the Calendar app is loaded with small stand-ins for Firefox (`apps/macos/Tests/hook/hook.test.mjs`, needs `node`; skipped without it) and its functions are called. No window, no Calendar app, no account.
 - **Real app**: run in a macOS 26.6.2 test machine with the real Calendar app, on 2026-12-02. The status says whether it was run.
 
 | Case | What is checked | Surface | Evidence | Status |
@@ -43,7 +43,7 @@ What the Calendar app's window does besides showing Google Calendar (the code is
 
 ## Proofs that the Auto checks can fail
 
-Each rule was changed on purpose in a copy of the script (`HOOK_SOURCE=<file> node Tests/hook/hook.test.mjs`) and the run showed the matching check red: Help no longer hidden, a request not closing the unasked settings tab, the not-running start without `--show-settings`, an extra item kept in Tools (this one first slipped through; the exact-list check was added), New Private Window kept in the Dock menu, and the menu label not set.
+Each rule was changed on purpose in a copy of the script (`HOOK_SOURCE=<file> node apps/macos/Tests/hook/hook.test.mjs`) and the run showed the matching check red: Help no longer hidden, a request not closing the unasked settings tab, the not-running start without `--show-settings`, an extra item kept in Tools (this one first slipped through; the exact-list check was added), New Private Window kept in the Dock menu, and the menu label not set.
 
 ## Found while testing
 

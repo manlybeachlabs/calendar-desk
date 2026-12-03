@@ -1,17 +1,17 @@
 # CalendarDesk.Core (.NET 8)
 
-The platform-independent core of Calendar Desk, rewritten in C# from the Mac app (`Sources/CalendarDesk`). Shared by the Windows app
-(`platforms/windows`, WPF) and the Linux app (GTK 4 / Gir.Core). No Windows-only or GTK APIs, no reflection, trim- and NativeAOT-friendly
-(`IsAotCompatible`). **Consumers copy this folder read-only and never edit it**; the contract is the Mac repo's `Tests/expected/*`.
+The platform-independent core of Calendar Desk, rewritten in C# from the Mac app (`apps/macos/Sources/CalendarDesk`). Shared by the Windows app
+(`apps/windows`, WPF) and the Linux app (GTK 4 / Gir.Core). No Windows-only or GTK APIs, no reflection, trim- and NativeAOT-friendly
+(`IsAotCompatible`). **Consumers copy this folder read-only and never edit it**; the contract is `shared/tests/expected/*`, written by the Mac app.
 
 ```
-platforms/dotnet-core/
+core/
   CalendarDesk.Core/         class library (net8.0)
   CalendarDesk.Core.Tests/   xunit: reproduces the Mac golden files
 ```
 
-Run the tests: `dotnet test platforms/dotnet-core/CalendarDesk.Core.Tests`. They read `Tests/fixtures` and `Tests/expected` of the Mac
-repo (found by walking up from the build folder, or set `CALENDAR_DESK_MAC_TESTS=<repo>/Tests`). Every test makes up its meetings with
+Run the tests: `dotnet test core/CalendarDesk.Core.Tests`. They read `shared/tests/fixtures` and `shared/tests/expected`, the shared test contract
+(found by walking up from the build folder, or set `CALENDAR_DESK_TEST_CONTRACT=<repo>/shared/tests`; the old name `CALENDAR_DESK_MAC_TESTS` also works). Every test makes up its meetings with
 fake ICS files and a fixed clock; nothing touches the network (except the "address is never logged" check, which fails a lookup on a
 `.invalid` host) or a real Google account.
 

@@ -10,8 +10,10 @@ jobs:
         with:
           fetch-depth: 0
       - name: Build
+        working-directory: apps/macos
         run: swift build -c release
       - name: Tests
+        working-directory: apps/macos
         run: Tests/run.sh
       - name: Repo checks (links, utm tags, secrets, placeholders, shell syntax)
         run: scripts/check-repo.sh

@@ -43,7 +43,7 @@ They are firefoxpwa 2.20.1's `userchrome/runtime` files, copied unchanged (firef
 Calendar Desk carries firefoxpwa 2.20.1 (PWAsForFirefox, Copyright Filip Štamcar and contributors, Mozilla Public License 2.0,
 <https://github.com/filips123/PWAsForFirefox>): the program in `Calendar Desk.app/Contents/Helpers/firefoxpwa`, its files in
 `Contents/Resources/firefoxpwa`, with its `LICENSE` and a `SOURCE.txt` that says where the source is. It is built from that source by
-`scripts/build-firefoxpwa.sh`. One file is modified: the patch `scripts/firefoxpwa-patches/macos-shell-loader.patch` makes it write
+`apps/macos/scripts/build-firefoxpwa.sh`. One file is modified: the patch `apps/macos/scripts/firefoxpwa-patches/macos-shell-loader.patch` makes it write
 the starter of the Calendar app file as a shell script instead of compiling it with `swiftc`. The MPL-2.0 text is at
 <https://www.mozilla.org/MPL/2.0/>.
 
@@ -63,4 +63,4 @@ The updater framework embedded in the app (`Contents/Frameworks/Sparkle.framewor
 Andy Matuschak, (c) 2009-2013 Elgato Systems GmbH, (c) 2011-2014 Kornel Lesiński, (c) 2015-2017 Mayur Pawashe, (c) 2014 C.W.
 Betts, (c) 2014 Petroules Corporation, (c) 2014 Big Nerd Ranch, and the authors of the code it includes. Its complete LICENSE
 file (the MIT License and the notices of the code inside Sparkle) ships unchanged in the app as
-`Contents/Resources/Sparkle-LICENSE.txt`, copied from the pinned package by `scripts/build-release.sh`.
+`Contents/Resources/Sparkle-LICENSE.txt`, copied from the pinned package by `apps/macos/scripts/build-release.sh`.

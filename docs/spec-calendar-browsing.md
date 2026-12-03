@@ -11,7 +11,7 @@ This page describes what Calendar Desk should do. Where the app did something el
 - **Calendar app**: the "Google Calendar" web app that Calendar Desk sets up (a Firefox PWA). It has its own window, its own Dock icon and tabs, and it is already signed in to Google.
 - **Default browser**: whatever the Mac opens for a web link (Safari, Chrome, ...).
 - **Row**: one meeting line in the menu. **Join**: the small button at the right end of a row.
-- **Verification tags:** `[auto]` verified by an automated test on any Mac (`Tests/run.sh`); `[vm]` needs the real Calendar app, run in a macOS test machine; `[none]` cannot be checked here (needs a real Google account or a person looking).
+- **Verification tags:** `[auto]` verified by an automated test on any Mac (`apps/macos/Tests/run.sh`); `[vm]` needs the real Calendar app, run in a macOS test machine; `[none]` cannot be checked here (needs a real Google account or a person looking).
 
 ## Outcome and scope
 
@@ -371,15 +371,16 @@ Automated tests run on any Mac without the Calendar app, a Google account or a w
 ### How to verify
 
 ```sh
+cd apps/macos                              # the Swift package; the commands below run from here
 swift build -c release                      # 0 warnings
 Tests/run.sh                                # every case below named in test-cases-calendar-browsing.md
-scripts/check-repo.sh                       # links in these docs resolve
+../../scripts/check-repo.sh                 # links in these docs resolve
 
 # one by one (nothing is opened; scratch settings folder)
 export NEXTCAL_HOME=$(mktemp -d) NEXTCAL_TZ=Asia/Ho_Chi_Minh
 .build/release/CalendarDesk --week-view-table    # page of each kind of event
 .build/release/CalendarDesk --link-routes        # where each link goes, which get Join
 .build/release/CalendarDesk --open-table         # what each window state does
-NEXTCAL_ICS_FILE=Tests/fixtures/browse.ics NEXTCAL_NOW=2026-12-01T08:00:00+07:00 .build/release/CalendarDesk --click-all
+NEXTCAL_ICS_FILE=../../shared/tests/fixtures/browse.ics NEXTCAL_NOW=2026-12-01T08:00:00+07:00 .build/release/CalendarDesk --click-all
 NEXTCAL_OPEN_LOG=/tmp/open.log .build/release/CalendarDesk --open-link 'javascript:alert(1)'; cat /tmp/open.log
 ```

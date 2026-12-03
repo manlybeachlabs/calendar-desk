@@ -29,7 +29,7 @@ The values live in the script; change them there and here together. The descript
 
 Upload `docs/images/social-preview.png` (1280 x 640) under **Settings > General > Social preview**. GitHub has no command for it, so it is a manual step.
 
-**Text on the image** (used by `scripts/make-screenshots.sh social`, which draws it next to `hero.png`):
+**Text on the image** (used by `apps/macos/scripts/make-screenshots.sh social`, which draws it next to `hero.png`):
 
 - Headline: Google Calendar on your desk.
 - Sub-line: Free for Mac. Open source.

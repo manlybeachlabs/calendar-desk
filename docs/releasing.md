@@ -8,7 +8,7 @@ Steps that publish anything, sign with a company certificate or talk to Apple ar
 ## Order of work
 
 1. Prepare (version, changelog, notes, green checks).
-2. Build with `scripts/build-release.sh`. Signing and notarizing happen only if you pass `SIGN_IDENTITY` and `NOTARY_PROFILE` explicitly.
+2. Build with `apps/macos/scripts/build-release.sh`. Signing and notarizing happen only if you pass `SIGN_IDENTITY` and `NOTARY_PROFILE` explicitly.
 3. Verify (codesign, spctl, checksum, a real open of the DMG).
 4. Create the pre-release and upload the DMG and the `.sha256` file.
 
@@ -20,17 +20,17 @@ Steps that publish anything, sign with a company certificate or talk to Apple ar
 4. Make sure a clean checkout is green:
 
    ```bash
-   swift build -c release
-   Tests/run.sh
+   (cd apps/macos && swift build -c release)
+   apps/macos/Tests/run.sh
    scripts/check-repo.sh
    ```
 
-5. Refresh the screenshots if the UI changed: `scripts/make-screenshots.sh` (demo data only), then look at every image in `docs/images/`.
+5. Refresh the screenshots if the UI changed: `apps/macos/scripts/make-screenshots.sh` (demo data only), then look at every image in `docs/images/`.
 
 ## 2. Build
 
 ```bash
-scripts/build-release.sh
+apps/macos/scripts/build-release.sh
 ```
 
 This makes a universal binary (arm64 and x86_64), `dist/Calendar Desk.app`, `dist/CalendarDesk-<version>.dmg` with an Applications shortcut, and `dist/CalendarDesk-<version>.dmg.sha256`. It prints the path, size, checksum, signature kind and whether the build is notarized.
@@ -52,7 +52,7 @@ Then build with both variables passed explicitly:
 ```bash
 SIGN_IDENTITY="Developer ID Application: Your Name (TEAMID)" \
 NOTARY_PROFILE="<profile-name>" \
-scripts/build-release.sh
+apps/macos/scripts/build-release.sh
 ```
 
 - The disk image's window (the arrow, "Drag Calendar Desk to Applications" and the icon positions) is laid out through Finder with AppleScript. The first time, macOS asks whether Terminal may control Finder: allow it, or the image keeps the plain default look (the build prints a warning and goes on). The layout was checked on a clean Mac virtual machine.
@@ -110,4 +110,4 @@ First-time repository setup (description, topics, social preview, issue template
 
 ## What the CI does
 
-`.github/workflows/ci.yml` builds, runs `Tests/run.sh` and `scripts/check-repo.sh` on every push and pull request. It does not sign, notarize or publish.
+`.github/workflows/ci.yml` builds, runs `apps/macos/Tests/run.sh` and `scripts/check-repo.sh` on every push and pull request. It does not sign, notarize or publish.

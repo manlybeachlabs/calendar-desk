@@ -61,7 +61,7 @@ It only says that the click came from Calendar Desk, from which place (the Setti
 
 ## How to check it yourself
 
-1. **Read the code.** It is short and has one third-party dependency, [Sparkle](https://sparkle-project.org) (the updater many Mac apps use), for the update check. Its settings are the `SU…` keys of the app's `Info.plist`, written by `scripts/build-release.sh`. Calendar Desk's own network calls are `URLSession` and `URLRequest` uses:
+1. **Read the code.** It is short and has one third-party dependency, [Sparkle](https://sparkle-project.org) (the updater many Mac apps use), for the update check. Its settings are the `SU…` keys of the app's `Info.plist`, written by `apps/macos/scripts/build-release.sh`. Calendar Desk's own network calls are `URLSession` and `URLRequest` uses:
 
    ```bash
    grep -rn "URLSession\|URLRequest" Sources/
@@ -70,7 +70,7 @@ It only says that the click came from Calendar Desk, from which place (the Setti
 2. **List every tagged link the app can open:**
 
    ```bash
-   .build/release/CalendarDesk --brand-links     # after: swift build -c release
+   apps/macos/.build/release/CalendarDesk --brand-links     # after: (cd apps/macos && swift build -c release)
    ```
 
 3. **Watch the connections of the running app** with any network monitor or firewall, or from Terminal:

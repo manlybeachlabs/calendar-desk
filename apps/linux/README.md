@@ -1,8 +1,8 @@
 # Calendar Desk for Linux (first native version, branch `linux`)
 
 C# on .NET 8, GTK 4 and libadwaita through [Gir.Core](https://gircore.github.io/). No Python, no Rust in the app. The core (Join rules, ICS and
-recurrence, reminder planner, accounts, menu model) is the shared `platforms/dotnet-core/CalendarDesk.Core` of the `windows` branch, brought in
-read-only (`git checkout origin/windows -- platforms/dotnet-core`); its 73 tests reproduce the Mac repo's `Tests/expected/*` goldens.
+recurrence, reminder planner, accounts, menu model) is the shared `core/CalendarDesk.Core` of this repository, used read-only;
+its 73 tests reproduce the `shared/tests/expected/*` goldens that the Mac app writes.
 
 | Part | How |
 | --- | --- |
@@ -17,12 +17,12 @@ read-only (`git checkout origin/windows -- platforms/dotnet-core`); its 73 tests
 ## Build and test
 
 ```sh
-dotnet test platforms/dotnet-core/CalendarDesk.Core.Tests      # the shared core: Mac goldens
-dotnet test platforms/linux/tests                               # Linux parts: live JSON, tray mapping, setup, autostart
-platforms/linux/packaging/build-deb.sh                          # needs clang and zlib1g-dev for NativeAOT
+dotnet test core/CalendarDesk.Core.Tests                   # the shared core: the goldens in shared/tests
+dotnet test apps/linux/tests                               # Linux parts: live JSON, tray mapping, setup, autostart
+apps/linux/packaging/build-deb.sh                          # needs clang and zlib1g-dev for NativeAOT
 ```
 
-Fake calendars for every run: `eval "$(platforms/linux/tools/fake-ics.sh /tmp/fake-cal 4)"` sets `NEXTCAL_ICS_FILES` (two accounts, Meet, Zoom,
+Fake calendars for every run: `eval "$(apps/linux/tools/fake-ics.sh /tmp/fake-cal 4)"` sets `NEXTCAL_ICS_FILES` (two accounts, Meet, Zoom,
 Teams, documents) around "now". `tools/testdesk/` is an isolated headless GNOME session with real clicks and screenshots (see its README).
 `tools/evidence.sh dark|light` runs one timeline and takes the pictures.
 
