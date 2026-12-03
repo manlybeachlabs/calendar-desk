@@ -1,3 +1,7 @@
+<!-- For editors: this page is the short tour. One line and one picture per feature; every detail lives in docs/ (faq.md, install.md,
+     privacy.md, how-it-works.md) or CONTRIBUTING.md. Pictures: scripts/make-screenshots.sh (made-up meetings only).
+     Wording rules: docs/messaging.md. scripts/check-repo.sh checks claims, links, pictures and the Download link (it must name VERSION). -->
+
 <p align="center">
   <img src="assets/AppIcon.svg" width="88" height="88" alt="The Calendar Desk icon: a purple calendar with a lightning mark">
 </p>
@@ -8,216 +12,87 @@
 
 ### Google Calendar on your desk.
 
-A free Mac app for people whose day is Google Calendar meetings: your next meeting in the menu bar with a one-click Join, and Google Calendar in its own Mac window, with today's date on its Dock icon.
+The full Google Calendar as a real Mac app: its own window, Dock icon and `⌘Tab`, with several Google accounts. Your next meeting waits in the menu bar, with one-click Join and a reminder when the call starts.
+
+**🔒 Native and local.** A native Mac app with no account and no server of its own: your calendar goes only between your Mac and Google, under your own Google sign-in, and we never see it. Calendar Desk keeps your events in memory only; the Calendar window is Google's own web page.
 
 </div>
 
 <p align="center">
-  <a href="https://github.com/manlybeachlabs/calendar-desk/releases"><img src="https://img.shields.io/badge/Download_for_Mac-free-6450D5?style=for-the-badge&logo=apple&logoColor=white" alt="Download Calendar Desk for Mac (free)" height="44"></a>
+  <a href="https://github.com/manlybeachlabs/calendar-desk/releases/download/v0.2.0/CalendarDesk-0.2.0.dmg"><img src="https://img.shields.io/badge/Download_for_Mac-free-6450D5?style=for-the-badge&logo=apple&logoColor=white" alt="Download Calendar Desk for Mac (free)" height="44"></a>
+  <br>
+  <sub>Apple silicon and Intel · <a href="https://github.com/manlybeachlabs/calendar-desk/releases/tag/v0.2.0">Release notes and checksums</a></sub>
 </p>
 
 <p align="center">
-  <a href="https://github.com/manlybeachlabs/calendar-desk/releases"><img src="https://img.shields.io/badge/version-0.2.0-6450D5" alt="Version 0.2.0"></a>
+  <img src="https://img.shields.io/badge/version-0.2.0-6450D5" alt="Version 0.2.0">
   <img src="https://img.shields.io/badge/macOS-13%2B-blue" alt="macOS 13 or later">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-green" alt="MIT license"></a>
   <img src="https://img.shields.io/badge/price-free-brightgreen" alt="Free">
 </p>
 
+<!-- Hero picture: the Calendar Desk window. Made with a spare Google account and made-up meetings; its avatar and calendar name are
+     replaced by CSS in a throw-away profile (how: docs/marketing.md, "The Calendar window picture"). Never a real account. -->
 <p align="center">
-  <a href="#download">Install</a> · <a href="#why-youll-like-it">Features</a> · <a href="#privacy">Privacy</a> · <a href="#faq">FAQ</a> · <a href="docs/roadmap.md">Roadmap</a> · <a href="#for-developers">Build from source</a>
+  <img src="docs/images/calendar-window.png" width="760" alt="The Calendar Desk window: Google Calendar's week view with made-up meetings (Team standup, Design review, Customer call, Q1 roadmap planning), in its own Mac window with tabs">
+  <br>
+  <sub>Google Calendar in the Calendar Desk window, with made-up meetings.</sub>
 </p>
 
-<p align="center">
-  <a href="docs/images/hero.png"><img src="docs/images/hero-top.png" width="448" alt="Calendar Desk in the menu bar: the next meeting with its countdown, and the open menu with today's meetings, Join buttons and the documents of a meeting"></a>
-</p>
+## What you get
 
-> [!NOTE]
-> **Early release**, open source, not affiliated with Google. Calendar Desk reads your calendar the way calendar.google.com does, with your own sign-in. That way is unofficial: [read this first](#read-this-first).
+**🗓 The full Google Calendar, as a Mac app.** It is calendar.google.com itself, in its own window with its own tabs and menus, with today's date on its Dock icon. Everything Google Calendar does works here; you just stop losing it among your browser tabs.
 
-## Why you'll like it
+**👥 All your Google accounts in one place.** Every meeting from every account in one list, each marked with its account. Tick the calendars that should show and remind. (Early release: reading a second account has not been tried against Google yet.)
 
-Built for the person with back-to-back calls who keeps a Google Calendar tab open all day just to see what is next.
+<img src="docs/images/accounts.png" width="460" alt="Settings & More, Calendars and Accounts: two made-up Google accounts, work@example.com with its Work calendar and me@example.com with its Personal calendar, each with a tick, and the Add Google Account button">
 
-**⏱ Get to every call on time.** Your next meeting and the minutes left sit in the menu bar (`Design review in 45m`). Each call has a **Join** button, and with the menu open `⌘J` joins the current or next one.
+**🔔 Never miss a meeting.** A small notice 2 minutes before, a menu bar item that glows at 1 minute and turns red at the start, and a full-screen reminder when the call begins. The notice and the full-screen reminder each have a Join button.
 
-**🔔 A reminder before every meeting.** A small Mac-style notice in the corner 2 minutes before (or when it starts, 1, 5 or 10 minutes, or off), with Join and Dismiss; click a meeting in it for its details. The menu bar item moves at minute 1 and at the start until you click it. When the meeting starts, a full-screen reminder with Join, Snooze, Dismiss and Settings makes sure you cannot miss the call (on by default, off in Settings & More).
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/notice-dark.png">
+  <img src="docs/images/notice-light.png" width="388" alt="The reminder notice in the corner: Design review, in 2 min, with a Join button for Google Meet and Dismiss">
+</picture>
 
-**👥 Several calendars and Google accounts.** Pick which calendars show and remind. Meetings from every Google account signed in to the Calendar Desk window sit in one list, each marked with its account.
+<img src="docs/images/menubar-signal.png" width="720" alt="The Calendar Desk menu bar item three times: still 2 minutes before, glowing 1 minute before, red when the meeting starts">
 
-**👀 See your day at a glance.** One click shows today and tomorrow: times, titles and Join buttons. Meet, Zoom, Teams, Webex, Whereby, GoTo, Slack huddles and other call links are found for you.
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/fullscreen-dark.png">
+  <img src="docs/images/fullscreen-light.png" width="560" alt="The full-screen reminder at the start of a meeting: Starting now, Design review, a large Join Google Meet button, Dismiss and Snooze 1 minute, over a blurred desktop">
+</picture>
 
-**📎 Everything for the meeting, one click away.** The agenda doc, the deck, the Figma file: attachments and links in the description are listed right under the meeting.
+**⏱ Your day in the menu bar, Join in one click.** Your next meeting and the minutes left, always in view. Meet, Zoom, Teams and other call links get a Join button, and the meeting's documents are right under it.
 
-<img src="docs/images/menu-docs.png" width="400" alt="One meeting zoomed in: its Join button and its documents">
+<p><a href="docs/images/hero.png"><img src="docs/images/hero-top.png" width="414" alt="Calendar Desk in the menu bar: the next meeting with its countdown, and the open menu with today's meetings, Join buttons and the documents of a meeting"></a></p>
 
-**🗓 Google Calendar as its own Mac app.** Its own window, tabs and menus, and a Dock icon with today's date. Find it in the Dock and with `⌘Tab`, not among your browser tabs.
-
-**🏖 A calm menu bar when the day is done.** No more meetings today? The text gives way to a little beach umbrella, or a moon at night.
+**🏖 A calm menu bar when the day is done.** No more meetings today? A little beach umbrella, or a moon at night.
 
 <img src="docs/images/idle-beach.png" width="160" alt="The idle menu bar icon by day: a beach umbrella"> <img src="docs/images/idle-moon.png" width="160" alt="The idle menu bar icon by night: a moon with stars">
 
-**🔒 Private, free, and yours to read.** After setup, it runs on your Mac and talks only to Google. No server of ours, no account, no subscription, no analytics, and the code is open (MIT).
+**💸 Free and open source.** No subscription, no analytics, MIT license. Everything it reads, keeps and sends: [privacy](docs/privacy.md).
 
 ## Read this first
 
-**This is an early release.** Expect rough edges, and tell us what you find in an [issue](https://github.com/manlybeachlabs/calendar-desk/issues).
-
-Calendar Desk's live mode is **unofficial**. It does not use Google's Calendar API the way Google documents it. It reads the sign-in of the Calendar Desk window on your Mac and asks the same web endpoint that calendar.google.com uses, signed with your own Google sign-in and with that web app's own key.
-
-- That may conflict with Google's API terms.
-- Google can change or block it at any time, so it may stop working.
-- You use it at your own risk. Calendar Desk is not affiliated with Google. The name Calendar Desk is the maker's own; "Google Calendar" is a trademark of Google LLC.
-- You can switch live mode off at any time: **Live updates** in Settings & More. Its help line: "Your next meetings in the menu bar. Off: no meetings in the menu."
-
-More in [Privacy](#privacy), [Limits](#limits-you-should-know) and [docs/privacy.md](docs/privacy.md).
+Calendar Desk is an **early release**, not affiliated with Google. Its live mode (on by default: how the app reads your calendar) is **unofficial**: it reads your calendar the way calendar.google.com does, with your own sign-in, which may conflict with Google's API terms and may stop working if Google changes something. You can switch it off any time (**Live updates** in Settings & More). The details: [how it works](docs/how-it-works.md) and [limits](docs/faq.md#limits-you-should-know).
 
 ## Download
 
-**[Download Calendar Desk for Mac](https://github.com/manlybeachlabs/calendar-desk/releases)** (open the newest release and take the `.dmg` file under "Assets"). Needs macOS 13 or later. Works on Apple silicon and Intel Macs.
-
-1. Open the downloaded `CalendarDesk-<version>.dmg`.
-2. Drag **Calendar Desk** onto **Applications**.
-3. Double-click **Calendar Desk** in Applications. A welcome window opens and a small icon appears in your menu bar. (The first time, macOS may say it could not verify the app: see the steps just below.)
-
-<img src="docs/images/dmg.png" width="540" alt="The Calendar Desk disk image: drag Calendar Desk onto the Applications folder">
-
-**First time you open it:** macOS asks you to approve a new app from the internet once. Until a release is notarized by Apple, that takes a few more clicks, and each release's notes say whether that build is notarized. Nothing is broken.
-
-On macOS 15 and later:
-
-1. Double-click **Calendar Desk**. macOS says it could not verify it. Click **Done** (not Move to Trash).
-2. Open **System Settings > Privacy & Security** and scroll to **Security**.
-3. Next to "Calendar Desk was blocked", click **Open Anyway**, confirm, then enter your Mac password.
-4. Open **Calendar Desk** again.
-
-On macOS 13 and 14: Control-click **Calendar Desk** in Applications, choose **Open**, then **Open** again.
-You need an administrator account for this; a standard user has to ask an administrator.
-Step by step, with the SHA-256 check: [docs/install.md](docs/install.md).
-
-## First run
-
-The first time Calendar Desk opens, it shows one small window with one button, and the button changes by itself as you go.
-
-<img src="docs/images/first-run.png" width="520" alt="The welcome window: a welcome line, a row of tiles for the tools that will be installed, and one Install button">
-
-1. **Install** (only if something is missing). Live mode needs a few free tools. A row of tiles shows exactly which ones are missing: **Apple Developer Tools**, **Homebrew**, **Firefox PWA** and the **Firefox engine**. Click **Install** and the same window shows a checklist, one progress bar and a small console with what the setup script prints. If macOS asks for your Mac password, it goes straight to macOS. **Cancel** stops it, and **Open in Terminal instead** runs the same script in Terminal. The script is short and you can [read it first](docs/install.md#what-the-install-script-does).
-2. **Sign In to Google…** opens the Calendar Desk window. Sign in to Google there. Calendar Desk notices by itself and says you're all set.
-3. **That's it.** Your next meeting is in the menu bar. Calendar Desk does not start at login unless you switch **Open at login** on in Settings & More.
-
-Reopen the window any time: **Settings & More…**, then **Set Up Calendar Desk…**.
-
-Live mode needs about 1 GB for Apple's tools and about 530 MB for the Firefox engine, plus Homebrew if you don't have it; the console prints what it downloads. What each tool is, its size and how to remove it: [docs/install.md](docs/install.md#requirements-and-how-to-remove-them). Calendar Desk reads your calendar only with your own sign-in in the Calendar Desk window; nothing in the app asks for a private calendar address.
-
-## Settings & More
-
-One page, from the menu (`⌘,`) or the Calendar Desk window's app menu: **Open at login** (off by default), **Live updates** (on by default) and **Set Up Calendar Desk…**, **Reminders** (when to remind, the menu bar signal, the full-screen reminder), **Calendars and Accounts** (a tick for each calendar, **Add Google Account…**), the version with a **What's new** link, and links to Manly Beach Labs.
-
-<img src="docs/images/settings.png" width="460" alt="The Settings & More page: the app icon, name and version with a What's new link, the Open at login and Live updates switches, the Set Up Calendar Desk button, and links to Manly Beach Labs, X and GitHub">
-
-## How it works, in plain words
-
-1. Calendar Desk turns calendar.google.com into its own Mac app (with the free [Firefox PWA](https://pwasforfirefox.filips.si/) tool), and you sign in to Google there, like in any browser.
-2. Every few minutes, the menu bar part reads your next meetings with that same sign-in, from your Mac, straight from Google.
-3. It finds the call link and the documents of each meeting and builds the menu. Nothing leaves your Mac except the requests to Google.
-
-The full data flow, for the curious: [docs/how-it-works.md](docs/how-it-works.md).
-
-## Privacy
-
-- Calendar Desk talks to Google from your Mac, with your own sign-in. There is no Calendar Desk server, and nothing is sent to us.
-- It has no analytics, no tracking and no crash reporting of its own, and it does not check for updates.
-- Live mode reads a temporary copy of the Calendar Desk window's cookie store and sends your Google cookies to Google, the way your browser does. The copy is deleted right away, and cookies are never printed, logged or written anywhere else.
-- It keeps a few small files in `~/.config/manly-calendar/`: a calendar address saved earlier (if there is one), a cached public web key, the live-mode pause, a short-lived hash of the pages it just opened (never the address), a log file and a few markers (first run done, your Live updates choice).
-- Live mode asks Google at most every 5 minutes, and never when you switch **Live updates** off in Settings & More. After three refusals in a row it pauses for an hour, and says so in the menu.
-- The links to Manly Beach Labs in the app (Settings & More page, welcome window, menu bar menu) and in this repo carry a small tag (`utm_`). The tag only travels when you click a link. The app itself sends nothing.
-
-The full list of what is read, stored and sent, and how to check it yourself: [docs/privacy.md](docs/privacy.md).
-
-## Limits you should know
-
-- **Live mode is unofficial** (see [Read this first](#read-this-first)). That is why you need no Google Cloud project, and also why Google can break it without notice. When that happens Calendar Desk shows a warning until it is updated.
-- It reads the Google accounts signed in to the Calendar Desk window. The first time, the calendars you switched off in Google Calendar (and holidays and birthdays) start unticked; you choose in Settings & More. Reading a second account has not been tried against Google yet: if Google does not answer for it, Calendar Desk shows one account as before.
-- It shows today and tomorrow. Events you declined and cancelled events are hidden.
-- Reminders are Calendar Desk's own windows, so they also show during Focus and Do Not Disturb. They need Calendar Desk running.
-- Live mode needs four free tools (Apple's developer tools, Homebrew, Firefox PWA and the Firefox engine); the welcome window installs the missing ones (see [First run](#first-run)).
-- macOS hides menu bar items that do not fit. If Calendar Desk disappears behind the « chevron, close another menu bar item. More in [docs/troubleshooting.md](docs/troubleshooting.md).
-
-## FAQ
-
-**Is Calendar Desk really free?** Yes. It is free and open source under the MIT license. No subscription, no paid tier, no account.
-
-**Is it from Google?** No. It is an independent project, not affiliated with Google. Live mode is unofficial (see [Read this first](#read-this-first)).
-
-**Do I need a Google Cloud project or an API key?** No. You sign in to Google in the Calendar Desk window, the way you would in a browser, and that is all.
-
-**Why does it install Homebrew and other tools?** Live mode runs Google Calendar as its own Mac app, which needs Firefox PWA, a free open source tool, and Homebrew is the standard way to install it. The welcome window lists exactly what it will install before you click, and the script it runs is in [docs/install.md](docs/install.md#what-the-install-script-does).
-
-**Does it work with Google Workspace accounts?** It works with the account you sign in with. If your organisation blocks sign-in in Firefox, live mode is blocked too.
-
-**Will it remind me before a meeting?** Yes. A notice 2 minutes before by default (or when it starts, 1, 5 or 10 minutes, or off), a menu bar item that moves until you click it, and a full-screen reminder you can switch off in **Settings & More > Reminders**.
-
-**Can I use several Google accounts?** Yes: **Add Google Account…** in **Settings & More > Calendars and Accounts** opens Google's sign-in in the Calendar Desk window, and the meetings of every account show in one list. Reading a second account has not been tried against Google yet (see [Limits](#limits-you-should-know)).
-
-**Why Firefox PWA and not Chrome?** Calendar Desk needs a real browser engine (so Google sign-in just works) that it can turn into its own Mac app, with its own Dock icon, menus and profile. Firefox PWA does that, and it is free and open source.
-
-**How do I update?** Download the new DMG from the releases page and drag Calendar Desk onto Applications again. Your settings stay.
-
-**How do I remove it?** Switch **Open at login** off, choose **Quit Calendar Desk** in the menu, drag Calendar Desk from Applications to the Trash, and remove the Calendar Desk window app with `firefoxpwa site uninstall`. Every step, and how to remove the tools too: [docs/install.md](docs/install.md#uninstall).
-
-**Does it work with other calendars?** No. It is built for Google Calendar.
-
-**What happens if Google changes something?** Live mode may stop working. Calendar Desk then shows a warning until it is updated. There is no auto-update: download the new version from the releases page.
-
-**Is there a Windows or Linux version?** No. Calendar Desk is a Mac app. <!-- claim-ok -->
-
-**Something does not work.** Start with [docs/troubleshooting.md](docs/troubleshooting.md), then open an [issue](https://github.com/manlybeachlabs/calendar-desk/issues/new/choose). Never paste cookies or keys into an issue, and change names and titles in screenshots first.
+**[Download Calendar Desk 0.2.0 for Mac](https://github.com/manlybeachlabs/calendar-desk/releases/download/v0.2.0/CalendarDesk-0.2.0.dmg)**, drag it onto Applications and open it. A welcome window then installs the free tools live mode needs (about 1.5 GB plus Homebrew; you need your Mac's administrator password) and helps you sign in to Google. Releases are not notarized by Apple yet, so macOS asks you to approve the app once: on macOS 15 and later, **Open Anyway** in System Settings > Privacy & Security, then enter your Mac password. Every step: [install guide](docs/install.md).
 
 ## What's next
 
-Ideas we are working towards, in no fixed order and with no dates. Plans, never promises.
+**Coming** (plans, not promises): profiles like Slack workspaces; an AI agent such as Claude working with your calendar through a small `cdesk` command; an extension mode that reads the calendar page you already have open (not started, no date). [Roadmap](docs/roadmap.md) · [What changed in 0.2.0](CHANGELOG.md)
 
-- **Profiles and AI agents.** Switch between Google accounts like Slack workspaces, and let an AI agent such as Claude help with your calendar through agent-browser and a small `cdesk` command line tool, with a guide we test on real agents.
-- An idea: an extension mode that reads the calendar page you already have open, so no private API requests are needed (not started, no date).
+## More
 
-The whole list, and how to ask for something: [docs/roadmap.md](docs/roadmap.md).
-
----
+[FAQ, settings and limits](docs/faq.md) · [Install guide](docs/install.md) · [Privacy](docs/privacy.md) · [Troubleshooting](docs/troubleshooting.md) · [Report a problem](https://github.com/manlybeachlabs/calendar-desk/issues/new/choose)
 
 ## For developers
 
-Calendar Desk is a small Swift package with no third-party dependencies. You need macOS 13+ and the Xcode command line tools (`xcode-select --install`).
-
-```bash
-swift build -c release        # build
-Tests/run.sh                  # golden-file tests: no network, no Google account
-scripts/check-repo.sh         # repo gate: links, tags, secrets, placeholders, shell syntax, claims
-scripts/build-release.sh      # universal Calendar Desk.app and dist/CalendarDesk-<version>.dmg
-scripts/install.sh            # build and copy Calendar Desk.app into ~/Applications (no launch agent)
-```
-
-- **How it works:** [docs/how-it-works.md](docs/how-it-works.md). In live mode the app copies the cookie store of the Calendar Desk window (a Firefox PWA profile), signs requests like the calendar web page does and asks Google's web endpoint for events. Read the data flow there before you decide to build on it.
-- **Testing without touching your own data:** the tests run on `Tests/fixtures/sample.ics` with a fake clock (`NEXTCAL_NOW`) and time zone (`NEXTCAL_TZ`). `NEXTCAL_HOME` points the app at a scratch settings folder, and `NEXTCAL_FAKE_DEPS` and `NEXTCAL_FAKE_SESSION` fake the first-run checks, so no software is installed.
-- **Command line modes** for tests and set-up (`--menu`, `--dump`, `--first-run-text`, `--setup-calendar-app`, and more): listed in [docs/how-it-works.md](docs/how-it-works.md).
-- **How clicks behave (spec and test cases):** [docs/spec-calendar-browsing.md](docs/spec-calendar-browsing.md) and [docs/test-cases-calendar-browsing.md](docs/test-cases-calendar-browsing.md): what a click on a meeting, Join, a document or Open Calendar Desk does in every state of the Calendar window.
-- **The Calendar window's menus, settings and Dock icon (test cases):** [docs/test-cases-calendar-window.md](docs/test-cases-calendar-window.md).
-- **Contributing:** [CONTRIBUTING.md](CONTRIBUTING.md) has the first steps, the rules and the checks to run. Please read the [Code of Conduct](CODE_OF_CONDUCT.md). Security reports: [SECURITY.md](SECURITY.md). Ideas: [docs/roadmap.md](docs/roadmap.md).
-- **Releasing:** [docs/releasing.md](docs/releasing.md).
-- **Honest limits:** the Google endpoint is unofficial, may conflict with Google's API terms and can change. Parsing, recurrence, menu text and link extraction are covered by tests. The live Google calls and the windows are checked by hand.
-
-## Credits
-
-- [Firefox PWA](https://pwasforfirefox.filips.si/), the free and open source tool that lets Google Calendar run as its own Mac app.
-- [Homebrew](https://brew.sh), which installs it, and Mozilla's Firefox engine underneath.
-- Code that follows other open source projects, with its license: [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
-
-## License
-
-[MIT](LICENSE).
+A small Swift package with no third-party dependencies: `swift build -c release`, then `Tests/run.sh` (no network, no Google account). Start with [CONTRIBUTING.md](CONTRIBUTING.md) and [how it works](docs/how-it-works.md).
 
 ## Made by Manly Beach Labs
 
-Calendar Desk is a free app from [Manly Beach Labs](https://manlybeachlabs.com/?utm_source=calendar-desk&utm_medium=github&utm_campaign=readme&utm_content=website): independent Mac apps. Good software. Better living.
-Follow [@manlybeachlabs on X](https://x.com/manlybeachlabs?utm_source=calendar-desk&utm_medium=github&utm_campaign=readme&utm_content=x). More free apps on [manlybeachlabs.com](https://manlybeachlabs.com/?utm_source=calendar-desk&utm_medium=github&utm_campaign=readme&utm_content=apps).
+Calendar Desk is a free app from [Manly Beach Labs](https://manlybeachlabs.com/?utm_source=calendar-desk&utm_medium=github&utm_campaign=readme&utm_content=website): independent Mac apps. Good software. Better living. Follow [@manlybeachlabs on X](https://x.com/manlybeachlabs?utm_source=calendar-desk&utm_medium=github&utm_campaign=readme&utm_content=x).
 
-Calendar Desk is an independent project. It is not affiliated with, endorsed by or sponsored by Google LLC.
-Google Calendar, Google Meet, Google Docs and Google Drive are trademarks of Google LLC.
+[MIT license](LICENSE). Built on [Firefox PWA](https://pwasforfirefox.filips.si/) and [Homebrew](https://brew.sh) ([credits](docs/faq.md#credits)). Calendar Desk is an independent project, not affiliated with, endorsed by or sponsored by Google LLC. Google Calendar, Google Meet, Google Docs and Google Drive are trademarks of Google LLC.

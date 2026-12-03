@@ -121,3 +121,13 @@ https://manlybeachlabs.com/?utm_source=calendar-desk&utm_medium=app&utm_campaign
 The launch posts tell channels apart by `utm_medium` (`social` for X and LinkedIn, `community` for Hacker News, Reddit and Product Hunt, `newsletter` for email) and by the post's own link, so keep one link per post.
 
 On manlybeachlabs.com, filter visits by `utm_source=calendar-desk`. `utm_medium` says whether the click came from the app, GitHub or a release page; `utm_campaign` says from which window or page; `utm_content` says which link.
+
+## The Calendar window picture
+
+`docs/images/calendar-window.png` (the README's hero) is not made by `scripts/make-screenshots.sh`: it needs a signed-in Google account. Google's own product screenshots may not be reused (its brand guidance allows unaltered screenshots only "for educational purposes in textbooks or other standard teaching materials"), so the picture comes from the real Calendar Desk window, like this:
+
+1. A throw-away Calendar window, never the one you use: run `CalendarDesk --setup-calendar-app` with its own `HOME`, `FFPWA_USERDATA`, `NEXTCAL_PWA_DIR`, `NEXTCAL_APPS_DIR` and `NEXTCAL_HOME`, all in one scratch folder. Start it with `open -n --env HOME=... --env FFPWA_USERDATA=... "<scratch>/Applications/Calendar Desk.app"`. Check that your own `~/Library/Application Support/firefoxpwa/config.json` and `~/Applications` did not change.
+2. **Before you quit that window even once, remove its quit hook** (`chrome/user/boot.sys.mjs` in the throw-away profile). On quit, the hook starts `Calendar Desk --quit`, and macOS finds the INSTALLED Calendar Desk by its bundle id, so it quits the copy you really use, and its reminders stop. That happened once while this picture was made (3 Dec 2026, about two minutes).
+3. A spare Google account with no private data signs in (its owner types the password; never a script). Add made-up meetings only, for example with `calendar.google.com/calendar/r/eventedit?text=...&dates=...` and ⌘S.
+4. Hide the account in the picture with CSS in the throw-away profile only, never by changing the account: in `chrome/userContent.css`, give `a[aria-label*="Google Account"] img` a plain lettered circle as its `content`, and replace the label text of the calendar named after the account (`li:has(input[aria-label="<name>"]) span`) with a made-up name. In `chrome/userChrome.css`, hide `#statuspanel`.
+5. Capture the window by its id (`screencapture -l`), then zoom in on every corner and the side panel: no name, no email, no avatar, no photo. Sign out (`accounts.google.com/Logout`), quit and delete the scratch folder.

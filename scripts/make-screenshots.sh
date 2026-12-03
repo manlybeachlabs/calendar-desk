@@ -4,7 +4,9 @@
 #   scripts/make-screenshots.sh              all images
 #   scripts/make-screenshots.sh idle         idle-beach.png and idle-moon.png
 #   scripts/make-screenshots.sh menu         hero.png and menu-docs.png
-#   scripts/make-screenshots.sh settings     settings.png (the Settings & More window)
+#   scripts/make-screenshots.sh settings     settings.png (the Settings & More window, two made-up accounts) and accounts.png (its accounts part)
+#   scripts/make-screenshots.sh signal       the menu bar item at 2 minutes, 1 minute and the start (frames in FRAMES=/tmp/cd-frames)
+#   scripts/make-screenshots.sh reminders    notice-light/dark.png, fullscreen-light/dark.png and the menu bar frames (real clock: about 6 minutes)
 #   scripts/make-screenshots.sh first-run    first-run.png (the Welcome window, install stage)
 #   scripts/make-screenshots.sh dmg          dmg.png (needs dist/CalendarDesk-<version>.dmg, built with scripts/build-release.sh)
 #   scripts/make-screenshots.sh social       social-preview.png, 1280 x 640, drawn by scripts/make-social-preview.swift (the brand light logo,
@@ -30,16 +32,24 @@ cd "$(dirname "$0")/.."
 OUT="${OUT:-docs/images}"
 VERSION="$(tr -d '[:space:]' < VERSION)"
 APP="${APP:-}"
-[ -n "$APP" ] || { [ -d "dist/Calendar Desk.app" ] && APP="$PWD/dist/Calendar Desk.app" || APP="/Applications/Calendar Desk.app"; }
-BIN="$APP/Contents/MacOS/CalendarDesk"
-[ -x "$BIN" ] || { echo "Calendar Desk.app not found. Build it with scripts/build-release.sh or set APP=\"/path/Calendar Desk.app\""; exit 1; }
+[ -n "$APP" ] || APP="$PWD/dist/Calendar Desk.app"   # never the installed app: it may be signed in to a real Google account
+[ -x "$APP/Contents/MacOS/CalendarDesk" ] || { echo "Calendar Desk.app not found. Build it with scripts/build-release.sh or set APP=\"/path/Calendar Desk.app\""; exit 1; }
 DMG="${DMG:-$PWD/dist/CalendarDesk-$VERSION.dmg}"
 MAX_KB=600
 
 WORK="$(mktemp -d)"
 HOME_DIR="$WORK/home"; mkdir -p "$HOME_DIR" "$WORK/pwa" "$WORK/apps" "$OUT"
 cp Tests/fixtures/sample.ics "$WORK/sample.ics"
-trap 'pkill -f "$BIN" 2>/dev/null || true; rm -rf "$WORK"' EXIT
+# A copy with its own bundle id: it never hands over to (or takes over from) a Calendar Desk already running on this Mac, and
+# every step below targets this copy by its process id (APP_PID), never by the name "Calendar Desk".
+SHOT_APP="$WORK/Calendar Desk.app"
+ditto "$APP" "$SHOT_APP"
+/usr/libexec/PlistBuddy -c "Set :CFBundleIdentifier com.manlybeachlabs.calendar.screenshots" "$SHOT_APP/Contents/Info.plist"
+codesign --force --sign - "$SHOT_APP" >/dev/null 2>&1
+BIN="$SHOT_APP/Contents/MacOS/CalendarDesk"
+APP_PID=""; BACKDROP_PID=""
+stop_app() { [ -n "$APP_PID" ] && kill "$APP_PID" 2>/dev/null; APP_PID=""; sleep 0.5; }
+trap 'stop_app; [ -n "$BACKDROP_PID" ] && kill "$BACKDROP_PID" 2>/dev/null; rm -rf "$WORK"' EXIT
 
 # The demo day: Tuesday 1 December 2026, 09:00 (a busy day: Join buttons, documents and links), a Saturday noon (nothing left).
 BUSY=2026-12-01T09:00:00+07:00
@@ -53,7 +63,7 @@ ObjC.import('CoreGraphics');
 function run(argv) {
   var owner = argv[0] || '';
   var list = ObjC.deepUnwrap(ObjC.castRefToObject($.CGWindowListCopyWindowInfo($.kCGWindowListOptionOnScreenOnly, 0)));
-  return list.filter(function (w) { return !owner || w.kCGWindowOwnerName === owner; }).map(function (w) {
+  return list.filter(function (w) { return !owner || (/^[0-9]+$/.test(owner) ? String(w.kCGWindowOwnerPID) === owner : w.kCGWindowOwnerName === owner); }).map(function (w) {
     var b = w.kCGWindowBounds;
     return [w.kCGWindowNumber, w.kCGWindowLayer, w.kCGWindowOwnerName, w.kCGWindowName || '', b.X, b.Y, b.Width, b.Height].join('\t');
   }).join('\n');
@@ -105,13 +115,16 @@ wait_window() {   # wait_window <owner> <title> [min-layer]: id, waits up to 15 
 # launch_app <name> VAR=value ...: a fresh Calendar Desk with demo data and its own settings folder
 launch_app() {
   local name="$1"; shift
-  pkill -f "$BIN" 2>/dev/null || true; sleep 0.5
+  stop_app
   rm -rf "$WORK/$name"; mkdir -p "$WORK/$name/home" "$WORK/$name/pwa" "$WORK/$name/apps"
   case " $* " in *" FIRSTRUN=1 "*) ;; *) touch "$WORK/$name/home/first-run-done" ;; esac
-  local extra=(); for kv in "$@"; do [ "$kv" = FIRSTRUN=1 ] || extra+=("$kv"); done
+  # SIGNAL_ONLY=1: notice off and no full-screen reminder, so the menu bar item can be seen at the start
+  case " $* " in *" SIGNAL_ONLY=1 "*) echo '{"remindMinutes": -1, "animateMenuBar": true, "coverScreen": false, "coverScreenChosen": true}' > "$WORK/$name/home/reminders.json" ;; esac
+  local extra=(); for kv in "$@"; do [ "$kv" = FIRSTRUN=1 ] || [ "$kv" = SIGNAL_ONLY=1 ] || extra+=("$kv"); done
   env NEXTCAL_HOME="$WORK/$name/home" NEXTCAL_PWA_DIR="$WORK/$name/pwa" NEXTCAL_APPS_DIR="$WORK/$name/apps" \
       NEXTCAL_OPEN_LOG="$WORK/$name/open.log" NEXTCAL_TZ=Asia/Ho_Chi_Minh NEXTCAL_NO_LOGIN_ITEM=1 NEXTCAL_DEBUG=1 \
       NEXTCAL_ICS_FILE="$WORK/sample.ics" ${extra[@]+"${extra[@]}"} "$BIN" >"$WORK/$name/app.log" 2>&1 &
+  APP_PID=$!
   for _ in $(seq 1 40); do grep -q "windowFrame" "$WORK/$name/app.log" 2>/dev/null && break; sleep 0.25; done
   sleep 1
 }
@@ -126,8 +139,20 @@ status_item_rect() {
 # strip <name> <out> <left-pad>: only Calendar Desk's item, cut out of the menu bar
 strip() {
   local r x w; read -r x _ w _ <<<"$(status_item_rect "$1")"
-  screencapture -x -R"$((x - $3)),0,$((w + $3 + 8)),30" "$2"
+  screencapture -x -R"$x,0,$w,30" "$2"   # only the item itself: never a neighbour of the menu bar
 }
+
+# crop <in> <out> <x> <y> <w> <h>: cut a rectangle out of a picture, in pixels from the top left (sips ignores an offset of 0)
+cat > "$WORK/crop.swift" <<'SWIFT'
+import Cocoa
+let a = CommandLine.arguments
+let src = CGImageSourceCreateWithURL(URL(fileURLWithPath: a[1]) as CFURL, nil)!, img = CGImageSourceCreateImageAtIndex(src, 0, nil)!
+let r = CGRect(x: Int(a[3])!, y: Int(a[4])!, width: Int(a[5])!, height: Int(a[6])!).intersection(CGRect(x: 0, y: 0, width: img.width, height: img.height))
+let d = CGImageDestinationCreateWithURL(URL(fileURLWithPath: a[2]) as CFURL, "public.png" as CFString, 1, nil)!
+CGImageDestinationAddImage(d, img.cropping(to: r)!, nil); CGImageDestinationFinalize(d)
+SWIFT
+swiftc -O "$WORK/crop.swift" -o "$WORK/crop" 2>/dev/null
+crop() { "$WORK/crop" "$@"; }
 
 # shrink <png>: keeps a picture under the size limit (scales down in steps, never below half)
 shrink() {
@@ -136,13 +161,116 @@ shrink() {
   while [ "$kb" -ge "$MAX_KB" ]; do w=$(( w * 85 / 100 )); sips --resampleWidth "$w" "$f" >/dev/null; kb=$(( $(stat -f %z "$f") / 1024 )); done
 }
 
+# front_ok: the app in front is this copy or the backdrop (never Finder or anything else): no click otherwise
+printf 'import Cocoa\nprint(NSWorkspace.shared.frontmostApplication?.processIdentifier ?? 0)\n' > "$WORK/front.swift"
+swiftc "$WORK/front.swift" -o "$WORK/front" 2>/dev/null
+front_ok() {
+  local f; f="$("$WORK/front")"
+  case "$f" in "$APP_PID"|"$BACKDROP_PID") return 0 ;; esac
+  # bring our own backdrop forward (no click on the other app), then check again
+  [ -n "$BACKDROP_PID" ] && open "$WORK/Backdrop.app" && sleep 1
+  for _ in $(seq 1 40); do   # wait up to 20 s for someone else's window (a Finder window of a disk image) to go
+    sleep 0.5; f="$("$WORK/front")"
+    case "$f" in "$APP_PID"|"$BACKDROP_PID") return 0 ;; esac
+  done
+  echo "Another app is in front (pid $f): step skipped." >&2; return 1
+}
 # click_menu_item <menu-item-title|"">: with System Events; "" only opens Calendar Desk's menu
 open_status_menu() {
-  osascript -e 'tell application "System Events" to tell process "Calendar Desk" to click menu bar item 1 of menu bar 2' >/dev/null
+  front_ok || return 1
+  osascript -e "tell application \"System Events\" to tell (first process whose unix id is $APP_PID) to click menu bar item 1 of last menu bar" >/dev/null
   sleep 0.8
 }
 click_menu_item() {
-  osascript -e "tell application \"System Events\" to tell process \"Calendar Desk\" to click menu item \"$1\" of menu 1 of menu bar item 1 of menu bar 2" >/dev/null
+  osascript -e "tell application \"System Events\" to tell (first process whose unix id is $APP_PID) to click menu item \"$1\" of menu 1 of menu bar item 1 of last menu bar" >/dev/null
+}
+
+
+# ---- made-up accounts and reminders -------------------------------------------------------------------------------
+# Two made-up Google accounts: the demo calendar as work@example.com, a small personal one as me@example.com.
+cat > "$WORK/personal.ics" <<'ICS'
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//demo//EN
+BEGIN:VEVENT
+UID:yoga@demo
+DTSTART;TZID=Asia/Ho_Chi_Minh:20261201T183000
+DTEND;TZID=Asia/Ho_Chi_Minh:20261201T193000
+SUMMARY:Yoga class
+END:VEVENT
+BEGIN:VEVENT
+UID:family@demo
+DTSTART;TZID=Asia/Ho_Chi_Minh:20261201T200000
+DTEND;TZID=Asia/Ho_Chi_Minh:20261201T203000
+SUMMARY:Family call
+X-GOOGLE-CONFERENCE:https://meet.google.com/fam-ilyc-all
+END:VEVENT
+END:VCALENDAR
+ICS
+ACCOUNTS="$WORK/sample.ics|Work|work@example.com|#4085F5;$WORK/personal.ics|Personal|me@example.com|#33B373"
+
+# soon_ics <file> <seconds>: one made-up meeting that starts that many seconds from now (real clock: reminders follow real time)
+soon_ics() {
+  local s e; s="$(date -u -v+"$2"S +%Y%m%dT%H%M%SZ)"; e="$(date -u -v+"$(( $2 + 1800 ))"S +%Y%m%dT%H%M%SZ)"
+  printf 'BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//demo//EN\r\nBEGIN:VEVENT\r\nUID:soon@demo\r\nDTSTART:%s\r\nDTEND:%s\r\nSUMMARY:Design review\r\nX-GOOGLE-CONFERENCE:https://meet.google.com/abc-defg-hij\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n' "$s" "$e" > "$1"
+}
+# seconds_to_start <file>: seconds until the meeting of soon_ics starts
+seconds_to_start() {
+  local s; s="$(grep DTSTART "$1" | cut -d: -f2 | tr -d '\r')"
+  echo $(( $(date -u -j -f %Y%m%dT%H%M%SZ "$s" +%s) - $(date -u +%s) ))
+}
+
+# A made-up desktop behind the reminders (their glass blurs what is behind them): a soft wallpaper with two blank windows.
+cat > "$WORK/backdrop.swift" <<'SWIFT'
+import Cocoa
+let app = NSApplication.shared; app.setActivationPolicy(.regular)
+let plain = CommandLine.arguments.contains("plain")   // plain: the same light grey as the hero's frame, so the menu's corners blend in
+final class Desk: NSView {
+    override func draw(_ r: NSRect) {
+        if plain { NSColor(red: 236 / 255, green: 238 / 255, blue: 241 / 255, alpha: 1).setFill(); bounds.fill(); return }
+        NSGradient(colors: [NSColor(red: 0.62, green: 0.76, blue: 0.95, alpha: 1), NSColor(red: 0.96, green: 0.80, blue: 0.70, alpha: 1)])!.draw(in: bounds, angle: -35)
+        for (x, y, w, h) in [(0.08, 0.18, 0.46, 0.58), (0.40, 0.08, 0.50, 0.52)] as [(CGFloat, CGFloat, CGFloat, CGFloat)] {
+            let f = NSRect(x: bounds.width * x, y: bounds.height * y, width: bounds.width * w, height: bounds.height * h)
+            NSColor.white.withAlphaComponent(0.92).setFill(); NSBezierPath(roundedRect: f, xRadius: 12, yRadius: 12).fill()
+            NSColor(white: 0.90, alpha: 1).setFill(); NSBezierPath(rect: NSRect(x: f.minX, y: f.maxY - 34, width: f.width, height: 22)).fill()
+            for i in 0..<6 { NSColor(white: 0.86, alpha: 1).setFill(); NSBezierPath(roundedRect: NSRect(x: f.minX + 28, y: f.maxY - 80 - CGFloat(i) * 38, width: f.width * (i % 2 == 0 ? 0.7 : 0.5), height: 14), xRadius: 7, yRadius: 7).fill() }
+        }
+    }
+}
+var wins: [NSWindow] = []
+for s in NSScreen.screens {
+    let w = NSWindow(contentRect: s.frame, styleMask: .borderless, backing: .buffered, defer: false)
+    w.setFrame(s.frame, display: true); w.contentView = Desk(); w.level = .normal; w.orderFrontRegardless(); wins.append(w)
+}
+app.activate(ignoringOtherApps: true)
+app.run()
+SWIFT
+start_backdrop() {   # start_backdrop [plain]
+  [ -n "$BACKDROP_PID" ] && return 0
+  local b="$WORK/Backdrop.app"; mkdir -p "$b/Contents/MacOS"
+  swiftc -O "$WORK/backdrop.swift" -o "$b/Contents/MacOS/Backdrop" 2>/dev/null
+  printf '<?xml version="1.0" encoding="UTF-8"?><plist version="1.0"><dict><key>CFBundleExecutable</key><string>Backdrop</string><key>CFBundleIdentifier</key><string>com.manlybeachlabs.screenshot-backdrop</string><key>CFBundleName</key><string>Backdrop</string><key>CFBundlePackageType</key><string>APPL</string></dict></plist>' > "$b/Contents/Info.plist"
+  open -n "$b" --args ${1:-desk}; sleep 2.5
+  BACKDROP_PID="$(pgrep -f "$b/Contents/MacOS/Backdrop" | head -1)"
+}
+# region_of <window-id> <margin>: "x,y,w,h" around that window of this copy, never above the menu bar (the glass of the menu,
+# the notice and the full-screen reminder only looks right in a screen capture, with the made-up desktop behind it)
+printf 'import Cocoa\nlet s = NSScreen.screens[0]\nprint(Int(s.frame.maxY - s.visibleFrame.maxY))\n' > "$WORK/barh.swift"
+swiftc "$WORK/barh.swift" -o "$WORK/barh" 2>/dev/null
+region_of() {
+  local x y w h m="$2" top; read -r x y w h <<<"$(window_bounds "$APP_PID" "$1")"; top="$("$WORK/barh")"
+  x=$(( ${x%.*} - m )); w=$(( ${w%.*} + 2 * m )); local y2=$(( ${y%.*} + ${h%.*} + m )); y=$(( ${y%.*} - m )); [ "$y" -ge "$top" ] || y=$top
+  echo "$x,$y,$w,$(( y2 - y ))"
+}
+# pid_windows: "id layer x y w h" of every on-screen window of this copy
+pid_windows() { osascript -l JavaScript "$WORK/windows.js" "$APP_PID" | awk -F'\t' '{ print $1, $2, $5, $6, $7, $8 }'; }
+# item_window: the id of this copy's menu bar item (a window in the menu bar, 22 to 37 points tall)
+item_window() { pid_windows | awk '$4 < 5 && $6 <= 37 && $5 < 600 { print $1; exit }'; }
+# wait_big_window <min-width> <min-height> [max-width]: the id of a window of this copy at least that big, waits up to 200 s
+wait_big_window() {
+  local id=""; for _ in $(seq 1 800); do id="$(pid_windows | awk -v w="$1" -v h="$2" -v mw="${3:-100000}" '$5 >= w && $6 >= h && $5 <= mw { print $1; exit }')"; [ -n "$id" ] && break; sleep 0.25; done
+  [ -n "$id" ] || { echo "No window of at least $1 x $2 appeared." >&2; return 1; }
+  echo "$id"
 }
 
 # ---- the images ---------------------------------------------------------------------------------------------------
@@ -161,40 +289,109 @@ make_idle() {
 
 make_menu() {
   echo "hero.png, menu-docs.png"
-  launch_app busy NEXTCAL_NOW="$BUSY" NEXTCAL_FAKE_DEPS=ready
+  start_backdrop plain
+  launch_app busy NEXTCAL_NOW="$BUSY" NEXTCAL_FAKE_DEPS=ready NEXTCAL_ICS_FILES="$ACCOUNTS"
   strip busy "$WORK/item.png" 0
   open_status_menu
-  local id b; id="$(wait_window "Calendar Desk" '*' 101)" || return 1     # a menu is a window above the normal window layers
-  screencapture -x -o -l "$id" "$WORK/menu.png"
-  b="$(window_bounds "Calendar Desk" "$id")"; echo "  menu window $id: $b"
-  osascript -e 'tell application "System Events" to key code 53' >/dev/null   # Esc closes the menu
+  local id b; id="$(wait_window "$APP_PID" '*' 101)" || return 1     # a menu is a window above the normal window layers
+  screencapture -x -R"$(region_of "$id" 0)" "$WORK/menu.png"
+  b="$(window_bounds "$APP_PID" "$id")"; echo "  menu window $id: $b"
+  stop_app   # closes the menu without a key press
   # hero: the menu bar item above the open menu; the menu starts a few points left of the item, so the strip is shifted by that difference
   local ix offset; read -r ix _ <<<"$(status_item_rect busy)"
   offset=$(( ix - $(echo "$b" | awk '{printf "%d", $1}') )); [ "$offset" -ge 0 ] || offset=0
-  osascript -l JavaScript "$WORK/compose.js" hero "$WORK/item.png" "$WORK/menu.png" "$offset" "$OUT/hero.png"; shrink "$OUT/hero.png"
-  # menu-docs: the menu cut to one event with its documents (Planning review): its rows start about 118 pt below the menu's top, 150 pt tall
-  local pw ph k top="${MENU_DOCS_TOP:-118}" height="${MENU_DOCS_HEIGHT:-150}"
+  osascript -l JavaScript "$WORK/compose.js" hero "$WORK/item.png" "$WORK/menu.png" "$offset" "$WORK/hero.png"
+  local hh; hh="$(sips -g pixelHeight "$WORK/hero.png" | awk '/pixelHeight/ {print $2}')"
+  crop "$WORK/hero.png" "$OUT/hero.png" 86 14 426 $(( hh - 80 )); shrink "$OUT/hero.png"
+  crop "$OUT/hero.png" "$OUT/hero-top.png" 0 0 426 "${HERO_TOP_HEIGHT:-284}"   # ends under a whole row ("+3 more")
+  # menu-docs: the menu cut to one event with its documents (Planning review): its its rows start about 114 pt below the top of the capture, 128 pt tall
+  local pw ph k top="${MENU_DOCS_TOP:-114}" height="${MENU_DOCS_HEIGHT:-128}"
   pw="$(sips -g pixelWidth "$WORK/menu.png" | awk '/pixelWidth/ {print $2}')"
   k="$(echo "$pw $(echo "$b" | awk '{print $3}')" | awk '{printf "%d", $1 / $2 + 0.5}')"; [ "$k" -ge 1 ] || k=1
-  cp "$WORK/menu.png" "$WORK/menu-docs.png"
-  sips --cropToHeightWidth $((height * k)) "$pw" --cropOffset $((top * k)) 0 "$WORK/menu-docs.png" >/dev/null
-  cp "$WORK/menu-docs.png" "$OUT/menu-docs.png"; shrink "$OUT/menu-docs.png"
+  # the capture is wider than the menu (its shadow): MENU_DOCS_LEFT and MENU_DOCS_WIDTH keep only the menu
+  crop "$WORK/menu.png" "$OUT/menu-docs.png" $(( ${MENU_DOCS_LEFT:-70} * k )) $((top * k)) $(( ${MENU_DOCS_WIDTH:-410} * k )) $((height * k)); shrink "$OUT/menu-docs.png"
+}
+
+# reminders <light|dark>: the corner notice (2 minutes before), the menu bar item at 2 minutes, 1 minute and the start, and the
+# full-screen reminder at the start, with one made-up meeting a few minutes from now (takes about 3 minutes)
+make_reminders() {
+  local look="$1" lead=150 sfx="$1"
+  echo "notice-$sfx.png, fullscreen-$sfx.png"
+  start_backdrop
+  soon_ics "$WORK/soon.ics" "$lead"
+  launch_app "rem-$sfx" NEXTCAL_ICS_FILE="$WORK/soon.ics" NEXTCAL_APPEARANCE="$look" NEXTCAL_ALLOW_CAPTURE=1 NEXTCAL_FAKE_MIC=off NEXTCAL_FAKE_DEPS=ready
+  local id t
+  id="$(wait_big_window 250 60 700)" || return 1; sleep 1.2           # the notice: 2 minutes before
+  screencapture -x -R"$(region_of "$id" 16)" "$WORK/notice-$sfx.png"
+  local nw nh; nw="$(sips -g pixelWidth "$WORK/notice-$sfx.png" | awk '/pixelWidth/ {print $2}')"; nh="$(sips -g pixelHeight "$WORK/notice-$sfx.png" | awk '/pixelHeight/ {print $2}')"
+  crop "$WORK/notice-$sfx.png" "$OUT/notice-$sfx.png" 0 4 "$nw" $(( nh - 18 )); shrink "$OUT/notice-$sfx.png"
+  t="$(seconds_to_start "$WORK/soon.ics")"; [ "$t" -gt 0 ] && sleep "$t"
+  id="$(wait_big_window 1000 600)" || return 1; sleep 1.5               # the start: the full-screen reminder
+  screencapture -x -R"$(region_of "$id" 0 | awk -F, -v t="$("$WORK/barh")" '{ print $1 "," $2 - t "," $3 "," $4 + t }')" "$WORK/fullscreen-$sfx.png"
+  sips --resampleWidth 1280 "$WORK/fullscreen-$sfx.png" --out "$WORK/fs.png" >/dev/null
+  local fh; fh="$(sips -g pixelHeight "$WORK/fs.png" | awk '/pixelHeight/ {print $2}')"   # the card with a margin of blur: no menu bar, no footer
+  crop "$WORK/fs.png" "$OUT/fullscreen-$sfx.png" 150 $(( fh * 5 / 24 )) 980 $(( fh * 11 / 18 )); shrink "$OUT/fullscreen-$sfx.png"
+  stop_app
+}
+
+# signal: the menu bar item 2 minutes before (still), 1 minute before (it glows) and at the start (red), notice and full screen off;
+# the three frames side by side in menubar-signal.png (takes about 70 seconds)
+# compose_signal <still> <glow> <red> <out>: the three frames side by side, twice as large, each with a caption under it
+compose_signal() {
+  cat > "$WORK/signal.swift" <<'SWIFT'
+import Cocoa
+let a = CommandLine.arguments
+let imgs = a[1...3].map { NSImage(contentsOfFile: $0)! }, caps = ["2 minutes before", "1 minute before: it glows", "At the start: red, until you click"]
+let w = imgs.map { $0.size.width * 2 }.max()!, h = imgs[0].size.height * 2, gap: CGFloat = 24, pad: CGFloat = 16, capH: CGFloat = 22
+let size = NSSize(width: pad * 2 + w * 3 + gap * 2, height: pad * 2 + h + capH)
+let rep = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: Int(size.width), pixelsHigh: Int(size.height), bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0)!
+NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: rep)
+NSColor(red: 236 / 255, green: 238 / 255, blue: 241 / 255, alpha: 1).setFill(); NSRect(origin: .zero, size: size).fill()
+for (i, img) in imgs.enumerated() {
+    let x = pad + CGFloat(i) * (w + gap)
+    NSGraphicsContext.current?.imageInterpolation = .high
+    let r = NSRect(x: x, y: pad + capH, width: img.size.width * 2, height: h)
+    NSBezierPath(roundedRect: r, xRadius: 8, yRadius: 8).addClip(); img.draw(in: r); NSGraphicsContext.current?.cgContext.resetClip()
+    let p = NSMutableParagraphStyle(); p.alignment = .center
+    (caps[i] as NSString).draw(in: NSRect(x: x, y: pad - 2, width: img.size.width * 2, height: capH), withAttributes: [.font: NSFont.systemFont(ofSize: 13, weight: .medium), .foregroundColor: NSColor(white: 0.25, alpha: 1), .paragraphStyle: p])
+}
+try! rep.representation(using: .png, properties: [:])!.write(to: URL(fileURLWithPath: a[4]))
+SWIFT
+  swiftc -O "$WORK/signal.swift" -o "$WORK/signal" 2>/dev/null && "$WORK/signal" "$@" && shrink "$4"
+}
+
+make_signal() {
+  echo "menubar-signal.png"
+  soon_ics "$WORK/soon.ics" 66
+  launch_app signal SIGNAL_ONLY=1 NEXTCAL_ICS_FILE="$WORK/soon.ics" NEXTCAL_FAKE_MIC=off NEXTCAL_FAKE_DEPS=ready
+  strip signal "$WORK/bar-0.png" 0                                    # more than a minute before: still
+  local t; t="$(seconds_to_start "$WORK/soon.ics")"; sleep $(( t - 60 + 2 ))
+  for i in 1 2 3 4 5 6; do strip signal "$WORK/bar-1-$i.png" 0; sleep 0.35; done   # 1 minute before: it breathes; the brightest frame is kept
+  t="$(seconds_to_start "$WORK/soon.ics")"; sleep $(( t + 3 ))
+  strip signal "$WORK/bar-2.png" 0                                    # the start: red
+  mkdir -p "${FRAMES:=/tmp/cd-frames}"; cp "$WORK"/bar-*.png "$FRAMES/"
+  stop_app
+  compose_signal "$WORK/bar-0.png" "$WORK/bar-1-${SIGNAL_GLOW_FRAME:-2}.png" "$WORK/bar-2.png" "$OUT/menubar-signal.png"
 }
 
 make_settings() {
   echo "settings.png"
-  launch_app settings NEXTCAL_NOW="$BUSY" NEXTCAL_FAKE_DEPS=ready
+  start_backdrop
+  launch_app settings NEXTCAL_NOW="$BUSY" NEXTCAL_FAKE_DEPS=ready NEXTCAL_ICS_FILES="$ACCOUNTS"
   open_status_menu
   click_menu_item "Settings & More…"
-  local id; id="$(wait_window "Calendar Desk" 'Settings & More')" || return 1
-  sleep 0.8
+  local id; id="$(wait_window "$APP_PID" 'Settings & More')" || return 1
+  sleep 1.5
   screencapture -x -o -l "$id" "$OUT/settings.png"; shrink "$OUT/settings.png"
+  # accounts.png: only the Calendars and Accounts part (ACCOUNTS_TOP and ACCOUNTS_HEIGHT in points, from the window's top)
+  local sk; sk=$(( $(sips -g pixelWidth "$OUT/settings.png" | awk '/pixelWidth/ {print $2}') / 460 )); [ "$sk" -ge 1 ] || sk=1
+  crop "$OUT/settings.png" "$OUT/accounts.png" 0 $(( ${ACCOUNTS_TOP:-540} * sk )) $(( 460 * sk )) $(( ${ACCOUNTS_HEIGHT:-180} * sk ))
 }
 
 make_first_run() {
   echo "first-run.png"
   launch_app first-run FIRSTRUN=1 NEXTCAL_NOW="$BUSY" NEXTCAL_FAKE_FREE_SPACE=ok NEXTCAL_FAKE_DEPS=missing:brew,clt,firefoxpwa,runtime
-  local id; id="$(wait_window "Calendar Desk" 'Welcome to Calendar Desk!')" || return 1
+  local id; id="$(wait_window "$APP_PID" 'Welcome to Calendar Desk!')" || return 1
   sleep 1
   screencapture -x -o -l "$id" "$OUT/first-run.png"; shrink "$OUT/first-run.png"
 }
@@ -223,10 +420,13 @@ case "${1:-all}" in
   idle) make_idle ;;
   menu) make_menu ;;
   settings) make_settings ;;
+  reminders) make_reminders light; make_reminders dark ;;
+  signal) make_signal ;;
+  compose-signal) WORK2="${FRAMES:-/tmp/cd-frames}"; compose_signal "$WORK2/bar-0.png" "$WORK2/bar-1-${SIGNAL_GLOW_FRAME:-2}.png" "$WORK2/bar-2.png" "$OUT/menubar-signal.png" ;;
   first-run) make_first_run ;;
   dmg) make_dmg ;;
   social) make_social ;;
-  all) make_idle; make_menu; make_settings; make_first_run; make_dmg; make_social ;;
+  all) make_idle; make_menu; make_settings; make_reminders light; make_reminders dark; make_signal; make_first_run; make_dmg; make_social ;;
   -h|--help) sed -n '2,12p' "$0" | sed 's/^# \{0,1\}//' ;;
   *) echo "Unknown step: $1 (try --help)"; exit 2 ;;
 esac

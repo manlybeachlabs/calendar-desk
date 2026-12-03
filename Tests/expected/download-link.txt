@@ -1,0 +1,10 @@
+ok: exit 0
+old: exit 1
+old.md:2: release link does not match VERSION 9.8.7: https://github.com/manlybeachlabs/calendar-desk/releases/download/v9.8.6/CalendarDesk-9.8.6.dmg
+latest: exit 1
+latest.md: no direct Download link for version 9.8.7 (want https://github.com/manlybeachlabs/calendar-desk/releases/download/v9.8.7/CalendarDesk-9.8.7.dmg)
+latest.md:1: release link does not match VERSION 9.8.7: https://github.com/manlybeachlabs/calendar-desk/releases/latest/download/CalendarDesk-9.8.7.dmg
+none: exit 1
+none.md: no direct Download link for version 9.8.7 (want https://github.com/manlybeachlabs/calendar-desk/releases/download/v9.8.7/CalendarDesk-9.8.7.dmg)
+oldtag: exit 1
+oldtag.md:1: release link does not match VERSION 9.8.7: https://github.com/manlybeachlabs/calendar-desk/releases/tag/v9.8.6

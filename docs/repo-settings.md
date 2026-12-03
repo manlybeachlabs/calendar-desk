@@ -8,7 +8,7 @@ To apply on the repository (owner). Description, homepage and topics are applied
 |---|---|
 | Owner and name | `manlybeachlabs/calendar-desk` |
 | Visibility | Public |
-| Description | Google Calendar on your desk: your next meeting in the Mac menu bar with one-click Join, and Google Calendar in its own window. Free and open source. Early release. |
+| Description | The full Google Calendar as a native, local Mac app: its own window and Dock icon, all your Google accounts, your next meeting in the menu bar with one-click Join and reminders. No account, no server of ours. Free and open source. Early release. |
 | Website | `https://manlybeachlabs.com/?utm_source=calendar-desk&utm_medium=github&utm_campaign=readme&utm_content=website` |
 | Default branch | `main` |
 | License | MIT (detected from `LICENSE`) |
@@ -23,7 +23,7 @@ scripts/apply-repo-settings.sh --dry-run   # show the current values, the undo c
 scripts/apply-repo-settings.sh             # apply description, homepage and topics
 ```
 
-The values live in the script; change them there and here together. Before this change the repository had the description "Calendar Desk: Google Calendar as a Mac app", no homepage and no topics.
+The values live in the script; change them there and here together. The description changed on 3 Dec 2026 (README 0.2.0: the full Google Calendar as a Mac app first) and is applied by the owner; the one applied before it was "Google Calendar on your desk: your next meeting in the Mac menu bar with one-click Join, and Google Calendar in its own window. Free and open source. Early release." Before this change the repository had the description "Calendar Desk: Google Calendar as a Mac app", no homepage and no topics.
 
 ## Social preview
 

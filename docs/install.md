@@ -8,7 +8,7 @@ Needs macOS 13 (Ventura) or later. Works on Apple silicon and Intel Macs.
 
 ## Install
 
-1. Go to the [newest release](https://github.com/manlybeachlabs/calendar-desk/releases) and download `CalendarDesk-<version>.dmg` from "Assets".
+1. Download [CalendarDesk-0.2.0.dmg](https://github.com/manlybeachlabs/calendar-desk/releases/download/v0.2.0/CalendarDesk-0.2.0.dmg) (the newest version; other versions and the checksums are on the [releases page](https://github.com/manlybeachlabs/calendar-desk/releases)).
 2. Open the downloaded file. A window shows **Calendar Desk** and an **Applications** folder.
 
    ![The Calendar Desk disk image window](images/dmg.png)
@@ -47,6 +47,8 @@ xattr -dr com.apple.quarantine "/Applications/Calendar Desk.app"
 ```
 
 ## The welcome window
+
+![The welcome window: a welcome line, a row of tiles for the tools that will be installed, and one Install button](images/first-run.png)
 
 One window, one button. The button changes by itself:
 

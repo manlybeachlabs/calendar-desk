@@ -40,9 +40,10 @@ Calendar Desk is a small, free app for people who live in Google Calendar on a M
 **README hero** (the top of the README uses exactly this)
 
 - Headline: Google Calendar on your desk.
-- Sub-line: A free Mac app for people whose day is Google Calendar meetings: your next meeting in the menu bar with a one-click Join, and Google Calendar in its own Mac window, with today's date on its Dock icon.
-- Then the Download button, the badges (latest release, macOS 13+, MIT, free) and the top of the menu (`hero-top.png`, cut from `hero.png`).
-- Below, "Why you'll like it" as jobs: get to every call on time, see your day at a glance, everything for the meeting, Google Calendar as its own Mac app, a calm menu bar, private and free. The benefits below are the short form.
+- Sub-line: The full Google Calendar as a real Mac app: its own window, Dock icon and `⌘Tab`, with all your Google accounts. Your next meeting waits in the menu bar, with one-click Join and a reminder when the call starts.
+- Then one bold line, Native and local: no Calendar Desk account, no Calendar Desk server, the calendar goes only between the Mac and Google under the person's own sign-in, no copy on disk (true to docs/privacy.md; "native" is the Swift app, the Calendar window is Google's web page in a Firefox engine, so never call the window native). Compare with other apps only in general words (no new account, no third-party server), never by name without a source.
+- Then the Download button (it downloads this version's DMG directly), a small line with the version and a link to the release notes, the badges (version, macOS 13+, MIT, free), and the hero picture: the Calendar Desk window (`calendar-window.png`, still to be made) or, until it exists, the top of the menu (`hero-top.png`, cut from `hero.png`).
+- Below, "What you get" as jobs, in this order: the full Google Calendar as a Mac app, all your Google accounts in one place, never miss a meeting (notice, menu bar signal, full-screen reminder), your day in the menu bar with one-click Join, a calm menu bar, private and free. The first two say what the app is; the menu bar and reminders say why it beats a browser tab.
 - Benefit 1 (screenshot `hero.png`): **Always in view.** Your next meeting and the minutes left, in the menu bar. Join in one click.
 - Benefit 2 (screenshot `menu-docs.png`): **Everything for the call.** The agenda, documents and links of a meeting are one click away.
 - Benefit 3 (screenshot `idle-beach.png`): **Quiet when you are done.** No more meetings today? A little beach umbrella replaces the text (a moon at night).

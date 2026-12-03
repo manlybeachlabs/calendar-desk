@@ -98,7 +98,7 @@ gh release create v<version> \
   --prerelease
 ```
 
-Once a release is solid, drop `--prerelease` (or run `gh release edit v<version> --prerelease=false --latest`). The README's Download link points to the [releases page](https://github.com/manlybeachlabs/calendar-desk/releases) because GitHub's `releases/latest` address ignores pre-releases.
+Once a release is solid, drop `--prerelease` (or run `gh release edit v<version> --prerelease=false --latest`). The README's Download button (and the first step of docs/install.md) downloads the disk image of one version directly, `releases/download/v<version>/CalendarDesk-<version>.dmg`, because GitHub's `releases/latest` address ignores pre-releases. **That link changes with each version:** update it in README.md and docs/install.md together with VERSION; `scripts/check-repo.sh` (through `scripts/check-download-link.sh`) fails while it names another version.
 
 After publishing:
 
