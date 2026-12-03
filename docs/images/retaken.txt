@@ -1,17 +1,34 @@
 # Pictures that are current although a file they depend on changed after they were taken: retaken byte for byte the same, or
-# checked: the change did not touch what they show (their text goldens, Tests/expected/menu-* and settings-text.txt, did not change).
+# checked: the change did not touch what they show (their text goldens, shared/tests/expected/menu-* and settings-text.txt, did not change).
 # scripts/check-repo.sh counts the last commit of this file as their date. Add a name only with that check done, in the commit message.
 menu-docs.png
 hero.png
 first-run.png
-# checked 2 Dec 17:30: Tests/expected/menu-* unchanged since 293324b; first-run-text install stage unchanged since e8ca659
+# checked 2 Dec 17:30: shared/tests/expected/menu-* unchanged since 293324b; first-run-text install stage unchanged since e8ca659
 dmg.png
-# checked 2 Dec 17:45: scripts/build-release.sh changed only signing and notarizing, not the disk image's layout or background
+# checked 2 Dec 17:45: apps/macos/scripts/build-release.sh changed only signing and notarizing, not the disk image's layout or background
 first-run.png
 menubar-signal.png
-# retaken 3 Dec 13:55 with scripts/make-screenshots.sh first-run and signal: byte for byte the same (the update work added no word to these)
+# retaken 3 Dec 13:55 with apps/macos/scripts/make-screenshots.sh first-run and signal: byte for byte the same (the update work added no word to these)
 calendar-window.png
 # checked 3 Dec 14:00: the update work changed Settings & More (one switch, one button), not the Calendar window this picture shows
 dmg.png
-# checked 3 Dec 14:00: scripts/build-release.sh now embeds and signs Sparkle and writes the update keys; the disk image's layout and background are unchanged
-# retaken 3 Dec 15:08 with scripts/make-screenshots.sh menu: menu-docs.png came out byte for byte the same (hero.png and hero-top.png changed and are committed)
+# checked 3 Dec 14:00: apps/macos/scripts/build-release.sh now embeds and signs Sparkle and writes the update keys; the disk image's layout and background are unchanged
+# retaken 3 Dec 15:08 with apps/macos/scripts/make-screenshots.sh menu: menu-docs.png came out byte for byte the same (hero.png and hero-top.png changed and are committed)
+# checked 4 Dec: the Mac app's files moved to apps/macos and shared/ (paths and comments changed, nothing that draws these pictures did); their text goldens are unchanged
+accounts.png
+calendar-window.png
+dmg.png
+first-run.png
+fullscreen-dark.png
+fullscreen-light.png
+hero-top.png
+hero.png
+idle-beach.png
+idle-moon.png
+menu-docs.png
+menubar-signal.png
+notice-dark.png
+notice-light.png
+settings.png
+social-preview.png
