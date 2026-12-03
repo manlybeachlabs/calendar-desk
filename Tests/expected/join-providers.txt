@@ -1,3 +1,4 @@
+Bracketed Meet link: Join Google Meet -> https://meet.google.com/xyz-abcd-efg
 Google Meet: Join Google Meet -> https://meet.google.com/abc-defg-hij
 Zoom: Join Zoom -> https://us02web.zoom.us/j/81234567890?pwd=abc
 Teams: Join Microsoft Teams -> https://teams.microsoft.com/l/meetup-join/19%3ameeting_x%40thread.v2/0
@@ -27,3 +28,8 @@ GoTo dashboard: no Join button | links: https://app.goto.com/dashboard
 BlueJeans pricing: no Join button | links: https://www.bluejeans.com/pricing
 Discord channel: no Join button | links: https://discord.com/channels/123/456
 Doc then call: Join Jitsi Meet -> https://meet.jit.si/AcmeRetro | links: https://docs.google.com/document/d/1XyZ/edit
+Zoom with dial-in page first: Join Zoom -> https://us02web.zoom.us/j/81234567890
+Zoom webinar registration: Join Zoom -> https://zoom.us/webinar/register/WN_AbCdEf
+Teams new domain: Join Microsoft Teams -> https://teams.cloud.microsoft/meet/1234567890?p=AbCd
+Teams file (not a call): no Join button | links: https://teams.microsoft.com/l/file/ABC123?tenantId=x
+Webex help (not a call): no Join button | links: https://help.webex.com/en-us/article/abc

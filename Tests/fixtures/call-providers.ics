@@ -204,4 +204,46 @@ DTEND;TZID=Asia/Ho_Chi_Minh:20261201T212500
 SUMMARY:Doc then call
 DESCRIPTION:Notes https://docs.google.com/document/d/1XyZ/edit then join https://meet.jit.si/AcmeRetro
 END:VEVENT
+BEGIN:VEVENT
+UID:call-29@test
+DTSTART;TZID=Asia/Ho_Chi_Minh:20261201T213000
+DTEND;TZID=Asia/Ho_Chi_Minh:20261201T215500
+SUMMARY:Zoom with dial-in page first
+DESCRIPTION:Find your local number: https://us02web.zoom.us/u/kAbCdE\nJoin: https://us02web.zoom.us/j/81234567890
+END:VEVENT
+BEGIN:VEVENT
+UID:call-30@test
+DTSTART;TZID=Asia/Ho_Chi_Minh:20261201T220000
+DTEND;TZID=Asia/Ho_Chi_Minh:20261201T222500
+SUMMARY:Zoom webinar registration
+DESCRIPTION:https://zoom.us/webinar/register/WN_AbCdEf
+END:VEVENT
+BEGIN:VEVENT
+UID:call-31@test
+DTSTART;TZID=Asia/Ho_Chi_Minh:20261201T223000
+DTEND;TZID=Asia/Ho_Chi_Minh:20261201T225500
+SUMMARY:Teams new domain
+DESCRIPTION:https://teams.cloud.microsoft/meet/1234567890?p=AbCd
+END:VEVENT
+BEGIN:VEVENT
+UID:call-32@test
+DTSTART;TZID=Asia/Ho_Chi_Minh:20261201T230000
+DTEND;TZID=Asia/Ho_Chi_Minh:20261201T232500
+SUMMARY:Teams file (not a call)
+DESCRIPTION:https://teams.microsoft.com/l/file/ABC123?tenantId=x
+END:VEVENT
+BEGIN:VEVENT
+UID:call-33@test
+DTSTART;TZID=Asia/Ho_Chi_Minh:20261201T233000
+DTEND;TZID=Asia/Ho_Chi_Minh:20261201T235500
+SUMMARY:Webex help (not a call)
+DESCRIPTION:https://help.webex.com/en-us/article/abc
+END:VEVENT
+BEGIN:VEVENT
+UID:call-34@test
+DTSTART;TZID=Asia/Ho_Chi_Minh:20261201T063000
+DTEND;TZID=Asia/Ho_Chi_Minh:20261201T065500
+SUMMARY:Bracketed Meet link
+DESCRIPTION:Call: [https://meet.google.com/xyz-abcd-efg]
+END:VEVENT
 END:VCALENDAR

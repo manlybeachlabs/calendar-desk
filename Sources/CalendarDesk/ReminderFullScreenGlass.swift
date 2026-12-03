@@ -58,12 +58,19 @@ struct FullScreenGlassB: View {
         r.pill == "now" || r.pill.isEmpty ? "Starting now" : r.pill.prefix(1).uppercased() + r.pill.dropFirst()
     }
     var smallLine: String { total > 1 ? "\(total) meetings starting now" : (card.rows.first.map(Self.pillText) ?? "") }
+    /// The key line: "Return to join · Esc to dismiss · S to snooze". The verb of each key follows its own row (a row without a call link
+    /// opens the event), so mixed rows read "Return to open · 2 to join".
     var hint: String {
-        let single = card.rows.count == 1
-        let verb = card.rows.allSatisfy({ $0.service == nil }) ? "open" : "join"
+        let keys = ["Return", "2", "3"]
+        let verbs = card.rows.prefix(3).map { $0.service == nil ? "open" : "join" }
         var join: String
-        switch card.rows.count { case 1: join = "Return to \(verb)"; case 2: join = "Return or 2 to \(verb)"; default: join = "Return, 2 or 3 to \(verb)" }
-        _ = single
+        if Set(verbs).count <= 1 {
+            let k = Array(keys.prefix(verbs.count))
+            let list = k.count <= 1 ? (k.first ?? "Return") : k.dropLast().joined(separator: ", ") + " or " + k.last!
+            join = "\(list) to \(verbs.first ?? "join")"
+        } else {
+            join = zip(keys, verbs).map { "\($0) to \($1)" }.joined(separator: " · ")
+        }
         var parts = [join, "Esc to dismiss"]
         if card.canSnooze { parts.append("S to snooze") }
         return parts.joined(separator: " · ")
@@ -72,7 +79,7 @@ struct FullScreenGlassB: View {
     var body: some View {
         VStack(spacing: 0) {
             if let first = card.rows.first {
-                Text(Self.startTime(first)).font(.system(size: 128 * f, weight: .thin)).monospacedDigit().foregroundColor(titleColor)
+                Text(Self.startTime(first)).font(.system(size: (card.rows.count > 1 ? 84 : 128) * f, weight: .thin)).monospacedDigit().foregroundColor(titleColor)
                 Text(smallLine).font(.system(size: 22 * f, weight: .medium)).foregroundColor(soft()).padding(.top, 2 * f)
             }
             if card.rows.count == 1, let m = card.rows.first {
@@ -80,7 +87,7 @@ struct FullScreenGlassB: View {
                     .lineLimit(2).minimumScaleFactor(0.6).fixedSize(horizontal: false, vertical: true).padding(.top, 34 * f)
                 detail(m, size: 24 * f).padding(.top, 16 * f)
             } else {
-                VStack(spacing: 26 * f) {
+                VStack(spacing: 18 * f) {
                     ForEach(Array(card.rows.enumerated()), id: \.offset) { i, m in
                         VStack(spacing: 6 * f) {
                             Text(m.title).font(.system(size: 44 * f, weight: .semibold)).foregroundColor(titleColor).lineLimit(1).minimumScaleFactor(0.5)
@@ -88,13 +95,13 @@ struct FullScreenGlassB: View {
                             join(m, index: i).padding(.top, 8 * f)
                         }
                     }
-                }.padding(.top, 34 * f)
+                }.padding(.top, 24 * f)
             }
             HStack(spacing: 14 * f) {
                 if card.rows.count == 1, let m = card.rows.first { join(m, index: 0) }
                 if card.canSnooze { quiet("Snooze 1 minute", actions?.snooze) }
                 quiet(total > 1 ? "Dismiss All" : "Dismiss", actions?.dismiss)
-            }.padding(.top, 40 * f)
+            }.padding(.top, (card.rows.count > 1 ? 28 : 40) * f)
             Text(hint).font(.system(size: 13 * f)).foregroundColor(soft(0.72)).padding(.top, 14 * f)
             if card.more > 0 { Text("+\(card.more) more after Dismiss").font(.system(size: 15 * f)).foregroundColor(soft(0.6)).padding(.top, 10 * f) }
         }

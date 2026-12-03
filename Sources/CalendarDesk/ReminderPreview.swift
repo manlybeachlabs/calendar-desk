@@ -406,6 +406,9 @@ extension ReminderPreview {
             }
             out("busy", one, "Sonoma.heic"); out("pale", one, "iMac Silver.heic")
             out("two", two, "Sonoma.heic"); out("long", long, "Sonoma.heic"); out("more", three, "Sonoma.heic")
+            // the smallest common screen (a 13-inch MacBook Air at its default 1280 x 800): three meetings and "+2 more" must fit
+            let small = CGSize(width: 1280, height: 800)
+            png(host(GlassReminderPicture(card: three, wallpaper: "Sonoma.heic", size: small), dark: dark), dir.appendingPathComponent("glass-B-more-1280-\(sfx).png"), dark: dark)
         }
     }
 }

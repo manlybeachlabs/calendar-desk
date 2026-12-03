@@ -10,9 +10,9 @@ Join button and stays in the event's document links.
 | Provider | Address shape matched | Example | How the shape was checked (3 Dec 2026) |
 |---|---|---|---|
 | Google Meet | `meet.google.com/…` | `meet.google.com/abc-defg-hij` | already supported |
-| Zoom | `*.zoom.us`, `*.zoomgov.com` with `/j/`, `/w/`, `/my/`, `/s/`, `/wc/` | `us02web.zoom.us/j/812…?pwd=…` | already supported; recordings (`/rec/`) are no longer taken for a call |
-| Microsoft Teams | `teams.microsoft.com`, `teams.live.com`, `*.teams.microsoft.us` (GCC High, DoD: `gov.`, `dod.`) | `gov.teams.microsoft.us/l/meetup-join/…` | same path as commercial Teams |
-| Webex, Whereby | `*.webex.com`, `whereby.com` | | already supported |
+| Zoom | `*.zoom.us`, `*.zoomgov.com` with `/j/`, `/w/`, `/my/`, `/s/`, `/wc/`, `/meeting/register/`, `/webinar/register/`; `events.zoom.us` | `us02web.zoom.us/j/812…?pwd=…` | already supported; recordings (`/rec/`) are a document link, the local dial-in page (`/u/…`) is neither |
+| Microsoft Teams | `teams.microsoft.com`, `teams.live.com`, `teams.cloud.microsoft`, `*.teams.microsoft.us` (GCC High, DoD: `gov.`, `dod.`) with `/l/…` (meetup-join and other meeting deep links), `/meet/`, `/meeting/`, `/v2/` | `gov.teams.microsoft.us/l/meetup-join/…` | same path as commercial Teams; Teams file, channel, message, chat, team, app and task links (`/l/file/…`) are not calls |
+| Webex, Whereby | a Webex site (`acme.webex.com/…`; not `help.`, `www.`, `blog.` or the bare host), `whereby.com` | | already supported |
 | GoTo Meeting | `meet.goto.com/<id or name>`, `gotomeet.me/<name>`, `global.gotomeeting.com/join/<id>`, `app.goto.com/meeting/<id>` (or `/join/`) | `meet.goto.com/123456789` | GoTo's help (support.goto.com, "join a meeting in GoTo") says the invite carries a join link and a 9-digit meeting ID; the help page with the URL shape answered 404 to the fetcher. `app.goto.com` is GoTo's whole web app, so only `/meeting/` and `/join/` count |
 | Slack huddle | `app.slack.com/huddle/<team>/<channel>` | `app.slack.com/huddle/T0123ABCD/C0456EFGH` | Slack help "Use huddles in Slack": every huddle has a link (Copy huddle link) meant for calendar invites; the page does not print the address. `app.slack.com/client/…` is the Slack app, never a call |
 | Jitsi Meet | `meet.jit.si/<room>` | `meet.jit.si/AcmeRetro` | the bare host (landing page) is not a call |

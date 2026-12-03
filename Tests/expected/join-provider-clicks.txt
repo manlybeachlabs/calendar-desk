@@ -1,3 +1,4 @@
+join 06:30 – 06:55  Bracketed Meet link -> calendar-app https://meet.google.com/xyz-abcd-efg
 join 07:00 – 07:25  Google Meet -> calendar-app https://meet.google.com/abc-defg-hij
 join 07:30 – 07:55  Zoom -> https://us02web.zoom.us/j/81234567890?pwd=abc
 join 08:00 – 08:25  Teams -> https://teams.microsoft.com/l/meetup-join/19%3ameeting_x%40thread.v2/0
@@ -19,3 +20,6 @@ join 15:30 – 15:55  Discord long invite -> https://discord.com/invite/AbCd
 join 16:00 – 16:25  Skype -> https://join.skype.com/AbCdEfGhIjKl
 join 16:30 – 16:55  FaceTime -> https://facetime.apple.com/join#v=1&p=AbCdEf&k=GhIjKl
 join 21:00 – 21:25  Doc then call -> https://meet.jit.si/AcmeRetro
+join 21:30 – 21:55  Zoom with dial-in page first -> https://us02web.zoom.us/j/81234567890
+join 22:00 – 22:25  Zoom webinar registration -> https://zoom.us/webinar/register/WN_AbCdEf
+join 22:30 – 22:55  Teams new domain -> https://teams.cloud.microsoft/meet/1234567890?p=AbCd

@@ -66,16 +66,14 @@ final class FullScreenController {
     static func backdrop(size: CGSize, dark: Bool) -> NSView {
         let frame = NSRect(origin: .zero, size: size)
         if NSWorkspace.shared.accessibilityDisplayShouldReduceTransparency {
-            let v = NSView(frame: frame); v.wantsLayer = true; v.autoresizingMask = [.width, .height]
-            NSApp.effectiveAppearance.performAsCurrentDrawingAppearance { v.layer?.backgroundColor = NSColor.windowBackgroundColor.cgColor }
+            let v = SolidBackdropView(frame: frame); v.autoresizingMask = [.width, .height]
             return v
         }
         if #available(macOS 26, *) {
             let g = NSGlassEffectView(frame: frame)
             g.style = .regular; g.cornerRadius = 0; g.autoresizingMask = [.width, .height]
-            g.tintColor = dark ? NSColor.black.withAlphaComponent(0.15) : NSColor.white.withAlphaComponent(0.12)
             let holder = GlassBackdropView(frame: frame); holder.autoresizingMask = [.width, .height]
-            holder.glass = g; holder.addSubview(g)
+            holder.glass = g; holder.addSubview(g); holder.viewDidChangeEffectiveAppearance()
             return holder
         }
         let fx = NSVisualEffectView(frame: frame)
@@ -121,8 +119,23 @@ final class FullScreenController {
     }
 }
 
-/// Holds the system glass and the SwiftUI content next to each other (the content is a plain subview, drawn over the glass).
+/// Holds the system glass and the SwiftUI content next to each other (the content is a plain subview, drawn over the glass). The glass's
+/// light tint follows the appearance, also when it changes while the reminder is up (Auto appearance at sunset).
 final class GlassBackdropView: NSView {
     var glass: NSView?
     func addContent(_ v: NSView) { addSubview(v) }
+    override func viewDidChangeEffectiveAppearance() {
+        super.viewDidChangeEffectiveAppearance()
+        if #available(macOS 26, *), let g = glass as? NSGlassEffectView {
+            g.tintColor = Brand.isDark(effectiveAppearance) ? NSColor.black.withAlphaComponent(0.15) : NSColor.white.withAlphaComponent(0.12)
+        }
+    }
+}
+
+/// Reduce Transparency: a solid window background that follows the appearance.
+final class SolidBackdropView: NSView {
+    override init(frame: NSRect) { super.init(frame: frame); wantsLayer = true }
+    required init?(coder: NSCoder) { fatalError() }
+    override var wantsUpdateLayer: Bool { true }
+    override func updateLayer() { effectiveAppearance.performAsCurrentDrawingAppearance { layer?.backgroundColor = NSColor.windowBackgroundColor.cgColor } }
 }

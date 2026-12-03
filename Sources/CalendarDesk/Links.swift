@@ -22,10 +22,19 @@ private func isDigits(_ s: String) -> Bool { !s.isEmpty && s.allSatisfy(\.isNumb
 /// A document link (Docs, Figma, Notion, Slack canvases, ...) is never on this list, so it is never taken for a call.
 let callProviders: [CallProvider] = [
     CallProvider(name: "Google Meet", hosts: ["meet.google.com"]),
+    // Zoom: meetings, personal rooms, webinars and their registration pages; events.zoom.us is Zoom Events. Other zoom.us pages (local
+    // dial-in numbers /u/..., recordings /rec/...) are not calls; extractLinks keeps only the recordings among them.
     CallProvider(name: "Zoom", hosts: ["zoom.us", "zoomgov.com"], path: { p in
-        let s = segments(p); return s.first.map { ["j", "w", "my", "s", "wc"].contains($0) } ?? false }),
-    CallProvider(name: "Microsoft Teams", hosts: ["teams.microsoft.com", "teams.live.com", "teams.microsoft.us"]),
-    CallProvider(name: "Webex", hosts: ["webex.com"]),
+        let s = segments(p); guard let a = s.first else { return false }
+        return ["j", "w", "my", "s", "wc"].contains(a) || (["meeting", "webinar"].contains(a) && s.dropFirst().first == "register") }),
+    CallProvider(name: "Zoom", hosts: ["events.zoom.us"], path: { !segments($0).isEmpty }),
+    // Teams: meeting links (/l/meetup-join/..., /meet/..., /meeting/..., /v2/?meetingjoin=...), never files, channels, chats or apps (/l/file/...)
+    CallProvider(name: "Microsoft Teams", hosts: ["teams.microsoft.com", "teams.live.com", "teams.microsoft.us", "teams.cloud.microsoft"], path: { p in
+        let s = segments(p); guard let a = s.first else { return false }
+        let notCalls: Set<String> = ["file", "channel", "message", "chat", "team", "entity", "app", "task"]
+        return (a == "l" && !notCalls.contains(s.dropFirst().first ?? "file")) || ["meet", "meeting", "v2"].contains(a) }),
+    // Webex: a site's meeting pages (acme.webex.com/meet/..., /join/..., /acme/j.php?MTID=...); help and the company's own site are not calls
+    CallProvider(name: "Webex", hosts: ["webex.com"], path: { p in !segments(p).isEmpty }),
     CallProvider(name: "Whereby", hosts: ["whereby.com"]),
     // GoTo Meeting: meet.goto.com/<id>, global.gotomeeting.com/join/<id>, app.goto.com/meeting/<id>, gotomeet.me/<name>
     CallProvider(name: "GoTo Meeting", hosts: ["meet.goto.com", "gotomeet.me"], path: { !segments($0).isEmpty }),
@@ -45,9 +54,17 @@ let callProviders: [CallProvider] = [
 
 func callProvider(for url: URL) -> CallProvider? {
     guard let scheme = url.scheme?.lowercased(), scheme == "https" || scheme == "http", let host = url.host?.lowercased() else { return nil }
+    if ["webex.com", "www.webex.com", "help.webex.com", "blog.webex.com"].contains(host) { return nil }   // Webex's own site, not a meeting
     return callProviders.first { p in
         p.hosts.contains { host == $0 || host.hasSuffix("." + $0) } && (p.path?(url.path) ?? true)
     }
+}
+
+/// A Zoom page that is neither a call nor worth keeping as a link (local dial-in numbers and the like); recordings stay.
+func isZoomNonCall(_ url: URL) -> Bool {
+    let host = (url.host ?? "").lowercased()
+    guard ["zoom.us", "zoomgov.com"].contains(where: { host == $0 || host.hasSuffix("." + $0) }) else { return false }
+    return segments(url.path).first != "rec"
 }
 
 /// True for a call link: it gets a Join button and is left out of the event's document links.
@@ -66,7 +83,7 @@ func extractLinks(description: String, location: String, attachments: [(title: S
 
     func add(_ raw: String, title: String?) {
         guard let url = cleanedURL(raw), let host = url.host?.lowercased() else { return }
-        if isJoinURL(url) || host == "calendar.google.com" || host == "accounts.google.com" || host == "support.google.com" { return }
+        if isJoinURL(url) || isZoomNonCall(url) || host == "calendar.google.com" || host == "accounts.google.com" || host == "support.google.com" { return }
         let key = host + url.path.trimmingCharacters(in: CharacterSet(charactersIn: "/")) + (url.query.map { "?" + $0 } ?? "")
         guard seen.insert(key).inserted else { return }
         let label = title.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) } ?? ""

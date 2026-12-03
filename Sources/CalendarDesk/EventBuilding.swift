@@ -5,11 +5,8 @@ import Foundation
 func findJoinURL(in text: String) -> URL? {
     guard let re = try? NSRegularExpression(pattern: "https?://[^\\s<>\"\\\\]+") else { return nil }
     let ns = text as NSString
-    let urls: [URL] = re.matches(in: text, range: NSRange(location: 0, length: ns.length)).compactMap {
-        var s = ns.substring(with: $0.range)
-        while let l = s.last, ".,)>;".contains(l) { s.removeLast() }
-        return URL(string: s)
-    }
+    // cleanedURL trims trailing punctuation ("[https://meet.google.com/x]", "...x:"), decodes entities and unwraps Google redirects
+    let urls: [URL] = re.matches(in: text, range: NSRange(location: 0, length: ns.length)).compactMap { cleanedURL(ns.substring(with: $0.range)) }
     return urls.first(where: isJoinURL)
 }
 
