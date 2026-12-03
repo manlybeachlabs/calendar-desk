@@ -60,7 +60,7 @@ X counts any link as 23 characters. The counts below are the text without the li
 >
 > Why do it this way? No Google Cloud project or OAuth setup for you to create, and expanded repeating events come for free. If this early release works out, I would like to look at an extension mode that reads the calendar page you already have open, so no private requests are needed. That is a plan, not started, with no date.
 >
-> How it is built: Swift and AppKit, no dependencies. A built-in iCal and repeat-rule parser for events from an iCal source. Golden-file tests with a fake clock and time zone, so no network and no Google account are needed to run them. The live calls and the windows are checked by hand. Install is a DMG, ad-hoc signed and not notarized yet, so macOS asks you to confirm the first open. Live mode needs Homebrew, Firefox PWA and the Firefox engine; a welcome window installs what is missing in a Terminal window you can watch, after you click.
+> How it is built: Swift and AppKit, no dependencies. A built-in iCal and repeat-rule parser for events from an iCal source. Golden-file tests with a fake clock and time zone, so no network and no Google account are needed to run them. The live calls and the windows are checked by hand. Install is a DMG, signed with a Developer ID and notarized by Apple (0.2.0), so macOS only asks the usual one-time question on the first open. Live mode needs Homebrew, Firefox PWA and the Firefox engine; a welcome window installs what is missing in a Terminal window you can watch, after you click.
 >
 > What I would like feedback on: is the unofficial route acceptable to you, and what would you do instead? Does it work with your Workspace account? What breaks on your Mac? Code and notes on how it works: the repo, docs/how-it-works.md.
 
@@ -96,7 +96,7 @@ Check the subreddit's rules on self-promotion first, and post only if they allow
 > - It is an early release. Mac only, macOS 13 or later.
 > - Live mode is unofficial. It uses Google's web endpoint with your own sign-in, may break at any time and may conflict with Google's API terms.
 > - Live mode needs a few free tools (Homebrew, Firefox PWA, the Firefox engine). A welcome window shows what is missing and installs it in Terminal after you click.
-> - It is not notarized yet, so macOS asks you to confirm the first open.
+> - Version 0.2.0 is signed and notarized by Apple: macOS only asks the usual one-time question the first time you open it.
 >
 > Code and download: https://github.com/manlybeachlabs/calendar-desk?utm_source=calendar-desk&utm_medium=community&utm_campaign=launch&utm_content=github
 >

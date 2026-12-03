@@ -1,6 +1,6 @@
 # What's next for Calendar Desk
 
-Calendar Desk is an early release. Version 0.2.0 brought the first two directions of this list: reminders before a meeting and several calendars and accounts. Here is where we would like to take it next. These are plans, never promises: there are no dates, the order can change, and an idea can be dropped if it does not work out. What the app does today is in the [README](../README.md) and the [CHANGELOG](../CHANGELOG.md).
+Calendar Desk is an early release. Version 0.2.0 brought the first two directions of this list: reminders before a meeting and several calendars and accounts, and it is the first release signed and notarized by Apple. Here is where we would like to take it next. These are plans, never promises: there are no dates, the order can change, and an idea can be dropped if it does not work out. What the app does today is in the [README](../README.md) and the [CHANGELOG](../CHANGELOG.md).
 
 ## Profiles and AI agents
 
@@ -12,7 +12,6 @@ Calendar Desk is an early release. Version 0.2.0 brought the first two direction
 
 - An idea: an extension mode that reads the calendar page you already have open, so no private API requests are needed (not started, no date).
 - A Homebrew cask, so one `brew install` line installs it.
-- Releases notarized by Apple, so the first open needs no extra clicks (in progress, no date; releases so far are not notarized).
 - A choice of engine for the Calendar Desk window, other than Firefox PWA.
 
 ## Ask for something

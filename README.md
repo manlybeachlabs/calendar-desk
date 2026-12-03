@@ -77,7 +77,7 @@ Calendar Desk is an **early release**, not affiliated with Google. Its live mode
 
 ## Download
 
-**[Download Calendar Desk 0.2.0 for Mac](https://github.com/manlybeachlabs/calendar-desk/releases/download/v0.2.0/CalendarDesk-0.2.0.dmg)**, drag it onto Applications and open it. A welcome window then installs the free tools live mode needs (about 1.5 GB plus Homebrew; you need your Mac's administrator password) and helps you sign in to Google. Releases are not notarized by Apple yet, so macOS asks you to approve the app once: on macOS 15 and later, **Open Anyway** in System Settings > Privacy & Security, then enter your Mac password. Every step: [install guide](docs/install.md).
+**[Download Calendar Desk 0.2.0 for Mac](https://github.com/manlybeachlabs/calendar-desk/releases/download/v0.2.0/CalendarDesk-0.2.0.dmg)**, drag it onto Applications and open it. A welcome window then installs the free tools live mode needs (about 1.5 GB plus Homebrew; you need your Mac's administrator password) and helps you sign in to Google. Version 0.2.0 is signed and notarized by Apple, so macOS only asks the usual one-time question about an app downloaded from the internet. (If macOS ever blocks an older, unsigned build: **Open Anyway** in System Settings > Privacy & Security, then enter your Mac password.) Every step: [install guide](docs/install.md).
 
 ## What's next
 

@@ -80,7 +80,7 @@ Calendar Desk sets Firefox so that ⌘Q quits without asking. If Firefox asks wh
 
 ## macOS will not open Calendar Desk
 
-Until a release is notarized by Apple, macOS asks you to approve Calendar Desk in System Settings:
+Calendar Desk 0.2.0 is notarized by Apple: macOS only asks once whether to open an app downloaded from the internet. If macOS blocks it instead (an older build that is not notarized, or a copy you built yourself), approve it in System Settings:
 
 1. Double-click **Calendar Desk** and click **Done** (not Move to Trash).
 2. Open **System Settings > Privacy & Security**, scroll to **Security**, and click **Open Anyway** next to "Calendar Desk was blocked".

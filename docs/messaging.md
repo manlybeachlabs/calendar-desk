@@ -124,7 +124,7 @@ Shipped in 0.2.0: reminders before a meeting and several calendars and Google ac
 
 1. Profiles like Slack workspaces, and AI agents: agent-browser and a `cdesk` command line tool.
 2. Planned: an extension mode that reads the calendar page you already have open, so no private API requests are needed (not started, no date).
-3. A Homebrew cask, notarized releases (in progress, no date; builds so far are not notarized), and a choice of engine instead of Firefox PWA.
+3. A Homebrew cask and a choice of engine instead of Firefox PWA. (Notarized by Apple: 0.2.0 is, and its notes say so.)
 
 ## Release notes 0.2.0
 
@@ -162,9 +162,9 @@ Google Calendar on your desk. Calendar Desk gives your Google Calendar its own M
 - Mac only, macOS 13 or later, Apple silicon and Intel. No auto-update: download the next version.
 - Early release: rough edges are likely. Please tell us in an issue.
 
-**Signing:** this build is signed ad hoc and is not notarized, so macOS asks you to confirm the first open. See the install guide: https://github.com/manlybeachlabs/calendar-desk/blob/main/docs/install.md
+**Signing:** this build is signed with a Developer ID and notarized by Apple (checked with `spctl`: Notarized Developer ID), so macOS only asks the usual one-time question when you first open it. See the install guide: https://github.com/manlybeachlabs/calendar-desk/blob/main/docs/install.md
 
-**Check your download:** the SHA-256 is in the attached `.sha256` file (`shasum -a 256 -c CalendarDesk-0.2.0.dmg.sha256`).
+**Check your download:** the SHA-256 is in the attached `SHA256SUMS` file (`shasum -a 256 -c SHA256SUMS`).
 
 **Thanks** to the Firefox PWA project, whose free and open source tool lets Google Calendar run as its own Mac app, and to Homebrew. Bug reports, ideas and pull requests are welcome.
 

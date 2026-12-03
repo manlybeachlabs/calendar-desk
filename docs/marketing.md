@@ -29,7 +29,7 @@ Positioning, the voice, and the rules for links. Words for readers are in [messa
 - Live mode needs free tools that a welcome window installs on your click (Homebrew, Apple's developer tools, Firefox PWA, the Firefox engine, whichever are missing). Without them, Calendar Desk cannot show your calendar.
 - Live mode is **unofficial**: it uses Google's web endpoint with your own sign-in, may conflict with Google's API terms, may stop working at any time, and is used at your own risk.
 - It shows today and tomorrow, and it does not create or edit events.
-- Early release: expect rough edges. Not notarized by Apple yet unless a release says so.
+- Early release: expect rough edges. Say "notarized by Apple" only for a release whose notes say so (0.2.0 is the first one, checked with `spctl`).
 
 **Alternatives, named fairly.** We have not compared them in detail recently; check their own pages for what they do today. Their names belong to their owners.
 
