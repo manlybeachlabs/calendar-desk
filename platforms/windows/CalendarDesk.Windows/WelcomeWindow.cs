@@ -201,7 +201,7 @@ public sealed class WelcomeWindow : Window
         if (_checking) return;
         _checking = true;
         var profile = _m.Pwa.ProfileDir();
-        Task.Run(() => Fingerprint(profile)).ContinueWith(t => { Dispatcher.Invoke(() => { _checking = false; AfterCheck(t.Result); }); });
+        Task.Run(() => Fingerprint(profile)).ContinueWith(t => { Dispatcher.Invoke(() => { _checking = false; AfterCheck(t.IsFaulted ? null : t.Result); }); });
     }
 
     void AfterCheck(string? fp)

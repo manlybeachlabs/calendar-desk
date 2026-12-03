@@ -60,10 +60,23 @@ public sealed class Pwa
     string OwnSiteFile => Path.Combine(_ctx.ConfigDir, "calendar-site-id");
 
     /// <summary>The web app this program made (its id is kept in the settings folder). Setup and uninstall touch only this one, never a web app the person made.</summary>
-    public (string Id, string Profile, string Name)? OwnSite() =>
-        Site(File.Exists(OwnSiteFile) ? File.ReadAllText(OwnSiteFile).Trim() : "none");
+    public (string Id, string Profile, string Name)? OwnSite()
+    {
+        if (File.Exists(OwnSiteFile) && FindSite(File.ReadAllText(OwnSiteFile).Trim(), null) is { } known) return known;
+        // an older install (before the id was kept): the one web app that carries our name, only when Welcome installed firefoxpwa
+        if (Env.Get("NEXTCAL_PWA_DIR") == null && !InstalledByUs) return null;
+        if (FindSite(null, AppName) is { } adopt)
+        {
+            try { Directory.CreateDirectory(_ctx.ConfigDir); File.WriteAllText(OwnSiteFile, adopt.Id + "\n"); } catch (IOException) { }
+            return adopt;
+        }
+        return null;
+    }
 
-    public (string Id, string Profile, string Name)? Site(string? onlyId = null)
+    /// <summary>The Calendar window of this program. Never a web app the person made themselves, even when it shows Google Calendar too.</summary>
+    public (string Id, string Profile, string Name)? Site() => OwnSite();
+
+    (string Id, string Profile, string Name)? FindSite(string? onlyId, string? onlyName)
     {
         try
         {
@@ -73,10 +86,11 @@ public sealed class Pwa
             {
                 if (onlyId != null && id != onlyId) continue;
                 if (v is not JsonObject s || s["profile"] is not JsonValue pv || !pv.TryGetValue<string>(out var prof)) continue;
+                var name = (s["config"] as JsonObject)?["name"]?.ToString() ?? "";
+                if (onlyName != null && name != onlyName) continue;
                 var doc = (s["config"] as JsonObject)?["document_url"]?.ToString() ?? "";
                 var start = (s["manifest"] as JsonObject)?["start_url"]?.ToString() ?? "";
-                if ((doc + " " + start).Contains("calendar.google.com"))
-                    return (id, Path.Combine(BaseDir(), "profiles", prof), (s["config"] as JsonObject)?["name"]?.ToString() ?? "Calendar");
+                if ((doc + " " + start).Contains("calendar.google.com")) return (id, Path.Combine(BaseDir(), "profiles", prof), name.Length > 0 ? name : "Calendar");
             }
         }
         catch (Exception e) when (e is IOException or System.Text.Json.JsonException or InvalidOperationException) { }
@@ -299,7 +313,11 @@ public sealed class Pwa
         try { pwa.QuitWindow(); } catch (Exception e) when (e is InvalidOperationException or System.ComponentModel.Win32Exception) { }
         var own = pwa.OwnSite();
         if (pwa.BinaryPath() is { } bin && own is { } site) Run(bin, new[] { "site", "uninstall", "--quiet", site.Id }, timeoutMs: 60_000);
-        if (own is { } o2) { try { if (Directory.Exists(o2.Profile)) Directory.Delete(o2.Profile, true); } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { } }
+        if (own is { } o2)
+        {
+            if (pwa.BinaryPath() is { } bin2) Run(bin2, new[] { "profile", "remove", Path.GetFileName(o2.Profile) }, timeoutMs: 60_000);
+            try { if (Directory.Exists(o2.Profile)) Directory.Delete(o2.Profile, true); } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
+        }
         // firefoxpwa and its data go only when Welcome installed it AND no other web app of the person's is left in it
         if (ours && !pwa.OtherSitesLeft())
         {
