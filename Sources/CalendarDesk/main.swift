@@ -30,6 +30,7 @@ import Cocoa
 // Environment (tests): NEXTCAL_ICS_FILES="path|Calendar|address|#rrggbb[|calendar id];..." loads fake accounts (overrides NEXTCAL_ICS_FILE), NEXTCAL_FAKE_ACCOUNTS="200:a@example.com,200:b@example.org,401" fakes the account discovery,
 //                      NEXTCAL_ICS_FILE=<path or url> uses only that ICS source,
 //                      NEXTCAL_NOW=<ISO 8601> fakes the current time, NEXTCAL_TZ=<zone id> fixes the time zone, NEXTCAL_DEBUG=1 logs the status item frame,
+//                      NEXTCAL_APPEARANCE=dark|light fixes the app's own appearance (evidence pictures; the Mac's setting is untouched)
 //                      NEXTCAL_HOME=<folder> keeps settings there instead of ~/.config/manly-calendar,
 //                      NEXTCAL_OPEN_LOG=<file> appends the URL of every page the app would open instead of opening it, NEXTCAL_ALLOW_CAPTURE=1 lets screenshots see the reminder panels,
 //                      NEXTCAL_FAKE_DEPS=ready|missing|missing:brew,clt,firefoxpwa,runtime forces the requirements check, NEXTCAL_FAKE_SESSION=<file> fakes a Google sign-in while the file exists,
@@ -104,6 +105,8 @@ if CommandLine.arguments.contains("--login-approval-text") {   // the Open at lo
 }
 
 let app = NSApplication.shared
+// NEXTCAL_APPEARANCE=dark|light (developers only): the app's own appearance for evidence pictures, without changing the Mac's setting
+switch ProcessInfo.processInfo.environment["NEXTCAL_APPEARANCE"] { case "dark": app.appearance = NSAppearance(named: .darkAqua); case "light": app.appearance = NSAppearance(named: .aqua); default: break }
 app.setActivationPolicy(.accessory)
 let delegate = AppDelegate()
 app.delegate = delegate
