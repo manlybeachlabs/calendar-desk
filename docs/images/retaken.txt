@@ -14,3 +14,4 @@ calendar-window.png
 # checked 3 Dec 14:00: the update work changed Settings & More (one switch, one button), not the Calendar window this picture shows
 dmg.png
 # checked 3 Dec 14:00: scripts/build-release.sh now embeds and signs Sparkle and writes the update keys; the disk image's layout and background are unchanged
+# retaken 3 Dec 15:08 with scripts/make-screenshots.sh menu: menu-docs.png came out byte for byte the same (hero.png and hero-top.png changed and are committed)

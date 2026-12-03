@@ -41,6 +41,7 @@ import Cocoa
 TestEnvironment.apply(info: Bundle.main.infoDictionary, bundleID: Bundle.main.bundleIdentifier)   // test builds only (Updates.swift)
 
 if let tz = ProcessInfo.processInfo.environment["NEXTCAL_TZ"], let zone = TimeZone(identifier: tz) { NSTimeZone.default = zone }   // tests: fixed time zone
+BundledFirefoxPWA.exportForChildren()   // our own firefoxpwa (Contents/Helpers) needs to be told where its files are
 
 // CalendarDesk --migrate-test <old folder> <new folder>: runs the one-time copy from the early build's folder, prints what it copied
 if let i = CommandLine.arguments.firstIndex(of: "--migrate-test") {
@@ -188,6 +189,20 @@ if let i = CommandLine.arguments.firstIndex(of: "--open-link") {   // the click 
 }
 if CommandLine.arguments.contains("--print-admin-script") { print(AdminSteps.rootScript(user: "someone"), terminator: ""); exit(0) }   // the administrator steps (root), to read
 if CommandLine.arguments.contains("--print-install-script") { print(Requirements.installScript(items: Requirements.missing()), terminator: ""); exit(0) }
+if CommandLine.arguments.contains("--bundled-firefoxpwa-table") {   // the variables our own firefoxpwa gets, and the app file's starter with them
+    let helpers = "/Applications/Calendar Desk.app/Contents/Helpers", data = "/Applications/Calendar Desk.app/Contents/Resources/firefoxpwa"
+    for bin in [helpers + "/firefoxpwa", "/opt/homebrew/bin/firefoxpwa", "/usr/local/bin/firefoxpwa"] {
+        let e = BundledFirefoxPWA.environment(bin: bin, helpers: helpers, dataDir: data)
+        print("\(bin): " + (e.isEmpty ? "no variables" : e.sorted { $0.key < $1.key }.map { "\($0.key)=\($0.value)" }.joined(separator: " ")))
+    }
+    for (b, h) in [("2.20.1", "2.20.1"), ("2.20.1", "2.20.0"), ("2.20.1", "2.21.0"), ("2.20.1", "2.20.1_1")] {
+        print("ours \(b), Homebrew's \(h): \(preferredFirefoxPWA(bundled: b, homebrew: h).rawValue)")
+    }
+    print("-- starter with our firefoxpwa")
+    print(engineLoaderScript(siteID: "SITE", firefoxpwa: helpers + "/firefoxpwa", bundleID: "com.manlybeachlabs.calendar",
+                             env: BundledFirefoxPWA.environment(bin: helpers + "/firefoxpwa", helpers: helpers, dataDir: data)), terminator: "")
+    exit(0)
+}
 if CommandLine.arguments.contains("--check-requirements") {
     let m = Requirements.missing()
     print(m.isEmpty ? "ready" : "missing: " + m.map { $0.rawValue }.joined(separator: ", ")); exit(m.isEmpty ? 0 : 1)

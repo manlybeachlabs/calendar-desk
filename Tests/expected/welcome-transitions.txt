@@ -22,7 +22,7 @@ password explanation, only firefoxpwa and the engine, first time: absent | statu
 password explanation, only firefoxpwa and the engine, after the password window was cancelled: absent | status: macOS's password window was cancelled. Press Install to try again.
 password explanation, only firefoxpwa and the engine, after a failure: absent | status: Homebrew did not install.
 password explanation, only firefoxpwa and the engine, after the setup was stopped: absent | status: The setup was stopped. Press Install to start again.
-password explanation, only the engine, first time: absent | status: First, a few free tools.
+password explanation, only the engine, first time: absent | status: First, one free download.
 password explanation, only the engine, after the password window was cancelled: absent | status: macOS's password window was cancelled. Press Install to try again.
 password explanation, only the engine, after a failure: absent | status: Homebrew did not install.
 password explanation, only the engine, after the setup was stopped: absent | status: The setup was stopped. Press Install to start again.

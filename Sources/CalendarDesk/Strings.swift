@@ -42,6 +42,11 @@ enum Strings {
     static let storageURL = "x-apple.systempreferences:com.apple.settings.Storage"
 
     static let installLine = "First, a few free tools."
+    /// The usual install (Calendar Desk carries firefoxpwa): Mozilla's Firefox is the one thing to download.
+    static let engineOnlyLine = "First, one free download."
+    static let engineOnlyNote = "Takes a minute or two."
+    static func onlyEngine(_ missing: [Requirement]) -> Bool { missing == [.runtime] }
+    static func installLine(_ missing: [Requirement]) -> String { onlyEngine(missing) ? engineOnlyLine : installLine }
     /// Apple's tools and Homebrew install into the Mac's system folders: only they need the Mac password.
     static func needsPassword(_ missing: [Requirement]) -> Bool { missing.contains(.clt) || missing.contains(.brew) }
     static let installNote = "Can take a while."
@@ -78,8 +83,8 @@ enum Strings {
     /// Apple's Developer Tools are free but not open source as a package, so "open source" is only said when they are not in the list.
     static func reassure(_ missing: [Requirement]) -> String {
         // the Mac password is asked only for Apple's tools and Homebrew
-        "All " + (missing.contains(.clt) ? "" : "open source and ") + "well known."
-
+        if onlyEngine(missing) { return "Free and open source, straight from Mozilla." }
+        return "All " + (missing.contains(.clt) ? "" : "open source and ") + "well known."
     }
     static let waitingLine = "Installing in Terminal…"
     static let waitingNoStep = "Follow the steps in Terminal."
@@ -98,13 +103,15 @@ enum Strings {
         case "brew": return "Homebrew did not install."
         case "pwa": return "Firefox PWA did not install."
         case "runtime": return "The Firefox engine did not download. Try again."
+        case "mozilla": return "Mozilla's download site did not answer. Try again later."
+        case "disk": return "Your Mac is out of space. Free some space and try again."
         case "stopped": return "The setup was stopped. Press Install to start again."
         case "admin-cancelled": return "macOS's password window was cancelled. Press Install to try again."
         default: return "That did not finish. Try again."
         }
     }
     /// The reasons the script can write, for the golden.
-    static let failureReasons = ["admin", "admin-cancelled", "network", "clt-cancelled", "clt-timeout", "brew", "pwa", "runtime", "stopped"]
+    static let failureReasons = ["admin", "admin-cancelled", "network", "clt-cancelled", "clt-timeout", "brew", "pwa", "runtime", "mozilla", "disk", "stopped"]
     static let failureNote = "The setup log in the settings folder shows what went wrong."
     /// Only these reasons have something to read in Terminal (the others already say what to do).
     static func failureHasNote(_ reason: String?) -> Bool { ["brew", "pwa", "runtime", "clt-timeout"].contains(reason ?? "") || !failureReasons.contains(reason ?? "") }
@@ -123,13 +130,15 @@ enum Strings {
     static let errorInstaller = "Couldn't prepare the installer. Please try again."
     /// First line the Terminal window prints.
     static let terminalWelcome = "Setting up Calendar Desk. This takes a while. You can leave it running."
+    /// The same first line when only Mozilla's Firefox is downloaded (the usual install): the Welcome window says "a minute or two".
+    static let terminalWelcomeEngineOnly = "Setting up Calendar Desk. This takes a minute or two."
 
     /// `step`: the line for the waiting note, already worked out from the step marker. `failure`: the reason word of the last run.
     static func look(_ stage: WelcomeStage, missing: [Requirement], step: String? = nil, appleStep: Bool = false, failure: String? = nil, returning: Bool = false) -> WelcomeLook {
         let signLine = returning ? signInAgainLine : signInLine
         switch stage {
         case .moveFirst: return WelcomeLook(line: moveFirstLine)
-        case .install: return WelcomeLook(line: installLine, tiles: missing, button: installButton, note: needsPassword(missing) ? nil : installNote, why: passwordWhy(missing), smallPrint: reassure(missing))
+        case .install: return WelcomeLook(line: installLine(missing), tiles: missing, button: installButton, note: needsPassword(missing) ? nil : (onlyEngine(missing) ? engineOnlyNote : installNote), why: passwordWhy(missing), smallPrint: reassure(missing))
         case .installFailed: return WelcomeLook(line: failureLine(failure), tiles: missing, button: installButton, note: failureHasNote(failure) ? failureNote : nil, tileCaptions: false, why: passwordWhy(missing))   // names only on a second look: the explanation takes the captions' words, so the stage stays within 45
         case .lowSpace: return WelcomeLook(line: lowSpaceLine, button: storageButton, note: lowSpaceNote)
         case .installing: return WelcomeLook(title: installingTitle, tiles: [], button: nil)

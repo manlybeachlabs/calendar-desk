@@ -18,7 +18,7 @@ Use the [issue templates](https://github.com/manlybeachlabs/calendar-desk/issues
 
 ## Build and test
 
-You need macOS 13 or later and the Xcode command line tools (`xcode-select --install`). The one package dependency, Sparkle, is fetched by `swift build`.
+You need macOS 13 or later and the Xcode command line tools (`xcode-select --install`). The one package dependency, Sparkle, is fetched by `swift build`. Building a release also builds firefoxpwa from source, which needs Rust's rustup (<https://rustup.rs>). `scripts/build-firefoxpwa.sh` does it with a pinned version, source checksum and Rust, and `FIREFOXPWA_DIR=<folder>` reuses a firefoxpwa you built before. A build without it is a developer build: it still offers the older Homebrew route in the welcome window.
 
 ```bash
 swift build -c release     # build
@@ -45,7 +45,7 @@ Honest limits: the Google endpoint is unofficial, may conflict with Google's API
 - Keep the menu bar title short: a crowded menu bar hides long items (macOS puts them behind the « chevron).
 - Links to Manly Beach Labs and X must go through `utmURL` in `Sources/CalendarDesk/Links+Brand.swift` and follow [docs/marketing.md](docs/marketing.md).
 - Scripts are plain bash; `bash -n scripts/*.sh` must pass.
-- Test the welcome window without installing anything: `NEXTCAL_FAKE_DEPS=missing:brew,clt,firefoxpwa,runtime` (or `ready`) fakes the requirements check, `NEXTCAL_FAKE_SESSION` fakes a sign-in, and `NEXTCAL_OPEN_LOG` records the install script instead of opening Terminal. Do not run the real install in tests.
+- Test the welcome window without installing anything: `NEXTCAL_FAKE_DEPS=missing:brew,clt,firefoxpwa,runtime` (or `missing:runtime`, which is what a release build shows, or `ready`) fakes the requirements check, `NEXTCAL_FAKE_SESSION` fakes a sign-in, and `NEXTCAL_OPEN_LOG` records the install script instead of opening Terminal. Do not run the real install in tests.
 - Keep live mode gentle: no shorter polling interval and no retries on HTTP 401, 403 or 429 (it pauses instead). It is unofficial, so every change to it is read with the [data flow in docs/how-it-works.md](docs/how-it-works.md) in mind. Keep the "Read this first" block of the README true.
 - Keep the app free of analytics, tracking and background network calls other than the calendar requests and the daily update check (Sparkle's download of the feed, no profile). A change that adds any needs a clear discussion first.
 

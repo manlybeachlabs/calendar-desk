@@ -95,7 +95,7 @@ Check the subreddit's rules on self-promotion first, and post only if they allow
 > Things you should know before you try it:
 > - It is an early release. Mac only, macOS 13 or later.
 > - Live mode is unofficial. It uses Google's web endpoint with your own sign-in, may break at any time and may conflict with Google's API terms.
-> - Live mode needs a few free tools (Homebrew, Firefox PWA, the Firefox engine). A welcome window shows what is missing and installs it in Terminal after you click.
+> - Live mode needs Mozilla's Firefox, one free download. A welcome window shows it and installs it after you click: no administrator account, no Mac password.
 > - Version 0.2.0 is signed and notarized by Apple: macOS only asks the usual one-time question the first time you open it.
 >
 > Code and download: https://github.com/manlybeachlabs/calendar-desk?utm_source=calendar-desk&utm_medium=community&utm_campaign=launch&utm_content=github

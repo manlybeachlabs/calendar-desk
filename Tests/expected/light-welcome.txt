@@ -1,0 +1,8 @@
+-- install
+   title: Welcome to Calendar Desk!
+   line: First, one free download.
+   button: Install
+   note: Takes a minute or two.
+   tile: Firefox engine | From Mozilla | icon globe
+   small print: Free and open source, straight from Mozilla.
+   visible words: 24 (BUDGET install ≤ 45)

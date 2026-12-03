@@ -1,0 +1,2 @@
+firefoxpwa there, Homebrew absent, no engine: missing: runtime
+firefoxpwa there, Homebrew present, no engine: missing: runtime
