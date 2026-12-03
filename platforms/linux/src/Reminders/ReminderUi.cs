@@ -16,6 +16,7 @@ public sealed class ReminderUi
     readonly HashSet<string> _notified = new();
     readonly List<Gtk.Window> _cover = new();
     string _coverSig = "";
+    readonly List<Gtk.EventControllerKey> _keep = new();
     DateTime _coverShownAt;
 
     public ReminderUi(Adw.Application app, ReminderActions actions) { _app = app; _a = actions; }
@@ -131,6 +132,7 @@ public sealed class ReminderUi
             var kc = Gtk.EventControllerKey.New();
             kc.OnKeyPressed += (_, e) =>
             {
+                if (Environment.GetEnvironmentVariable("CALDESK_DEBUG_KEYS") != null) Console.Error.WriteLine("key " + e.Keyval);
                 var name = e.Keyval switch { 0xff0d or 0xff8d => "return", 0xff1b => "esc", 's' or 'S' => "s", ',' => ",", '2' => "2", '3' => "3", _ => "" };
                 var act = ReminderKeys.Action(name, card.Rows.Count, card.CanSnooze, (DateTime.Now - _coverShownAt).TotalSeconds);
                 switch (act.Kind)
@@ -143,13 +145,14 @@ public sealed class ReminderUi
                 return false;
             };
             ((Gtk.Widget)win).AddController(kc);
+            _keep.Add(kc);   // the managed handler must outlive this method (a collected controller stops delivering keys)
             _cover.Add(win);
             win.FullscreenOnMonitor(mon);
             win.Present();
         }
     }
     static Gtk.Label MakeFoot(string text) { var l = Gtk.Label.New(text); l.AddCssClass("cd-foot"); return l; }
-    public void CloseCover() { foreach (var w in _cover) w.Close(); _cover.Clear(); _coverSig = ""; }
+    public void CloseCover() { foreach (var w in _cover) w.Close(); _cover.Clear(); _keep.Clear(); _coverSig = ""; }
 
     public static void InstallCss()
     {
