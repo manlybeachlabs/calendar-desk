@@ -62,7 +62,7 @@ public sealed class SettingsWindow : Window
     {
         if (_instance is { IsVisible: true } w) { w.Activate(); return; }
         _instance = new SettingsWindow(m, rc, showWelcome, dark) { Topmost = Env.Get("NEXTCAL_TOPMOST") == "1" };
-        _instance.Show(); _instance.Activate();
+        _instance.Show(); NativeMethods.ForceForeground(_instance);
     }
 
     SettingsWindow(AppModel m, ReminderCenter rc, Action showWelcome, bool? dark)

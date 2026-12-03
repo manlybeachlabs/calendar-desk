@@ -37,7 +37,7 @@ public sealed class WelcomeWindow : Window
     {
         if (_instance is { IsVisible: true } w) { w.Activate(); return; }
         _instance = new WelcomeWindow(m, forceSignIn, dark, stage) { Topmost = Env.Get("NEXTCAL_TOPMOST") == "1" };
-        _instance.Show(); _instance.Activate();
+        _instance.Show(); NativeMethods.ForceForeground(_instance);
     }
 
     readonly bool? _dark;

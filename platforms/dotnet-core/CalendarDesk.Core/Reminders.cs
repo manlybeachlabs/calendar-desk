@@ -101,7 +101,7 @@ public static class ReminderSettingsStore
         sb.Append($"  \"coverScreenChosen\" : {B(s.CoverChosen)},\n");
         sb.Append($"  \"notWhileMicInUse\" : {B(s.NotWhileMicInUse)},\n");
         sb.Append($"  \"remindMinutes\" : {(s.LeadMinutes ?? -1).ToString(CultureInfo.InvariantCulture)},\n");
-        sb.Append($"  \"sound\" : {System.Text.Json.JsonSerializer.Serialize(s.Sound)}\n");
+        sb.Append("  \"sound\" : \"").Append(s.Sound.Replace("\\", "\\\\").Replace("\"", "\\\"")).Append("\"\n");
         sb.Append('}');
         PrivateFile.Write(ctx, File(ctx), sb.ToString());
     }

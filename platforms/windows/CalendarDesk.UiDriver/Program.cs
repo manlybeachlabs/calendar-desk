@@ -29,7 +29,7 @@ public static class Program
         switch (args[0])
         {
             case "tray-find": return TrayFind(true);
-            case "tray-click": return TrayClick(args.Length > 1 && args[1] == "right");
+            case "tray-click": _shellClicks = true; return TrayClick(args.Length > 1 && args[1] == "right");
             case "click": return ClickElement(args[1], args[2]);
             case "elements": return Elements(args[1]);
             case "key": foreach (var k in args.Skip(1)) { Key(k); Thread.Sleep(120); } return 0;
@@ -38,6 +38,16 @@ public static class Program
             case "menu-shot": return MenuShot(args[1]);
             case "menu-items": return MenuItems();
             case "menu-click": return MenuClick(args[1], args.Length > 2 && args[2] == "join");
+            case "at":
+                {
+                    var e = AutomationElement.FromPoint(new System.Windows.Point(int.Parse(args[1]), int.Parse(args[2])));
+                    var w = TreeWalker.ControlViewWalker; int depth = 0;
+                    for (var c = e; c != null && depth < 6; c = w.GetParent(c), depth++)
+                    { using var pr = System.Diagnostics.Process.GetProcessById(c.Current.ProcessId); Console.WriteLine($"{new string(' ', depth)}{pr.ProcessName} | {c.Current.ControlType.ProgrammaticName} | {c.Current.ClassName} | {SafeName(c)}"); }
+                    return 0;
+                }
+            case "pwa-window": return PwaWindow(args[1], args.Length > 2 ? args[2] : null);
+            case "taskbar-buttons": return TaskbarButtons(args.Length > 1 ? args[1] : "Calendar");
             case "move": Move(int.Parse(args[1]), int.Parse(args[2])); return 0;
             default: Console.WriteLine("unknown command"); return 2;
         }
@@ -92,13 +102,13 @@ public static class Program
         {
             var ch = Chevron();
             if (ch == null) { Console.WriteLine("no icon and no hidden-icons button"); return 1; }
-            ClickCenter(ch.Current.BoundingRectangle, false);
+            ClickCenter(ch.Current.BoundingRectangle, false, ch);
             Thread.Sleep(900);
             icon = OurTrayIcons().FirstOrDefault(i => !i.Current.IsOffscreen);
             if (icon == null) { Console.WriteLine("our icon is not in the flyout"); return 1; }
         }
         Console.WriteLine("clicking " + SafeName(icon));
-        ClickCenter(icon.Current.BoundingRectangle, right);
+        ClickCenter(icon.Current.BoundingRectangle, right, icon);
         return 0;
     }
 
@@ -156,9 +166,38 @@ public static class Program
 
     static void Move(int x, int y) { SetCursorPos(x, y); }
 
-    static void ClickCenter(System.Windows.Rect r, bool right)
+    /// <summary>A click goes out only when the thing under the pointer is ours: an element of a Calendar Desk process, or (for the tray) a
+    /// taskbar button that is our icon or the hidden-icons button. Anything else (another program's window in front) refuses the click.</summary>
+    static bool Ours(int x, int y, AutomationElement? expected)
+    {
+        try
+        {
+            var e = AutomationElement.FromPoint(new System.Windows.Point(x, y));
+            if (e == null) return false;
+            using var p = System.Diagnostics.Process.GetProcessById(e.Current.ProcessId);
+            if (p.ProcessName.Equals("CalendarDesk", StringComparison.OrdinalIgnoreCase)) return true;
+            // the tray: the thing under the pointer must be the very button we looked up (or a part of it), nothing else
+            var walker = TreeWalker.ControlViewWalker;
+            for (var cur = e; cur != null; cur = walker.GetParent(cur))
+            {
+                if (expected != null && Automation.Compare(cur, expected)) return true;
+                if (cur.Current.ControlType == ControlType.Window || cur.Equals(AutomationElement.RootElement)) break;
+            }
+            // the Windows 11 taskbar answers for its buttons with its own pane: accept that (it is always on top of other windows) when the point
+            // lies inside the rectangle of the button we looked up
+            if (expected != null && p.ProcessName.Equals("explorer", StringComparison.OrdinalIgnoreCase) && e.Current.ClassName is "Shell_TrayWnd" or "TopLevelWindowForOverflowXamlIsland" or "NotifyIconOverflowWindow"
+                && expected.Current.BoundingRectangle.Contains(new System.Windows.Point(x, y))) return true;
+            return false;
+        }
+        catch (Exception ex) when (ex is ElementNotAvailableException or ArgumentException or InvalidOperationException) { return false; }
+    }
+
+    static bool _shellClicks;
+
+    static void ClickCenter(System.Windows.Rect r, bool right, AutomationElement? expected = null)
     {
         int x = (int)(r.X + r.Width / 2), y = (int)(r.Y + r.Height / 2);
+        if (!Ours(x, y, expected)) { Console.WriteLine($"REFUSED: something else is at {x},{y}, not clicking"); Environment.ExitCode = 3; return; }
         SetCursorPos(x, y); Thread.Sleep(250);
         uint down = right ? 0x0008u : 0x0002u, up = right ? 0x0010u : 0x0004u;
         var i = new INPUT[2];
@@ -200,6 +239,38 @@ public static class Program
             catch (Exception e) when (e is ElementNotAvailableException or ArgumentException or InvalidOperationException) { }
         }
         return null;
+    }
+
+    /// <summary>The Calendar window of this app: top-level windows of the firefox.exe processes started for our site (FFPWA-&lt;id&gt; on their command line).</summary>
+    static int PwaWindow(string siteId, string? png)
+    {
+        var pids = new HashSet<int>();
+        using (var s = new System.Management.ManagementObjectSearcher("SELECT ProcessId, CommandLine FROM Win32_Process WHERE Name = 'firefox.exe'"))
+            foreach (var o in s.Get()) if ((o["CommandLine"]?.ToString() ?? "").Contains("FFPWA-" + siteId)) pids.Add(Convert.ToInt32(o["ProcessId"]));
+        bool any = false;
+        foreach (AutomationElement w in AutomationElement.RootElement.FindAll(TreeScope.Children, Condition.TrueCondition))
+        {
+            try
+            {
+                if (!pids.Contains(w.Current.ProcessId)) continue;
+                var r = w.Current.BoundingRectangle; if (r.Width < 200 || r.IsEmpty) continue;
+                any = true; Console.WriteLine($"{SafeName(w)} | {w.Current.ClassName} | {r}");
+                if (png != null) Shot(new[] { "shot", png, ((int)r.X).ToString(), ((int)r.Y).ToString(), ((int)r.Width).ToString(), ((int)r.Height).ToString() });
+            }
+            catch (ElementNotAvailableException) { }
+        }
+        if (!any) Console.WriteLine("no Calendar window");
+        return any ? 0 : 1;
+    }
+
+    /// <summary>Taskbar buttons whose name contains the given text (to see the Calendar window's own taskbar button).</summary>
+    static int TaskbarButtons(string like)
+    {
+        var tray = AutomationElement.RootElement.FindFirst(TreeScope.Children, new PropertyCondition(AutomationElement.ClassNameProperty, "Shell_TrayWnd"));
+        if (tray == null) { Console.WriteLine("no taskbar"); return 1; }
+        foreach (AutomationElement e in tray.FindAll(TreeScope.Descendants, new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.Button)))
+        { var n = SafeName(e); if (n.Contains(like, StringComparison.OrdinalIgnoreCase)) Console.WriteLine($"{n} | {e.Current.AutomationId} | {e.Current.BoundingRectangle}"); }
+        return 0;
     }
 
     static int MenuItems()

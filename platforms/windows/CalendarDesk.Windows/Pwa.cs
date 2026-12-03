@@ -102,7 +102,7 @@ public sealed class Pwa
 
     /// <summary>The arguments of firefoxpwa that talk to the running window (a new tab) or start the app.</summary>
     public static string[] LaunchArguments(string siteId, Url? url) =>
-        new[] { "site", "launch", "--direct-launch", siteId }.Concat(url != null ? new[] { "--url", url.AbsoluteString } : Array.Empty<string>()).ToArray();
+        new[] { "site", "launch", siteId }.Concat(url != null ? new[] { "--url", url.AbsoluteString } : Array.Empty<string>()).ToArray();
 
     /// <summary>url null: bring the Calendar window to the front (or start it). url set: open that page inside the running window (a new tab).
     /// Without the Calendar window set up, the page opens in the default browser.</summary>
@@ -186,6 +186,19 @@ public sealed class Pwa
         ("signon.rememberSignons", "false", "Google passkeys and Windows Hello are used instead of saved passwords"),
     };
 
+    /// <summary>The Calendar Desk logo as the window's own icon (taskbar, title bar): a data: address for firefoxpwa's --icon-url.</summary>
+    static string[] IconArgs()
+    {
+        try
+        {
+            var res = System.Windows.Application.GetResourceStream(new Uri("pack://application:,,,/Assets/calendar-desk-light-logo-256.png"));
+            if (res == null) return Array.Empty<string>();
+            using var ms = new MemoryStream(); res.Stream.CopyTo(ms);
+            return new[] { "--icon-url", "data:image/png;base64," + Convert.ToBase64String(ms.ToArray()) };
+        }
+        catch (Exception e) when (e is IOException or InvalidOperationException) { return Array.Empty<string>(); }
+    }
+
     public static string ManifestDataUrl(string name)
     {
         var m = $"{{\"name\":\"{name}\",\"short_name\":\"{name}\",\"start_url\":\"{StartUrl}\",\"scope\":\"https://calendar.google.com/\",\"display\":\"standalone\"}}";
@@ -212,7 +225,7 @@ public sealed class Pwa
             var (st, o) = Run(bin, new[] { "profile", "create", "--name", AppName }, line: s => log("  " + s));
             profileId = o.Split("Profile created: ").Last().Split('\n', StringSplitOptions.RemoveEmptyEntries).FirstOrDefault()?.Trim() ?? "";
             if (st != 0 || !o.Contains("Profile created: ") || profileId.Length == 0) throw new InvalidOperationException("Could not create the profile.");
-            var (st2, o2) = Run(bin, new[] { "site", "install", ManifestDataUrl(AppName), "--document-url", StartUrl, "--name", AppName, "--profile", profileId }, line: s => log("  " + s));
+            var (st2, o2) = Run(bin, new[] { "site", "install", ManifestDataUrl(AppName), "--document-url", StartUrl, "--name", AppName, "--profile", profileId }.Concat(IconArgs()).ToArray(), line: s => log("  " + s));
             siteId = o2.Split("Web app installed: ").Last().Split('\n', StringSplitOptions.RemoveEmptyEntries).FirstOrDefault()?.Trim() ?? "";
             if (st2 != 0 || !o2.Contains("Web app installed: ") || siteId.Length == 0) throw new InvalidOperationException("Could not install the Calendar window.");
         }
@@ -224,7 +237,7 @@ public sealed class Pwa
         if (!File.Exists(Path.Combine(profileDir, "cookies.sqlite")))
         {
             var psi = new ProcessStartInfo(bin) { UseShellExecute = false, CreateNoWindow = true };
-            foreach (var a in new[] { "site", "launch", "--direct-launch", siteId }) psi.ArgumentList.Add(a);
+            foreach (var a in new[] { "site", "launch", siteId }) psi.ArgumentList.Add(a);
             psi.Environment["MOZ_HEADLESS"] = "1";
             using var proc = Process.Start(psi)!;
             for (int i = 0; i < 300 && !File.Exists(Path.Combine(profileDir, "cookies.sqlite")); i++) Thread.Sleep(100);
