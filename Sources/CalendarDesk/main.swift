@@ -195,6 +195,9 @@ if CommandLine.arguments.contains("--bundled-firefoxpwa-table") {   // the varia
         let e = BundledFirefoxPWA.environment(bin: bin, helpers: helpers, dataDir: data)
         print("\(bin): " + (e.isEmpty ? "no variables" : e.sorted { $0.key < $1.key }.map { "\($0.key)=\($0.value)" }.joined(separator: " ")))
     }
+    for (b, h) in [("2.20.1", "2.20.1"), ("2.20.1", "2.20.0"), ("2.20.1", "2.21.0"), ("2.20.1", "2.20.1_1")] {
+        print("ours \(b), Homebrew's \(h): \(preferredFirefoxPWA(bundled: b, homebrew: h).rawValue)")
+    }
     print("-- starter with our firefoxpwa")
     print(engineLoaderScript(siteID: "SITE", firefoxpwa: helpers + "/firefoxpwa", bundleID: "com.manlybeachlabs.calendar",
                              env: BundledFirefoxPWA.environment(bin: helpers + "/firefoxpwa", helpers: helpers, dataDir: data)), terminator: "")

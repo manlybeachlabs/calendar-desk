@@ -100,6 +100,10 @@ Firefox is Mozilla's, used under Mozilla's own terms. Calendar Desk does not red
 
 Install 0.2.1 as in [Update](#update). It keeps your Firefox profile and your Google sign-in, installs nothing again and removes nothing of Homebrew's. From then on Calendar Desk uses its own firefoxpwa. If you had 0.2.0, Homebrew's firefoxpwa, Homebrew and Apple's tools stay installed. Once you have opened Calendar Desk 0.2.1 once, you can remove them yourself if nothing else on your Mac needs them, for example `brew uninstall firefoxpwa`.
 
+Homebrew may print a note about its own analytics; `brew analytics off` turns them off. Calendar Desk sends nothing.
+
+If you later upgrade Homebrew's firefoxpwa to a newer version than the one inside Calendar Desk, Calendar Desk uses the newer one, so the two never rewrite each other's files.
+
 ## What the install script does
 
 When you click **Install**, Calendar Desk writes `Calendar Desk Setup.command` into its settings folder (`~/.config/manly-calendar/`, mode 755) and runs it in the console of the welcome window (**Open in Terminal instead** opens the same file with Terminal). It is plain bash. On a normal install only the Firefox engine step is listed and the steps for Apple's tools and Homebrew are left out. The copy below is the longest version, the one for a developer build on a Mac that has none of the tools (it still offers the older Homebrew route). Each step is skipped when it is already done, so running it twice is safe. The real file has your full folder path where this copy has `$HOME`. `CalendarDesk --print-install-script` prints the current version.

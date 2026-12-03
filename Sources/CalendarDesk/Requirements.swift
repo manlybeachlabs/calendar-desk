@@ -205,7 +205,8 @@ enum Requirements {
         # It installs only this:
         \#(list.isEmpty ? "#   (nothing: everything is already there)" : list)
         # Nothing else is installed. The Firefox engine is Mozilla's own Firefox, downloaded from Mozilla and checked against Mozilla's
-        # signature before use; it goes into your user folder, so no password is needed for it. Apple's tools and Homebrew (only when listed
+        # signature before use (only if that file cannot be used twice, firefoxpwa downloads Firefox itself, without that check); it
+        # goes into your user folder, so no password is needed for it. Apple's tools and Homebrew (only when listed
         # above): in the Welcome window macOS asks for your password in its own window (Calendar Desk never sees it); in Terminal, sudo asks.
         # Safe to run again: steps that are already done are skipped.
         # The Apple tools step follows the softwareupdate route of Homebrew's install.sh (BSD 2-Clause, Copyright Homebrew contributors;
@@ -254,6 +255,9 @@ enum Requirements {
           done
           # stopped half way: the Firefox disk image still attached, Apple's placeholder file still there
           [ -n "${ENGINE_MNT:-}" ] && { hdiutil detach -force "$ENGINE_MNT" -quiet >/dev/null 2>&1; rmdir "$ENGINE_MNT" 2>/dev/null; }
+          # Calendar Desk's own engine install, stopped half way: its disk image (calendar-desk-engine-*) and its half copy
+          hdiutil info 2>/dev/null | awk -F'\t' '/calendar-desk-engine-/ {print $NF}' | while IFS= read -r m; do hdiutil detach -force "$m" -quiet >/dev/null 2>&1; rmdir "$m" 2>/dev/null; done
+          rm -rf "$(dirname "$ENGINE_APP")/Firefox.app.part" 2>/dev/null
           [ -n "${CLT_PLACEHOLDER:-}" ] && sudo -n /bin/rm -f "$CLT_PLACEHOLDER" 2>/dev/null
           rm -f "$MARKER"
         }
@@ -464,7 +468,8 @@ enum Requirements {
           curl -fsI https://github.com --connect-timeout 15 >/dev/null || stop network "No internet connection. Connect and try again."
         elif [ ! -d "$RUNTIME_APP" ]; then
           [ "$(free_kb)" -lt 1000000 ] 2>/dev/null && stop disk "Your Mac is out of space. Free some space and try again."
-          curl -fsI "$MOZ_URL" --connect-timeout 15 >/dev/null 2>&1 || stop runtime "The Firefox engine did not download."
+          # Mozilla is asked only when the file is not downloaded yet (a retry after a failed copy works offline)
+          [ -f "$DMG" ] || curl -fsI "$MOZ_URL" --connect-timeout 15 >/dev/null 2>&1 || stop runtime "The Firefox engine did not download."
         fi
 
         # what was there before this run (the administrator steps may install Apple's tools and Homebrew before their own steps)
@@ -589,6 +594,8 @@ enum Requirements {
         else
           echo \#(q(say(.runtime, "downloading the Firefox engine from Mozilla.")))
           [ -n "$DL_PID" ] || start_engine_download
+          # the last way out, when Mozilla's file could not be used twice: firefoxpwa's own download (from the same Mozilla link;
+          # it is not checked against Mozilla's signature, and Calendar Desk's passkey engine is not made from it)
           engine_from_download || engine_with_firefoxpwa || stop runtime "The Firefox engine did not download."
         fi
         [ -d "$RUNTIME_APP" ] || stop runtime "The Firefox engine did not download."

@@ -11,9 +11,19 @@ import Cocoa
 /// (a developer build). NEXTCAL_FIREFOXPWA overrides the search (tests): a path, or "none" for "not installed".
 func firefoxPWAPath() -> String? {
     if let p = ProcessInfo.processInfo.environment["NEXTCAL_FIREFOXPWA"], !p.isEmpty { return p == "none" ? nil : p }
-    if let b = BundledFirefoxPWA.executable { return b.path }
-    return ["/opt/homebrew/bin/firefoxpwa", "/usr/local/bin/firefoxpwa"].first { FileManager.default.isExecutableFile(atPath: $0) }
+    let brew = ["/opt/homebrew/bin/firefoxpwa", "/usr/local/bin/firefoxpwa"].first { FileManager.default.isExecutableFile(atPath: $0) }
+    if let b = BundledFirefoxPWA.executable {
+        // Both share one data folder (profiles, config, runtime): a NEWER Homebrew copy (upgraded since 0.2.0) is used instead,
+        // so an older firefoxpwa never rewrites what a newer one wrote.
+        if let h = brew, let hv = BundledFirefoxPWA.homebrewVersion(h), let bv = BundledFirefoxPWA.version, preferredFirefoxPWA(bundled: bv, homebrew: hv) == .homebrew { return h }
+        return b.path
+    }
+    return brew
 }
+
+/// Pure. Which firefoxpwa runs when both are there: ours, unless Homebrew's is newer.
+enum FirefoxPWAChoice: String { case bundled, homebrew }
+func preferredFirefoxPWA(bundled: String, homebrew: String) -> FirefoxPWAChoice { compareVersions(homebrew, bundled) > 0 ? .homebrew : .bundled }
 
 /// The firefoxpwa inside Calendar Desk.app. It does not know where its own files are, so it needs FFPWA_SYSDATA (its userchrome
 /// files) and FFPWA_EXECUTABLES (its folder, which it writes into the app file it makes). `exportForChildren()` sets both in
@@ -28,6 +38,18 @@ enum BundledFirefoxPWA {
         guard fm.isExecutableFile(atPath: exe.path),
               fm.fileExists(atPath: dataDir.appendingPathComponent("userchrome/profile/chrome/pwa/chrome.sys.mjs").path) else { return nil }
         return exe
+    }
+    /// Our version, from the first line of SOURCE.txt ("firefoxpwa 2.20.1 (PWAsForFirefox), ...").
+    static var version: String? {
+        guard let t = try? String(contentsOf: dataDir.appendingPathComponent("SOURCE.txt"), encoding: .utf8) else { return nil }
+        let w = t.split(separator: " ", maxSplits: 2)
+        return w.count >= 2 && w[0] == "firefoxpwa" ? String(w[1]) : nil
+    }
+    /// Homebrew's version, from where its link points (`../Cellar/firefoxpwa/<version>/bin/firefoxpwa`); nothing is run.
+    static func homebrewVersion(_ link: String) -> String? {
+        let parts = URL(fileURLWithPath: link).resolvingSymlinksInPath().pathComponents
+        guard let i = parts.firstIndex(of: "Cellar"), i + 2 < parts.count, parts[i + 1] == "firefoxpwa" else { return nil }
+        return parts[i + 2]
     }
     /// Pure. The variables a start of `bin` needs: none for a Homebrew copy (it knows its folders), two for ours.
     static func environment(bin: String, helpers: String, dataDir: String) -> [String: String] {

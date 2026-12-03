@@ -105,7 +105,11 @@ export CARGO_INCREMENTAL=0
 export FFPWA_SYSDATA="$DEFAULT_APP/Contents/Resources/firefoxpwa" FFPWA_EXECUTABLES="$DEFAULT_APP/Contents/Helpers"
 CARGO_HOME_PATH="${CARGO_HOME:-$HOME/.cargo}"
 # -Wl,-S: no debug map in the program; it held the paths of temporary files, which made the linker's build UUID differ every time
-export RUSTFLAGS="--remap-path-prefix=$SRC=/firefoxpwa --remap-path-prefix=$CARGO_HOME_PATH=/cargo -C strip=symbols -C link-arg=-Wl,-S"
+# CARGO_ENCODED_RUSTFLAGS (fields split by 0x1f, not spaces): folders with spaces in their names still work
+unset RUSTFLAGS
+US=$'\x1f'
+CARGO_ENCODED_RUSTFLAGS="--remap-path-prefix=$SRC=/firefoxpwa${US}--remap-path-prefix=$CARGO_HOME_PATH=/cargo${US}-C${US}strip=symbols${US}-C${US}link-arg=-Wl,-S"
+export CARGO_ENCODED_RUSTFLAGS
 THINS=()
 for t in "${TARGETS[@]}"; do
   say "==> Building firefoxpwa for $t (a few minutes the first time)"

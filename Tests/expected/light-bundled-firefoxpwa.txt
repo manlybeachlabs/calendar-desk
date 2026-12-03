@@ -1,6 +1,10 @@
 /Applications/Calendar Desk.app/Contents/Helpers/firefoxpwa: FFPWA_EXECUTABLES=/Applications/Calendar Desk.app/Contents/Helpers FFPWA_SYSDATA=/Applications/Calendar Desk.app/Contents/Resources/firefoxpwa
 /opt/homebrew/bin/firefoxpwa: no variables
 /usr/local/bin/firefoxpwa: no variables
+ours 2.20.1, Homebrew's 2.20.1: bundled
+ours 2.20.1, Homebrew's 2.20.0: bundled
+ours 2.20.1, Homebrew's 2.21.0: homebrew
+ours 2.20.1, Homebrew's 2.20.1_1: bundled
 -- starter with our firefoxpwa
 #!/bin/sh
 # Calendar Desk starter: opens the Calendar window through Calendar Desk, which runs it on its Firefox engine.
