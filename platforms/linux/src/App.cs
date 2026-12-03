@@ -85,19 +85,24 @@ public sealed class CalendarDeskApp
     }
 
     // ---- the date icon of the Calendar window ----
-    CalendarSetup.Site? _iconSite; (DateTime Date, bool Dark)? _iconDone; DateTime _iconSiteLook = DateTime.MinValue;
+    CalendarSetup.Site? _iconSite; (DateTime Date, bool Dark)? _iconDone; DateTime _iconSiteLook = DateTime.MinValue, _iconCheck = DateTime.MinValue;
     void UpdateDateIcon()
     {
         var date = _ctx.Now.Date; var dark = IsDarkDesktop();
-        if (_iconDone == (date, dark)) return;
-        if (_iconSite == null)
+        var now = DateTime.UtcNow;
+        var changed = _iconDone != (date, dark);
+        if (!changed && (now - _iconCheck).TotalSeconds < 60) return;   // otherwise look again once a minute: firefoxpwa may write its own icon files again
+        _iconCheck = now;
+        if (DateIcon.TakeInvalidated()) { _iconSite = null; _iconSiteLook = DateTime.MinValue; changed = true; }   // the Calendar window was set up again
+        if (_iconSite == null || (now - _iconSiteLook).TotalSeconds >= 60)
         {
-            if ((DateTime.UtcNow - _iconSiteLook).TotalSeconds < 15) return;
-            _iconSiteLook = DateTime.UtcNow; _iconSite = CalendarSetup.FindSite();
+            if (_iconSite == null && (now - _iconSiteLook).TotalSeconds < 15) return;
+            _iconSiteLook = now; var site = CalendarSetup.FindSite();
+            if (site?.Id != _iconSite?.Id) { _iconSite = site; changed = true; }
             if (_iconSite == null) return;
         }
-        var wrote = DateIcon.Apply(_iconSite, date, dark);
-        if (Environment.GetEnvironmentVariable("CALDESK_DEBUG") == "1") Console.Error.WriteLine($"date-icon {DateTime.Now:HH:mm:ss.fff} {date:yyyy-MM-dd} {(dark ? "dark" : "light")} written={wrote}");
+        var wrote = DateIcon.Apply(_iconSite!, date, dark);
+        if (wrote || changed) { if (Environment.GetEnvironmentVariable("CALDESK_DEBUG") == "1") Console.Error.WriteLine($"date-icon {DateTime.Now:HH:mm:ss.fff} {date:yyyy-MM-dd} {(dark ? "dark" : "light")} written={wrote}"); }
         _iconDone = (date, dark);
     }
 

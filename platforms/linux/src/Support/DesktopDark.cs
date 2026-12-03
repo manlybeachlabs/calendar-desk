@@ -25,13 +25,30 @@ public static class DesktopDark
         catch { return null; }
     }
 
+    static DateTime _at = DateTime.MinValue; static bool _last;
+    /// <summary>The answer, read again at most every 5 seconds (it is asked once a second).</summary>
     public static bool Detect()
+    {
+        if ((DateTime.UtcNow - _at).TotalSeconds < 5) return _last;
+        _at = DateTime.UtcNow; _last = Read(Environment.GetEnvironmentVariable("XDG_CURRENT_DESKTOP"));
+        return _last;
+    }
+
+    static bool Read(string? desktop)
     {
         try
         {
-            if (Get("org.gnome.desktop.interface", "color-scheme") == "prefer-dark") return true;
-            if (ThemeNameIsDark(Get("org.gnome.desktop.interface", "gtk-theme"))) return true;
-            if (ThemeNameIsDark(Get("org.cinnamon.desktop.interface", "gtk-theme"))) return true;
+            var d = (desktop ?? "").ToUpperInvariant();
+            var scheme = Get("org.gnome.desktop.interface", "color-scheme");
+            if (scheme == "prefer-dark") return true;
+            if (scheme == "prefer-light") return false;
+            // a theme name says "dark" only on desktops that choose their look by theme: not GNOME (its colour scheme answers) and not KDE (kdeglobals)
+            if (!d.Contains("GNOME") && !d.Contains("KDE"))
+            {
+                if (ThemeNameIsDark(Get("org.cinnamon.desktop.interface", "gtk-theme"))) return true;
+                if (ThemeNameIsDark(Get("org.gnome.desktop.interface", "gtk-theme"))) return true;
+            }
+            if (!d.Contains("KDE")) return false;
             var cfg = Environment.GetEnvironmentVariable("XDG_CONFIG_HOME") is { Length: > 0 } c ? c : Path.Combine(Env.Home, ".config");
             var kde = Path.Combine(cfg, "kdeglobals");
             return File.Exists(kde) && KdeglobalsIsDark(File.ReadAllText(kde));

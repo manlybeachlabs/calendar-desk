@@ -18,6 +18,8 @@ Requires:       libX11
 Requires:       hicolor-icon-theme
 Requires:       glibc
 Requires:       libstdc++
+Requires:       libz.so.1()(64bit)
+Requires:       openssl-libs
 Recommends:     gnome-shell-extension-appindicator
 Suggests:       firefoxpwa
 

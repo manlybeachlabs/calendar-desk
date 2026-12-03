@@ -246,4 +246,10 @@ public class LinuxTests
         Assert.False(DesktopDark.ThemeNameIsDark("Mint-Y-Aqua")); Assert.False(DesktopDark.ThemeNameIsDark(null));
         Assert.True(DesktopDark.KdeglobalsIsDark("[General]\nColorScheme=BreezeDark\nName=x\n")); Assert.False(DesktopDark.KdeglobalsIsDark("[General]\nColorScheme=BreezeLight\n")); Assert.False(DesktopDark.KdeglobalsIsDark(null));
     }
+
+    [Fact] public void DateIcon_invalidate_is_taken_once()
+    {
+        DateIcon.TakeInvalidated(); Assert.False(DateIcon.TakeInvalidated());
+        DateIcon.Invalidate(); Assert.True(DateIcon.TakeInvalidated()); Assert.False(DateIcon.TakeInvalidated());
+    }
 }

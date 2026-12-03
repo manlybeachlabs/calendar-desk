@@ -123,7 +123,7 @@ public static class CalendarSetup
     }
 
     /// <summary>The Calendar window's own icon (the taskbar and the window list show it): the date icon in place of the PNGs firefoxpwa made from Google's page. The running app keeps it current (DateIcon).</summary>
-    public static void InstallWindowIcon(Site site) => DateIcon.Apply(site, DateTime.Now, false);
+    public static void InstallWindowIcon(Site site) => DateIcon.Invalidate();   // the running app writes the picture (right colours, its own clock) on its next tick
 
     /// <summary>A profile is only complete after its first start: run it once with no window until the cookie database exists, then stop it (as the Mac app does).</summary>
     static void PrepareOnce(string pwa, Site site, string profileDir, Action<string>? log)

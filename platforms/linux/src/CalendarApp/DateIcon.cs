@@ -38,6 +38,11 @@ public static class DateIcon
         return sb.ToString();
     }
 
+    static volatile bool _invalidated;
+    /// <summary>Tell the running app to look at the Calendar window and write the icon again (after a set-up).</summary>
+    public static void Invalidate() => _invalidated = true;
+    public static bool TakeInvalidated() { var v = _invalidated; _invalidated = false; return v; }
+
     static string DataHome => Environment.GetEnvironmentVariable("XDG_DATA_HOME") is { Length: > 0 } c ? c : Path.Combine(Env.Home, ".local/share");
 
     /// <summary>How a desktop is told about the new picture. Measured on GNOME 46, KDE Plasma 5.27 and Cinnamon 6.0 (docs/linux-date-icon.md).</summary>
@@ -85,7 +90,6 @@ public static class DateIcon
             void Put(string file) { var tmp = Path.Combine(apps, $".{name}.{Environment.ProcessId}.tmp"); File.WriteAllText(tmp, svg); File.Move(tmp, file, true); }   // the rename changes the folder: the theme sees a new file
             Put(target);                                         // always: the plain name stays valid if firefoxpwa writes the .desktop file again
             if (way == Way.DatedName) Put(datedFile);
-            foreach (var f in stale) try { File.Delete(f); } catch { }
             var now = DateTime.UtcNow;
             if (File.Exists(desktopFile))
             {
@@ -97,6 +101,7 @@ public static class DateIcon
                 }
                 File.SetLastWriteTimeUtc(desktopFile, now);      // the taskbar re-reads the app entry
             }
+            foreach (var f in stale) try { File.Delete(f); } catch { }   // after the .desktop file names the new picture
             Directory.SetLastWriteTimeUtc(hicolor, now);         // the icon theme folder: the theme looks again
             Nudge(way);
             return true;
@@ -116,9 +121,17 @@ public static class DateIcon
     }
     static void Run(params string[] a)
     {
-        var psi = new System.Diagnostics.ProcessStartInfo(a[0]) { UseShellExecute = false, RedirectStandardOutput = true, RedirectStandardError = true };
-        foreach (var x in a.Skip(1)) psi.ArgumentList.Add(x);
-        using var p = System.Diagnostics.Process.Start(psi)!;
-        p.WaitForExit(3000);
+        // never on the window thread, never longer than 5 seconds
+        _ = Task.Run(() =>
+        {
+            try
+            {
+                var psi = new System.Diagnostics.ProcessStartInfo(a[0]) { UseShellExecute = false, RedirectStandardOutput = true, RedirectStandardError = true };
+                foreach (var x in a.Skip(1)) psi.ArgumentList.Add(x);
+                using var p = System.Diagnostics.Process.Start(psi)!;
+                if (!p.WaitForExit(5000)) { try { p.Kill(); } catch { } }
+            }
+            catch { }
+        });
     }
 }

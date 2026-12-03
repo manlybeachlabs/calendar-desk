@@ -23,7 +23,7 @@ public static class Cleanup
                     using var q = Process.Start(p2)!; q.WaitForExit(30000);
                 }
                 var data = Environment.GetEnvironmentVariable("XDG_DATA_HOME") is { Length: > 0 } d ? d : Path.Combine(Env.Home, ".local/share");
-                try { File.Delete(Path.Combine(data, "icons/hicolor/scalable/apps", $"FFPWA-{site.Id}.svg")); } catch { }
+                try { var apps = Path.Combine(data, "icons/hicolor/scalable/apps"); if (Directory.Exists(apps)) foreach (var f in Directory.EnumerateFiles(apps, $"FFPWA-{site.Id}*.svg")) File.Delete(f); } catch { }
             }
             catch { }
         }
