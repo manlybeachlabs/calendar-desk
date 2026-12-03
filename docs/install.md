@@ -8,7 +8,7 @@ Needs macOS 13 (Ventura) or later. Works on Apple silicon and Intel Macs.
 
 ## Install
 
-1. Go to the [newest release](https://github.com/manlybeachlabs/calendar-desk/releases) and download `CalendarDesk-<version>.dmg` from "Assets".
+1. Download [CalendarDesk-0.2.0.dmg](https://github.com/manlybeachlabs/calendar-desk/releases/download/v0.2.0/CalendarDesk-0.2.0.dmg) (the newest version; other versions and the checksums are on the [releases page](https://github.com/manlybeachlabs/calendar-desk/releases)).
 2. Open the downloaded file. A window shows **Calendar Desk** and an **Applications** folder.
 
    ![The Calendar Desk disk image window](images/dmg.png)
@@ -25,9 +25,11 @@ Next: the first-open warning, then the welcome window.
 
 ## First time you open it (macOS warnings)
 
-macOS checks apps that came from the internet before it opens them. A build that Apple has notarized opens after one "Are you sure?" click. Until a release is notarized, macOS asks you to approve Calendar Desk in System Settings, which takes a few more clicks and needs an administrator password. Each release's notes say whether that build is notarized. It does not mean the file is damaged.
+macOS checks apps that came from the internet before it opens them. Calendar Desk 0.2.0 is signed and notarized by Apple (each release's notes say whether that build is): the first time you open it, macOS only asks whether you want to open an app downloaded from the internet. Click **Open**, and that's it.
 
-**macOS 15 (Sequoia) and later**
+Older builds that were not notarized (before 0.2.0) need a few more clicks and an administrator password. It does not mean the file is damaged:
+
+**macOS 15 (Sequoia) and later, a build that is not notarized**
 
 1. Double-click **Calendar Desk**. macOS says "Apple could not verify Calendar Desk is free of malware" and offers **Move to Trash** (the default button) and **Done**. Click **Done**.
 2. Open **System Settings > Privacy & Security** and scroll down to the **Security** section.
@@ -36,7 +38,7 @@ macOS checks apps that came from the internet before it opens them. A build that
 
 Right-clicking the app and choosing Open no longer works on macOS 15 and later.
 
-**macOS 13 and 14**
+**macOS 13 and 14, a build that is not notarized**
 
 Control-click **Calendar Desk** in **Applications**, choose **Open**, then click **Open** in the dialog. macOS remembers your choice, and next time a double-click works. (We have tested the macOS 15 and later steps; this older route we have not.)
 
@@ -47,6 +49,8 @@ xattr -dr com.apple.quarantine "/Applications/Calendar Desk.app"
 ```
 
 ## The welcome window
+
+![The welcome window: a welcome line, a row of tiles for the tools that will be installed, and one Install button](images/first-run.png)
 
 One window, one button. The button changes by itself:
 

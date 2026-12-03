@@ -83,6 +83,8 @@ An extension mode that reads the calendar page you already have open, so no priv
 
 ## The menu bar item
 
+![Part of the menu: Planning review with its Join button and its documents](images/menu-docs.png)
+
 - The item shows a one-colour outline of the Calendar Desk logo (a calendar with a lightning bolt), drawn in code as a template image so it follows light, dark and tinted menu bars.
 - A running meeting shows `▸ title · minutes left`; the next meeting shows `title · minutes`.
 - "Set up" (until the Welcome window's set-up is finished), "Not connected" and "Loading…" are shown as text.
@@ -150,6 +152,9 @@ Event links use `calendar.google.com/calendar/u/0/r/week/<year>/<month>/<day>?ei
 | `NEXTCAL_NOW` | fake the current time (ISO 8601) |
 | `NEXTCAL_TZ` | fix the time zone (for example `Europe/Berlin`) |
 | `NEXTCAL_ICS_FILE` | use only this ICS file or address as the source |
+| `NEXTCAL_ICS_FILES` | made-up accounts: `path\|Calendar\|address\|#rrggbb[\|calendar id];...`, one file per calendar of the account with that address (overrides `NEXTCAL_ICS_FILE`) |
+| `NEXTCAL_APPEARANCE` | `light` or `dark`: the app's own appearance, for pictures (the Mac's setting is untouched) |
+| `NEXTCAL_ALLOW_CAPTURE` | `1` lets screenshots see the reminder windows (they are hidden from screen sharing otherwise) |
 | `NEXTCAL_ALLOW_ANY_ICS` | accept any address as the iCal source (tests) |
 | `NEXTCAL_HOME` | use this folder instead of `~/.config/manly-calendar` |
 | `NEXTCAL_OPEN_LOG` | write the URLs and files the app would open to this file instead of opening them |
