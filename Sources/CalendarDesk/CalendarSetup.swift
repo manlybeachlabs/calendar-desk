@@ -11,6 +11,12 @@ import Cocoa
 /// (a developer build). NEXTCAL_FIREFOXPWA overrides the search (tests): a path, or "none" for "not installed".
 func firefoxPWAPath() -> String? {
     if let p = ProcessInfo.processInfo.environment["NEXTCAL_FIREFOXPWA"], !p.isEmpty { return p == "none" ? nil : p }
+    let chosen = chooseFirefoxPWA()
+    BundledFirefoxPWA.syncEnvironment(bin: chosen)   // the choice can change while the app runs (brew upgrade, brew uninstall)
+    return chosen
+}
+
+private func chooseFirefoxPWA() -> String? {
     let brew = ["/opt/homebrew/bin/firefoxpwa", "/usr/local/bin/firefoxpwa"].first { FileManager.default.isExecutableFile(atPath: $0) }
     if let b = BundledFirefoxPWA.executable {
         // Both share one data folder (profiles, config, runtime): a NEWER Homebrew copy (upgraded since 0.2.0) is used instead,
@@ -57,10 +63,19 @@ enum BundledFirefoxPWA {
             ? ["FFPWA_SYSDATA": dataDir, "FFPWA_EXECUTABLES": helpers] : [:]
     }
     static func environment(bin: String) -> [String: String] { environment(bin: bin, helpers: helpers.path, dataDir: dataDir.path) }
-    /// At launch: when the firefoxpwa in use is ours, its two variables go into this process's environment (children inherit them).
-    static func exportForChildren() {
-        guard let bin = firefoxPWAPath() else { return }
-        for (k, v) in environment(bin: bin) { setenv(k, v, 1) }
+    /// At launch (and at every lookup of firefoxpwa): when the firefoxpwa in use is ours, its two variables are in this process's
+    /// environment, which every start of it inherits; when it is Homebrew's (or none), ours are taken out again, so a Homebrew copy
+    /// never reads our files.
+    static func exportForChildren() { _ = firefoxPWAPath() }
+    private static let lock = NSLock()
+    static func syncEnvironment(bin: String?) {
+        let wanted = bin.map { environment(bin: $0) } ?? [:]
+        lock.lock(); defer { lock.unlock() }
+        for k in ["FFPWA_SYSDATA", "FFPWA_EXECUTABLES"] {
+            let now = ProcessInfo.processInfo.environment[k]
+            if let v = wanted[k] { if now != v { setenv(k, v, 1) } }
+            else if now != nil, now == environment(bin: helpers.appendingPathComponent("firefoxpwa").path)[k] { unsetenv(k) }   // only ours
+        }
     }
 }
 

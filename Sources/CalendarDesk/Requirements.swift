@@ -197,7 +197,7 @@ enum Requirements {
         // Apple's tools, Homebrew and a Homebrew firefoxpwa: only a build without its own firefoxpwa ever lists them
         let needsTools = items.contains(.clt) || items.contains(.brew) || items.contains(.firefoxpwa)
         // the firefoxpwa to fall back on for the engine: ours (with the two variables it needs, also in Terminal), else the one on PATH
-        let ours = BundledFirefoxPWA.executable.map { $0.path }
+        let ours = firefoxPWAPath().flatMap { BundledFirefoxPWA.environment(bin: $0).isEmpty ? nil : $0 }   // ours only when it is the one in use
         let pwaCall = ours.map { b in "env " + BundledFirefoxPWA.environment(bin: b).sorted { $0.key < $1.key }.map { "\($0.key)=\(q($0.value)) " }.joined() + q(b) } ?? "firefoxpwa"
         return #"""
         #!/bin/bash
@@ -248,6 +248,7 @@ enum Requirements {
         emit() { if [ "$FD3" = 1 ]; then { printf '@@%s\n' "$*" >&3; } 2>/dev/null; fi; return 0; }
 
         cleanup() {
+          local rc=$?
           for p in $DL_PID $MON_PID $KEEP_PID ${PKG_PID:-}; do
             [ -n "$p" ] || continue
             pkill -P "$p" 2>/dev/null
@@ -255,9 +256,9 @@ enum Requirements {
           done
           # stopped half way: the Firefox disk image still attached, Apple's placeholder file still there
           [ -n "${ENGINE_MNT:-}" ] && { hdiutil detach -force "$ENGINE_MNT" -quiet >/dev/null 2>&1; rmdir "$ENGINE_MNT" 2>/dev/null; }
-          # Calendar Desk's own engine install, stopped half way: its disk image (calendar-desk-engine-*) and its half copy
-          hdiutil info 2>/dev/null | awk -F'\t' '/calendar-desk-engine-/ {print $NF}' | while IFS= read -r m; do hdiutil detach -force "$m" -quiet >/dev/null 2>&1; rmdir "$m" 2>/dev/null; done
-          rm -rf "$(dirname "$ENGINE_APP")/Firefox.app.part" 2>/dev/null
+          # Calendar Desk's own engine install, stopped half way (only after a failed or stopped run): its disk image and its half copy
+          [ "$rc" != 0 ] && hdiutil info 2>/dev/null | awk -F'\t' '/calendar-desk-engine-/ {print $NF}' | while IFS= read -r m; do hdiutil detach -force "$m" -quiet >/dev/null 2>&1; rmdir "$m" 2>/dev/null; done
+          [ "$rc" != 0 ] && rm -rf "$(dirname "$ENGINE_APP")/Firefox.app.part" 2>/dev/null
           [ -n "${CLT_PLACEHOLDER:-}" ] && sudo -n /bin/rm -f "$CLT_PLACEHOLDER" 2>/dev/null
           rm -f "$MARKER"
         }

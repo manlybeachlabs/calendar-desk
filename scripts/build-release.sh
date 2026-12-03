@@ -96,7 +96,8 @@ fi
 # only a build of scripts/build-firefoxpwa.sh (its pins file, our patch in): another firefoxpwa (Homebrew's) compiles its starter
 # with swiftc, which a Mac without Apple's command line tools does not have
 [ -f "$FIREFOXPWA_DIR/.pins" ] || { echo "$FIREFOXPWA_DIR is not an output of scripts/build-firefoxpwa.sh"; exit 1; }
-if strings "$FIREFOXPWA_DIR/firefoxpwa" | grep -q 'swiftc'; then echo "This firefoxpwa still compiles with swiftc (unpatched); stopped"; exit 1; fi
+# grep -c reads all of it (grep -q would stop early, and under pipefail the check could then miss)
+if [ "$(strings "$FIREFOXPWA_DIR/firefoxpwa" | grep -c 'swiftc')" != 0 ]; then echo "This firefoxpwa still compiles with swiftc (unpatched); stopped"; exit 1; fi
 if [ "$NATIVE" = 0 ]; then
   for a in arm64 x86_64; do lipo "$FIREFOXPWA_DIR/firefoxpwa" -verify_arch "$a" || { echo "firefoxpwa is not universal (no $a)"; exit 1; }; done
 fi
