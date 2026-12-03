@@ -23,7 +23,7 @@ public sealed class Pwa
     /// <summary>SHA-256 of that .msi as GitHub publishes it for the release asset.</summary>
     public const string PinnedMsiSha256 = "08d7bf5809ab897eb4946400cc509cdde417d7781396d00bf21307e16863753b";
     public const string StartUrl = "https://calendar.google.com/calendar/u/0/r";
-    public const string AppName = "Calendar Desk";
+    public const string AppName = "Calendar Desk Calendar";   // not the product name itself: the Start menu entry of the tray app is "Calendar Desk"
 
     readonly CoreContext _ctx;
     public Pwa(CoreContext ctx) { _ctx = ctx; }
@@ -262,6 +262,44 @@ public sealed class Pwa
         try { if (!launcher.HasExited) launcher.Kill(true); } catch (InvalidOperationException) { }
     }
 
+    string MarkerFile => Path.Combine(_ctx.ConfigDir, "installed-firefoxpwa");
+
+    /// <summary>Remembers that Calendar Desk's Welcome step installed firefoxpwa, so only then does a full uninstall remove it again.</summary>
+    public void MarkInstalledByUs() { Directory.CreateDirectory(_ctx.ConfigDir); File.WriteAllText(MarkerFile, "installed by the Calendar Desk Welcome step\n"); }
+    public bool InstalledByUs => File.Exists(MarkerFile);
+
+    /// <summary>The clean uninstall: ends the Calendar window and removes its web app; when Welcome had installed firefoxpwa, removes it and its
+    /// data too (the Firefox engine and the Google sign-in of the Calendar window live there); then the settings folder. Best effort, never hangs.</summary>
+    public static void UninstallCleanup(Pwa pwa, CoreContext ctx)
+    {
+        foreach (var p in Process.GetProcessesByName("CalendarDesk"))
+            if (p.Id != Environment.ProcessId) { try { p.Kill(); } catch (Exception e) when (e is InvalidOperationException or System.ComponentModel.Win32Exception) { } }
+        bool ours = pwa.InstalledByUs;
+        try { pwa.QuitWindow(); } catch (Exception e) when (e is InvalidOperationException or System.ComponentModel.Win32Exception) { }
+        if (pwa.BinaryPath() is { } bin && pwa.Site() is { } site) Run(bin, new[] { "site", "uninstall", "--quiet", site.Id }, timeoutMs: 60_000);
+        if (ours)
+        {
+            foreach (var hive in new[] { Microsoft.Win32.Registry.CurrentUser, Microsoft.Win32.Registry.LocalMachine })
+            {
+                using var k = hive.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Uninstall");
+                foreach (var name in k?.GetSubKeyNames() ?? Array.Empty<string>())
+                {
+                    using var sub = k!.OpenSubKey(name);
+                    if (sub?.GetValue("DisplayName") as string == "PWAsForFirefox" && name.StartsWith('{'))
+                    {
+                        // Windows Installer runs one package at a time, and this is running inside the uninstall of Calendar Desk: a helper waits for it to
+                        // finish (about 10 seconds), then removes firefoxpwa
+                        var helper = new ProcessStartInfo("cmd.exe") { UseShellExecute = false, CreateNoWindow = true, WorkingDirectory = Path.GetTempPath() };
+                        helper.ArgumentList.Add("/c"); helper.ArgumentList.Add($"ping -n 12 127.0.0.1 >nul & msiexec.exe /x {name} /qn /norestart");
+                        try { Process.Start(helper); } catch (System.ComponentModel.Win32Exception) { }
+                    }
+                }
+            }
+            try { Directory.Delete(pwa.BaseDir(), true); } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
+        }
+        try { Directory.Delete(ctx.ConfigDir, true); } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
+    }
+
     /// <summary>Asks the Calendar window to quit (only the processes of its own site), then ends what is left after 3 seconds.</summary>
     public void QuitWindow()
     {
@@ -272,7 +310,8 @@ public sealed class Pwa
             try { if (CommandLineOf(p).Contains("FFPWA-" + site.Id)) mine.Add(p); } catch (Exception e) when (e is InvalidOperationException or System.ComponentModel.Win32Exception) { }
         }
         foreach (var p in mine) { try { p.CloseMainWindow(); } catch (InvalidOperationException) { } }
-        foreach (var p in mine) { try { if (!p.WaitForExit(3000)) p.Kill(true); } catch (Exception e) when (e is InvalidOperationException or System.ComponentModel.Win32Exception) { } }
+        var deadline = DateTime.UtcNow.AddSeconds(3);   // one shared wait, not three seconds for each process
+        foreach (var p in mine) { try { if (!p.WaitForExit(Math.Max(0, (int)(deadline - DateTime.UtcNow).TotalMilliseconds))) p.Kill(true); } catch (Exception e) when (e is InvalidOperationException or System.ComponentModel.Win32Exception) { } }
     }
 
     /// <summary>True when the Calendar window's Firefox is running.</summary>
@@ -349,6 +388,7 @@ public sealed class Requirements
                 if (!p.WaitForExit(180_000)) throw new InvalidOperationException("Windows was waiting for permission to install it. Press Install to try again.");
                 if (p.ExitCode != 0 && p.ExitCode != 3010) throw new InvalidOperationException("firefoxpwa did not install.");
             }
+            _pwa.MarkInstalledByUs();
         }
         finally { try { Directory.Delete(dir, true); } catch (IOException) { } }
     }

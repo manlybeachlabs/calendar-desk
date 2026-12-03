@@ -13,7 +13,7 @@
     <Property Id="ARPURLINFOABOUT" Value="https://manlybeachlabs.com" />
 
     <!-- the running app is closed before files are replaced or removed (upgrade, uninstall) -->
-    <util:CloseApplication Id="CloseCalendarDesk" Target="CalendarDesk.exe" CloseMessage="no" EndSessionMessage="no" RebootPrompt="no" TerminateProcess="0" />
+    <util:CloseApplication Id="CloseCalendarDesk" Target="CalendarDesk.exe" CloseMessage="no" EndSessionMessage="no" RebootPrompt="no" TerminateProcess="1" />
 
     <StandardDirectory Id="LocalAppDataFolder">
       <Directory Id="ProgramsFolder" Name="Programs">
@@ -41,7 +41,10 @@
 
     <!-- the app starts once the install is done (not for a silent install: /qn) -->
     <CustomAction Id="LaunchCalendarDesk" Directory="INSTALLFOLDER" ExeCommand="&quot;[INSTALLFOLDER]CalendarDesk.exe&quot;" Execute="immediate" Impersonate="yes" Return="asyncNoWait" />
+    <!-- uninstall (not an upgrade): the Calendar window's web app, firefoxpwa when Welcome installed it, and the settings folder go too -->
+    <CustomAction Id="CleanUp" Directory="INSTALLFOLDER" ExeCommand="&quot;[INSTALLFOLDER]CalendarDesk.exe&quot; --uninstall-cleanup" Execute="deferred" Impersonate="yes" Return="ignore" />
     <InstallExecuteSequence>
+      <Custom Action="CleanUp" Before="RemoveFiles" Condition="REMOVE=&quot;ALL&quot; AND NOT UPGRADINGPRODUCTCODE" />
       <Custom Action="LaunchCalendarDesk" After="InstallFinalize" Condition="NOT Installed AND UILevel &gt;= 3 AND NOT LAUNCH_AFTER_INSTALL = &quot;0&quot;" />
     </InstallExecuteSequence>
   </Package>

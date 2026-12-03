@@ -261,10 +261,10 @@ public sealed class TrayController : IDisposable
         var o = _rc.Output;
         string text = look.Text.Replace(BarText.IsolateStart, "").Replace(BarText.IsolateEnd, "");
         TrayIcons.Kind kind = TrayIcons.For(look.Symbol);
-        string tip = text.Length == 0 ? (look.Tooltip ?? "Calendar Desk") : text;
+        string tip = text.Length == 0 ? "Calendar Desk" + (look.Tooltip != null ? ": " + look.Tooltip : "") : "Calendar Desk: " + text;
         if (o.Signal != BarSignal.None)
         {
-            tip = (o.BarTitle ?? tip).Replace(BarText.IsolateStart, "").Replace(BarText.IsolateEnd, "");
+            tip = "Calendar Desk: " + (o.BarTitle ?? text).Replace(BarText.IsolateStart, "").Replace(BarText.IsolateEnd, "");
             kind = o.Signal == BarSignal.Glow ? TrayIcons.Kind.Glow : (o.Signal == BarSignal.NowBreathing && _dim ? TrayIcons.Kind.RedDim : TrayIcons.Kind.Red);
             if (o.Signal == BarSignal.NowBreathing) { if (!_breath.Enabled) _breath.Start(); } else _breath.Stop();
         }

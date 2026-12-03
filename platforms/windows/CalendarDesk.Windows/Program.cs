@@ -27,6 +27,7 @@ public static class Program
     {
         var started = SafeStartTime();
         if (args.Contains("--menu")) return TextMenu();
+        if (args.Contains("--uninstall-cleanup")) { var m0 = new AppModel(); Pwa.UninstallCleanup(m0.Pwa, m0.Ctx); return 0; }
 
         using var mutex = new Mutex(true, MutexName, out bool first);
         if (!first && !args.Contains("--allow-second"))

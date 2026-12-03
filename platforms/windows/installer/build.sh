@@ -5,7 +5,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 VERSION=${1:-0.2.0}
 WIX=${2:-wix}
-PUB=$PWD/artifacts/publish
+PUB=$(pwd -W 2>/dev/null || pwd)/artifacts/publish
 rm -rf "$PUB"; mkdir -p artifacts
 dotnet publish CalendarDesk.Windows -c Release -r win-x64 --self-contained true -p:PublishReadyToRun=false -p:DebugType=none -p:Version="$VERSION" -o "$PUB"
 "$WIX" extension add -g WixToolset.Util.wixext/5.0.2 || true

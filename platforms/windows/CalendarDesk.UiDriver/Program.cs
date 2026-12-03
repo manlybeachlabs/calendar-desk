@@ -48,6 +48,26 @@ public static class Program
                 }
             case "pwa-window": return PwaWindow(args[1], args.Length > 2 ? args[2] : null);
             case "taskbar-buttons": return TaskbarButtons(args.Length > 1 ? args[1] : "Calendar");
+            case "kill-pwa":   // ends only the Firefox processes that run from firefoxpwa's own runtime folder (the Calendar window this test set up)
+                {
+                    var root = System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "firefoxpwa", "runtime");
+                    using var s = new System.Management.ManagementObjectSearcher("SELECT ProcessId, ExecutablePath FROM Win32_Process WHERE Name = 'firefox.exe'");
+                    foreach (var o in s.Get())
+                        if ((o["ExecutablePath"]?.ToString() ?? "").StartsWith(root, StringComparison.OrdinalIgnoreCase))
+                        { try { System.Diagnostics.Process.GetProcessById(Convert.ToInt32(o["ProcessId"])).Kill(); Console.WriteLine("ended " + o["ProcessId"]); } catch (Exception e) when (e is ArgumentException or InvalidOperationException) { } }
+                    return 0;
+                }
+            case "window-shot":   // a picture of one of our windows, only when it is in front (nothing else can be in the rectangle then)
+                {
+                    var w = OurWindow(args[1]); if (w == null) { Console.WriteLine("no window: " + args[1]); return 1; }
+                    var r = w.Current.BoundingRectangle;
+                    // the exact visible frame (the rectangle UI Automation gives includes the invisible resize border, where other windows can show)
+                    var hw = new IntPtr(w.Current.NativeWindowHandle);
+                    if (DwmGetWindowAttribute(hw, 9, out var fr, Marshal.SizeOf<RECT>()) == 0) r = new System.Windows.Rect(fr.Left + 2, fr.Top + 2, fr.Right - fr.Left - 4, fr.Bottom - fr.Top - 4);
+                    foreach (var pt in new[] { new System.Windows.Point(r.X + 12, r.Y + 12), new System.Windows.Point(r.Right - 12, r.Y + 12), new System.Windows.Point(r.X + 12, r.Bottom - 12), new System.Windows.Point(r.Right - 12, r.Bottom - 12), new System.Windows.Point(r.X + r.Width / 2, r.Y + r.Height / 2) })
+                        if (!Ours((int)pt.X, (int)pt.Y, null)) { Console.WriteLine("REFUSED: another window covers part of " + args[1]); return 3; }
+                    return Shot(new[] { "shot", args[2], ((int)r.X).ToString(), ((int)r.Y).ToString(), ((int)r.Width).ToString(), ((int)r.Height).ToString() });
+                }
             case "move": Move(int.Parse(args[1]), int.Parse(args[2])); return 0;
             default: Console.WriteLine("unknown command"); return 2;
         }
@@ -255,7 +275,16 @@ public static class Program
                 if (!pids.Contains(w.Current.ProcessId)) continue;
                 var r = w.Current.BoundingRectangle; if (r.Width < 200 || r.IsEmpty) continue;
                 any = true; Console.WriteLine($"{SafeName(w)} | {w.Current.ClassName} | {r}");
-                if (png != null) Shot(new[] { "shot", png, ((int)r.X).ToString(), ((int)r.Y).ToString(), ((int)r.Width).ToString(), ((int)r.Height).ToString() });
+                if (png != null)
+                {
+                    var hw = new IntPtr(w.Current.NativeWindowHandle);
+                    if (DwmGetWindowAttribute(hw, 9, out var fr, Marshal.SizeOf<RECT>()) == 0) r = new System.Windows.Rect(fr.Left + 2, fr.Top + 2, fr.Right - fr.Left - 4, fr.Bottom - fr.Top - 4);
+                    bool front = true;
+                    foreach (var pt in new[] { new System.Windows.Point(r.X + 20, r.Y + 20), new System.Windows.Point(r.Right - 20, r.Y + 20), new System.Windows.Point(r.X + 20, r.Bottom - 20), new System.Windows.Point(r.Right - 20, r.Bottom - 20), new System.Windows.Point(r.X + r.Width / 2, r.Y + r.Height / 2) })
+                    { var at = AutomationElement.FromPoint(pt); if (at == null || !pids.Contains(at.Current.ProcessId)) front = false; }
+                    if (!front) { Console.WriteLine("REFUSED: another window covers part of the Calendar window"); return 3; }
+                    Shot(new[] { "shot", png, ((int)r.X).ToString(), ((int)r.Y).ToString(), ((int)r.Width).ToString(), ((int)r.Height).ToString() });
+                }
             }
             catch (ElementNotAvailableException) { }
         }
@@ -301,6 +330,9 @@ public static class Program
         var r = m.Current.BoundingRectangle;
         return Shot(new[] { "shot", png, ((int)r.X - 14).ToString(), ((int)r.Y - 14).ToString(), ((int)r.Width + 28).ToString(), ((int)r.Height + 28).ToString() });
     }
+
+    [DllImport("dwmapi.dll")] static extern int DwmGetWindowAttribute(IntPtr hwnd, int attr, out RECT rect, int size);
+    [StructLayout(LayoutKind.Sequential)] struct RECT { public int Left, Top, Right, Bottom; }
 
     static int Shot(string[] a)
     {
