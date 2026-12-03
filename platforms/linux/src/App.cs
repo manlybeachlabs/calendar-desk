@@ -266,7 +266,7 @@ public sealed class CalendarDeskApp
         var now = _ctx.Now;
         var next = _events.Where(e => !e.AllDay && e.End > now).OrderBy(e => e.Start).Take(3).ToList();
         if (next.Count == 0) return _error ?? "No more meetings today.";
-        return string.Join("\n", next.Select(e => $"{e.Start.ToLocalTime().ToString(Fmt.Use12h ? "h:mm tt" : "HH:mm", System.Globalization.CultureInfo.InvariantCulture)}  {e.Title}"));
+        return string.Join("\n", next.Select(e => $"{(e.Start.Date == now.Date ? "" : "Tomorrow ")}{e.Start.ToString(Fmt.Use12h ? "h:mm tt" : "HH:mm", System.Globalization.CultureInfo.InvariantCulture)}  {e.Title}"));
     }
 
     // ---- tray ----
