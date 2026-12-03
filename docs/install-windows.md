@@ -37,7 +37,9 @@ Click **Sign In to Google** to open the Calendar window on Google's sign-in page
 
 ## Remove it
 
-**Settings > Apps > Installed apps > Calendar Desk > Uninstall** (or right-click the .msi and choose **Uninstall**). This removes the app, its Start menu folder, the Calendar window and its sign-in, its settings and the "Open at login" entry. If the welcome step installed firefoxpwa and nothing else uses it, that goes too. It leaves your own Firefox and anything else you made untouched.
+**Settings > Apps > Installed apps > Calendar Desk > Uninstall**, or right-click the .msi and choose **Uninstall**.
+This removes the app, its Start menu folder, the Calendar window and its sign-in, its settings and the "Open at login" entry.
+If the welcome step installed firefoxpwa and nothing else uses it, that goes too. It leaves your own Firefox and anything else you made untouched.
 
 ## Problems
 

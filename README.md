@@ -13,7 +13,7 @@
 
 ### Google Calendar on your desk.
 
-The full Google Calendar as a real desktop app for **Mac, Windows and Linux**: its own window and icon, with several Google accounts. Your next meeting waits in the menu bar or the tray, with one-click Join and a reminder when the call starts.
+The full Google Calendar as a real desktop app for **Mac, Windows and Linux**: its own window, Dock icon and `⌘Tab` on a Mac, its own taskbar button on Windows and Linux, with several Google accounts. Your next meeting waits in the menu bar or the tray, with one-click Join and a reminder when the call starts.
 
 **🔒 Native and local.** A native app with no account and no server of its own: your calendar goes only between your computer and Google, under your own Google sign-in, and we never see it. Calendar Desk keeps your events in memory only; the Calendar window is Google's own web page.
 
@@ -46,7 +46,7 @@ The full Google Calendar as a real desktop app for **Mac, Windows and Linux**: i
 
 ## What you get
 
-**🗓 The full Google Calendar, as a desktop app.** It is calendar.google.com itself, in its own window with its own tabs and menus, with today's date on its Dock or taskbar icon. Everything Google Calendar does works here; you just stop losing it among your browser tabs.
+**🗓 The full Google Calendar, as a desktop app.** It is calendar.google.com itself, in its own window with its own tabs and menus, with today's date on its Dock icon (on Windows and Linux, its taskbar icon). Everything Google Calendar does works here; you just stop losing it among your browser tabs.
 
 **🔑 Sign in with a passkey.** When Google asks for your passkey, your system shows its own passkey window: on a Mac Touch ID, iCloud Keychain or your phone, like in Safari; on Windows, Windows Hello.
 
@@ -97,7 +97,7 @@ Calendar Desk is an **early release**, not affiliated with Google. Its live mode
 
 Install takes about a minute: a welcome window downloads what live mode needs, Mozilla's Firefox engine, and helps you sign in to Google.
 
-- **Mac:** signed and notarized by Apple, so macOS only asks the usual one-time question about an app downloaded from the internet. From then on Calendar Desk updates itself, after asking you.
+- **Mac:** signed and notarized by Apple, so macOS only asks the usual one-time question about an app downloaded from the internet. From then on Calendar Desk updates itself, after asking you. (If macOS ever blocks an older, unsigned build: **Open Anyway** in System Settings > Privacy & Security, then enter your Mac password.)
 - **Windows (beta):** the installer is not signed yet, so Windows SmartScreen warns you the first time: click **More info**, then **Run anyway** ([why and how](docs/install-windows.md#first-time-you-open-it-the-smartscreen-warning)). No administrator account needed.
 - **Linux (beta):** GNOME needs the AppIndicator extension to show the tray icon ([how](docs/install-linux.md#the-tray)).
 

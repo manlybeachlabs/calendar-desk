@@ -288,7 +288,8 @@ claim() { # name, pattern, [-i]
   local hits; hits=$(grep -E ${3:+"$3"} -e "$2" "$TMP/claims.txt" 2>/dev/null || true)
   [ -z "$hits" ] || { printf '%s\n' "$hits" | while IFS= read -r l; do printf 'FAIL  [claims:%s] %s\n' "$1" "$(printf '%s' "$l" | cut -c1-170)"; done; FAILS=$((FAILS + $(printf '%s\n' "$hits" | wc -l))); }
 }
-claim platform  '\b(Windows|Linux|Android|iOS)\b|App Store|Mac App Store'
+# Calendar Desk ships for macOS, Windows and Linux (0.3.0), as downloads only: never claim a phone or tablet version or an app store
+claim platform  '\b(Android|iOS|iPadOS|ChromeOS)\b|App Store|Mac App Store|Microsoft Store|Snap Store|Flathub'
 claim official  'officially|official (Google|Apple) |Google[- ]approved|Apple[- ]approved|Google partner|certified by' -i
 claim numbers   '[0-9][0-9,.]*[kKmM]?\+? +(active +)?(users|downloads|installs|stars|customers)|(under|only|just) [0-9]+ ?(MB|KB|ms|seconds)|uses? [0-9]+ ?MB|[0-9]+ ?(x|times) faster' -i
 claim approval 'compliant|complies|complying|safe with Google|safe for Google|approved by (Google|Apple)|Google[- ]safe' -i
@@ -302,7 +303,11 @@ if [ -n "$nota" ]; then printf '%s\n' "$nota" | while IFS= read -r l; do printf 
 
 # ---------------------------------------------------------------- the Download link names this version (owner, 3 Dec)
 before=$FAILS
-if out=$(scripts/check-download-link.sh VERSION README.md docs/install.md 2>&1); then ok "the README's Download link downloads CalendarDesk-$(tr -d '[:space:]' < VERSION).dmg directly"
+# One link per system: the Mac disk image, the Windows installer, the Linux .deb and .rpm. While a release is prepared (README
+# already names it, VERSION not yet), CHECK_REPO_RELEASE_VERSION=<x.y.z> checks against that version instead (said in a note).
+dl_v="${CHECK_REPO_RELEASE_VERSION:-$(tr -d '[:space:]' < VERSION)}"
+[ -z "${CHECK_REPO_RELEASE_VERSION:-}" ] || note "Download links checked against the coming release $dl_v (CHECK_REPO_RELEASE_VERSION), VERSION is $(tr -d '[:space:]' < VERSION)"
+if out=$(CHECK_DOWNLOAD_ALSO="windows-x64.msi linux-x86_64.deb linux-x86_64.rpm" scripts/check-download-link.sh VERSION README.md docs/install.md docs/install-windows.md docs/install-linux.md 2>&1); then ok "the README's Download links download the $dl_v files for Mac, Windows and Linux directly"
 else while IFS= read -r l; do fail download "$l"; done <<< "$out"; fi
 
 # ---------------------------------------------------------------- disclosure and early release

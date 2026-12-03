@@ -90,7 +90,7 @@ Calendar Desk is a small, free app for people who live in Google Calendar on a M
 
 <!-- claims:off -->
 - Notarized by Apple. Say it only when that release was checked and passed `spctl` and `stapler`.
-- On the App Store, or made for Windows or Linux.
+- On the App Store, the Microsoft Store or a Linux app store (Snap Store, Flathub), or on phones and tablets.
 - "Official", "approved", "safe with Google" or "compliant", or any link to Google that suggests approval. Live mode is the opposite: say it is unofficial.
 - That it is a finished product. It is an early release.
 - Number of users, downloads or stars, or any speed number we have not measured.
