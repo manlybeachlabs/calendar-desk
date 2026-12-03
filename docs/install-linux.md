@@ -1,5 +1,7 @@
 # Install Calendar Desk on Linux
 
+On a Mac or Windows? See [Install on a Mac](install.md) or [Install on Windows](install-windows.md).
+
 Calendar Desk for Linux is a normal desktop app. You download one package, install it, and open it. Your next meeting sits in the tray, and the Calendar opens in its own window with today's date on its taskbar icon. This is a beta: it works the same way as the Mac app, and the Linux download is new.
 
 **Read this first.** Calendar Desk's live mode is unofficial: it uses Google's web endpoint with your own sign-in, may conflict with Google's API terms, may stop working at any time, and you use it at your own risk. **Live updates** in Settings switches live mode off. Details: [README](../README.md#read-this-first).
@@ -8,25 +10,25 @@ Calendar Desk for Linux is a normal desktop app. You download one package, insta
 
 | Your computer | Package |
 | --- | --- |
-| Ubuntu 24.04 or later, Linux Mint 22 or later (Cinnamon), Debian 13 or later | `CalendarDesk-<version>-linux-x86_64.deb` |
-| Fedora 40 or later | `CalendarDesk-<version>-linux-x86_64.rpm` |
+| Ubuntu 24.04 or later, Linux Mint 22 or later (Cinnamon), Debian 13 or later | [CalendarDesk-0.3.0-linux-x86_64.deb](https://github.com/manlybeachlabs/calendar-desk/releases/download/v0.3.0/CalendarDesk-0.3.0-linux-x86_64.deb) |
+| Fedora 40 or later | [CalendarDesk-0.3.0-linux-x86_64.rpm](https://github.com/manlybeachlabs/calendar-desk/releases/download/v0.3.0/CalendarDesk-0.3.0-linux-x86_64.rpm) |
 
 Both are for 64-bit Intel and AMD computers. The desktop can be GNOME, KDE Plasma or Cinnamon. The package needs GTK 4.10 or later and libadwaita 1.4 or later, which these systems already have. Ubuntu 22.04 and Debian 12 ship older versions of both, so the package will not install there.
 
-Download the file from the [releases page](https://github.com/manlybeachlabs/calendar-desk/releases). Next to each file is its checksum (`sha256`): to check your download, run `sha256sum CalendarDesk-<version>-linux-x86_64.deb` and compare.
+Download the file from the table above, or another version from the [releases page](https://github.com/manlybeachlabs/calendar-desk/releases). Next to each file is its checksum (`sha256`): to check your download, run `sha256sum CalendarDesk-0.3.0-linux-x86_64.deb` and compare.
 
 ## Install
 
 **Ubuntu, Linux Mint, Debian**
 
 ```sh
-sudo apt install ./CalendarDesk-<version>-linux-x86_64.deb
+sudo apt install ./CalendarDesk-0.3.0-linux-x86_64.deb
 ```
 
 **Fedora**
 
 ```sh
-sudo dnf install ./CalendarDesk-<version>-linux-x86_64.rpm
+sudo dnf install ./CalendarDesk-0.3.0-linux-x86_64.rpm
 ```
 
 You can also double-click the file and choose your software center. Then open **Calendar Desk** from the applications menu.

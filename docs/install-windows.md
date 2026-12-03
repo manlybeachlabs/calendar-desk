@@ -1,14 +1,16 @@
 # Install Calendar Desk on Windows
 
+On a Mac or Linux? See [Install on a Mac](install.md) or [Install on Linux](install-linux.md).
+
 Calendar Desk for Windows is a normal Windows app. You download one file, double-click it and open the app. You do not need an administrator account, Python, Visual Studio or a copy of this repo. The one thing it needs besides itself is Mozilla's Firefox engine: the welcome window downloads it for you when you click **Install**.
 
-Needs Windows 10 or later, 64-bit (x64). Windows 11 is what we test on.
+Needs Windows 10 or 11, 64-bit (x64). Windows 11 is what we test on.
 
 This is a **beta**. The Windows installer is not signed yet, so Windows shows a warning the first time (see [First time you open it](#first-time-you-open-it-the-smartscreen-warning)). Live mode is unofficial, as on the Mac: it uses Google's web endpoint with your own sign-in, may conflict with Google's API terms and may stop working at any time. **Live updates** in Settings & More switches it off. Details: [README](../README.md#read-this-first).
 
 ## Install
 
-1. Download **CalendarDesk-0.2.1-windows-x64.msi** from the [releases page](https://github.com/manlybeachlabs/calendar-desk/releases) (the newest version). It is about 55 MB: it carries everything it needs, so there is no separate .NET to install.
+1. Download [CalendarDesk-0.3.0-windows-x64.msi](https://github.com/manlybeachlabs/calendar-desk/releases/download/v0.3.0/CalendarDesk-0.3.0-windows-x64.msi) (the newest version; other versions and the checksums are on the [releases page](https://github.com/manlybeachlabs/calendar-desk/releases)). It is about 55 MB: it carries everything it needs, so there is no separate .NET to install.
 2. Double-click the downloaded file. If Windows shows the SmartScreen warning, follow [the steps below](#first-time-you-open-it-the-smartscreen-warning).
 3. The installer runs for a few seconds, with no administrator prompt, and Calendar Desk opens by itself. It installs for your account only, in `%LOCALAPPDATA%\Programs\Calendar Desk`, and adds a **Calendar Desk** folder to the Start menu.
 4. A welcome window opens. Click **Install**: it downloads the Firefox engine from Mozilla (a minute or two), then shows the sign-in step.
@@ -25,7 +27,7 @@ Because the installer is not signed yet, Windows SmartScreen does not know it. I
 1. Click **More info**. The window now shows the file name, "Publisher: Unknown publisher" and a second button.
 2. Click **Run anyway**.
 
-Windows asks this once per downloaded file. Some browsers also say the download "isn't commonly downloaded": choose **Keep** (in Edge, the **...** menu next to the download, then **Keep**, then **Keep anyway**). If you prefer, check the file against its checksum if the release lists one (in PowerShell: `Get-FileHash .\CalendarDesk-0.2.1-windows-x64.msi`).
+Windows asks this once per downloaded file. Some browsers also say the download "isn't commonly downloaded": choose **Keep** (in Edge, the **...** menu next to the download, then **Keep**, then **Keep anyway**). If you prefer, check the file against its checksum if the release lists one (in PowerShell: `Get-FileHash .\CalendarDesk-0.3.0-windows-x64.msi`).
 
 ## The welcome window
 
