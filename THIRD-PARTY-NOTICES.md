@@ -32,6 +32,12 @@ CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,
 OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
+## firefoxpwa start-up files (MPL-2.0)
+
+The passkey engine (`PasskeyEngine.swift`) puts two small files into its copy of Mozilla's Firefox: `_autoconfig.cfg` and `defaults/pref/autoconfig.js`.
+They are firefoxpwa 2.20.1's `userchrome/runtime` files, copied unchanged (firefoxpwa, Copyright Filip Štamcar and contributors, Mozilla Public License 2.0,
+<https://github.com/filips123/PWAsForFirefox>). The MPL-2.0 text is at <https://www.mozilla.org/MPL/2.0/>.
+
 ## Ideas only (no code copied)
 
 The pseudo-terminal runner (`SetupConsole.swift`) is our own code. Its handling of signals and close-on-exec follows the approach of SwiftTerm's `Pty.swift` (MIT)

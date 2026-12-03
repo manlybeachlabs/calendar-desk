@@ -1,0 +1,8 @@
+pass: pass: only our 3 files added
+valid: FAIL: unexpected: /Applications/Firefox.app: valid on disk
+two-only: FAIL: our file not listed: distribution/policies.json
+fourth: FAIL: unexpected: file added: /Applications/Firefox.app/Contents/Resources/extra.txt
+modified: FAIL: unexpected: file modified: /Applications/Firefox.app/Contents/MacOS/XUL
+missing: FAIL: unexpected: file missing: /Applications/Firefox.app/Contents/Resources/omni.ja
+unsigned: FAIL: unexpected: /Applications/Firefox.app: code object is not signed at all
+other-app: FAIL: unexpected: file added: /Applications/Other.app/Contents/Resources/_autoconfig.cfg

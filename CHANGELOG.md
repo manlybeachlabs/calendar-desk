@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **Passkeys in the Calendar Desk window.** Calendar Desk now keeps Mozilla's own, untouched Firefox as the engine of the window (a signed copy, checked against Mozilla's Team ID and Apple's passkey permission; Calendar Desk adds three small files and nothing else), so passkeys from iCloud Keychain, your phone or Touch ID work. Same profile and sign-in. New installs get it from the download they already make; if you had Calendar Desk before, it is fetched once in the background (167 MB download, about 530 MB on disk). Firefox updates arrive the same way and are swapped in only when the window is closed. If the engine is not usable the window opens as before. One loss: the bold app name in the menu bar, the Dock label and Cmd-Tab read "Firefox" while the window runs on it. See docs/troubleshooting.md. Uninstall: also delete `~/Library/Application Support/Calendar Desk`.
+- Developers: a test copy built with another bundle id (`BUNDLE_ID=... APP_NAME=... scripts/build-release.sh`) hands over only to itself.
+
 - **Passkeys: a way out in the Calendar Desk window.** When a sign-in page asks for a passkey, the window can only offer Firefox's "Touch your security key" box: passkeys saved on the Mac or a phone need a permission that only Mozilla's own Firefox carries. The box now says so and shows the way: click **Cancel**, then **Try another way** on the sign-in page to use your password or your phone. See docs/troubleshooting.md.
 
 ## 0.2.0

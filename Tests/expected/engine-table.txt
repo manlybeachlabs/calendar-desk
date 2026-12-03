@@ -1,0 +1,10 @@
+# which program starts the Calendar window, and why
+no engine: firefoxpwa | no engine installed
+ready: engine | ready, version 150.0
+older than profile: firefoxpwa | engine 150.0 is older than the profile's 151.0
+failed marker for this version: firefoxpwa | engine 150.0 failed to start earlier
+failed marker for an older version: engine | ready, version 150.0; the failed marker is for the older 149.0
+unverified: firefoxpwa | engine not verified (Team ID is not 43AQ936H96)
+.next waiting, window running: engine | ready, version 150.0; the update 151.0 waits until the window is closed
+.next waiting, window not running: engine | the prepared update 151.0 is swapped in first; ready, version 151.0
+.next waiting, no engine yet, window not running: engine | the prepared update 151.0 is swapped in first; ready, version 151.0

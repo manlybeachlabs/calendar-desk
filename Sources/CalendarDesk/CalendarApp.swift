@@ -119,8 +119,9 @@ func calendarAppFile(name: String) -> URL? {
 }
 
 /// The arguments of `firefoxpwa` that talk to the running instance (a new tab) or start the app.
-func calendarLaunchArguments(siteID: String, url: URL?) -> [String] {
-    ["site", "launch", "--direct-launch", siteID] + (url.map { ["--url", $0.absoluteString] } ?? [])
+/// `allowDowngrade` (a start, not a talk to a running window): the profile may last have been used by the newer engine of Calendar Desk.
+func calendarLaunchArguments(siteID: String, url: URL?, allowDowngrade: Bool = false) -> [String] {
+    ["site", "launch", "--direct-launch", siteID] + (url.map { ["--url", $0.absoluteString] } ?? []) + (allowDowngrade ? ["--", "--allow-downgrade"] : [])
 }
 
 /// url == nil: bring the existing Calendar window to the front (or start the app if it is not running).
@@ -141,7 +142,13 @@ func openInCalendarApp(_ url: URL?, completion: (() -> Void)? = nil) {
             if cold { CalendarAppName.ensure() }   // not running: it may be renamed to the product's name first
             let appName = calendarSite()?.name ?? site.name
             // the start page is what the app opens by itself: asking for it too would open it twice (two tabs at the first sign-in)
-            let start = calendarColdStart(hasAppFile: calendarAppFile(name: appName) != nil, hasURL: url != nil && !calendarURLIsStartPage(url))
+            let appFile = calendarAppFile(name: appName)
+            // the app file's starter, when it is ours, opens Calendar Desk: using it from here would loop
+            let start = calendarColdStart(hasAppFile: appFile != nil && !Engine.starterIsOurs(appFile!), hasURL: url != nil && !calendarURLIsStartPage(url))
+            if cold, Engine.coldRouteUsesEngine() || appFile.map(Engine.starterIsOurs) == true, let s = calendarSite() {
+                Engine.coldStart(site: s, bin: bin, url: url)   // the engine, or firefoxpwa's own start when it is not usable
+                return
+            }
             if cold, start.viaApp, let app = calendarAppFile(name: appName) {
                 if !DateIconKeeper.iconIsCurrent() { _ = try? DateIcon.updateCalendarAppIcon() }   // it opens showing today's date
                 let o = Process()
@@ -161,6 +168,10 @@ func openInCalendarApp(_ url: URL?, completion: (() -> Void)? = nil) {
                     proc.standardOutput = FileHandle.nullDevice; proc.standardError = FileHandle.nullDevice
                     try? proc.run()
                 }
+                return
+            }
+            if !cold, let p = runningPID(siteID: site.id), runningIsEngine(executable: executablePath(pid: p), engineExecutable: Engine.executable), let s = calendarSite() {
+                _ = Engine.spawn(site: s, url: url)   // the running window is the engine: it hands the page to the running instance
                 return
             }
             let proc = Process()

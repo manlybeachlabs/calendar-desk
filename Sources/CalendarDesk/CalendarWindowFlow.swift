@@ -35,6 +35,7 @@ enum CalendarAppName {
         p.waitUntilExit()
         guard p.terminationStatus == 0 else { return false }
         _ = try? DateIcon.updateCalendarAppIcon()
+        Engine.applyStarterAsync()   // a rename moves the app file: its starter is written again
         return true
     }
 }

@@ -117,7 +117,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     var hiddenStartUntil: Date?
 
     /// Posted to the copy that is already running when a second copy is started with --show-settings (see below).
-    static let showSettingsName = Notification.Name("com.manlybeachlabs.calendar.show-settings")
+    static let showSettingsName = Notification.Name(Requirements.bundleID + ".show-settings")
 
     func applicationDidFinishLaunching(_ n: Notification) {
         // One copy only: a second one (another copy of the app, or a start from the Calendar app's menu) hands over and quits.
@@ -173,6 +173,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         reminders.openMenu = { [weak self] in self?.item.button?.performClick(nil) }
         reminders.start()
         dateIcon.start()
+        Engine.applyStarterAsync()   // the app file's starter, when the engine is ready
+        EngineUpdater.start()        // an engine for people who had Calendar Desk before it (never in tests)
         let welcome = FirstRunWindow()
         welcome.onChanged = { [weak self] in self?.poll(.setup) }
         welcome.currentSource = { [weak self] in self?.source }
@@ -581,7 +583,16 @@ func quitOtherCopies() {
 func loginStartsWindowApp(_ reason: LaunchReason, calendarAppSetUp: Bool) -> Bool { reason == .loginItem && calendarAppSetUp }
 func startCalendarAppHidden() {
     if let log = openLogFile() { appendOpenLog("start calendar-app hidden", to: log); return }
-    guard let site = calendarSite(), runningPID(siteID: site.id) == nil, let app = calendarAppFile(name: site.name) else { return }
+    guard let site = calendarSite(), runningPID(siteID: site.id) == nil else { return }
+    // With the engine (or an app file whose starter is ours) the app file is not used: its starter opens Calendar Desk, which is already here.
+    // The engine is started directly and hidden as soon as its window shows (a request to hide, which macOS may ignore: the window may then show).
+    let appFile = calendarAppFile(name: site.name)
+    if Engine.coldRouteUsesEngine() || appFile.map(Engine.starterIsOurs) == true {
+        guard let bin = firefoxPWAPath() else { return }
+        DispatchQueue.global(qos: .utility).async { Engine.coldStart(site: site, bin: bin, url: nil, hide: true) }
+        return
+    }
+    guard let app = appFile else { return }
     let c = NSWorkspace.OpenConfiguration()
     c.activates = false; c.hides = true
     NSWorkspace.shared.openApplication(at: app, configuration: c) { _, _ in }

@@ -48,6 +48,14 @@ Live mode reads the sign-in of the Calendar Desk window. When Google signs you o
 1. Choose **Settings & More…**, then **Set Up Calendar Desk…** and **Sign In to Google…** (or **Open Calendar Desk** in the menu, then sign in).
 2. Choose **Refresh Now** in the Calendar Desk menu.
 
+## The menu bar and Dock name of the Calendar window says "Firefox"
+
+With the passkey engine the Calendar window runs on Mozilla's own, untouched Firefox, and macOS takes the bold app name in the menu bar, the Dock label and Cmd-Tab from that program, which cannot be renamed without breaking Mozilla's signature (and with it passkeys). The window, the Dock icon with today's date, its menu items and Quit still say Calendar Desk.
+
+To see where the engine stands, run in Terminal: `"/Applications/Calendar Desk.app/Contents/MacOS/CalendarDesk" --engine-status`. It prints the engine's place and version, whether its signature checks out, and whether the window starts on it ("route: engine") or the way it did before ("route: firefoxpwa") with the reason. `engine.log` in `~/.config/manly-calendar` has one line per install or failure.
+
+If the engine ended before a window showed, Calendar Desk remembers it (an `engine-failed` file next to the engine), opens the window through firefoxpwa as before and tries the engine again only after a newer Firefox arrives or you run **Set Up Calendar Desk** again. Passkeys then fall back to the way out below.
+
 ## Google asks for a passkey and only "Touch your security key" appears
 
 The Calendar Desk window cannot use passkeys saved in iCloud Keychain or on your phone yet. macOS only lets a browser use them when the browser carries a permission Apple gives to each browser maker. Mozilla's own Firefox has it; the Firefox inside the Calendar Desk window is set up by Firefox PWA, which changes and re-signs it, so the permission is gone and only a USB security key can answer.

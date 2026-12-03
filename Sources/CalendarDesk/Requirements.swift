@@ -115,7 +115,8 @@ extension Requirements {
 
 enum Requirements {
     static let scriptName = "Calendar Desk Setup.command"
-    static let bundleID = "com.manlybeachlabs.calendar"
+    /// This copy's own id (a test copy built with another id must never reach the installed Calendar Desk); the command-line binary has none.
+    static var bundleID: String { Bundle.main.bundleIdentifier ?? "com.manlybeachlabs.calendar" }
 
     static var scriptURL: URL { Config.dir.appendingPathComponent(scriptName) }
     /// Exists while the script runs in Terminal (the script removes it when it ends, however it ends).
@@ -354,6 +355,8 @@ enum Requirements {
             wait_engine_download || return 1
             install_engine_from_file; rc=$?
           fi
+          # the passkey engine: Calendar Desk keeps Mozilla's untouched Firefox from the same file; a failure here never fails the install
+          [ "$rc" = 0 ] && { \#(q(Bundle.main.executablePath ?? "CalendarDesk")) --install-engine --from "$DMG" >/dev/null 2>&1 || :; }
           [ "$rc" = 0 ] && rm -f "$DMG" "$PARTURL" "$SIZEFILE"
           return $rc
         }

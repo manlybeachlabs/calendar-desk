@@ -34,8 +34,8 @@ command -v swift >/dev/null || { echo "Swift is missing. Install the Xcode comma
 
 VERSION="$(tr -d '[:space:]' < VERSION)"
 BUILD="$(git rev-list --count HEAD 2>/dev/null || echo 1)"
-BUNDLE_ID="com.manlybeachlabs.calendar"
-APP_NAME="Calendar Desk"
+BUNDLE_ID="${BUNDLE_ID:-com.manlybeachlabs.calendar}"   # BUNDLE_ID / APP_NAME: for a test copy that must not reach the installed one
+APP_NAME="${APP_NAME:-Calendar Desk}"
 EXE_NAME="CalendarDesk"        # the program inside the app: no space, so scripts and process lists need no quoting
 SIGN_IDENTITY="${SIGN_IDENTITY:-}"
 NOTARY_PROFILE="${NOTARY_PROFILE:-}"
