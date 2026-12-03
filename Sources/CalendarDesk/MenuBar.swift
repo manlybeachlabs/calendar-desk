@@ -173,6 +173,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         reminders.openMenu = { [weak self] in self?.item.button?.performClick(nil) }
         reminders.start()
         dateIcon.start()
+        DispatchQueue.main.async { AppUpdater.shared.start() }   // Sparkle, after the menu bar item is up (Updates.swift)
         let welcome = FirstRunWindow()
         welcome.onChanged = { [weak self] in self?.poll(.setup) }
         welcome.currentSource = { [weak self] in self?.source }
@@ -455,16 +456,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         if useRealScreen, let h = NSScreen.main?.visibleFrame.height { return h }
         return .greatestFiniteMagnitude
     }
-    /// The foot of the menu (Join, Refresh, Open, Updated, Settings, the three links, Quit) is never cut: its height comes off the budget first.
+    /// The foot of the menu (Join, Refresh, Open, Updated, Check for Updates, Settings, the three links, Quit) is never cut: its height comes off the budget first.
     func footHeight() -> CGFloat {
-        var items = 1 + 1 + 1 + 3 + 1 + 1   // Refresh, Open, Updated (or the error line), Settings, the three links, Quit
+        var items = 1 + 1 + 1 + 1 + 3 + 1 + 1   // Refresh, Open, Updated (or the error line), Check for Updates, Settings, the three links, Quit
         if (current ?? next)?.joinURL != nil { items += 1 }
         if lastError != nil, Plain.action(for: lastError!) != nil { items += 1 }
         return CGFloat(items) * MenuFit.item + 3 * MenuFit.separator + MenuFit.margin
     }
 
-    /// The end of every menu: Settings & More… (⌘,) and Quit. Everything else lives in the Settings page.
+    /// The end of every menu: Check for Updates…, Settings & More… (⌘,) and Quit. Everything else lives in the Settings page.
     func addFooter() {
+        let update = NSMenuItem(title: UpdateText.menuItem, action: #selector(AppUpdater.checkForUpdates), keyEquivalent: ""); update.target = AppUpdater.shared
+        update.image = symbol("arrow.triangle.2.circlepath")
+        menu.addItem(update)
         let settings = NSMenuItem(title: "Settings & More…", action: #selector(showSettings), keyEquivalent: ","); settings.target = self
         settings.image = symbol("gearshape")
         menu.addItem(settings)

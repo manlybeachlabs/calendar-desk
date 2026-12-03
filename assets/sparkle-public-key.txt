@@ -1,0 +1,5 @@
+# The public half of Calendar Desk's update key (Ed25519, base64): the app trusts an update only if it was signed with the
+# private half, which lives in 1Password and never in this repository. scripts/build-release.sh writes this line into
+# Info.plist (SUPublicEDKey). The line below is the placeholder (32 zero bytes, no signature matches it) until the real key
+# is made; a release refuses to be signed while it is there.
+AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=
