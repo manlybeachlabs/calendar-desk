@@ -21,6 +21,15 @@ public static class Requirements
     static string Arch => System.Runtime.InteropServices.RuntimeInformation.OSArchitecture switch
     { System.Runtime.InteropServices.Architecture.Arm64 => "arm64", System.Runtime.InteropServices.Architecture.X86 => "i386", _ => "amd64" };
 
+    /// <summary>The package file of Firefox PWA's release for this computer: a .deb where apt is, an .rpm where dnf is (Fedora and relatives).</summary>
+    public static (string Name, bool Rpm)? PackageFor(IEnumerable<string> assetNames, bool hasApt, bool hasDnf)
+    {
+        var rpmArch = Arch switch { "arm64" => "aarch64", "i386" => "i686", _ => "x86_64" };
+        if (hasApt) { var n = assetNames.FirstOrDefault(a => a.EndsWith($"_{Arch}.deb")); return n == null ? null : (n, false); }
+        if (hasDnf) { var n = assetNames.FirstOrDefault(a => a.EndsWith($".{rpmArch}.rpm") && a.StartsWith("firefoxpwa-")); return n == null ? null : (n, true); }
+        return null;
+    }
+
     /// <summary>Install what is missing. Needs the person's password once for the package (pkexec); the Firefox engine installs for the user alone.</summary>
     public static void Install(Action<string> log)
     {
@@ -28,19 +37,21 @@ public static class Requirements
         {
             log("Downloading Firefox PWA…");
             var dir = Directory.CreateTempSubdirectory("calendar-desk-").FullName;
-            var deb = Path.Combine(dir, $"firefoxpwa_{Arch}.deb");
+            string file; bool rpm;
             using (var http = new HttpClient())
             {
                 http.DefaultRequestHeaders.UserAgent.ParseAdd("calendar-desk");
                 var rel = http.GetStringAsync("https://api.github.com/repos/filips123/PWAsForFirefox/releases/latest").GetAwaiter().GetResult();
                 using var doc = JsonDocument.Parse(rel);
-                var url = doc.RootElement.GetProperty("assets").EnumerateArray().Select(a => a.GetProperty("browser_download_url").GetString()!)
-                              .FirstOrDefault(u => u.EndsWith($"_{Arch}.deb")) ?? throw new InvalidOperationException("No Firefox PWA package for this computer.");
-                File.WriteAllBytes(deb, http.GetByteArrayAsync(url).GetAwaiter().GetResult());
+                var assets = doc.RootElement.GetProperty("assets").EnumerateArray().ToDictionary(a => a.GetProperty("name").GetString()!, a => a.GetProperty("browser_download_url").GetString()!);
+                var pick = PackageFor(assets.Keys, Env.Which("apt-get") != null, Env.Which("dnf") != null) ?? throw new InvalidOperationException("No Firefox PWA package for this computer.");
+                rpm = pick.Rpm; file = Path.Combine(dir, pick.Name);
+                File.WriteAllBytes(file, http.GetByteArrayAsync(assets[pick.Name]).GetAwaiter().GetResult());
             }
             log("Installing Firefox PWA (your password may be asked)…");
+            var tool = rpm ? new[] { "dnf", "install", "-y", file } : new[] { "apt-get", "install", "-y", file };
             var sudoOk = Run("sudo", new[] { "-n", "true" }, null) == 0;
-            var code = sudoOk ? Run("sudo", new[] { "-n", "apt-get", "install", "-y", deb }, null) : Run("pkexec", new[] { "apt-get", "install", "-y", deb }, null);
+            var code = sudoOk ? Run("sudo", new[] { "-n" }.Concat(tool).ToArray(), null) : Run("pkexec", tool, null);
             try { Directory.Delete(dir, true); } catch { }
             if (code != 0) throw new InvalidOperationException("Couldn't install Firefox PWA.");
         }

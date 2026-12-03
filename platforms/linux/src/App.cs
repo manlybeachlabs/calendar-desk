@@ -96,7 +96,8 @@ public sealed class CalendarDeskApp
             _iconSiteLook = DateTime.UtcNow; _iconSite = CalendarSetup.FindSite();
             if (_iconSite == null) return;
         }
-        DateIcon.Apply(_iconSite, date, dark);
+        var wrote = DateIcon.Apply(_iconSite, date, dark);
+        if (Environment.GetEnvironmentVariable("CALDESK_DEBUG") == "1") Console.Error.WriteLine($"date-icon {DateTime.Now:HH:mm:ss.fff} {date:yyyy-MM-dd} {(dark ? "dark" : "light")} written={wrote}");
         _iconDone = (date, dark);
     }
 

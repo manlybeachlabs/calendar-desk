@@ -203,4 +203,40 @@ public class LinuxTests
         }
         finally { Environment.SetEnvironmentVariable("XDG_DATA_HOME", old); }
     }
+
+    [Fact] public void Firefox_PWA_package_is_the_deb_with_apt_and_the_rpm_with_dnf()
+    {
+        var assets = new[] { "firefoxpwa-2.20.1-1.aarch64.rpm", "firefoxpwa-2.20.1-1.x86_64.rpm", "firefoxpwa_2.20.1_amd64.deb", "firefoxpwa_2.20.1_arm64.deb", "firefoxpwa-2.20.1-x86_64.msi" };
+        if (System.Runtime.InteropServices.RuntimeInformation.OSArchitecture != System.Runtime.InteropServices.Architecture.X64) return;
+        Assert.Equal(("firefoxpwa_2.20.1_amd64.deb", false), Requirements.PackageFor(assets, true, false));
+        Assert.Equal(("firefoxpwa-2.20.1-1.x86_64.rpm", true), Requirements.PackageFor(assets, false, true));
+        Assert.Null(Requirements.PackageFor(assets, false, false));
+    }
+
+    [Fact] public void DateIcon_way_depends_on_the_desktop()
+    {
+        Assert.Equal(DateIcon.Way.SameName, DateIcon.WayFor("ubuntu:GNOME"));
+        Assert.Equal(DateIcon.Way.SameName, DateIcon.WayFor(null));
+        Assert.Equal(DateIcon.Way.DatedName, DateIcon.WayFor("KDE"));
+        Assert.Equal(DateIcon.Way.SameNameThenRescan, DateIcon.WayFor("X-Cinnamon"));
+    }
+
+    [Fact] public void DateIcon_on_KDE_uses_a_new_icon_name_each_day_and_edits_the_desktop_file()
+    {
+        var data = Path.Combine(Path.GetTempPath(), "cd-kde-" + Guid.NewGuid());
+        Directory.CreateDirectory(Path.Combine(data, "applications"));
+        var desk = Path.Combine(data, "applications/FFPWA-ABC.desktop"); File.WriteAllText(desk, "[Desktop Entry]\nName=Calendar Desk\nIcon=FFPWA-ABC\nExec=x\n");
+        var site = new CalendarSetup.Site("ABC", "P", "Calendar Desk");
+        var apps = Path.Combine(data, "icons/hicolor/scalable/apps");
+        Assert.True(DateIcon.Apply(site, new DateTime(2026, 12, 3), false, data, "KDE"));
+        Assert.Contains("Icon=FFPWA-ABC-20261203l", File.ReadAllText(desk)); Assert.Contains("Exec=x", File.ReadAllText(desk));
+        Assert.True(File.Exists(Path.Combine(apps, "FFPWA-ABC-20261203l.svg"))); Assert.True(File.Exists(Path.Combine(apps, "FFPWA-ABC.svg")));
+        Assert.False(DateIcon.Apply(site, new DateTime(2026, 12, 3), false, data, "KDE"));
+        Assert.True(DateIcon.Apply(site, new DateTime(2026, 12, 4), true, data, "KDE"));
+        Assert.Contains("Icon=FFPWA-ABC-20261204d", File.ReadAllText(desk));
+        Assert.False(File.Exists(Path.Combine(apps, "FFPWA-ABC-20261203l.svg")));   // yesterday's picture is gone
+        // another desktop later: back to the plain name, no dated files
+        Assert.True(DateIcon.Apply(site, new DateTime(2026, 12, 4), true, data, "GNOME"));
+        Assert.Contains("Icon=FFPWA-ABC\n", File.ReadAllText(desk) + "\n"); Assert.Empty(Directory.GetFiles(apps, "*-2026*"));
+    }
 }

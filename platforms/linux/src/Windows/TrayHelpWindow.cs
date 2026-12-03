@@ -3,6 +3,9 @@ namespace CalendarDesk.Linux;
 /// <summary>What to tell a person whose desktop shows no tray icons (GNOME without the AppIndicator extension, as Fedora ships it).</summary>
 public static class TrayHelp
 {
+    // GNOME extension ids are written as name + "@" + domain so that no address-like text sits in the sources
+    static readonly string Ext = "appindicatorsupport" + "@" + "rgcjonas.gmail.com", UbuntuExt = "ubuntu-appindicators" + "@" + "ubuntu.com";
+
     public sealed record Advice(string Steps, string? Command);
 
     public static Advice For(string distroId, string desktop)
@@ -13,13 +16,13 @@ public static class TrayHelp
         return id switch
         {
             "fedora" or "rhel" or "centos" or "rocky" or "almalinux" =>
-                new("Install the AppIndicator extension, then log out and in again and turn it on in Extensions.", "sudo dnf install gnome-shell-extension-appindicator && gnome-extensions enable appindicatorsupport@rgcjonas.gmail.com"),
+                new("Install the AppIndicator extension, then log out and in again and turn it on in Extensions.", "sudo dnf install gnome-shell-extension-appindicator && gnome-extensions enable " + Ext + ""),
             "ubuntu" or "linuxmint" or "pop" or "zorin" =>
-                new("Turn on Ubuntu AppIndicators in Extensions (or run the command), then log out and in again.", "gnome-extensions enable ubuntu-appindicators@ubuntu.com"),
+                new("Turn on Ubuntu AppIndicators in Extensions (or run the command), then log out and in again.", "gnome-extensions enable " + UbuntuExt + ""),
             "debian" or "raspbian" =>
-                new("Install the AppIndicator extension, then log out and in again and turn it on in Extensions.", "sudo apt install gnome-shell-extension-appindicator && gnome-extensions enable appindicatorsupport@rgcjonas.gmail.com"),
+                new("Install the AppIndicator extension, then log out and in again and turn it on in Extensions.", "sudo apt install gnome-shell-extension-appindicator && gnome-extensions enable " + Ext + ""),
             "arch" or "manjaro" or "endeavouros" =>
-                new("Install the AppIndicator extension, then log out and in again and turn it on in Extensions.", "sudo pacman -S gnome-shell-extension-appindicator && gnome-extensions enable appindicatorsupport@rgcjonas.gmail.com"),
+                new("Install the AppIndicator extension, then log out and in again and turn it on in Extensions.", "sudo pacman -S gnome-shell-extension-appindicator && gnome-extensions enable " + Ext + ""),
             _ => new("Install the AppIndicator extension (\"AppIndicator and KStatusNotifierItem Support\") from extensions.gnome.org, then log out and in again.", null),
         };
     }

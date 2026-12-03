@@ -61,7 +61,7 @@ public sealed class SettingsWindow
         win.Add(page);
         return win;
     }
-    public const string Version = "0.2.0-linux";
+    public static string Version { get; } = typeof(SettingsWindow).Assembly.GetName().Version is { } v ? $"{v.Major}.{v.Minor}.{v.Build}" : "";
 
     static Adw.SwitchRow Toggle(string title, string? subtitle, bool on, Action<bool> set)
     {

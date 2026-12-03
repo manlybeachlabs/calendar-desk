@@ -21,4 +21,4 @@ ev() { # uid start end summary description location
   ev dentist "$(t '+5 hours')" "$(t '+6 hours')" "Dentist" "" "Main St"
   printf 'END:VCALENDAR\r\n'
 } > "$dir/personal.ics"
-echo "export NEXTCAL_ICS_FILES='$dir/work.ics|Work|me@work.example|#4285f4;$dir/personal.ics|Personal|me@home.example|#33b679'"
+echo "export NEXTCAL_ICS_FILES='$dir/work.ics|Work|me@example.com|#4285f4;$dir/personal.ics|Personal|you@example.com|#33b679'"

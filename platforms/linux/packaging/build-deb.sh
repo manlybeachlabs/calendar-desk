@@ -1,9 +1,9 @@
 #!/bin/bash
-# Build calendar-desk_<version>_amd64.deb from platforms/linux (NativeAOT binary; needs the .NET 8 SDK, clang and zlib1g-dev).
+# Build CalendarDesk-<version>-linux-x86_64.deb from platforms/linux (NativeAOT binary; needs the .NET 8 SDK, clang and zlib1g-dev).
 # usage: packaging/build-deb.sh [out-dir]       env: DOTNET (path to dotnet), VERSION
 set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd); root=$(cd "$here/.." && pwd)
-out=${1:-$root/out}; version=${VERSION:-0.2.0+linux1}
+out=${1:-$root/out}; version=${VERSION:-$(tr -d '[:space:]' < "$root/../../VERSION")}
 dotnet=${DOTNET:-$(command -v dotnet || echo "$HOME/.dotnet/dotnet")}
 stage=$(mktemp -d); trap 'rm -rf "$stage"' EXIT
 pub="$stage/publish"; pkg="$stage/pkg"
@@ -20,5 +20,5 @@ size=$(du -sk "$pkg" | cut -f1)
 sed -e "s/@VERSION@/$version/" -e "s/@SIZE@/$size/" "$here/control" > "$pkg/DEBIAN/control"
 install -m755 "$here/postinst" "$here/prerm" "$here/postrm" "$pkg/DEBIAN/"
 mkdir -p "$out"
-fakeroot dpkg-deb --build --root-owner-group "$pkg" "$out/calendar-desk_${version}_amd64.deb" >/dev/null
-echo "$out/calendar-desk_${version}_amd64.deb"
+fakeroot dpkg-deb --build --root-owner-group "$pkg" "$out/CalendarDesk-${version}-linux-x86_64.deb" >/dev/null
+echo "$out/CalendarDesk-${version}-linux-x86_64.deb"

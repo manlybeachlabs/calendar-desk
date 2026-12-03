@@ -40,31 +40,85 @@ public static class DateIcon
 
     static string DataHome => Environment.GetEnvironmentVariable("XDG_DATA_HOME") is { Length: > 0 } c ? c : Path.Combine(Env.Home, ".local/share");
 
+    /// <summary>How a desktop is told about the new picture. Measured on GNOME 46, KDE Plasma 5.27 and Cinnamon 6.0 (docs/linux-date-icon.md).</summary>
+    public enum Way
+    {
+        /// <summary>GNOME and others: the same icon name, a renamed-in file, the theme folder and the .desktop file touched.</summary>
+        SameName,
+        /// <summary>KDE Plasma: a new icon name each day in the .desktop file (the same name was not reloaded reliably).</summary>
+        DatedName,
+        /// <summary>Cinnamon: as SameName, then the shell's icon theme is asked to look again (org.Cinnamon.Eval).</summary>
+        SameNameThenRescan,
+    }
+    public static Way WayFor(string? desktop)
+    {
+        var d = (desktop ?? "").ToUpperInvariant();
+        if (d.Contains("KDE") || d.Contains("PLASMA")) return Way.DatedName;
+        if (d.Contains("CINNAMON")) return Way.SameNameThenRescan;
+        return Way.SameName;
+    }
+
     /// <summary>Replace the Calendar window's icon with the one for this date. Returns true when something was written. Safe to call often: it does nothing when the icon is already current.</summary>
-    public static bool Apply(CalendarSetup.Site site, DateTime date, bool dark, string? dataHome = null)
+    public static bool Apply(CalendarSetup.Site site, DateTime date, bool dark, string? dataHome = null, string? desktop = null)
     {
         try
         {
             var data = dataHome ?? DataHome;
+            var way = WayFor(desktop ?? Environment.GetEnvironmentVariable("XDG_CURRENT_DESKTOP"));
             var hicolor = Path.Combine(data, "icons/hicolor");
             var apps = Path.Combine(hicolor, "scalable/apps");
             var name = $"FFPWA-{site.Id}";
             var target = Path.Combine(apps, name + ".svg");
             var svg = Svg(date, dark);
+            var datedName = $"{name}-{date:yyyyMMdd}{(dark ? "d" : "l")}";
+            var datedFile = Path.Combine(apps, datedName + ".svg");
+            var desktopFile = Path.Combine(data, "applications", name + ".desktop");
             // firefoxpwa draws its own PNGs again after an update: remove them so that the one picture is the only one
-            var stale = Directory.Exists(hicolor) ? Directory.EnumerateFiles(hicolor, name + ".*", SearchOption.AllDirectories).Where(f => !f.EndsWith("/scalable/apps/" + name + ".svg")).ToList() : new List<string>();
-            if (stale.Count == 0 && File.Exists(target) && File.ReadAllText(target) == svg) return false;
+            var keep = new HashSet<string> { target, datedFile };
+            var stale = Directory.Exists(hicolor) ? Directory.EnumerateFiles(hicolor, name + "*", SearchOption.AllDirectories).Where(f => !keep.Contains(f) && !Path.GetFileName(f).StartsWith('.')).ToList() : new List<string>();
+            if (way != Way.DatedName) stale.AddRange(keep.Where(f => f == datedFile && File.Exists(f)));
+            var current = File.Exists(target) && File.ReadAllText(target) == svg;
+            var iconLine = File.Exists(desktopFile) ? File.ReadAllLines(desktopFile).FirstOrDefault(l => l.StartsWith("Icon=")) : null;
+            var wantLine = "Icon=" + (way == Way.DatedName ? datedName : name);
+            if (stale.Count == 0 && current && (iconLine == null || iconLine == wantLine) && (way != Way.DatedName || File.Exists(datedFile))) return false;
             Directory.CreateDirectory(apps);
-            var tmp = Path.Combine(apps, $".{name}.{Environment.ProcessId}.tmp");
-            File.WriteAllText(tmp, svg);
-            File.Move(tmp, target, true);                      // the rename changes the folder, the theme sees a new file
+            void Put(string file) { var tmp = Path.Combine(apps, $".{name}.{Environment.ProcessId}.tmp"); File.WriteAllText(tmp, svg); File.Move(tmp, file, true); }   // the rename changes the folder: the theme sees a new file
+            Put(target);                                         // always: the plain name stays valid if firefoxpwa writes the .desktop file again
+            if (way == Way.DatedName) Put(datedFile);
             foreach (var f in stale) try { File.Delete(f); } catch { }
             var now = DateTime.UtcNow;
-            Directory.SetLastWriteTimeUtc(hicolor, now);        // the icon theme folder: GNOME and KDE look again
-            var desktop = Path.Combine(data, "applications", name + ".desktop");
-            if (File.Exists(desktop)) File.SetLastWriteTimeUtc(desktop, now);   // the taskbar re-reads the app entry
+            if (File.Exists(desktopFile))
+            {
+                if (iconLine != null && iconLine != wantLine)
+                {
+                    var tmp = desktopFile + ".tmp";
+                    File.WriteAllLines(tmp, File.ReadAllLines(desktopFile).Select(l => l.StartsWith("Icon=") ? wantLine : l));
+                    File.Move(tmp, desktopFile, true);
+                }
+                File.SetLastWriteTimeUtc(desktopFile, now);      // the taskbar re-reads the app entry
+            }
+            Directory.SetLastWriteTimeUtc(hicolor, now);         // the icon theme folder: the theme looks again
+            Nudge(way);
             return true;
         }
         catch { return false; }
+    }
+
+    /// <summary>The last step for desktops that do not look by themselves. Failures are ignored: the icon then changes with the next theme refresh.</summary>
+    static void Nudge(Way way)
+    {
+        try
+        {
+            if (way == Way.SameNameThenRescan)
+                Run("gdbus", "call", "--session", "--dest", "org.Cinnamon", "--object-path", "/org/Cinnamon", "--method", "org.Cinnamon.Eval", "imports.gi.Gtk.IconTheme.get_default().rescan_if_needed()");
+        }
+        catch { }
+    }
+    static void Run(params string[] a)
+    {
+        var psi = new System.Diagnostics.ProcessStartInfo(a[0]) { UseShellExecute = false, RedirectStandardOutput = true, RedirectStandardError = true };
+        foreach (var x in a.Skip(1)) psi.ArgumentList.Add(x);
+        using var p = System.Diagnostics.Process.Start(psi)!;
+        p.WaitForExit(3000);
     }
 }
