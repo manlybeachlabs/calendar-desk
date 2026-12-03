@@ -1,0 +1,8 @@
+no keys at all: no
+empty feed, real key: no
+feed, key missing: no
+feed, empty key: no
+feed, placeholder key: no
+feed, placeholder key with newline and spaces: no
+feed, real key (44 chars): yes
+feed is not a string, real key: no

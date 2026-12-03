@@ -36,6 +36,10 @@ What the Calendar app's window does besides showing Google Calendar (the code is
 | CASE-WIN-27 | Start only the Calendar app: the menu bar item appears | Calendar app | VM run: three cold starts, no crash, menu bar item each time | Real app, pass |
 | CASE-WIN-28 | Calendar app closed, Calendar Desk running: opening Calendar Desk again opens the Calendar window | Calendar Desk | VM | Real app, pass |
 | CASE-WIN-29 | The Calendar app survives repeated cold starts (an earlier build closed Firefox when the menu timer ran before the menu bar existed) | Calendar app | VM loop (3 cold starts) | Real app, pass |
+| CASE-WIN-30 | A test copy with its own bundle id reaches only itself: the boot script's bundle id follows the copy, and its Quit and Settings & More… use that id (an earlier test copy's quit reached the installed Calendar Desk) | `--dock-hook-bundle-test`, `--dock-hook-script` | `dock-hook-bundle-id`, `quit-cleanup-call`, `owner2-hook` | Auto, pass |
+| CASE-WIN-31 | No question about quitting and no Restore Session page after a crash: the six profile settings are written | `--setup-calendar-app --dry-run` | `t2-quit-prefs` | Auto, pass |
+| CASE-WIN-32 | Google's sign-in page is never restyled: style rules apply to calendar.google.com only | `DockIcon.swift` | `t7-moz-document-scope`, `t7-no-accounts-domain`, `t7-header-markers`, `t7-no-google-menu-text` | Auto, pass |
+| CASE-WIN-33 | The launch gate file is private (mode 600, no page address in it) and deleted at launch and quit | `--gate-sim`, `--gate-cleanup` | `gate-file-privacy`, `gate-file-cleanup`, `launch-path-call` | Auto, pass |
 
 ## Proofs that the Auto checks can fail
 

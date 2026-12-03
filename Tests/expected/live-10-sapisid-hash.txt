@@ -1,0 +1,3 @@
+SAPISIDHASH <ts>_<40 hex>: ts is a number yes, hex is lowercase hex yes
+hex equals SHA-1 of "<ts> abc https://calendar.google.com": yes
+timestamp is within 5 seconds of now: yes

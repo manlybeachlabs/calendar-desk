@@ -1,0 +1,4 @@
+two sites: site SITE_CAL, profile folder PROFILE_CAL, name Google Calendar, under the pwa folder yes
+no calendar site: none
+broken config.json: none
+no config.json: none
