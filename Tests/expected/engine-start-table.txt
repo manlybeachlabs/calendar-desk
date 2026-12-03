@@ -18,7 +18,12 @@ the line without our marker: does not
 our starter with the engine line: starts firefoxpwa
 our starter without it: does not
 firefoxpwa's own starter: does not
+written for another firefoxpwa: does not
+written without the variables the bundled one needs: does not
+written with the variables, asked with them: starts firefoxpwa
+written for another site: does not
 -n -a /A/Calendar Desk.app --args --calendar-desk-firefoxpwa
+-n -g -a /A/Calendar Desk.app --args --calendar-desk-firefoxpwa
 -n -a /A/Calendar Desk.app --args --calendar-desk-firefoxpwa --url https://meet.google.com/abc-defg-hij
 # open arguments: through the app file when its starter runs the engine, else Firefox.app (0.2.1)
 -n -a /A/Calendar Desk.app --args --calendar-desk-engine --class FFPWA-SITE --name FFPWA-SITE --profile /p/profiles/PROF --pwa SITE
