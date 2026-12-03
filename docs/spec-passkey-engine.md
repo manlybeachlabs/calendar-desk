@@ -44,7 +44,10 @@ start (with the engine version).
 
 ### How the Calendar window starts with it
 
-Calendar Desk starts the engine itself, with firefoxpwa's own arguments and the existing profile:
+Calendar Desk starts the engine through LaunchServices (`open -n -a <engine> --args ...`), with firefoxpwa's own arguments and the
+existing profile. Not as its own child process: macOS attributes the passkey permission to the app that started a child, so
+the first-use prompt read "Allow <parent app> to access your accounts with saved passkeys?" (seen in the real-app test); started
+through LaunchServices, Firefox is its own app and the prompt reads "Allow Firefox ...", as with a normal Firefox. The arguments:
 `<engine>/Contents/MacOS/firefox --class FFPWA-<site> --name FFPWA-<site> --profile <firefoxpwa>/profiles/<profile> --pwa <site>
 [--url <page>]`. Before a cold start it copies firefoxpwa's profile files (`userchrome/profile`) into the profile when they are
 newer, as firefoxpwa does. Everything else is unchanged:

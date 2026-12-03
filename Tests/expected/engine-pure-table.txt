@@ -54,3 +54,4 @@ source newer: true, same: false, profile has none: true, no source: false
 # start arguments
 --class FFPWA-SITE --name FFPWA-SITE --profile /p/profiles/PROF --pwa SITE --url https://docs.google.com/document/d/abc
 --class FFPWA-SITE --name FFPWA-SITE --profile /p/profiles/PROF --pwa SITE
+-n -a /e/Firefox.app --args --class FFPWA-SITE --name FFPWA-SITE --profile /p/profiles/PROF --pwa SITE

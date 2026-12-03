@@ -58,7 +58,9 @@ If the engine ended before a window showed, Calendar Desk remembers it (an `engi
 
 ## Google asks for a passkey and only "Touch your security key" appears
 
-The Calendar Desk window cannot use passkeys saved in iCloud Keychain or on your phone yet. macOS only lets a browser use them when the browser carries a permission Apple gives to each browser maker. Mozilla's own Firefox has it; the Firefox inside the Calendar Desk window is set up by Firefox PWA, which changes and re-signs it, so the permission is gone and only a USB security key can answer.
+Normally the Calendar window runs on Mozilla's own Firefox (the passkey engine) and Google's passkey request shows macOS's own passkey window: Passwords (iCloud Keychain), your phone (Scan QR Code) or a security key. The first time, macOS asks "Allow Firefox to access your accounts with saved passkeys?"; click **Allow** to use passkeys there.
+
+Only "Touch your security key" means the window opened on Firefox PWA's engine instead: the passkey engine is not there yet (it downloads in the background after an update) or did not start. macOS only lets a browser use passkeys when the browser carries a permission Apple gives to each browser maker; Firefox PWA changes and re-signs its Firefox, so the permission is gone and only a USB security key can answer. Quit the Calendar window and open it again once the engine is there (see the engine status above).
 
 To sign in anyway:
 

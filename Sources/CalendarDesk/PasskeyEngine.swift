@@ -165,6 +165,10 @@ func engineFetchSkips(version: String, refused: String?) -> Bool { refused == ve
 func engineInstallRefused(_ message: String) -> Bool { message.hasPrefix("Mozilla's") }
 
 /// Pure. The program arguments that start the web app on the engine (the same as firefoxpwa's).
+func engineOpenArguments(app: String, siteID: String, profile: String, url: URL?) -> [String] {
+    ["-n", "-a", app, "--args"] + engineArguments(siteID: siteID, profile: profile, url: url)
+}
+
 func engineArguments(siteID: String, profile: String, url: URL?) -> [String] {
     ["--class", "FFPWA-\(siteID)", "--name", "FFPWA-\(siteID)", "--profile", profile, "--pwa", siteID] + (url.map { ["--url", $0.absoluteString] } ?? [])
 }
@@ -269,6 +273,7 @@ enum EngineTables {
         out.append("# start arguments")
         out.append(engineArguments(siteID: "SITE", profile: "/p/profiles/PROF", url: URL(string: "https://docs.google.com/document/d/abc")).joined(separator: " "))
         out.append(engineArguments(siteID: "SITE", profile: "/p/profiles/PROF", url: nil).joined(separator: " "))
+        out.append(engineOpenArguments(app: "/e/Firefox.app", siteID: "SITE", profile: "/p/profiles/PROF", url: nil).joined(separator: " "))
         return out
     }
 }
@@ -490,24 +495,31 @@ extension Engine {
     }
 
     /// Starts the engine on the Calendar app's profile. nil when it could not be started.
-    static func spawn(site: (id: String, profile: URL, name: String), url: URL?) -> Process? {
+    static func spawn(site: (id: String, profile: URL, name: String), url: URL?) -> Bool {
+        // Through LaunchServices (`open -n -a`), not as our child: macOS then treats Firefox as its own app, so its passkey
+        // permission prompt names Firefox and the permission is Firefox's. Started as a child, macOS asked on behalf of the
+        // parent program instead (measured 3 Dec: "Allow <parent> to access your accounts with saved passkeys?").
+        // -n: a new copy of this bundle even when the person's own Firefox (same bundle id) is running.
         let p = Process()
-        p.executableURL = URL(fileURLWithPath: executable)
-        p.arguments = engineArguments(siteID: site.id, profile: site.profile.path, url: url)
+        p.executableURL = URL(fileURLWithPath: "/usr/bin/open")
+        p.arguments = engineOpenArguments(app: Config.engineApp.path, siteID: site.id, profile: site.profile.path, url: url)
         p.standardOutput = FileHandle.nullDevice; p.standardError = FileHandle.nullDevice
-        do { try p.run() } catch { return nil }
-        return p
+        do { try p.run() } catch { return false }
+        p.waitUntilExit()
+        return p.terminationStatus == 0
     }
 
-    /// Waits for the window of a just-started engine. false = the engine ended before any window was on screen (within the usual deadline).
-    static func watch(_ proc: Process, siteID: String) -> Bool {
+    /// Waits for the window of a just-started engine. false = no engine process came up, or it ended before any window was on
+    /// screen (within the usual deadline).
+    static func watch(siteID: String) -> Bool {
         let deadline = Date().addingTimeInterval(CalendarApp.windowDeadline)
+        var seen = false
         while Date() < deadline {
-            if let p = runningPID(siteID: siteID) { if calendarWindowState(pid: p) == .visible { return true } }
-            else if !proc.isRunning { return false }
+            if let p = runningPID(siteID: siteID) { seen = true; if calendarWindowState(pid: p) == .visible { return true } }
+            else if seen { return false }
             Thread.sleep(forTimeInterval: 0.3)
         }
-        return true   // still running, only slow: the caller's own deadline note covers it
+        return seen   // still running, only slow: the caller's own deadline note covers it
     }
 
     /// A cold start (nothing runs): the engine when the route says so, else firefoxpwa's own start. Blocking; `hide` hides the window once it shows.
@@ -525,7 +537,7 @@ extension Engine {
             if !DateIconKeeper.iconIsCurrent() { _ = try? DateIcon.updateCalendarAppIcon() }   // it opens showing today's date
             syncProfileFiles(profile: site.profile, firefoxpwa: bin)
             let page = (url != nil && !calendarURLIsStartPage(url)) ? url : nil   // the start page opens by itself
-            if let proc = spawn(site: site, url: page), watch(proc, siteID: site.id) {
+            if spawn(site: site, url: page), watch(siteID: site.id) {
                 if hide, let p = runningPID(siteID: site.id) { NSRunningApplication(processIdentifier: p)?.hide() }
                 return
             }
