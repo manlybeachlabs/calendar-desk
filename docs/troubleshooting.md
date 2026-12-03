@@ -48,6 +48,18 @@ Live mode reads the sign-in of the Calendar Desk window. When Google signs you o
 1. Choose **Settings & More…**, then **Set Up Calendar Desk…** and **Sign In to Google…** (or **Open Calendar Desk** in the menu, then sign in).
 2. Choose **Refresh Now** in the Calendar Desk menu.
 
+## Google asks for a passkey and only "Touch your security key" appears
+
+The Calendar Desk window cannot use passkeys saved in iCloud Keychain or on your phone yet. macOS only lets a browser use them when the browser carries a permission Apple gives to each browser maker. Mozilla's own Firefox has it; the Firefox inside the Calendar Desk window is set up by Firefox PWA, which changes and re-signs it, so the permission is gone and only a USB security key can answer.
+
+To sign in anyway:
+
+1. Click **Cancel** in the "Touch your security key" box. (The box says the same in one line under it.)
+2. On Google's page, click **Try another way**.
+3. Choose your password, or **Tap Yes on your phone or tablet**.
+
+A USB security key still works: touch it when the box asks.
+
 ## Calendar Desk says live mode is paused
 
 Live mode is unofficial. If Google refuses three requests in a row (HTTP 401, 403 or 429), Calendar Desk pauses live mode for an hour so it does not keep knocking, and says so in one line in the menu. Nothing is wrong with your Mac. Try again after the hour, or sign in again in the Calendar Desk window. If it keeps happening, Google may have changed or blocked the endpoint: check the [releases page](https://github.com/manlybeachlabs/calendar-desk/releases) and open an [issue](https://github.com/manlybeachlabs/calendar-desk/issues).

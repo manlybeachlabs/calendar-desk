@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- **Passkeys: a way out in the Calendar Desk window.** When a sign-in page asks for a passkey, the window can only offer Firefox's "Touch your security key" box: passkeys saved on the Mac or a phone need a permission that only Mozilla's own Firefox carries. The box now says so in one line and shows the way: click **Cancel**, then **Try another way** on the sign-in page to use your password or your phone. See docs/troubleshooting.md.
+
 ## 0.2.0
 
 The first public release, marked as an early release: expect rough edges. Calendar Desk is now a free Mac app you can download.
