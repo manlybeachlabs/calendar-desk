@@ -1,4 +1,9 @@
-plan: 5 events, settings lead=2 animate=on cover=off mic=on sound=No sound
+plan: 5 events, settings lead=2 animate=on cover=on mic=on sound=No sound
+09:00:00 settings cover=off
+    settings saved and read back: lead=2 animate=on cover=off mic=on sound=No sound
+    notice: -
+    bar: none (usual title)   full: -
+    sound: -   next: 13:57:00 read
 13:58:00
     notice: Meeting A (14:00 – 14:30) "in 2 min" [Join Google Meet] | Meeting B (14:00 – 14:30) "in 2 min" [Join Google Meet] | Meeting C (14:00 – 14:30) "in 2 min" [Join Google Meet] | +2 more · open the menu   [Dismiss All]
     bar: none (usual title)   full: -

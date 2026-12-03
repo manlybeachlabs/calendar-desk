@@ -65,15 +65,19 @@ struct MenuBarFrame: View {
     var stroke: Color { phase == .reduced ? Color.accentColor.opacity(0.7) : .clear }
 }
 
-/// The full-screen reminder as it looks on a screen of this size: a made-up desktop seen through the glass (see GlassBackdrop).
+/// The full-screen reminder as it looks on a screen of this size: a made-up desktop, blurred and dimmed, the card in the middle
+/// (the real panels blur the real desktop; offscreen drawing cannot, so the wallpaper is only dimmed here).
 struct FullScreenReminder: View {
     @Environment(\.colorScheme) var scheme
     var card: FullCard
     var size: CGSize
     var body: some View {
         ZStack {
-            GlassBackdrop(scheme: scheme, wallpaper: "Sonoma.heic", size: size)
-            FullScreenGlassB(card: card, screenWidth: size.width, screenHeight: size.height)
+            Wallpaper(scheme: scheme)
+            Color.black.opacity(FullScreenController.dimAlpha(dark: scheme == .dark))
+            FullScreenCard(card: card, screenWidth: size.width, screenHeight: size.height)
+            ReminderFooter(f: fullScreenScale(width: size.width, height: size.height), openLink: nil)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom).padding(.bottom, 28 * fullScreenScale(width: size.width, height: size.height))
         }
         .frame(width: size.width, height: size.height)
     }
@@ -210,6 +214,10 @@ enum ReminderPreview {
                 png(host(FullScreenReminder(card: FullCard(rows: [d.row("now"), y.row("now")], more: 0, canSnooze: true), size: size), dark: dark), dir.appendingPathComponent("fullscreen-two-at-once-\(w)-\(sfx).png"), dark: dark)
                 png(host(FullScreenReminder(card: FullCard(rows: [d.row("now"), y.row("now"), PreviewData.third.row("now")], more: 2, canSnooze: false), size: size), dark: dark), dir.appendingPathComponent("fullscreen-more-\(w)-\(sfx).png"), dark: dark)
             }
+            // the smallest common screen (a 13-inch MacBook Air at its default 1280 x 800): three meetings and "+2 more" must fit with margin
+            png(host(FullScreenReminder(card: FullCard(rows: [d.row("now"), y.row("now"), PreviewData.third.row("now")], more: 2, canSnooze: false), size: CGSize(width: 1280, height: 800)), dark: dark), dir.appendingPathComponent("fullscreen-more-1280x800-\(sfx).png"), dark: dark)
+            // an ultrawide screen: the type follows the height, not the width
+            png(host(FullScreenReminder(card: FullCard(rows: [d.row("now", urgent: true)], more: 0, canSnooze: true), size: CGSize(width: 3440, height: 1440)), dark: dark), dir.appendingPathComponent("fullscreen-3440x1440-\(sfx).png"), dark: dark)
             NSAppearance(named: dark ? .darkAqua : .aqua)!.performAsCurrentDrawingAppearance {
                 png(SettingsPreview.page(), dir.appendingPathComponent("settings-\(sfx).png"), dark: dark)
             }
@@ -301,114 +309,6 @@ extension ReminderPreview {
             let sfx = dark ? "dark" : "light"
             png(host(a.background(Wallpaper(scheme: dark ? .dark : .light)), dark: dark), dir.appendingPathComponent("menu-two-accounts-\(sfx).png"), dark: dark)
             png(host(same.background(Wallpaper(scheme: dark ? .dark : .light)), dark: dark), dir.appendingPathComponent("menu-same-short-name-\(sfx).png"), dark: dark)
-        }
-    }
-}
-
-// MARK: - Glass preview pictures (--reminder-glass-preview)
-
-/// A made-up desktop seen through the glass: a real system wallpaper, two made-up app windows, blurred, and a light tint.
-/// The blur is done on a rendered bitmap (CoreImage): SwiftUI's own blur does not show in offscreen drawing.
-struct GlassBackdrop: View {
-    var scheme: ColorScheme
-    var wallpaper: String        // file name in /System/Library/Desktop Pictures
-    var size: CGSize
-    static func image(_ name: String) -> NSImage? { NSImage(contentsOfFile: "/System/Library/Desktop Pictures/\(name)") }
-    @MainActor var scene: some View {
-        let dark = scheme == .dark
-        return ZStack {
-            if let img = GlassBackdrop.image(wallpaper) {
-                Image(nsImage: img).resizable().aspectRatio(contentMode: .fill).frame(width: size.width, height: size.height).clipped()
-            } else { Wallpaper(scheme: scheme) }
-            ZStack(alignment: .topLeading) {
-                FakeWindow(dark: dark, sidebar: true).frame(width: 760, height: 520).offset(x: 90, y: 110)
-                FakeWindow(dark: dark, sidebar: false).frame(width: 640, height: 440).offset(x: size.width - 700, y: 330)
-            }.frame(width: size.width, height: size.height, alignment: .topLeading)
-        }
-        .frame(width: size.width, height: size.height).environment(\.colorScheme, scheme)
-    }
-    @MainActor var blurred: NSImage? {
-        let r = ImageRenderer(content: scene); r.scale = 1
-        guard let cg = r.cgImage else { return nil }
-        let ci = CIImage(cgImage: cg)
-        guard let f = CIFilter(name: "CIGaussianBlur") else { return nil }
-        f.setValue(ci.clampedToExtent(), forKey: kCIInputImageKey); f.setValue(30, forKey: kCIInputRadiusKey)
-        guard let out = f.outputImage?.cropped(to: ci.extent), let res = CIContext().createCGImage(out, from: ci.extent) else { return nil }
-        return NSImage(cgImage: res, size: size)
-    }
-    @MainActor var body: some View {
-        let dark = scheme == .dark
-        ZStack {
-            if let b = blurred { Image(nsImage: b).resizable().frame(width: size.width, height: size.height) } else { Wallpaper(scheme: scheme) }
-            (dark ? Color.black.opacity(0.30) : Color.white.opacity(0.35))
-        }.frame(width: size.width, height: size.height).clipped()
-    }
-}
-
-struct FakeWindow: View {
-    var dark: Bool; var sidebar: Bool
-    var body: some View {
-        let bg = dark ? Color(white: 0.16) : Color(white: 0.97)
-        let line = dark ? Color.white.opacity(0.28) : Color.black.opacity(0.18)
-        VStack(spacing: 0) {
-            HStack(spacing: 8) {
-                Circle().fill(Color.red).frame(width: 12, height: 12); Circle().fill(Color.yellow).frame(width: 12, height: 12); Circle().fill(Color.green).frame(width: 12, height: 12)
-                Spacer()
-            }.padding(.horizontal, 14).frame(height: 40).background(dark ? Color(white: 0.22) : Color(white: 0.90))
-            HStack(spacing: 0) {
-                if sidebar {
-                    VStack(alignment: .leading, spacing: 14) {
-                        ForEach(0..<8, id: \.self) { i in RoundedRectangle(cornerRadius: 3).fill(line).frame(width: CGFloat(80 + (i * 17) % 50), height: 10) }
-                        Spacer()
-                    }.padding(18).frame(width: 190).background(dark ? Color(white: 0.12) : Color(white: 0.92))
-                }
-                VStack(alignment: .leading, spacing: 12) {
-                    RoundedRectangle(cornerRadius: 4).fill(dark ? Color.white.opacity(0.6) : Color.black.opacity(0.55)).frame(width: 260, height: 20).padding(.bottom, 8)
-                    ForEach(0..<14, id: \.self) { i in RoundedRectangle(cornerRadius: 3).fill(line).frame(width: CGFloat(200 + (i * 53) % 330), height: 9) }
-                    Spacer()
-                }.padding(26).frame(maxWidth: .infinity, alignment: .leading)
-            }
-        }
-        .background(bg).clipShape(RoundedRectangle(cornerRadius: 12))
-        .shadow(color: .black.opacity(0.3), radius: 20, y: 8)
-    }
-}
-
-struct GlassReminderPicture: View {
-    @Environment(\.colorScheme) var scheme
-    var card: FullCard
-    var wallpaper: String
-    var size: CGSize
-    var body: some View {
-        ZStack {
-            GlassBackdrop(scheme: scheme, wallpaper: wallpaper, size: size)
-            FullScreenGlassB(card: card, screenWidth: size.width, screenHeight: size.height)
-        }.frame(width: size.width, height: size.height)
-    }
-}
-
-extension ReminderPreview {
-    static func glassRun(_ folder: String) {
-        _ = NSApplication.shared
-        FullScreenGlassB.imitateButtons = true
-        let dir = URL(fileURLWithPath: folder); try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-        let size = CGSize(width: 1512, height: 982)
-        let d = PreviewData.design, y = PreviewData.sync
-        let one = FullCard(rows: [d.row("now", urgent: true)], more: 0, canSnooze: true)
-        let two = FullCard(rows: [d.row("now"), y.row("now")], more: 0, canSnooze: true)
-        let long = FullCard(rows: [PreviewData.long.row("now", urgent: true)], more: 0, canSnooze: true)
-        let three = FullCard(rows: [d.row("now"), y.row("now"), PreviewData.third.row("now")], more: 2, canSnooze: false)
-        for dark in [false, true] {
-            let sfx = dark ? "dark" : "light"
-            NSApp.appearance = NSAppearance(named: dark ? .darkAqua : .aqua)
-            func out(_ name: String, _ card: FullCard, _ wp: String) {
-                png(host(GlassReminderPicture(card: card, wallpaper: wp, size: size), dark: dark), dir.appendingPathComponent("glass-B-\(name)-\(sfx).png"), dark: dark)
-            }
-            out("busy", one, "Sonoma.heic"); out("pale", one, "iMac Silver.heic")
-            out("two", two, "Sonoma.heic"); out("long", long, "Sonoma.heic"); out("more", three, "Sonoma.heic")
-            // the smallest common screen (a 13-inch MacBook Air at its default 1280 x 800): three meetings and "+2 more" must fit
-            let small = CGSize(width: 1280, height: 800)
-            png(host(GlassReminderPicture(card: three, wallpaper: "Sonoma.heic", size: small), dark: dark), dir.appendingPathComponent("glass-B-more-1280-\(sfx).png"), dark: dark)
         }
     }
 }

@@ -18,12 +18,14 @@ struct WelcomeLook {
     var buttonEnabled = true
     var note: String? = nil          // quiet line under the button (or the free-space message when there is no button)
     var busy = false                 // spinner next to the note
+    var tileCaptions = true          // false: the tiles show only their names (after a failure; the captions were seen on the first screen)
+    var why: String? = nil           // the password explanation: its own line under the note, in every install stage while a password-needing item is missing
     var smallPrint: String? = nil    // 11 pt, under the tiles (install) or under the button (the sign-in disclosure)
 
     /// Words a user sees: the title, the lines, tile names and captions. Button labels and the brand line do not count.
     var visibleWords: Int {
-        let tileText = tiles.map { $0.name + " " + $0.caption }
-        return wordCount(([title ?? Strings.welcomeTitle] + [line, note, smallPrint].compactMap { $0 } + tileText).joined(separator: " "))
+        let tileText = tiles.map { tileCaptions ? $0.name + " " + $0.caption : $0.name }
+        return wordCount(([title ?? Strings.welcomeTitle] + [line, note, why, smallPrint].compactMap { $0 } + tileText).joined(separator: " "))
     }
 }
 
@@ -40,12 +42,24 @@ enum Strings {
     static let storageURL = "x-apple.systempreferences:com.apple.settings.Storage"
 
     static let installLine = "First, a few free tools."
-    /// Said before Install is pressed: when Apple's tools or Homebrew are missing, macOS will ask for the Mac password, and why.
-    static func installNote(_ missing: [Requirement]) -> String {
-        let clt = missing.contains(.clt), brew = missing.contains(.brew)
-        guard clt || brew else { return "Can take a while." }
-        let what = clt && brew ? "Apple's tools and Homebrew" : clt ? "Apple's developer tools" : "Homebrew"
-        return "macOS asks for your password to install \(what). Calendar Desk never sees it."
+    /// Apple's tools and Homebrew install into the Mac's system folders: only they need the Mac password.
+    static func needsPassword(_ missing: [Requirement]) -> Bool { missing.contains(.clt) || missing.contains(.brew) }
+    static let installNote = "Can take a while."
+    /// Said before Install is pressed, in every install stage (first time, after a cancel, after a failure) while something that needs
+    /// the Mac password is missing; nil when nothing does. Not tied to the status line, which says what happened last.
+    static func passwordWhy(_ missing: [Requirement], intel: Bool = Strings.intelMac) -> String? {
+        guard needsPassword(missing) else { return nil }
+        // An Intel Mac with Homebrew missing: Homebrew's package is for Apple silicon only, so its install script asks with sudo, and the
+        // password is typed into the box of this window (written to the script, never kept). Saying "never sees it" would be untrue there.
+        if intel && missing.contains(.brew) { return "Homebrew needs your Mac password, typed in the box here. It goes to macOS, never kept." }
+        return "macOS asks for your Mac password to install into system folders. Calendar Desk never sees it."
+    }
+    /// The install script's own test (`uname -m` is not arm64: no Homebrew package route). NEXTCAL_FAKE_ARCH=x86_64|arm64 fakes it (tests).
+    static var intelMac: Bool {
+        if let f = ProcessInfo.processInfo.environment["NEXTCAL_FAKE_ARCH"] { return f != "arm64" }
+        var u = utsname(); uname(&u)
+        let machine = withUnsafeBytes(of: &u.machine) { String(decoding: $0.prefix { $0 != 0 }, as: UTF8.self) }
+        return machine != "arm64"
     }
     // The installing stage: the setup runs inside the window.
     static let installingTitle = "Setting up Calendar Desk"
@@ -80,7 +94,7 @@ enum Strings {
         case "admin": return "This needs a Mac administrator account."
         case "network": return "No internet connection. Connect and try again."
         case "clt-cancelled": return "Apple's installer was closed. Try again and click Install."
-        case "clt-timeout": return "Apple's installer did not finish. Try again."
+        case "clt-timeout": return "Apple's installer stopped. Try again."
         case "brew": return "Homebrew did not install."
         case "pwa": return "Firefox PWA did not install."
         case "runtime": return "The Firefox engine did not download. Try again."
@@ -115,8 +129,8 @@ enum Strings {
         let signLine = returning ? signInAgainLine : signInLine
         switch stage {
         case .moveFirst: return WelcomeLook(line: moveFirstLine)
-        case .install: return WelcomeLook(line: installLine, tiles: missing, button: installButton, note: installNote(missing), smallPrint: reassure(missing))
-        case .installFailed: return WelcomeLook(line: failureLine(failure), tiles: missing, button: installButton, note: failureHasNote(failure) ? failureNote : nil)
+        case .install: return WelcomeLook(line: installLine, tiles: missing, button: installButton, note: needsPassword(missing) ? nil : installNote, why: passwordWhy(missing), smallPrint: reassure(missing))
+        case .installFailed: return WelcomeLook(line: failureLine(failure), tiles: missing, button: installButton, note: failureHasNote(failure) ? failureNote : nil, tileCaptions: false, why: passwordWhy(missing))   // names only on a second look: the explanation takes the captions' words, so the stage stays within 45
         case .lowSpace: return WelcomeLook(line: lowSpaceLine, button: storageButton, note: lowSpaceNote)
         case .installing: return WelcomeLook(title: installingTitle, tiles: [], button: nil)
         case .waiting: return WelcomeLook(line: waitingLine, tiles: missing, button: appleStep ? showAppleButton : showTerminalButton, note: step ?? waitingNoStep, busy: true)

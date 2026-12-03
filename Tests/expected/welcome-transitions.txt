@@ -6,6 +6,32 @@ Terminal never started the script, 10 s: keep waiting
 Terminal never started the script, 10 s, disk nearly full: keep waiting
 Terminal never started the script, 31 s: install
 Terminal never started the script, 31 s, disk nearly full: lowSpace
+password explanation, everything missing, first time: macOS asks for your Mac password to install into system folders. Calendar Desk never sees it. | status: First, a few free tools.
+password explanation, everything missing, after the password window was cancelled: macOS asks for your Mac password to install into system folders. Calendar Desk never sees it. | status: macOS's password window was cancelled. Press Install to try again.
+password explanation, everything missing, after a failure: macOS asks for your Mac password to install into system folders. Calendar Desk never sees it. | status: Homebrew did not install.
+password explanation, everything missing, after the setup was stopped: macOS asks for your Mac password to install into system folders. Calendar Desk never sees it. | status: The setup was stopped. Press Install to start again.
+password explanation, Apple's tools only, first time: macOS asks for your Mac password to install into system folders. Calendar Desk never sees it. | status: First, a few free tools.
+password explanation, Apple's tools only, after the password window was cancelled: macOS asks for your Mac password to install into system folders. Calendar Desk never sees it. | status: macOS's password window was cancelled. Press Install to try again.
+password explanation, Apple's tools only, after a failure: macOS asks for your Mac password to install into system folders. Calendar Desk never sees it. | status: Homebrew did not install.
+password explanation, Apple's tools only, after the setup was stopped: macOS asks for your Mac password to install into system folders. Calendar Desk never sees it. | status: The setup was stopped. Press Install to start again.
+password explanation, Homebrew only, first time: macOS asks for your Mac password to install into system folders. Calendar Desk never sees it. | status: First, a few free tools.
+password explanation, Homebrew only, after the password window was cancelled: macOS asks for your Mac password to install into system folders. Calendar Desk never sees it. | status: macOS's password window was cancelled. Press Install to try again.
+password explanation, Homebrew only, after a failure: macOS asks for your Mac password to install into system folders. Calendar Desk never sees it. | status: Homebrew did not install.
+password explanation, Homebrew only, after the setup was stopped: macOS asks for your Mac password to install into system folders. Calendar Desk never sees it. | status: The setup was stopped. Press Install to start again.
+password explanation, only firefoxpwa and the engine, first time: absent | status: First, a few free tools.
+password explanation, only firefoxpwa and the engine, after the password window was cancelled: absent | status: macOS's password window was cancelled. Press Install to try again.
+password explanation, only firefoxpwa and the engine, after a failure: absent | status: Homebrew did not install.
+password explanation, only firefoxpwa and the engine, after the setup was stopped: absent | status: The setup was stopped. Press Install to start again.
+password explanation, only the engine, first time: absent | status: First, a few free tools.
+password explanation, only the engine, after the password window was cancelled: absent | status: macOS's password window was cancelled. Press Install to try again.
+password explanation, only the engine, after a failure: absent | status: Homebrew did not install.
+password explanation, only the engine, after the setup was stopped: absent | status: The setup was stopped. Press Install to start again.
+password explanation, Intel Mac, everything missing, first time: Homebrew needs your Mac password, typed in the box here. It goes to macOS, never kept. | status: First, a few free tools.
+password explanation, Intel Mac, everything missing, after the password window was cancelled: Homebrew needs your Mac password, typed in the box here. It goes to macOS, never kept. | status: macOS's password window was cancelled. Press Install to try again.
+password explanation, Intel Mac, Apple's tools only, first time: macOS asks for your Mac password to install into system folders. Calendar Desk never sees it. | status: First, a few free tools.
+password explanation, Intel Mac, Apple's tools only, after the password window was cancelled: macOS asks for your Mac password to install into system folders. Calendar Desk never sees it. | status: macOS's password window was cancelled. Press Install to try again.
+password explanation, Intel Mac, Homebrew only, first time: Homebrew needs your Mac password, typed in the box here. It goes to macOS, never kept. | status: First, a few free tools.
+password explanation, Intel Mac, Homebrew only, after the password window was cancelled: Homebrew needs your Mac password, typed in the box here. It goes to macOS, never kept. | status: macOS's password window was cancelled. Press Install to try again.
 short script, ended before the first check (started marker left), 3 s: installFailed
 Terminal not started yet (no marker at all), 3 s: keep waiting
 script ended, everything installed: flash

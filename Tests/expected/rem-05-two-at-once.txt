@@ -1,4 +1,4 @@
-plan: 7 events, settings lead=2 animate=on cover=off mic=on sound=No sound
+plan: 7 events, settings lead=2 animate=on cover=on mic=on sound=No sound
 09:58:00
     notice: Design review (10:00 – 10:30) "in 2 min" [Join Google Meet] | Weekly sync with Acme (10:00 – 11:00) "in 2 min" [Join Zoom]   [Dismiss All]
     bar: none (usual title)   full: -

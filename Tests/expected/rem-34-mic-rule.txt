@@ -1,5 +1,5 @@
 == sub-checkbox on: notice, reason logged
-plan: 1 events, settings lead=2 animate=on cover=off mic=on sound=No sound
+plan: 1 events, settings lead=2 animate=on cover=on mic=on sound=No sound
 09:00:00 settings cover=on lead=off
     settings saved and read back: lead=off animate=on cover=on mic=on sound=No sound
     notice: -
@@ -17,7 +17,7 @@ plan: 1 events, settings lead=2 animate=on cover=off mic=on sound=No sound
     why: notice shown: Design review (microphone in use)
     why: red shown: Design review (minute 0)
 == sub-checkbox off: full screen even with the microphone in use
-plan: 1 events, settings lead=2 animate=on cover=off mic=on sound=No sound
+plan: 1 events, settings lead=2 animate=on cover=on mic=on sound=No sound
 09:00:00 settings cover=on mic=off lead=off
     settings saved and read back: lead=off animate=on cover=on mic=off sound=No sound
     notice: -

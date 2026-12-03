@@ -147,6 +147,31 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
 
     static func show() { shared.show() }
 
+    enum Section { case reminders }
+    /// Opens Settings & More at a section (the Settings button of the full-screen reminder): the window comes to the front, the section
+    /// is tinted for a moment (held 0.5 s, then fading over 1 s; with Reduce Motion a steady tint for 1.5 s), and the "Cover the screen" checkbox has the focus.
+    static func show(section: Section) { shared.show(); shared.highlight(section) }
+
+    private func highlight(_ section: Section) {
+        guard let w = window, let target = reminderSection else { return }
+        w.contentView?.layoutSubtreeIfNeeded()
+        // Inside the section (not a sibling of the page's stack, which `say` finds as the content view's first subview), sized with it.
+        let tint = NSView(frame: target.bounds.insetBy(dx: -10, dy: -8))
+        tint.autoresizingMask = [.width, .height]
+        tint.wantsLayer = true
+        tint.layer?.cornerRadius = 10
+        tint.layer?.backgroundColor = NSColor.controlAccentColor.withAlphaComponent(0.16).cgColor
+        target.addSubview(tint, positioned: .below, relativeTo: nil)
+        _ = w.makeFirstResponder(reminderPane.coverCheckbox)   // takes the focus when the Mac allows keyboard focus on checkboxes (Keyboard navigation on)
+        if NSWorkspace.shared.accessibilityDisplayShouldReduceMotion {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { tint.removeFromSuperview() }
+        } else {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {   // seen first, then fades
+                NSAnimationContext.runAnimationGroup({ c in c.duration = 1.0; tint.animator().alphaValue = 0 }, completionHandler: { tint.removeFromSuperview() })
+            }
+        }
+    }
+
     /// Tests (`--clipping`): builds the page and measures every text with each possible result line.
     func clippingReport() -> [String] {
         let w = build(); var out: [String] = []

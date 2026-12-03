@@ -1,5 +1,10 @@
 == 2 to 10 minutes with a meeting 6 minutes away: the notice at once
-plan: 1 events, settings lead=2 animate=on cover=off mic=on sound=No sound
+plan: 1 events, settings lead=2 animate=on cover=on mic=on sound=No sound
+09:00:00 settings cover=off
+    settings saved and read back: lead=2 animate=on cover=off mic=on sound=No sound
+    notice: -
+    bar: none (usual title)   full: -
+    sound: -   next: 09:57:00 read
 09:54:00
     notice: -
     bar: none (usual title)   full: -
@@ -11,7 +16,12 @@ plan: 1 events, settings lead=2 animate=on cover=off mic=on sound=No sound
     sound: -   next: 09:55:00 countdown
     why: notice shown: Design review (after wake or launch, lead mark passed)
 == Off while a notice is open: it closes
-plan: 1 events, settings lead=2 animate=on cover=off mic=on sound=No sound
+plan: 1 events, settings lead=2 animate=on cover=on mic=on sound=No sound
+09:00:00 settings cover=off
+    settings saved and read back: lead=2 animate=on cover=off mic=on sound=No sound
+    notice: -
+    bar: none (usual title)   full: -
+    sound: -   next: 09:57:00 read
 09:58:00
     notice: Design review (10:00 – 10:30) "in 2 min" [Join Google Meet]   [Dismiss]
     bar: none (usual title)   full: -
@@ -24,8 +34,8 @@ plan: 1 events, settings lead=2 animate=on cover=off mic=on sound=No sound
     sound: -   next: 09:59:00 minute 1
     why: notice row closed: Design review (Remind me is Off)
 == lead made shorter while open: stays
-plan: 1 events, settings lead=2 animate=on cover=off mic=on sound=No sound
-09:00:00 settings lead=10
+plan: 1 events, settings lead=2 animate=on cover=on mic=on sound=No sound
+09:00:00 settings cover=off lead=10
     settings saved and read back: lead=10 animate=on cover=off mic=on sound=No sound
     notice: -
     bar: none (usual title)   full: -
@@ -45,8 +55,8 @@ plan: 1 events, settings lead=2 animate=on cover=off mic=on sound=No sound
     bar: none (usual title)   full: -
     sound: -   next: 09:57:00 read
 == lead time 10, a meeting created 3 minutes before it starts (a read brings it in): the notice at once
-plan: 1 events, settings lead=2 animate=on cover=off mic=on sound=No sound
-09:00:00 settings lead=10
+plan: 1 events, settings lead=2 animate=on cover=on mic=on sound=No sound
+09:00:00 settings cover=off lead=10
     settings saved and read back: lead=10 animate=on cover=off mic=on sound=No sound
     notice: -
     bar: none (usual title)   full: -
@@ -66,7 +76,12 @@ plan: 1 events, settings lead=2 animate=on cover=off mic=on sound=No sound
     bar: none (usual title)   full: -
     sound: -   next: 10:18:00 countdown
 == full screen turned on after the start: none
-plan: 1 events, settings lead=2 animate=on cover=off mic=on sound=No sound
+plan: 1 events, settings lead=2 animate=on cover=on mic=on sound=No sound
+09:00:00 settings cover=off
+    settings saved and read back: lead=2 animate=on cover=off mic=on sound=No sound
+    notice: -
+    bar: none (usual title)   full: -
+    sound: -   next: 09:57:00 read
 10:00:30
     notice: Design review (10:00 – 10:30) "now" [Join Google Meet]   [Dismiss]
     bar: nowBreathing "Design review · now"   full: -

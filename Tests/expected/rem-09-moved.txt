@@ -1,4 +1,9 @@
-plan: 1 events, settings lead=2 animate=on cover=off mic=on sound=No sound
+plan: 1 events, settings lead=2 animate=on cover=on mic=on sound=No sound
+09:00:00 settings cover=off
+    settings saved and read back: lead=2 animate=on cover=off mic=on sound=No sound
+    notice: -
+    bar: none (usual title)   full: -
+    sound: -   next: 09:57:00 read
 09:58:00
     notice: Design review (10:00 – 10:30) "in 2 min" [Join Google Meet]   [Dismiss]
     bar: none (usual title)   full: -
@@ -38,8 +43,8 @@ plan: 1 events, settings lead=2 animate=on cover=off mic=on sound=No sound
     sound: -   next: 10:21:00 started 1 min
     why: red shown: Design review (minute 0)
 == a moved instance of a weekly meeting (13:00 became 14:30)
-plan: 7 events, settings lead=2 animate=on cover=off mic=on sound=No sound
-09:00:00 settings lead=2
+plan: 7 events, settings lead=2 animate=on cover=on mic=on sound=No sound
+09:00:00 settings cover=off lead=2
     settings saved and read back: lead=2 animate=on cover=off mic=on sound=No sound
     notice: -
     bar: none (usual title)   full: -

@@ -23,8 +23,8 @@ import Cocoa
 //   CalendarDesk --quit            quit the running copy and exit (the Calendar window's Quit uses it)
 //   CalendarDesk --minimal-menu / --login-approval-text   print the small menu of Settings and Welcome / the login approval note, then exit
 //   CalendarDesk --reminder-preview DIR   draw the proposed reminder notice, menu bar signal, full-screen reminder and settings (light and dark) into DIR, then exit
-//   CalendarDesk --reminder-glass-preview DIR   draw the two Liquid Glass full-screen directions (A and B) into DIR, then exit
 //   CalendarDesk --accounts-discover / --calendar-choices / --calendars-sim "untick Name; tick Name" / --add-account-route   print what the several-accounts code decides (fake accounts, no network), then exit
+//   CalendarDesk --notice-corner-check   build the real notice panel (1 and 2 meetings) and check that it is clear outside its rounded corners, then exit
 //   CalendarDesk --brand-links     print every link to Manly Beach Labs the app can open (with its utm_ tags), then exit
 //
 // Environment (tests): NEXTCAL_ICS_FILES="path|Calendar|address|#rrggbb[|calendar id];..." loads fake accounts (overrides NEXTCAL_ICS_FILE), NEXTCAL_FAKE_ACCOUNTS="200:a@example.com,200:b@example.org,401" fakes the account discovery,
@@ -34,6 +34,7 @@ import Cocoa
 //                      NEXTCAL_HOME=<folder> keeps settings there instead of ~/.config/manly-calendar,
 //                      NEXTCAL_OPEN_LOG=<file> appends the URL of every page the app would open instead of opening it, NEXTCAL_ALLOW_CAPTURE=1 lets screenshots see the reminder panels,
 //                      NEXTCAL_FAKE_DEPS=ready|missing|missing:brew,clt,firefoxpwa,runtime forces the requirements check, NEXTCAL_FAKE_SESSION=<file> fakes a Google sign-in while the file exists,
+//                      NEXTCAL_FAKE_WELCOME=install|installFailed:<reason, e.g. admin-cancelled> opens the Welcome window at that stage (with NEXTCAL_FAKE_DEPS=missing:...; runs no installer), NEXTCAL_FAKE_ADMIN=cancel|sudo answers macOS's password window,
 //                      NEXTCAL_FAKE_HTTP_STATUS=401,401,200 gives each live poll a fake answer (no network), NEXTCAL_NO_LOGIN_ITEM=1 never registers the app as a login item, NEXTCAL_PWA_DIR=<folder> / NEXTCAL_APPS_DIR=<folder> / NEXTCAL_FIREFOXPWA=<path> / NEXTCAL_BREW=<path> point the Calendar app code at scratch folders.
 
 if let tz = ProcessInfo.processInfo.environment["NEXTCAL_TZ"], let zone = TimeZone(identifier: tz) { NSTimeZone.default = zone }   // tests: fixed time zone
@@ -170,6 +171,21 @@ if CommandLine.arguments.contains("--welcome-transitions") {   // what the Welco
             print("\(name)\(low ? ", disk nearly full" : ""): \(n?.rawValue ?? "keep waiting")")
         }
     }
+    // the password explanation (its own line, apart from the status): every install state while Apple's tools or Homebrew are missing, never otherwise
+    for (what, missing) in [("everything missing", Requirement.allCases), ("Apple's tools only", [Requirement.clt, .firefoxpwa]), ("Homebrew only", [Requirement.brew, .runtime]),
+                            ("only firefoxpwa and the engine", [Requirement.firefoxpwa, .runtime]), ("only the engine", [Requirement.runtime])] {
+        for (state, stage, failure) in [("first time", WelcomeStage.install, nil), ("after the password window was cancelled", .installFailed, "admin-cancelled"),
+                                        ("after a failure", .installFailed, "brew"), ("after the setup was stopped", .installFailed, "stopped")] as [(String, WelcomeStage, String?)] {
+            let l = Strings.look(stage, missing: missing, failure: failure)
+            print("password explanation, \(what), \(state): \(l.why ?? "absent") | status: \(l.line ?? "-")")
+        }
+    }
+    // an Intel Mac: Homebrew's install asks with sudo in this window's password box, so the line says that instead of "never sees it"
+    for (what, missing) in [("Intel Mac, everything missing", Requirement.allCases), ("Intel Mac, Apple's tools only", [Requirement.clt, .firefoxpwa]), ("Intel Mac, Homebrew only", [Requirement.brew, .runtime])] {
+        for (state, failure) in [("first time", nil), ("after the password window was cancelled", "admin-cancelled")] as [(String, String?)] {
+            print("password explanation, \(what), \(state): \(Strings.passwordWhy(missing, intel: true) ?? "absent") | status: \(failure.map { Strings.failureLine($0) } ?? Strings.installLine)")
+        }
+    }
     // the window's own check: a very short script leaves only its "started" marker by the time the window looks (2 s after the click)
     for (what, running, started) in [("short script, ended before the first check (started marker left)", false, true), ("Terminal not started yet (no marker at all)", false, false)] {
         let seen = installerSeen(before: false, running: running, startedMarker: started)
@@ -280,11 +296,22 @@ if CommandLine.arguments.contains("--first-run-text") {   // every visible strin
         if let x = l.line { print("   line: \(x)") }
         if let x = l.button { print("   button: \(x)" + (l.buttonEnabled ? "" : " (disabled)")) }
         if let x = l.note { print("   note: \(x)" + (l.busy ? " (spinner)" : "")) }
-        for t in l.tiles { print("   tile: \(t.name) | \(t.caption) | icon \(t.symbol)") }
+        if let x = l.why { print("   why: \(x)") }
+        for t in l.tiles { print("   tile: \(t.name) | \(l.tileCaptions ? t.caption : "(no caption)") | icon \(t.symbol)") }
         if let x = l.smallPrint { print("   small print: \(x)") }
         let budget = Strings.budget(stage)
         if l.visibleWords > budget { over = true }
-        if stage == .installFailed { for r in Strings.failureReasons { print("   reason \(r): \(Strings.failureLine(r))" + (Strings.failureHasNote(r) ? " + note" : "")) } }
+        if stage == .installFailed {
+            for r in Strings.failureReasons { print("   reason \(r): \(Strings.failureLine(r))" + (Strings.failureHasNote(r) ? " + note" : "")) }
+            // the budget holds for every real failure line, on both Mac kinds (the Intel explanation is a different sentence)
+            // the setup runs Apple's tools, Homebrew, Firefox PWA, the engine in that order and stops at a failure: a pwa or engine failure means
+            // Apple's tools and Homebrew are in, so it never shows together with the password explanation
+            let reachable = Strings.failureReasons.filter { !(Strings.needsPassword(m) && ["pwa", "runtime"].contains($0)) }
+            let most = [false, true].flatMap { intel in reachable.map { r -> Int in
+                var l = Strings.look(.installFailed, missing: m, failure: r); l.why = Strings.passwordWhy(m, intel: intel); return l.visibleWords } }.max() ?? 0
+            if most > budget { over = true }
+            print("   visible words, the most with any failure reason (Apple silicon or Intel): \(most) (BUDGET installFailed ≤ \(budget))" + (most > budget ? "  OVER BUDGET" : ""))
+        }
         if stage == .signIn { print("   line when returning: \(Strings.look(.signIn, missing: [], returning: true).line ?? "")") }
         print("   visible words: \(l.visibleWords) (BUDGET \(stage.rawValue) ≤ \(budget))" + (l.visibleWords > budget ? "  OVER BUDGET" : ""))
     }
@@ -349,10 +376,8 @@ if CommandLine.arguments.contains("--settings-text") {   // every visible string
 if let i = CommandLine.arguments.firstIndex(of: "--reminder-preview"), i + 1 < CommandLine.arguments.count {   // design pictures of the reminders and accounts (early look), then exit
     ReminderPreview.run(CommandLine.arguments[i + 1]); exit(0)
 }
-if let i = CommandLine.arguments.firstIndex(of: "--reminder-glass-preview"), i + 1 < CommandLine.arguments.count {   // pictures of the two Liquid Glass full-screen directions, then exit
-    ReminderPreview.glassRun(CommandLine.arguments[i + 1]); exit(0)
-}
 if CommandLine.arguments.contains("--reminder-plan") { exit(ReminderPlanMode.run(arguments: CommandLine.arguments)) }   // the reminder rules as text (tests), no window
+if CommandLine.arguments.contains("--notice-corner-check") { let r = NoticeController.cornerCheckReport(); r.lines.forEach { print($0) }; exit(r.failed ? 1 : 0) }   // the notice window is clear outside its rounded corners
 if CommandLine.arguments.contains("--reminder-screens") { _ = NSApplication.shared; ReminderPlanMode.screenTable().forEach { print($0) }; exit(0) }   // which screen the notice goes to, on made-up screens
 if CommandLine.arguments.contains("--reminder-keys") { ReminderPlanMode.keyTable().forEach { print($0) }; exit(0) }   // the key table of the full-screen card
 if CommandLine.arguments.contains("--dock-hook-script") { print(DockIcon.script); exit(0) }

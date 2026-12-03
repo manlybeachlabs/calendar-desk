@@ -60,6 +60,28 @@ struct NoticeActions {
     var dismiss: (String) -> Void
     var dismissAll: () -> Void
     var openMenu: () -> Void
+    var open: (String) -> Void          // a click on the row itself (not on a button): show the meeting's details in the Calendar window; not acted on
+}
+
+/// A click on the row (title, details, colour bar, empty space) shows the meeting's details; the buttons inside keep their own clicks
+/// (a SwiftUI Button takes the click before the tap gesture of a parent). A soft highlight follows the pointer.
+struct NoticeRowFrame<Content: View>: View {
+    var title: String
+    var open: (() -> Void)?
+    @ViewBuilder var content: Content
+    @State private var hover = false
+    var body: some View {
+        if let open = open {
+            content
+                .padding(6)
+                .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Color.primary.opacity(hover ? 0.05 : 0)))
+                .contentShape(Rectangle())
+                .onTapGesture(perform: open)
+                .onHover { hover = $0 }
+                .padding(-6)
+                .accessibilityAction(named: Text("Show details"), open)   // on the row's own element (VoiceOver: Actions, Show details)
+        } else { content }
+    }
 }
 
 /// REQ-REM-02/03: the small notice in the top-right corner.
@@ -71,7 +93,7 @@ struct ReminderNotice: View {
         VStack(alignment: .leading, spacing: 0) {
             ForEach(Array(rows.enumerated()), id: \.offset) { i, r in
                 if i > 0 { Divider().padding(.leading, 26).padding(.vertical, 8) }
-                row(r, single: rows.count == 1 && more == 0)
+                NoticeRowFrame(title: r.title, open: actions.map { a in { a.open(r.key) } }) { row(r, single: rows.count == 1 && more == 0) }
             }
             if rows.count > 1 || more > 0 {
                 Divider().padding(.vertical, 8)
@@ -130,7 +152,7 @@ var reminderSharingType: NSWindow.SharingType {
 
 /// Opens and updates the notice. All windows of the reminders: borderless panels, never in a screen share (`sharingType = .none`, REQ-REM-43).
 final class NoticeController {
-    private var panel: NoticePanel?
+    private(set) var panel: NoticePanel?
     private var host: NSHostingView<AnyView>?
     var isVisible: Bool { panel?.isVisible == true }
 
@@ -146,8 +168,9 @@ final class NoticeController {
             p.hidesOnDeactivate = false; p.isReleasedWhenClosed = false
             p.setAccessibilityLabel("Meeting reminder")
             let fx = NSVisualEffectView(); fx.material = .popover; fx.blendingMode = .behindWindow; fx.state = .active
-            fx.wantsLayer = true; fx.layer?.cornerRadius = 16; fx.layer?.masksToBounds = true
-            if #available(macOS 13.0, *) { fx.layer?.cornerCurve = .continuous }
+            // A behind-window material is not clipped by a layer's corner radius (the corners showed white); the mask image is what rounds
+            // it, and the window's shadow follows what is drawn (invalidateShadow after every change).
+            fx.maskImage = NoticeController.roundedMask(radius: 16)
             let h = NSHostingView(rootView: view)
             h.autoresizingMask = [.width, .height]; h.frame = fx.bounds
             fx.addSubview(h)
@@ -159,6 +182,22 @@ final class NoticeController {
         let size = NSSize(width: 360, height: ceil(h.fittingSize.height))
         p.setFrame(NoticeController.frame(visible: screen.visibleFrame, size: size), display: true)
         if !p.isVisible { p.orderFrontRegardless() }
+        p.invalidateShadow()
+        DispatchQueue.main.async { [weak p] in p?.invalidateShadow() }   // again once the hosted view has laid out
+    }
+
+    /// A resizable rounded rectangle: the corners keep their radius, the middle stretches.
+    static func roundedMask(radius r: CGFloat) -> NSImage {
+        let cap = ceil(r * 1.6)   // a continuous corner bends over about 1.53 x its radius: the fixed corners must hold all of it
+        let side = cap * 2 + 2
+        let img = NSImage(size: NSSize(width: side, height: side), flipped: false) { rect in
+            guard let cg = NSGraphicsContext.current?.cgContext else { return false }
+            // the same continuous corner as the card's hairline (SwiftUI .continuous), so no sliver of material shows outside it
+            cg.addPath(RoundedRectangle(cornerRadius: r, style: .continuous).path(in: rect).cgPath); cg.setFillColor(NSColor.black.cgColor); cg.fillPath(); return true
+        }
+        img.capInsets = NSEdgeInsets(top: cap, left: cap, bottom: cap, right: cap)
+        img.resizingMode = .stretch
+        return img
     }
 
     /// Top right of the screen's usable area (under the menu bar): 12 pt from the top, 12 pt from the right edge.
@@ -167,4 +206,59 @@ final class NoticeController {
     }
 
     func hide() { panel?.orderOut(nil) }
+}
+
+// MARK: - `--notice-corner-check`: the window behind the rounded card is clear (the owner saw square corners, 3 Dec 2026)
+
+extension NoticeController {
+    /// Builds the real notice panel (one meeting, then two with Dismiss All) and checks what makes the corners clean: the window is not
+    /// opaque, its background is clear, it has the system shadow (computed from what is drawn), and the material's mask, drawn at the
+    /// panel's real size, is fully transparent outside the 16 pt radius and fully opaque inside. Prints one line per check.
+    static func cornerCheckReport() -> (lines: [String], failed: Bool) {
+        _ = NSApplication.shared
+        let none = NoticeActions(join: { _ in }, dismiss: { _ in }, dismissAll: {}, openMenu: {}, open: { _ in })
+        var out: [String] = [], failed = false
+        func check(_ ok: Bool, _ what: String) { out.append((ok ? "ok    " : "FAIL  ") + what); if !ok { failed = true } }
+        guard let screen = NSScreen.screens.first else { return (["no screen"], true) }
+        let cases: [(String, [ReminderRow])] = [("one meeting", [PreviewData.design.row("in 2 min")]),
+                                                ("two meetings", [PreviewData.design.row("in 2 min"), PreviewData.sync.row("in 2 min")])]
+        for (name, rows) in cases {
+            let c = NoticeController()
+            c.show(rows: rows, more: 0, actions: none, screen: screen)
+            guard let p = c.panel, let fx = p.contentView as? NSVisualEffectView else { check(false, "\(name): no panel"); continue }
+            let size = p.frame.size
+            out.append("\(name): \(Int(size.width)) x \(Int(size.height)) pt")
+            check(!p.isOpaque, "\(name): window not opaque")
+            check((p.backgroundColor.usingColorSpace(.sRGB)?.alphaComponent ?? 1) == 0, "\(name): window background clear")
+            check(p.hasShadow, "\(name): system shadow on (follows the drawn, rounded shape)")
+            check(fx.maskImage != nil, "\(name): the material is rounded by its mask image (a layer corner radius does not clip a behind-window material)")
+            // what the notice draws itself (SwiftUI, over the material): nothing in the corners, so a future background cannot bring them back
+            if let host = fx.subviews.first, let r = host.bitmapImageRepForCachingDisplay(in: host.bounds) {
+                host.cacheDisplay(in: host.bounds, to: r)
+                let W = r.pixelsWide, H = r.pixelsHigh
+                let corners = [(0, 0), (W - 1, 0), (0, H - 1), (W - 1, H - 1)].map { r.colorAt(x: $0.0, y: $0.1)?.alphaComponent ?? -1 }
+                check(corners.allSatisfy { $0 == 0 }, "\(name): the notice's own drawing leaves the four corner pixels empty")
+            }
+            guard let mask = fx.maskImage else { continue }
+            for scale in [1, 2] {   // 1x and Retina (2 pixels per point): the mask is drawn by a handler, so it is sharp at both
+                let w = Int(size.width) * scale, h = Int(size.height) * scale, s = scale
+                guard let rep = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: w, pixelsHigh: h, bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true,
+                                                 isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0) else { continue }
+                rep.size = size
+                NSGraphicsContext.saveGraphicsState()
+                NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: rep)
+                mask.draw(in: NSRect(origin: .zero, size: size))
+                NSGraphicsContext.restoreGraphicsState()
+                func alpha(_ x: Int, _ y: Int) -> CGFloat { rep.colorAt(x: x, y: y)?.alphaComponent ?? -1 }
+                // outside the radius: the corner pixel and one 3 pt in along the diagonal (a 16 pt corner leaves about 5 pt of the diagonal out; 8 pt in is inside)
+                let o = 3 * s, i = 8 * s
+                let outside = [(0, 0), (o, o), (w - 1, 0), (w - 1 - o, o), (0, h - 1), (o, h - 1 - o), (w - 1, h - 1), (w - 1 - o, h - 1 - o)]
+                check(outside.allSatisfy { alpha($0.0, $0.1) == 0 }, "\(name) @\(scale)x: all four corners transparent outside the radius")
+                let inside = [(i, i), (w - 1 - i, i), (i, h - 1 - i), (w - 1 - i, h - 1 - i), (w / 2, 0), (0, h / 2), (w / 2, h / 2)]
+                check(inside.allSatisfy { alpha($0.0, $0.1) == 1 }, "\(name) @\(scale)x: opaque inside the radius and along the straight edges")
+            }
+            c.hide()
+        }
+        return (out, failed)
+    }
 }

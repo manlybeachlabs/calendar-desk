@@ -1,10 +1,10 @@
-plan: 1 events, settings lead=2 animate=on cover=off mic=on sound=No sound
+plan: 1 events, settings lead=2 animate=on cover=on mic=on sound=No sound
 09:55:00
     notice: -
     bar: none (usual title)   full: -
     sound: -   next: 09:57:00 read
 09:55:00 settings lead=5
-    settings saved and read back: lead=5 animate=on cover=off mic=on sound=No sound
+    settings saved and read back: lead=5 animate=on cover=on mic=on sound=No sound
     notice: Design review (10:00 – 10:30) "in 5 min" [Join Google Meet]   [Dismiss]
     bar: none (usual title)   full: -
     sound: -   next: 09:56:00 countdown
@@ -25,22 +25,22 @@ plan: 1 events, settings lead=2 animate=on cover=off mic=on sound=No sound
     sound: Tink   next: 09:56:00 countdown
     why: notice shown: Design review (lead mark)
 09:55:01 settings-file damaged
-    settings file damaged: lead=2 animate=on cover=off mic=on sound=No sound
+    settings file damaged: lead=2 animate=on cover=on mic=on sound=No sound
     notice: Design review (10:00 – 10:30) "in 5 min" [Join Google Meet]   [Dismiss]
     bar: none (usual title)   full: -
     sound: -   next: 09:57:00 read
 09:55:01 relaunch
-    relaunched: settings lead=2 animate=on cover=off mic=on sound=No sound, acted on 0
+    relaunched: settings lead=2 animate=on cover=on mic=on sound=No sound, acted on 0
     notice: -
     bar: none (usual title)   full: -
     sound: -   next: 09:57:00 read
 09:55:01 settings lead=1
-    settings saved and read back: lead=1 animate=on cover=off mic=on sound=No sound
+    settings saved and read back: lead=1 animate=on cover=on mic=on sound=No sound
     notice: -
     bar: none (usual title)   full: -
     sound: -   next: 09:58:00 read
 09:55:01 settings-file delete
-    settings file delete: lead=2 animate=on cover=off mic=on sound=No sound
+    settings file delete: lead=2 animate=on cover=on mic=on sound=No sound
     notice: -
     bar: none (usual title)   full: -
     sound: -   next: 09:57:00 read
@@ -50,8 +50,9 @@ plan: 1 events, settings lead=2 animate=on cover=off mic=on sound=No sound
 {
   "animateMenuBar" : true,
   "coverScreen" : true,
+  "coverScreenChosen" : true,
   "notWhileMicInUse" : true,
   "remindMinutes" : 10,
   "sound" : "No sound"
 }== nonsense values keep the default, good ones stay
-plan: 1 events, settings lead=2 animate=off cover=off mic=on sound=No sound
+plan: 1 events, settings lead=2 animate=off cover=on mic=on sound=No sound

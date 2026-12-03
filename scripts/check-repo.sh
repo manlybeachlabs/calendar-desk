@@ -251,7 +251,7 @@ while IFS= read -r line; do [ -n "$line" ] && fail docs "$line (docs may quote o
 
 # ---------------------------------------------------------------- utm links (convention: docs/marketing.md)
 before=$FAILS
-UTM_RE='^https?://(manlybeachlabs\.com|x\.com/manlybeachlabs|github\.com/manlybeachlabs/calendar-desk)[^?#]*\?utm_source=calendar-desk&utm_medium=(app|github|release|social|community|newsletter)&utm_campaign=(settings|first_run|menu|readme|release_notes|launch)&utm_content=(website|x|github|whats_new|apps|download)(#[^ ]*)?$'
+UTM_RE='^https?://(manlybeachlabs\.com|x\.com/manlybeachlabs|github\.com/manlybeachlabs/calendar-desk)[^?#]*\?utm_source=calendar-desk&utm_medium=(app|github|release|social|community|newsletter)&utm_campaign=(settings|first_run|menu|readme|release_notes|reminder|launch)&utm_content=(website|x|github|whats_new|apps|download)(#[^ ]*)?$'
 tr '\n' '\0' < "$TMP/text.txt" | xargs -0 -r grep -HoIE -e "https?://[^][:space:])\"'<>\`\\\\]*utm_[^][:space:])\"'<>\`\\\\]*" 2>/dev/null > "$TMP/utm.txt" || true
 while IFS= read -r line; do
   url=${line#*:}; url=${url#*:}; url=$(printf '%s' "$line" | sed -E 's/^[^:]*:(https?:)/\1/')

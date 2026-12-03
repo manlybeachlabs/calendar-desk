@@ -179,11 +179,13 @@ final class ReminderCenter {
         NoticeActions(join: { [weak self] k in self?.noticeOpen(k) },
                       dismiss: { [weak self] k in self?.act { $0.acted([k], at: now()) } },
                       dismissAll: { [weak self] in self?.act { $0.acted($0.lastOutput.noticeKeys, at: now()) } },
-                      openMenu: { [weak self] in self?.openMenu() })
+                      openMenu: { [weak self] in self?.openMenu() },
+                      open: { [weak self] k in self?.noticeDetails(k) })
     }
     private var fullActions: FullScreenActions {
         FullScreenActions(join: { [weak self] i in self?.fullJoin(i) }, dismiss: { [weak self] in self?.fullDismiss() },
-                          snooze: { [weak self] in self?.fullSnooze() }, openMenu: { [weak self] in self?.openMenu() })
+                          snooze: { [weak self] in self?.fullSnooze() }, openMenu: { [weak self] in self?.openMenu() },
+                          settings: { [weak self] in self?.fullSettings() }, openLink: { [weak self] u in self?.fullLink(u) })
     }
 
     private func act(_ f: (ReminderEngine) -> Void) { f(engine); if engine.takeStateChanged() { ReminderStateStore.save(engine.state) }; replan() }
@@ -193,6 +195,12 @@ final class ReminderCenter {
         guard let e = engine.event(key) else { return }
         reminderOpen(e, join: engine.lastOutput.notice.first { $0.key == key }?.service != nil)
         act { $0.acted([key], at: now()) }
+    }
+
+    /// A click on the row itself (not on a button): the event opens in the Calendar window to show its details. NOT acted on: the notice stays.
+    private func noticeDetails(_ key: String) {
+        guard let e = engine.event(key) else { return }
+        reminderOpen(e, join: false)
     }
 
     private func fullJoin(_ i: Int) {
@@ -210,6 +218,22 @@ final class ReminderCenter {
         act { $0.snooze(card.rows.map { $0.key }, at: now()) }
     }
 
+    /// The Settings button and the "," key: the card closes and its meetings go to the corner notice (not dismissed), Settings & More opens
+    /// at Reminders, in front (the keyboard is not given back to the app behind).
+    private func fullSettings() {
+        guard let card = engine.lastOutput.full else { return }
+        hideRestoresFocus = false
+        act { $0.fullToNotice(card.rows.map { $0.key }) }
+        SettingsWindow.show(section: .reminders)
+    }
+    /// A link of the "Powered by" line: the same way out as Settings, then the page opens in the browser, which is in front.
+    private func fullLink(_ url: URL) {
+        guard let card = engine.lastOutput.full else { return }
+        hideRestoresFocus = false
+        act { $0.fullToNotice(card.rows.map { $0.key }) }
+        openExternal(url)
+    }
+
     /// REQ-REM-32: keys are ignored for the first 0.6 s so a word being typed does not hit a button.
     private func fullKey(_ name: String) {
         guard let card = engine.lastOutput.full else { return }
@@ -219,6 +243,7 @@ final class ReminderCenter {
         case .join(let i): fullJoin(i)
         case .dismiss: fullDismiss()
         case .snooze: fullSnooze()
+        case .settings: fullSettings()
         }
     }
 }

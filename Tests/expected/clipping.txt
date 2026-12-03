@@ -42,7 +42,7 @@ welcome[moveFirst] "Drag Calendar Desk to Appli…": needs 34 pt, box 34 pt
 welcome[moveFirst] "Made by Manly Beach Labs": needs 14 pt, box 14 pt
 welcome[install] "Welcome to Calendar Desk!": needs 28 pt, box 28 pt
 welcome[install] "First, a few free tools.": needs 17 pt, box 17 pt
-welcome[install] "macOS asks for your passwor…": needs 30 pt, box 30 pt
+welcome[install] "macOS asks for your Mac pas…": needs 28 pt, box 28 pt
 welcome[install] "Apple Developer Tools": needs 28 pt, box 28 pt
 welcome[install] "From Apple": needs 14 pt, box 14 pt
 welcome[install] "Homebrew": needs 14 pt, box 28 pt
@@ -56,14 +56,11 @@ welcome[install] "Made by Manly Beach Labs": needs 14 pt, box 14 pt
 welcome[installFailed] "Welcome to Calendar Desk!": needs 28 pt, box 28 pt
 welcome[installFailed] "That did not finish. Try ag…": needs 17 pt, box 17 pt
 welcome[installFailed] "The setup log in the settin…": needs 15 pt, box 15 pt
+welcome[installFailed] "macOS asks for your Mac pas…": needs 28 pt, box 28 pt
 welcome[installFailed] "Apple Developer Tools": needs 28 pt, box 28 pt
-welcome[installFailed] "From Apple": needs 14 pt, box 14 pt
 welcome[installFailed] "Homebrew": needs 14 pt, box 28 pt
-welcome[installFailed] "Installs Mac tools": needs 14 pt, box 14 pt
 welcome[installFailed] "Firefox PWA": needs 14 pt, box 28 pt
-welcome[installFailed] "Calendar window": needs 14 pt, box 14 pt
 welcome[installFailed] "Firefox engine": needs 14 pt, box 28 pt
-welcome[installFailed] "From Mozilla": needs 14 pt, box 14 pt
 welcome[installFailed] "Made by Manly Beach Labs": needs 14 pt, box 14 pt
 welcome[lowSpace] "Welcome to Calendar Desk!": needs 28 pt, box 28 pt
 welcome[lowSpace] "Your Mac is almost out of s…": needs 17 pt, box 17 pt

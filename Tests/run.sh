@@ -517,7 +517,7 @@ SOLO=reminders-solo.ics ALL=reminders.ics
 # the notice rows of a run: "HH:MM:SS notice-line"
 rem_first_notice() {   # the first moment of 09:45 to 10:00 at which a notice shows, per lead time (CASE-REM-02)
   for lead in off 0 1 2 5 10; do
-    local first; first=$(rem $SOLO "settings lead=$lead; 09:45:00..10:00:00/30s" | awk '/^[0-9][0-9]:/ { t=$1 } /^    notice: [^-]/ { print t; exit }')
+    local first; first=$(rem $SOLO "settings cover=off lead=$lead; 09:45:00..10:00:00/30s" | awk '/^[0-9][0-9]:/ { t=$1 } /^    notice: [^-]/ { print t; exit }')
     echo "lead=$lead: first notice at ${first:-never}"
   done
 }
@@ -537,19 +537,19 @@ rem_never() {   # CASE-REM-08: cancelled, declined, focus time and all-day never
   rem $ALL "settings lead=10 cover=on; 10:49:00; 10:50:00; 10:58:00; 10:59:00; 11:00:00; 11:20:00; 11:29:00; 11:30:00; 11:50:00; 11:59:00; 12:00:00; 12:01:00"
 }
 rem_moved() {   # CASE-REM-09: moved between two reads: the old mark goes, the new one is added; a moved instance of a weekly meeting
-  rem $SOLO "09:58:00; reload reminders-solo-moved.ics; 09:58:30; 10:00:00; 10:17:00; 10:18:00; 10:19:00; 10:20:00"
+  rem $SOLO "settings cover=off; 09:58:00; reload reminders-solo-moved.ics; 09:58:30; 10:00:00; 10:17:00; 10:18:00; 10:19:00; 10:20:00"
   echo "== a moved instance of a weekly meeting (13:00 became 14:30)"
-  rem $ALL "settings lead=2; 12:58:00; 13:00:00; 14:27:00; 14:28:00"
+  rem $ALL "settings cover=off lead=2; 12:58:00; 13:00:00; 14:27:00; 14:28:00"
 }
 rem_bar_no_notice() {   # CASE-REM-10: glow at 09:59:00 and red "now" at 10:00:00 with the notice Off
-  rem $SOLO "settings lead=off; 09:58:59; 09:59:00; 09:59:59; 10:00:00; 10:00:59; 10:01:00"
+  rem $SOLO "settings cover=off lead=off; 09:58:59; 09:59:00; 09:59:59; 10:00:00; 10:00:59; 10:01:00"
 }
 rem_click() {   # CASE-REM-11: a click stops the signal for good
-  echo "== click at minute 1: no red at minute 0"; rem $SOLO "09:59:00; click-bar@09:59:10; 10:00:00; 10:01:00"
-  echo "== click at minute 0"; rem $SOLO "10:00:00; click-bar@10:00:30; 10:01:00"
-  echo "== no click: breathes 60 s, steady, stops at +5 min"; rem $SOLO "settings lead=off; 10:00:00; 10:00:59; 10:01:00; 10:04:59; 10:05:00"
-  echo "== a click does not close the notice"; rem $SOLO "09:59:00; click-bar@09:59:10"
-  echo "== animate off: no signal"; rem $SOLO "settings animate=off; 09:59:00; 10:00:00"
+  echo "== click at minute 1: no red at minute 0"; rem $SOLO "settings cover=off; 09:59:00; click-bar@09:59:10; 10:00:00; 10:01:00"
+  echo "== click at minute 0"; rem $SOLO "settings cover=off; 10:00:00; click-bar@10:00:30; 10:01:00"
+  echo "== no click: breathes 60 s, steady, stops at +5 min"; rem $SOLO "settings cover=off lead=off; 10:00:00; 10:00:59; 10:01:00; 10:04:59; 10:05:00"
+  echo "== a click does not close the notice"; rem $SOLO "settings cover=off; 09:59:00; click-bar@09:59:10"
+  echo "== animate off: no signal"; rem $SOLO "settings cover=off animate=off; 09:59:00; 10:00:00"
 }
 rem_full_keys() {   # CASE-REM-12: full-screen at 10:00 only, closes the notice; keys; 0.6 s guard; two at once = one card with two Joins
   echo "== one meeting"; rem $SOLO "settings cover=on; 09:58:00; 09:59:59; 10:00:00; key return@0.3; key esc@0.5; key return@0.7"
@@ -579,12 +579,12 @@ rem_sleep() {   # CASE-REM-15 and 16: a clock jump (sleep) shows one notice, no 
   echo "== 09:50 to 10:15: started over 10 minutes ago, not over: no notice (past the 10 minutes)"; rem $SOLO "09:50:00; 10:15:00"
 }
 rem_sound() {   # CASE-REM-21: played once with the notice, never on a countdown update, none by default
-  echo "== Glass"; rem $SOLO "settings sound=Glass; 09:57:00; 09:58:00; 09:59:00; 10:00:00; 10:01:00"
+  echo "== Glass"; rem $SOLO "settings cover=off sound=Glass; 09:57:00; 09:58:00; 09:59:00; 10:00:00; 10:01:00"
   echo "== default"; rem $SOLO "09:58:00"
-  echo "== a meeting added by a later read joins the open notice: its own sound"; rem $SOLO "settings sound=Ping lead=5; 09:55:00; reload reminders.ics; 09:56:00; 09:57:00"
+  echo "== a meeting added by a later read joins the open notice: its own sound"; rem $SOLO "settings cover=off sound=Ping lead=5; 09:55:00; reload reminders.ics; 09:56:00; 09:57:00"
 }
 rem_back_to_back() {   # CASE-REM-22: the 10:30 meeting is reminded at 10:28 while the 10:00 one runs
-  rem $ALL "settings lead=2; 10:27:00; 10:28:00; 10:29:00; 10:30:00"
+  rem $ALL "settings cover=off lead=2; 10:27:00; 10:28:00; 10:29:00; 10:30:00"
 }
 rem_full_rules() {   # CASE-REM-23
   echo "== closes by itself 10 minutes after the start"; rem $SOLO "settings cover=on; 10:00:00; 10:09:59; 10:10:00"
@@ -595,24 +595,24 @@ rem_cancel_after_lead() {   # CASE-REM-29: cancelled after the lead mark, the re
   rem $SOLO "settings cover=on; 09:58:00; 09:59:00; reload reminders-solo-cancelled.ics; 09:59:15; 10:00:00; 10:00:30"
 }
 rem_lead_edges() {   # CASE-REM-30
-  echo "== 2 to 10 minutes with a meeting 6 minutes away: the notice at once"; rem $SOLO "09:54:00; settings lead=10"
-  echo "== Off while a notice is open: it closes"; rem $SOLO "09:58:00; settings lead=off"
-  echo "== lead made shorter while open: stays"; rem $SOLO "settings lead=10; 09:55:00; settings lead=2; 09:56:00"
-  echo "== lead time 10, a meeting created 3 minutes before it starts (a read brings it in): the notice at once"; rem $SOLO "settings lead=10; 10:16:00; reload reminders-solo-moved.ics; 10:17:00"
-  echo "== full screen turned on after the start: none"; rem $SOLO "10:00:30; settings cover=on; 10:00:40"
+  echo "== 2 to 10 minutes with a meeting 6 minutes away: the notice at once"; rem $SOLO "settings cover=off; 09:54:00; settings lead=10"
+  echo "== Off while a notice is open: it closes"; rem $SOLO "settings cover=off; 09:58:00; settings lead=off"
+  echo "== lead made shorter while open: stays"; rem $SOLO "settings cover=off lead=10; 09:55:00; settings lead=2; 09:56:00"
+  echo "== lead time 10, a meeting created 3 minutes before it starts (a read brings it in): the notice at once"; rem $SOLO "settings cover=off lead=10; 10:16:00; reload reminders-solo-moved.ics; 10:17:00"
+  echo "== full screen turned on after the start: none"; rem $SOLO "settings cover=off; 10:00:30; settings cover=on; 10:00:40"
 }
 rem_account_change() {   # CASE-REM-31: Dismiss, then the meeting's account changes: never again
   rem $SOLO "label calendar=Work account=work@example.com; 09:58:00; notice dismiss 1; label calendar=Personal account=me@example.com; 09:59:00; 10:00:00"
 }
 rem_launch() {   # CASE-REM-32: launch at 10:01 and at 10:03 (the first look of a new run is a launch)
   echo "== launch at 10:01, full screen on"; rem $SOLO "settings cover=on; 10:01:00"
-  echo "== launch at 10:01, full screen off"; rem $SOLO "10:01:00"
+  echo "== launch at 10:01, full screen off"; rem $SOLO "settings cover=off; 10:01:00"
   echo "== launch at 10:03, full screen on"; rem $SOLO "settings cover=on; 10:03:00"
   echo "== launch at 10:12"; rem $SOLO "settings cover=on; 10:12:00"
 }
 rem_bar_title() {   # CASE-REM-33
-  echo "== 10:29 while the 10:00 meetings run: the signal names the 10:30 one"; rem $ALL "10:27:00; 10:29:00; 10:30:00"
-  echo "== two at 10:00: Title +1 · now; one click stops both"; rem $ALL "09:59:00; 10:00:00; click-bar@10:00:05; 10:00:10"
+  echo "== 10:29 while the 10:00 meetings run: the signal names the 10:30 one"; rem $ALL "settings cover=off; 10:27:00; 10:29:00; 10:30:00"
+  echo "== two at 10:00: Title +1 · now; one click stops both"; rem $ALL "settings cover=off; 09:59:00; 10:00:00; click-bar@10:00:05; 10:00:10"
 }
 rem_mic() {   # CASE-REM-34
   echo "== sub-checkbox on: notice, reason logged"; rem $SOLO "settings cover=on lead=off; mic-on; 10:00:00"
@@ -623,7 +623,7 @@ rem_display_sleep() {   # CASE-REM-27 (auto part): marks are held while the disp
   echo "== woken at 10:03: notice only, no card"; rem $SOLO "settings cover=on sound=Glass; 09:57:00; lock; 10:00:00; unlock@10:03:00"
 }
 rem_many() {   # REQ-REM-09 and 36: more than three
-  rem reminders-many.ics "13:58:00; 14:00:00"
+  rem reminders-many.ics "settings cover=off; 13:58:00; 14:00:00"
 }
 rem_log_line() {   # the log line of each mark acted on: kind, a hash of the meeting key (no title), mark and shown times, delay
   rem $SOLO "settings cover=on; 09:57:30; 09:58:00; 09:59:00; 10:00:00" --log | grep -E "^[0-9]|log:"
@@ -640,10 +640,10 @@ rem_preview() {   # the real views drawn offscreen: every picture and its size (
   local d="$SCRATCH/rem-pictures"; rm -rf "$d"
   "$BIN" --reminder-preview "$d"; local n; n=$(ls "$d"/*.png | wc -l | tr -d ' '); echo "$n pictures"; rm -rf "$d"
 }
-check rem-01-default-lead           rem $SOLO "09:57:00; 09:58:00"
+check rem-01-default-lead           rem $SOLO "09:57:00; 09:58:00; 10:00:00"
 check rem-02-lead-times             rem_first_notice
 check rem-03-notice-text            rem_text
-check rem-04-countdown              rem $SOLO "09:58:00; 09:58:40; 09:59:00; 09:59:59; 10:00:00; 10:00:59; 10:01:00; 10:02:00; 10:09:00; 10:09:59; 10:10:00"
+check rem-04-countdown              rem $SOLO "settings cover=off; 09:58:00; 09:58:40; 09:59:00; 09:59:59; 10:00:00; 10:00:59; 10:01:00; 10:02:00; 10:09:00; 10:09:59; 10:10:00"
 check rem-05-two-at-once            rem_two_at_once
 check rem-06-join-routes            rem_routes
 check rem-07-dismiss-persists       rem_dismiss
@@ -655,6 +655,24 @@ check rem-12-full-screen-keys       rem_full_keys
 check rem-12-key-table              rem_key_table
 check rem-13-snooze-once            rem_snooze
 check rem-14-settings-file          rem_settings
+# CASE-REM-04b: a click on a notice row (not on a button) opens the event's details through the same route as a menu row; the notice stays
+rem_notice_details() { REM_NOW=2026-12-01T09:00:00+07:00 rem $ALL "settings cover=off; 09:58:00; notice details 1; 09:58:30"; }
+check rem-04b-notice-details rem_notice_details
+# CASE-REM-14b: the full screen is ON for someone whose older reminders.json says coverScreen false without a choice; a real choice is kept
+rem_cover_default() {
+  local h; h=$(mktemp -d "$SCRATCH/rem.XXXXXX")
+  export NEXTCAL_NOW=2026-12-01T09:00:00+07:00   # a fixed day, so the event count does not depend on today
+  echo "== no file"; NEXTCAL_HOME=$h NEXTCAL_ICS_FILE="$PWD/Tests/fixtures/$SOLO" "$BIN" --reminder-plan --steps "" | head -1
+  echo '{"remindMinutes": 5, "coverScreen": false}' > "$h/reminders.json"
+  echo "== older file, coverScreen false but never chosen"; NEXTCAL_HOME=$h NEXTCAL_ICS_FILE="$PWD/Tests/fixtures/$SOLO" "$BIN" --reminder-plan --steps "" | head -1
+  echo '{"remindMinutes": 5, "coverScreen": false, "coverScreenChosen": true}' > "$h/reminders.json"
+  echo "== chosen off"; NEXTCAL_HOME=$h NEXTCAL_ICS_FILE="$PWD/Tests/fixtures/$SOLO" "$BIN" --reminder-plan --steps "" | head -1
+  rm -rf "$h"; unset NEXTCAL_NOW
+}
+check rem-14b-cover-default rem_cover_default
+# CASE-REM-30b: Settings or a link on the card moves its meetings to the notice (not dismissed)
+rem_full_to_notice() { rem $SOLO "10:00:00; key ,@0.9; 10:00:05"; }
+check rem-30b-full-settings rem_full_to_notice
 check rem-15-16-sleep-jump          rem_sleep
 check rem-21-sound-once             rem_sound
 check rem-22-back-to-back           rem_back_to_back
@@ -669,6 +687,7 @@ check rem-34-mic-rule               rem_mic
 check rem-09-36-more-than-three     rem_many
 check rem-03-labels                 rem_labels
 check rem-50-log-line               rem_log_line
+check rem-02-notice-corners-clear  "$BIN" --notice-corner-check           # REQ-REM-02: the window behind the rounded card is clear (owner, 3 Dec)
 check rem-42-screen-choice          "$BIN" --reminder-screens
 check rem-14-settings-text          rem_settings_text
 if rem_settings_text | grep -qE "OVER BUDGET"; then echo "FAILED   rem-14-settings-text-budget"; fail=1; else echo "ok       rem-14-settings-text-budget"; fi

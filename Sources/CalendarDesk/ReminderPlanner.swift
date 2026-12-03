@@ -80,8 +80,8 @@ struct ReminderOutput {
     var next: (date: Date, what: String)?
 }
 
-/// REQ-REM-32 key table. `key`: "return", "esc", "s", "2", "3". Keys are ignored for the first 0.6 s.
-enum FullScreenAction: Equatable { case join(Int), dismiss, snooze, ignored }
+/// REQ-REM-32 key table. `key`: "return", "esc", "s", ",", "2", "3". Keys are ignored for the first 0.6 s.
+enum FullScreenAction: Equatable { case join(Int), dismiss, snooze, settings, ignored }
 let fullScreenKeyGuard: TimeInterval = 0.6
 func fullScreenKeyAction(_ key: String, rows: Int, canSnooze: Bool, sinceShown: TimeInterval) -> FullScreenAction {
     guard sinceShown >= fullScreenKeyGuard else { return .ignored }
@@ -91,6 +91,7 @@ func fullScreenKeyAction(_ key: String, rows: Int, canSnooze: Bool, sinceShown: 
     case "3": return rows >= 3 ? .join(2) : .ignored
     case "esc": return .dismiss
     case "s": return canSnooze ? .snooze : .ignored
+    case ",": return .settings
     default: return .ignored
     }
 }
@@ -341,6 +342,11 @@ final class ReminderEngine {
     func joinedFromCard(_ key: String, cardKeys: [String], at t: Date) {
         markActed([key], at: t)
         for k in cardKeys where k != key { decided[k] = .notice; forcedNotice[k] = "left the card" }
+    }
+    /// Settings or a link on the card: the card closes and its meetings are in the corner notice (not acted on: Join is still there).
+    func fullToNotice(_ keys: [String]) {
+        // the person's own click, not a new reminder: no sound and no "shown" log line (whose `late` would be their reaction time)
+        for k in keys { decided[k] = .notice; forcedNotice[k] = "Settings or a link on the full screen"; noticeSeen.insert(k); soundDone.insert(k) }
     }
     /// Snooze: the card closes and comes back once, 60 s later, without Snooze.
     func snooze(_ keys: [String], at t: Date) {

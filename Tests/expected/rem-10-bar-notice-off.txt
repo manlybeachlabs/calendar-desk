@@ -1,5 +1,5 @@
-plan: 1 events, settings lead=2 animate=on cover=off mic=on sound=No sound
-09:00:00 settings lead=off
+plan: 1 events, settings lead=2 animate=on cover=on mic=on sound=No sound
+09:00:00 settings cover=off lead=off
     settings saved and read back: lead=off animate=on cover=off mic=on sound=No sound
     notice: -
     bar: none (usual title)   full: -

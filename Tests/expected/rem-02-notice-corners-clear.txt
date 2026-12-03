@@ -1,0 +1,20 @@
+one meeting: 360 x 92 pt
+ok    one meeting: window not opaque
+ok    one meeting: window background clear
+ok    one meeting: system shadow on (follows the drawn, rounded shape)
+ok    one meeting: the material is rounded by its mask image (a layer corner radius does not clip a behind-window material)
+ok    one meeting: the notice's own drawing leaves the four corner pixels empty
+ok    one meeting @1x: all four corners transparent outside the radius
+ok    one meeting @1x: opaque inside the radius and along the straight edges
+ok    one meeting @2x: all four corners transparent outside the radius
+ok    one meeting @2x: opaque inside the radius and along the straight edges
+two meetings: 360 x 219 pt
+ok    two meetings: window not opaque
+ok    two meetings: window background clear
+ok    two meetings: system shadow on (follows the drawn, rounded shape)
+ok    two meetings: the material is rounded by its mask image (a layer corner radius does not clip a behind-window material)
+ok    two meetings: the notice's own drawing leaves the four corner pixels empty
+ok    two meetings @1x: all four corners transparent outside the radius
+ok    two meetings @1x: opaque inside the radius and along the straight edges
+ok    two meetings @2x: all four corners transparent outside the radius
+ok    two meetings @2x: opaque inside the radius and along the straight edges

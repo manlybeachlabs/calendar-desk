@@ -12,7 +12,9 @@ import Foundation
 //   HH:MM:SS..HH:MM:SS/20s       look every 20 s in that range (units s or m)
 //   notice join [N]              Join row N of the notice (default 1), notice open [N] = Open Event, notice dismiss [N]
 //   notice dismiss-all           Dismiss All
+//   notice details [N]          a click on the row itself (not a button): opens the event, the notice stays
 //   full join [N] | full open [N] | full dismiss | full snooze     buttons of the full-screen card
+//   full settings | full link    the Settings button or a link at the foot of the card: the card closes, its meetings move to the notice
 //   key return|2|3|esc|s[@secs]  a key on the card, `secs` after it appeared (default: now minus when it appeared); under 0.6 is ignored
 //   click-bar                    a click on the menu bar item (stops the signal of the signalled meetings for good)
 //   display-sleep | display-wake | lock | unlock      marks are held while the display sleeps or the screen is locked
@@ -131,6 +133,10 @@ enum ReminderPlanMode {
                     if let (row, _) = target("notice", n) { engine.acted([row.key], at: clock) } else { extra.append("no such row") }
                 case ("notice", "dismiss-all"): engine.acted(engine.lastOutput.noticeKeys, at: clock)
                 case ("full", "dismiss"): engine.acted(cardKeys + [], at: clock)
+                case ("full", "settings"), ("full", "link"):
+                    if engine.lastOutput.full != nil { engine.fullToNotice(cardKeys) } else { extra.append("no full-screen card") }
+                case ("notice", "details"):
+                    if let (row, e) = target("notice", n) { _ = row; open(e, join: false); extra += opened(); extra.append("the notice stays (details are not acted on)") } else { extra.append("no such row") }
                 case ("full", "snooze"):
                     if engine.lastOutput.full?.canSnooze == true { engine.snooze(cardKeys, at: clock) } else { extra.append("no Snooze on this card") }
                 default: extra.append("unknown step")
@@ -145,6 +151,7 @@ enum ReminderPlanMode {
                     case .ignored: extra.append("key \(spec.first ?? "") \(since)s after the card appeared: ignored")
                     case .dismiss: engine.acted(keys, at: clock); extra.append("key esc: Dismiss" + (keys.count > 1 ? " All" : ""))
                     case .snooze: engine.snooze(keys, at: clock); extra.append("key s: Snooze 1 minute")
+                    case .settings: engine.fullToNotice(keys); extra.append("key ,: Settings (opens Settings & More at Reminders; the meetings move to the notice)")
                     case .join(let i):
                         extra.append("key \(spec.first ?? ""): \(card.rows[i].service == nil ? "Open Event" : "Join") \(card.rows[i].title)")
                         if let e = engine.event(keys[i]) { open(e, join: true) }
@@ -163,7 +170,7 @@ enum ReminderPlanMode {
                     switch p[0] {
                     case "lead": s.leadMinutes = p[1] == "off" ? nil : Int(p[1])
                     case "animate": s.animateBar = p[1] == "on"
-                    case "cover": s.coverScreen = p[1] == "on"
+                    case "cover": s.coverScreen = p[1] == "on"; s.coverChosen = true
                     case "mic": s.notWhileMicInUse = p[1] == "on"
                     case "sound": s.sound = p[1] == "none" ? "No sound" : p[1]
                     default: break
@@ -200,15 +207,15 @@ extension ReminderPlanMode {
     /// `CalendarDesk --reminder-keys`: the key table of the full-screen card (REQ-REM-32).
     static func keyTable() -> [String] {
         func name(_ a: FullScreenAction) -> String {
-            switch a { case .join(let i): return "Join \(i + 1)"; case .dismiss: return "Dismiss"; case .snooze: return "Snooze"; case .ignored: return "ignored" }
+            switch a { case .join(let i): return "Join \(i + 1)"; case .dismiss: return "Dismiss"; case .snooze: return "Snooze"; case .settings: return "Settings"; case .ignored: return "ignored" }
         }
         var out = ["a key under \(fullScreenKeyGuard) s after the card appeared: ignored (every key, every card)"]
         for guardTime in [0.59, 0.6] {
-            let some = ["return", "2", "3", "esc", "s", "x"].map { fullScreenKeyAction($0, rows: 3, canSnooze: true, sinceShown: guardTime) }
+            let some = ["return", "2", "3", "esc", "s", ",", "x"].map { fullScreenKeyAction($0, rows: 3, canSnooze: true, sinceShown: guardTime) }
             if guardTime < fullScreenKeyGuard { out.append("  at \(guardTime) s: " + some.map(name).joined(separator: ", ")) }
         }
         out.append("from 0.6 s:  key | 1 meeting | 2 meetings | 3 meetings | 1 meeting, no Snooze left")
-        for k in ["return", "2", "3", "esc", "s", "x"] {
+        for k in ["return", "2", "3", "esc", "s", ",", "x"] {
             let cells = [(1, true), (2, true), (3, true), (1, false)].map { name(fullScreenKeyAction(k, rows: $0.0, canSnooze: $0.1, sinceShown: 0.6)) }
             out.append("  \(k) | " + cells.joined(separator: " | "))
         }

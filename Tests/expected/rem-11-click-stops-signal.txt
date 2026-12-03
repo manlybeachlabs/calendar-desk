@@ -1,5 +1,10 @@
 == click at minute 1: no red at minute 0
-plan: 1 events, settings lead=2 animate=on cover=off mic=on sound=No sound
+plan: 1 events, settings lead=2 animate=on cover=on mic=on sound=No sound
+09:00:00 settings cover=off
+    settings saved and read back: lead=2 animate=on cover=off mic=on sound=No sound
+    notice: -
+    bar: none (usual title)   full: -
+    sound: -   next: 09:57:00 read
 09:59:00
     notice: Design review (10:00 – 10:30) "in 1 min" [Join Google Meet]   [Dismiss]
     bar: glow "Design review in 1m"   full: -
@@ -23,7 +28,12 @@ plan: 1 events, settings lead=2 animate=on cover=off mic=on sound=No sound
     bar: none (usual title)   full: -
     sound: -   next: 10:02:00 countdown
 == click at minute 0
-plan: 1 events, settings lead=2 animate=on cover=off mic=on sound=No sound
+plan: 1 events, settings lead=2 animate=on cover=on mic=on sound=No sound
+09:00:00 settings cover=off
+    settings saved and read back: lead=2 animate=on cover=off mic=on sound=No sound
+    notice: -
+    bar: none (usual title)   full: -
+    sound: -   next: 09:57:00 read
 10:00:00
     notice: Design review (10:00 – 10:30) "now" [Join Google Meet]   [Dismiss]
     bar: nowBreathing "Design review · now"   full: -
@@ -43,8 +53,8 @@ plan: 1 events, settings lead=2 animate=on cover=off mic=on sound=No sound
     bar: none (usual title)   full: -
     sound: -   next: 10:02:00 countdown
 == no click: breathes 60 s, steady, stops at +5 min
-plan: 1 events, settings lead=2 animate=on cover=off mic=on sound=No sound
-09:00:00 settings lead=off
+plan: 1 events, settings lead=2 animate=on cover=on mic=on sound=No sound
+09:00:00 settings cover=off lead=off
     settings saved and read back: lead=off animate=on cover=off mic=on sound=No sound
     notice: -
     bar: none (usual title)   full: -
@@ -71,7 +81,12 @@ plan: 1 events, settings lead=2 animate=on cover=off mic=on sound=No sound
     bar: none (usual title)   full: -
     sound: -   next: 10:06:00 countdown
 == a click does not close the notice
-plan: 1 events, settings lead=2 animate=on cover=off mic=on sound=No sound
+plan: 1 events, settings lead=2 animate=on cover=on mic=on sound=No sound
+09:00:00 settings cover=off
+    settings saved and read back: lead=2 animate=on cover=off mic=on sound=No sound
+    notice: -
+    bar: none (usual title)   full: -
+    sound: -   next: 09:57:00 read
 09:59:00
     notice: Design review (10:00 – 10:30) "in 1 min" [Join Google Meet]   [Dismiss]
     bar: glow "Design review in 1m"   full: -
@@ -87,8 +102,8 @@ plan: 1 events, settings lead=2 animate=on cover=off mic=on sound=No sound
     bar: none (usual title)   full: -
     sound: -   next: 09:59:15 read
 == animate off: no signal
-plan: 1 events, settings lead=2 animate=on cover=off mic=on sound=No sound
-09:00:00 settings animate=off
+plan: 1 events, settings lead=2 animate=on cover=on mic=on sound=No sound
+09:00:00 settings cover=off animate=off
     settings saved and read back: lead=2 animate=off cover=off mic=on sound=No sound
     notice: -
     bar: none (usual title)   full: -

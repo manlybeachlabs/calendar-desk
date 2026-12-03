@@ -7,7 +7,10 @@ struct ReminderSettings: Equatable {
     /// Minutes before the start; nil = Off. 0 = "When it starts".
     var leadMinutes: Int? = 2
     var animateBar = true
-    var coverScreen = false
+    /// On by default. Only a choice the person made counts (`coverChosen`): older builds saved `coverScreen: false` whenever any
+    /// reminder setting changed, which was never a choice about this toggle.
+    var coverScreen = true
+    var coverChosen = false
     var notWhileMicInUse = true
     var sound = "No sound"
 
@@ -31,14 +34,14 @@ enum ReminderSettingsStore {
         guard let d = try? Data(contentsOf: file), let obj = try? JSONSerialization.jsonObject(with: d) as? [String: Any] else { return s }
         if let m = obj["remindMinutes"] as? Int, m == -1 || [0, 1, 2, 5, 10].contains(m) { s.leadMinutes = m == -1 ? nil : m }
         if let b = obj["animateMenuBar"] as? Bool { s.animateBar = b }
-        if let b = obj["coverScreen"] as? Bool { s.coverScreen = b }
+        if obj["coverScreenChosen"] as? Bool == true, let b = obj["coverScreen"] as? Bool { s.coverScreen = b; s.coverChosen = true }
         if let b = obj["notWhileMicInUse"] as? Bool { s.notWhileMicInUse = b }
         if let n = obj["sound"] as? String, ReminderSettings.sounds.contains(n) { s.sound = n }
         return s
     }
 
     static func save(_ s: ReminderSettings) {
-        let obj: [String: Any] = ["remindMinutes": s.leadMinutes ?? -1, "animateMenuBar": s.animateBar, "coverScreen": s.coverScreen,
+        let obj: [String: Any] = ["remindMinutes": s.leadMinutes ?? -1, "animateMenuBar": s.animateBar, "coverScreen": s.coverScreen, "coverScreenChosen": s.coverChosen,
                                   "notWhileMicInUse": s.notWhileMicInUse, "sound": s.sound]
         if let d = try? JSONSerialization.data(withJSONObject: obj, options: [.prettyPrinted, .sortedKeys]) { writePrivate(d, to: file) }
     }
@@ -55,7 +58,7 @@ enum ReminderText {
     static let micToggle = "Not while my microphone is in use (show the notice instead)"
     static let soundLabel = "Sound"
     static let animateHelp = "Stops when you click the menu bar. Works even with the notice off."
-    static let coverHelp = "A full-screen reminder you cannot miss, with Join (Return), Dismiss (Esc) and Snooze (S)."
+    static let coverHelp = "On unless you turn it off. Keys: Join (Return), Dismiss (Esc), Snooze (S), Settings (,)."
     static let focusHelp = "Shows during Focus without notification permission. Dismiss ends all reminders of that meeting."
     static let budget = 45
     /// Text that counts: heading, the one-line notes, the labels. Menu items and toggle labels are controls, as on the rest of the page.
@@ -69,6 +72,7 @@ final class ReminderSettingsPane: NSObject {
     private let lead = NSPopUpButton(frame: .zero, pullsDown: false)
     private let animate = NSButton(checkboxWithTitle: ReminderText.animateToggle, target: nil, action: nil)
     private let cover = NSButton(checkboxWithTitle: ReminderText.coverToggle, target: nil, action: nil)
+    var coverCheckbox: NSButton { cover }
     private let mic = NSButton(checkboxWithTitle: ReminderText.micToggle, target: nil, action: nil)
     private let sound = NSPopUpButton(frame: .zero, pullsDown: false)
 
@@ -99,6 +103,7 @@ final class ReminderSettingsPane: NSObject {
         var s = settings
         s.leadMinutes = ReminderSettings.leadChoices[max(0, lead.indexOfSelectedItem)].minutes
         s.animateBar = animate.state == .on
+        if (cover.state == .on) != s.coverScreen { s.coverChosen = true }   // the person's own choice: from now on it is kept
         s.coverScreen = cover.state == .on
         s.notWhileMicInUse = mic.state == .on
         mic.isEnabled = s.coverScreen

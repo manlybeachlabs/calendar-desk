@@ -6,7 +6,7 @@ import Foundation
 //
 //   utm_source   always "calendar-desk"
 //   utm_medium   app | github | release
-//   utm_campaign settings | first_run | menu | readme | release_notes
+//   utm_campaign settings | first_run | menu | readme | release_notes | reminder
 //   utm_content  website | x | github | whats_new | apps | download
 //
 // The tags only travel inside a link the user clicks. The app sends nothing by itself.
@@ -22,7 +22,7 @@ enum Brand {
 enum UTM {
     static let source = "calendar-desk"
     static let mediums: Set<String> = ["app", "github", "release"]
-    static let campaigns: Set<String> = ["settings", "first_run", "menu", "readme", "release_notes"]
+    static let campaigns: Set<String> = ["settings", "first_run", "menu", "readme", "release_notes", "reminder"]
     static let contents: Set<String> = ["website", "x", "github", "whats_new", "apps", "download"]
 }
 
@@ -68,6 +68,10 @@ enum BrandLinks {
     static var menuWebsite: URL { menu(Brand.website, content: "website") }
     static var menuX: URL { menu(Brand.x, content: "x") }
     static var menuGitHub: URL { menu(Brand.repo, content: "github") }
+    static func reminder(_ base: String, content: String) -> URL { utmURL(base, medium: "app", campaign: "reminder", content: content) }
+    static var reminderWebsite: URL { reminder(Brand.website, content: "website") }
+    static var reminderX: URL { reminder(Brand.x, content: "x") }
+    static var reminderGitHub: URL { reminder(Brand.repo, content: "github") }
     static var firstRunWebsite: URL { utmURL(Brand.website, medium: "app", campaign: "first_run", content: "website") }
 
     /// Every brand link of the app, in a stable order (printed by `--brand-links`, compared with a golden file in the tests).
@@ -80,5 +84,8 @@ enum BrandLinks {
         BrandLink(id: "menu.website", url: menuWebsite),
         BrandLink(id: "menu.x", url: menuX),
         BrandLink(id: "menu.github", url: menuGitHub),
+        BrandLink(id: "reminder.website", url: reminderWebsite),
+        BrandLink(id: "reminder.x", url: reminderX),
+        BrandLink(id: "reminder.github", url: reminderGitHub),
     ] }
 }

@@ -1,4 +1,4 @@
-plan: 1 events, settings lead=2 animate=on cover=off mic=on sound=No sound
+plan: 1 events, settings lead=2 animate=on cover=on mic=on sound=No sound
 09:00:00 settings cover=on sound=Glass
     settings saved and read back: lead=2 animate=on cover=on mic=on sound=Glass
     notice: -
@@ -35,7 +35,7 @@ plan: 1 events, settings lead=2 animate=on cover=off mic=on sound=No sound
     bar: nowBreathing "Design review · now"   full: STARTING NOW: return=Join Google Meet Design review; esc=Dismiss, s=Snooze 1 minute
     sound: -   next: 10:01:00 started 1 min
 == woken at 10:03: notice only, no card
-plan: 1 events, settings lead=2 animate=on cover=off mic=on sound=No sound
+plan: 1 events, settings lead=2 animate=on cover=on mic=on sound=No sound
 09:00:00 settings cover=on sound=Glass
     settings saved and read back: lead=2 animate=on cover=on mic=on sound=Glass
     notice: -
