@@ -1,0 +1,11 @@
+settings.website  https://manlybeachlabs.com/?utm_source=calendar-desk&utm_medium=app&utm_campaign=settings&utm_content=website
+settings.x  https://x.com/manlybeachlabs?utm_source=calendar-desk&utm_medium=app&utm_campaign=settings&utm_content=x
+settings.github  https://github.com/manlybeachlabs/calendar-desk?utm_source=calendar-desk&utm_medium=app&utm_campaign=settings&utm_content=github
+settings.whats-new  https://github.com/manlybeachlabs/calendar-desk/releases?utm_source=calendar-desk&utm_medium=app&utm_campaign=settings&utm_content=whats_new
+first_run.website  https://manlybeachlabs.com/?utm_source=calendar-desk&utm_medium=app&utm_campaign=first_run&utm_content=website
+menu.website  https://manlybeachlabs.com/?utm_source=calendar-desk&utm_medium=app&utm_campaign=menu&utm_content=website
+menu.x  https://x.com/manlybeachlabs?utm_source=calendar-desk&utm_medium=app&utm_campaign=menu&utm_content=x
+menu.github  https://github.com/manlybeachlabs/calendar-desk?utm_source=calendar-desk&utm_medium=app&utm_campaign=menu&utm_content=github
+reminder.website  https://manlybeachlabs.com/?utm_source=calendar-desk&utm_medium=app&utm_campaign=reminder&utm_content=website
+reminder.x  https://x.com/manlybeachlabs?utm_source=calendar-desk&utm_medium=app&utm_campaign=reminder&utm_content=x
+reminder.github  https://github.com/manlybeachlabs/calendar-desk?utm_source=calendar-desk&utm_medium=app&utm_campaign=reminder&utm_content=github

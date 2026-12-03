@@ -1,0 +1,9 @@
+# Pictures that are current although a file they depend on changed after they were taken: retaken byte for byte the same, or
+# checked: the change did not touch what they show (their text goldens, Tests/expected/menu-* and settings-text.txt, did not change).
+# scripts/check-repo.sh counts the last commit of this file as their date. Add a name only with that check done, in the commit message.
+menu-docs.png
+hero.png
+first-run.png
+# checked 2 Dec 17:30: Tests/expected/menu-* unchanged since 293324b; first-run-text install stage unchanged since e8ca659
+dmg.png
+# checked 2 Dec 17:45: scripts/build-release.sh changed only signing and notarizing, not the disk image's layout or background

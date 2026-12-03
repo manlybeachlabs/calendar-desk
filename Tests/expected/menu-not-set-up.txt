@@ -1,0 +1,15 @@
+TITLE: Set up
+ICON:calendar-desk
+  Set Up Calendar Desk…
+  ------
+  Refresh Now   [⌘r]
+  Open Calendar Desk   [⌘o]
+  ------
+  Settings & More…   [⌘,]
+  ------
+  Visit Manly Beach Labs
+  Follow Manly Beach Labs on X
+  View Calendar Desk on GitHub
+  ------
+  Quit Calendar Desk   [⌘q]
+SPOKEN:Calendar Desk. Set up needed

@@ -1,0 +1,11 @@
+   note: The setup log in the settings folder shows what went wrong.
+   reason admin: This needs a Mac administrator account.
+   reason admin-cancelled: macOS's password window was cancelled. Press Install to try again.
+   reason network: No internet connection. Connect and try again.
+   reason clt-cancelled: Apple's installer was closed. Try again and click Install.
+   reason clt-timeout: Apple's installer stopped. Try again. + note
+   reason brew: Homebrew did not install. + note
+   reason pwa: Firefox PWA did not install. + note
+   reason runtime: The Firefox engine did not download. Try again. + note
+   reason stopped: The setup was stopped. Press Install to start again.
+   visible words, the most with any failure reason (Apple silicon or Intel): 44 (BUDGET installFailed ≤ 45)

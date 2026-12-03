@@ -2,10 +2,10 @@
 import PackageDescription
 
 let package = Package(
-    name: "NextCal",
+    name: "CalendarDesk",
     platforms: [.macOS(.v13)],
     targets: [
-        .executableTarget(name: "NextCal", path: "Sources/NextCal")
+        .executableTarget(name: "CalendarDesk", path: "Sources/CalendarDesk")
     ],
     swiftLanguageVersions: [.v5]
 )

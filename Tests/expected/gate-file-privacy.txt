@@ -1,0 +1,4 @@
+file after a request with a page: present, mode 600
+contains the address, the host or the eid: 0
+keys are 64-character hashes: 1
+file after 5 s and a request with no page: absent

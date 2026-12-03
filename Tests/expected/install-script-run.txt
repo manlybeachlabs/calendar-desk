@@ -1,0 +1,25 @@
+bash -n: ok
+header lists: 1 item(s)
+waits for the Command Line Tools at most: 1800 seconds, then stops
+script contains sudo -v: yes
+script contains NONINTERACTIVE=1: yes
+script contains pgrep: yes
+script contains .step: yes
+script contains .failed: yes
+script contains softwareupdate: yes
+script contains hdiutil attach: yes
+script contains firefoxpwa runtime install: yes
+last line: open -b com.manlybeachlabs.calendar
+== run 1
+Setting up Calendar Desk. This takes a while. You can leave it running.
+Step 1 of 1: downloading the Firefox engine from Mozilla.
+All set. Returning to Calendar Desk…
+marker removed at the end: yes
+step marker at the end: runtime; failed marker: no
+== run 2
+Setting up Calendar Desk. This takes a while. You can leave it running.
+All set. Returning to Calendar Desk…
+marker removed at the end: yes
+step marker at the end: runtime; failed marker: no
+returned to the app: fake open -b com.manlybeachlabs.calendar
+fake open -b com.manlybeachlabs.calendar

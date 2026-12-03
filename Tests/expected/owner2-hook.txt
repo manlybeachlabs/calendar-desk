@@ -1,0 +1,8 @@
+Settings & More from the window starts a new copy (-n): yes
+key search-focus-shortcut off: yes
+key search-focus-shortcut-alt off: yes
+key downloads-shortcut off: yes
+key key_openDownloads (⌘J) off: yes
+Dock icon put back when replaced: yes
+the tab keeps Google's favicon (owner's choice): yes
+sales page goes to sign-in: yes

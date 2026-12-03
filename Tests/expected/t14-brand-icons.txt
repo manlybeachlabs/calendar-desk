@@ -1,0 +1,7 @@
+AppIcon.icns is the light logo: yes
+AppIcon-dark.icns is the dark logo: yes
+AppIcon.svg is the light logo: yes
+Brand.swift has appIconImage: yes
+appIconImage only in Brand.swift: yes
+build script bundles the dark logo: yes
+date icon: no old coral or teal: yes

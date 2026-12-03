@@ -1,0 +1,10 @@
+first install: boot.sys.mjs, dock-icon.icns, tab-icon.png, tab-icon-dark.png, userContent.css, userChrome.css, user.js
+same again: nothing written
+next day's icon: dock-icon.icns
+script is current: true
+files: chrome/tab-icon-dark.png, chrome/tab-icon.png, chrome/user/boot.sys.mjs, chrome/user/dock-icon.icns, chrome/userChrome.css, chrome/userContent.css, user.js
+user.js sets the stylesheet preference: yes
+header block is one calendar.google.com rule only: yes
+no icon, no header block: yes
+a style file that is not ours stays: yes
+not ours, so the profile is not current: true

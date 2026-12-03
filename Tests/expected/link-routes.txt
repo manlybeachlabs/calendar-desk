@@ -1,0 +1,46 @@
+# links of an event (documents, pages): where a click goes
+https://docs.google.com/document/d/abc/edit -> calendarApp
+https://drive.google.com/file/d/abc/view -> calendarApp
+https://sheets.google.com/x -> calendarApp
+https://meet.google.com/aaa-bbbb-ccc -> calendarApp
+https://g.co/meet/x -> calendarApp
+https://lh3.googleusercontent.com/a -> calendarApp
+https://github.com/org/repo -> browser
+https://www.notion.so/page -> browser
+https://example.com/a?b=c -> browser
+http://example.com/plain -> browser
+https://google.com.evil.example/x -> browser
+https://notgoogle.com/x -> browser
+https://evilgoogle.com/x -> browser
+https://GOOGLE.com/UPPER -> calendarApp
+javascript:alert(1) -> refuse
+JavaScript:alert(1) -> refuse
+file:///etc/passwd -> refuse
+data:text/html,hi -> refuse
+ftp://example.com/x -> refuse
+mailto:a@example.com -> refuse
+tel:+84123456789 -> refuse
+zoommtg://zoom.us/join?confno=1 -> refuse
+slack://channel?id=1 -> refuse
+https:///nohost -> refuse
+https:// -> refuse
+example.com/no-scheme -> refuse
+https://example.com/aaaaaaaaaaaaaaaaaaaa… (4116 characters) -> refuse
+https://docs.google.com/document/d/bbbbb… (3035 characters) -> calendarApp
+empty text -> refuse (not a valid address)
+# call links: which pages get a Join button, and where Join goes
+https://meet.google.com/aaa-bbbb-ccc -> Join button, opens: calendarApp
+https://us02web.zoom.us/j/123456789?pwd=abc -> Join button, opens: browser
+https://zoom.us/j/1 -> Join button, opens: browser
+https://teams.microsoft.com/l/meetup-join/x -> Join button, opens: browser
+https://teams.live.com/meet/1 -> Join button, opens: browser
+https://acme.webex.com/meet/x -> Join button, opens: browser
+https://whereby.com/room -> Join button, opens: browser
+https://gotomeet.me/x -> Join button, opens: browser
+https://zoom.us.evil.example/j/1 -> no Join button
+https://evilzoom.us/j/1 -> no Join button
+https://example.com/call -> no Join button
+https://slack.com/huddle/x -> no Join button
+https://calendar.google.com/calendar/event?eid=x -> no Join button
+# a Join link is found in this text: https://zoom.us/j/55
+# first call link wins: https://teams.microsoft.com/l/a

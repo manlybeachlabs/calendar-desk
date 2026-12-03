@@ -1,0 +1,28 @@
+# installed or not: where a page goes (site = the Calendar app is set up, connector = firefoxpwa is installed)
+site=true connector=true: the Calendar app
+site=true connector=false: the default browser (the page, or calendar.google.com)
+site=false connector=true: the default browser (the page, or calendar.google.com)
+site=false connector=false: the default browser (the page, or calendar.google.com)
+# the Calendar app is installed: what happens in each state of its window
+not running, with a page: start the app on that page; stop nothing; once its window is on screen, bring it to the front
+not running, bring to front: start the app; stop nothing; once its window is on screen, bring it to the front
+running, window on screen, with a page [visible]: ask the running app to open the page in a new tab; bring it to the front
+running, window on screen, bring to front [visible]: bring it to the front
+running, window minimised, with a page [possible]: ask the running app to open the page in a new tab; bring it to the front; after 2 seconds, if there is still no window at all, restart it
+running, window minimised, bring to front [possible]: ask the running app to open a window; bring it to the front; after 2 seconds, if there is still no window at all, restart it
+running, window on another desktop, with a page [possible]: ask the running app to open the page in a new tab; bring it to the front; after 2 seconds, if there is still no window at all, restart it
+running, window on another desktop, bring to front [possible]: ask the running app to open a window; bring it to the front; after 2 seconds, if there is still no window at all, restart it
+running, window closed (process alive, leftover window), with a page [possible]: ask the running app to open the page in a new tab; bring it to the front; after 2 seconds, if there is still no window at all, restart it
+running, window closed (process alive, leftover window), bring to front [possible]: ask the running app to open a window; bring it to the front; after 2 seconds, if there is still no window at all, restart it
+running, no window-sized window at all, with a page [none]: stop the app (it has no window), then start it
+running, no window-sized window at all, bring to front [none]: stop the app (it has no window), then start it
+running, only another app's window, with a page [none]: stop the app (it has no window), then start it
+running, only another app's window, bring to front [none]: stop the app (it has no window), then start it
+# starting the Calendar app: through its own app (own icon in the Dock) when the app file exists
+app file present, with a page: open the app (Dock shows its own icon); then open the page as a new tab
+app file present, bring to front: open the app (Dock shows its own icon)
+app file missing, with a page: firefoxpwa --direct-launch (Dock shows the Firefox logo)
+app file missing, bring to front: firefoxpwa --direct-launch (Dock shows the Firefox logo)
+# the command that talks to the running Calendar app
+with a page: firefoxpwa site launch --direct-launch SITE --url https://docs.google.com/document/d/abc
+without a page: firefoxpwa site launch --direct-launch SITE

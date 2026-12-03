@@ -1,0 +1,59 @@
+== 09:50 to 10:03
+plan: 1 events, settings lead=2 animate=on cover=on mic=on sound=No sound
+09:00:00 settings cover=on
+    settings saved and read back: lead=2 animate=on cover=on mic=on sound=No sound
+    notice: -
+    bar: none (usual title)   full: -
+    sound: -   next: 09:57:00 read
+09:50:00
+    notice: -
+    bar: none (usual title)   full: -
+    sound: -   next: 09:57:00 read
+10:03:00
+    notice: Design review (10:00 – 10:30) "started 3 min ago" [Join Google Meet]   [Dismiss]
+    bar: nowSteady "Design review · now"   full: -
+    sound: -   next: 10:04:00 countdown
+    why: no full screen for Design review: started 3 min ago (over 2)
+    why: notice shown: Design review (after wake or launch, started 3 min ago)
+    why: red shown: Design review (minute 0)
+== 09:50 to 10:01: the card still shows (under 2 minutes)
+plan: 1 events, settings lead=2 animate=on cover=on mic=on sound=No sound
+09:00:00 settings cover=on
+    settings saved and read back: lead=2 animate=on cover=on mic=on sound=No sound
+    notice: -
+    bar: none (usual title)   full: -
+    sound: -   next: 09:57:00 read
+09:50:00
+    notice: -
+    bar: none (usual title)   full: -
+    sound: -   next: 09:57:00 read
+10:01:00
+    notice: -
+    bar: nowSteady "Design review · now"   full: STARTING NOW: return=Join Google Meet Design review; esc=Dismiss, s=Snooze 1 minute
+    sound: -   next: 10:02:00 countdown
+    why: full shown: Design review (after wake or launch, started 60 s ago)
+    why: red shown: Design review (minute 0)
+== 09:50 to 10:45 and 11:05: every meeting over or started over 10 minutes ago
+plan: 7 events, settings lead=2 animate=on cover=on mic=on sound=No sound
+09:50:00
+    notice: -
+    bar: none (usual title)   full: -
+    sound: -   next: 09:57:00 read
+10:45:00
+    notice: -
+    bar: none (usual title)   full: -
+    sound: -   next: 14:27:00 read
+11:05:00
+    notice: -
+    bar: none (usual title)   full: -
+    sound: -   next: 14:27:00 read
+== 09:50 to 10:15: started over 10 minutes ago, not over: no notice (past the 10 minutes)
+plan: 1 events, settings lead=2 animate=on cover=on mic=on sound=No sound
+09:50:00
+    notice: -
+    bar: none (usual title)   full: -
+    sound: -   next: 09:57:00 read
+10:15:00
+    notice: -
+    bar: none (usual title)   full: -
+    sound: -   next: -

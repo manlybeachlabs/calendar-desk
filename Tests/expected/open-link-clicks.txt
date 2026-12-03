@@ -1,0 +1,11 @@
+https://docs.google.com/document/d/abc/edit -> calendar-app https://docs.google.com/document/d/abc/edit
+https://github.com/org/repo -> https://github.com/org/repo
+http://example.com/plain -> http://example.com/plain
+javascript:alert(1) -> refused javascript:alert(1)
+JAVASCRIPT:alert(1) -> refused JAVASCRIPT:alert(1)
+file:///etc/passwd -> refused file:///etc/passwd
+data:text/html,hi -> refused data:text/html,hi
+slack://x -> refused slack://x
+https:///nohost -> refused https:///nohost
+no-scheme.example.com -> refused no-scheme.example.com
+https://example.com/aaaaaaaaaaaaaaaaaaaaaaaaaaaa -> refused https://example.com/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa

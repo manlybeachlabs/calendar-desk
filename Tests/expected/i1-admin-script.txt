@@ -1,0 +1,7 @@
+bash -n: ok
+Homebrew package checked for Homebrew's team before installing: yes
+installer -pkg only after that check: yes
+Apple's tools through softwareupdate: yes
+no curl, no download as root: yes
+result and log given back to the user: yes
+the window's script asks for it only in the window, on Apple silicon: yes

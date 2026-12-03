@@ -1,0 +1,41 @@
+# starting Calendar Desk: does the Calendar window open?
+user, Calendar app set up: open the Calendar window
+user, Calendar app not set up: do not open it
+loginItem, Calendar app set up: do not open it
+loginItem, Calendar app not set up: do not open it
+showSettings, Calendar app set up: do not open it
+showSettings, Calendar app not set up: do not open it
+background, Calendar app set up: do not open it
+background, Calendar app not set up: do not open it
+# starting Calendar Desk: does the Calendar window app start too (hidden, not in front)?
+user, Calendar app set up: do not start it
+user, Calendar app not set up: do not start it
+loginItem, Calendar app set up: start it hidden, not activated
+loginItem, Calendar app not set up: do not start it
+showSettings, Calendar app set up: do not start it
+showSettings, Calendar app not set up: do not start it
+background, Calendar app set up: do not start it
+background, Calendar app not set up: do not start it
+# the reason, from the arguments
+arguments (none), login item no: user
+arguments (none), login item yes: loginItem
+arguments --show-settings, login item no: showSettings
+arguments --background, login item no: background
+arguments --show-settings --background, login item yes: showSettings
+# opening Calendar Desk again while it runs
+install requested yes, connected yes, window showing yes, Calendar app set up: calendarWindow
+install requested yes, connected yes, window showing yes, Calendar app not set up: settings
+install requested yes, connected yes, window showing no, Calendar app set up: calendarWindow
+install requested yes, connected yes, window showing no, Calendar app not set up: settings
+install requested yes, connected no, window showing yes, Calendar app set up: calendarWindow
+install requested yes, connected no, window showing yes, Calendar app not set up: settings
+install requested yes, connected no, window showing no, Calendar app set up: welcome
+install requested yes, connected no, window showing no, Calendar app not set up: welcome
+install requested no, connected yes, window showing yes, Calendar app set up: calendarWindow
+install requested no, connected yes, window showing yes, Calendar app not set up: settings
+install requested no, connected yes, window showing no, Calendar app set up: calendarWindow
+install requested no, connected yes, window showing no, Calendar app not set up: settings
+install requested no, connected no, window showing yes, Calendar app set up: calendarWindow
+install requested no, connected no, window showing yes, Calendar app not set up: settings
+install requested no, connected no, window showing no, Calendar app set up: calendarWindow
+install requested no, connected no, window showing no, Calendar app not set up: settings

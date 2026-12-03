@@ -1,0 +1,18 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//test//EN
+BEGIN:VEVENT
+UID:cjk@test
+DTSTART;TZID=Asia/Ho_Chi_Minh:20261201T094500
+DTEND;TZID=Asia/Ho_Chi_Minh:20261201T101500
+SUMMARY:来期の四半期計画レビュー会議と全社キックオフの準備について
+DESCRIPTION:https://meet.google.com/cjk-long-title
+END:VEVENT
+BEGIN:VEVENT
+UID:hebrew@test
+DTSTART;TZID=Asia/Ho_Chi_Minh:20261201T101500
+DTEND;TZID=Asia/Ho_Chi_Minh:20261201T113000
+SUMMARY:פגישת תכנון רבעונית עם כל הצוות 12 לדצמבר
+DESCRIPTION:https://meet.google.com/heb-long-title
+END:VEVENT
+END:VCALENDAR

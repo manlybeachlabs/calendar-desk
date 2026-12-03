@@ -1,0 +1,26 @@
+Step 1: looking for firefoxpwa
+  found /test/bin/firefoxpwa
+Step 2: creating the Calendar app (once)
+  $ /test/bin/firefoxpwa profile create --name "Calendar Desk"
+  $ /test/bin/firefoxpwa site install "data:application/manifest+json;base64,eyJuYW1lIjoiQ2FsZW5kYXIgRGVzayIsInNob3J0X25hbWUiOiJDYWxlbmRhciBEZXNrIiwic3RhcnRfdXJsIjoiaHR0cHM6Ly9jYWxlbmRhci5nb29nbGUuY29tL2NhbGVuZGFyL3UvMC9yIiwic2NvcGUiOiJodHRwczovL2NhbGVuZGFyLmdvb2dsZS5jb20vIiwiZGlzcGxheSI6InN0YW5kYWxvbmUifQ==" --document-url https://calendar.google.com/calendar/u/0/r --name "Calendar Desk" --profile "<profile id>"
+  installed Calendar Desk
+Step 3: applying the settings of the app (tabs on, links in new tabs)
+  /nonexistent-manly-calendar-test/firefoxpwa/profiles/<profile id>/user.js: user_pref("firefoxpwa.enableTabsMode", true);   // tab bar
+  /nonexistent-manly-calendar-test/firefoxpwa/profiles/<profile id>/user.js: user_pref("firefoxpwa.linksTarget", 3);   // links open in a new tab
+  /nonexistent-manly-calendar-test/firefoxpwa/profiles/<profile id>/user.js: user_pref("firefoxpwa.launchType", 1);   // pages opened from the menu bar use a new tab of the running window
+  /nonexistent-manly-calendar-test/firefoxpwa/profiles/<profile id>/user.js: user_pref("browser.warnOnQuitShortcut", false);   // ⌘Q quits without asking "Quit Firefox?"
+  /nonexistent-manly-calendar-test/firefoxpwa/profiles/<profile id>/user.js: user_pref("browser.warnOnQuit", false);   // closing the window never asks a question that names Firefox
+  /nonexistent-manly-calendar-test/firefoxpwa/profiles/<profile id>/user.js: user_pref("browser.tabs.warnOnClose", false);   // closing a window with several tabs does not ask
+  /nonexistent-manly-calendar-test/firefoxpwa/profiles/<profile id>/user.js: user_pref("browser.sessionstore.resume_from_crash", false);   // after a crash or kill the app opens normally, with no Restore Session page
+  /nonexistent-manly-calendar-test/firefoxpwa/profiles/<profile id>/user.js: user_pref("toolkit.startup.max_resumed_crashes", -1);   // after several crashes Firefox never offers Troubleshoot Mode
+  /nonexistent-manly-calendar-test/firefoxpwa/profiles/<profile id>/user.js: user_pref("browser.startup.page", 3);   // the tabs of a normal quit come back at the next start
+  /nonexistent-manly-calendar-test/firefoxpwa/profiles/<profile id>/user.js: user_pref("datareporting.policy.dataSubmissionPolicyBypassNotification", true);   // no "Firefox automatically sends some data to Mozilla" bar
+  /nonexistent-manly-calendar-test/firefoxpwa/profiles/<profile id>/user.js: user_pref("browser.shell.checkDefaultBrowser", false);   // never asks to be the default browser
+  /nonexistent-manly-calendar-test/firefoxpwa/profiles/<profile id>/user.js: user_pref("browser.aboutwelcome.enabled", false);   // no Firefox welcome page
+  /nonexistent-manly-calendar-test/firefoxpwa/profiles/<profile id>/user.js: user_pref("trailhead.firstrun.didSeeAboutWelcome", true);   // no Firefox welcome page
+  /nonexistent-manly-calendar-test/firefoxpwa/profiles/<profile id>/chrome/user/boot.sys.mjs and dock-icon.icns   // keeps today's date on the Dock icon while the app runs
+Step 4: preparing the app once, with no window (a profile is only complete after its first start)
+  $ MOZ_HEADLESS=1 CALENDAR_DESK_PREPARE=1 /test/bin/firefoxpwa site launch --direct-launch <site id>   (only for a new profile and when the app is not running; stopped once the profile is written, its saved tabs removed)
+Step 5: putting today's date on the icon
+  draws Tue 1 into /nonexistent-manly-calendar-test/Applications/Calendar Desk.app/Contents/Resources/app.icns
+Dry run finished: nothing was changed.

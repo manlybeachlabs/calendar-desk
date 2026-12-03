@@ -1,0 +1,16 @@
+== live updates off, no private address
+TITLE: Not connected
+ICON:calendar-desk
+  ⚠︎ Live updates are off.
+  Turn On Live Updates
+  ------
+== live updates on, no Calendar window profile, no private address
+TITLE: Not connected
+ICON:calendar-desk
+  ⚠︎ No calendar yet.
+  Set Up Calendar Desk…
+  ------
+== live source: the Updated line has no source words
+  Updated 09:00
+== private address source keeps its words
+  Updated 09:00 · private address

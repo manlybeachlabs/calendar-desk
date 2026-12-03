@@ -1,0 +1,6 @@
+== no file
+plan: 1 events, settings lead=2 animate=on cover=on mic=on sound=No sound
+== older file, coverScreen false but never chosen
+plan: 1 events, settings lead=5 animate=on cover=on mic=on sound=No sound
+== chosen off
+plan: 1 events, settings lead=5 animate=on cover=off mic=on sound=No sound

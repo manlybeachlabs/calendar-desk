@@ -1,0 +1,6 @@
+lead=off: first notice at never
+lead=0: first notice at 10:00:00
+lead=1: first notice at 09:59:00
+lead=2: first notice at 09:58:00
+lead=5: first notice at 09:55:00
+lead=10: first notice at 09:50:00

@@ -1,0 +1,8 @@
+TITLE: Not connected
+ICON:calendar-desk
+  ⚠︎ Couldn't read your private address.
+-- the detail is in the log, not in the menu: log mentions the file: 1
+TITLE: Not connected
+ICON:calendar-desk
+  ⚠︎ Couldn't read your private address.
+-- the detail is in the log, not in the menu: log mentions the file: 1

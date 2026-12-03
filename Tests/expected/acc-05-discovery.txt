@@ -1,0 +1,25 @@
+== 200:a@example.com,200:b@example.org,401
+account 0: a@example.com
+account 1: b@example.org
+accounts: 2; index 2 answered 401
+== 200:a@example.com,200:b@example.org,200:B@EXAMPLE.org,200:c@example.net
+account 0: a@example.com
+account 1: b@example.org
+accounts: 2; index 2 repeats an address
+== 200:a@example.com,401
+account 0: a@example.com
+accounts: 1; index 1 answered 401
+== 200:a@example.com,403
+account 0: a@example.com
+accounts: 1; index 1 answered 403
+== 200:a@example.com,200:b@example.org,200:c@example.net,200:d@example.com,200:e@example.com,200:f@example.com,200:g@example.com
+account 0: a@example.com
+account 1: b@example.org
+account 2: c@example.net
+account 3: d@example.com
+account 4: e@example.com
+account 5: f@example.com
+accounts: 6; all 6 indexes answered
+== 200
+account 0: (no address)
+accounts: 1; no address for index 0: one account

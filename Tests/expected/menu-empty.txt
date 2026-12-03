@@ -1,0 +1,21 @@
+TITLE:
+ICON:beach.umbrella.fill
+TOOLTIP:No more meetings today
+  Today · Tue, Dec 1
+    No meetings today
+  ------
+  Tomorrow · Wed, Dec 2
+    No meetings
+  ------
+  Refresh Now   [⌘r]
+  Open Calendar Desk   [⌘o]
+  Updated 08:00 · private address
+  ------
+  Settings & More…   [⌘,]
+  ------
+  Visit Manly Beach Labs
+  Follow Manly Beach Labs on X
+  View Calendar Desk on GitHub
+  ------
+  Quit Calendar Desk   [⌘q]
+SPOKEN:Calendar Desk. No more meetings today

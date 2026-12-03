@@ -1,14 +1,24 @@
-TITLE: No more meetings
-  Today · Tue 1 Dec
+TITLE:
+ICON:beach.umbrella.fill
+TOOLTIP:No more meetings today
+  Today · Tue, Dec 1
     No more meetings today
   ------
-  Tomorrow · Wed 2 Dec
+  Tomorrow · Wed, Dec 2
   All day  Company holiday
-  10:00–11:00  Design review   [Join button]
-  16:00–17:00  Focus time
+  10:00 – 11:00  Design review   [Join button]
+  ALT: Join “Design review”   [⌥]
+  16:00 – 17:00  Focus time
   ------
-  Open Google Calendar   [⌘o]
-  Refresh now   [⌘r]
-  Updated 17:30 · ICS
+  Refresh Now   [⌘r]
+  Open Calendar Desk   [⌘o]
+  Updated 17:30 · private address
   ------
-  Quit   [⌘q]
+  Settings & More…   [⌘,]
+  ------
+  Visit Manly Beach Labs
+  Follow Manly Beach Labs on X
+  View Calendar Desk on GitHub
+  ------
+  Quit Calendar Desk   [⌘q]
+SPOKEN:Calendar Desk. No more meetings today

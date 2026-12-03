@@ -1,0 +1,10 @@
+Quit has a symbol: yes
+Join has a symbol: yes
+day headers are views (DayHeaderView): yes
+no plain disabled header item: yes
++N more not in tertiary grey: yes
+straight quotes in a Join title: 0
+the bar item is the drawn brand mark, a template image: yes
+the bar never asks SF Symbols for the default glyph: yes
+idle symbols stay: 1
+X row symbol is not the e-mail @: yes

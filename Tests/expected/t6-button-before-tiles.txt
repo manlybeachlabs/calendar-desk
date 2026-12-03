@@ -1,0 +1,2 @@
+button line before the first tile line: yes
+tiles: 4

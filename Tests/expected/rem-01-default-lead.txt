@@ -1,0 +1,17 @@
+plan: 1 events, settings lead=2 animate=on cover=on mic=on sound=No sound
+09:57:00
+    notice: -
+    bar: none (usual title)   full: -
+    sound: -   next: 09:58:00 lead
+09:58:00
+    notice: Design review (10:00 – 10:30) "in 2 min" [Join Google Meet]   [Dismiss]
+    bar: none (usual title)   full: -
+    sound: -   next: 09:59:00 countdown
+    why: notice shown: Design review (lead mark)
+10:00:00
+    notice: -
+    bar: nowBreathing "Design review · now"   full: STARTING NOW: return=Join Google Meet Design review; esc=Dismiss, s=Snooze 1 minute
+    sound: -   next: 10:01:00 started 1 min
+    why: full shown: Design review (minute 0)
+    why: red shown: Design review (minute 0)
+    why: notice row closed: Design review (full screen shows)

@@ -1,0 +1,650 @@
+import Cocoa
+
+// MARK: - First run
+// "Welcome to Calendar Desk": ONE window, ONE screen, ONE button. The button changes by itself as things get done:
+//   1. Requirements missing: the window says exactly what will be installed; the button is "Install". It switches the same window to an
+//      installing stage: a checklist, one progress bar and a read-only console that shows the setup script live (SetupConsole.swift).
+//      "Open in Terminal instead" runs the same script in Terminal.app (the .waiting stage follows it by marker files).
+//   2. Requirements there: the button is "Sign in to Google Calendar" (it opens the Calendar window on Google's sign-in page).
+//   3. Signed in: "You're all set. ..." and a Done button (the window stays until the user closes it).
+// The window checks every 2 seconds, so it moves on without any click. It opens by itself the first time the app runs and
+// from Settings & More ("Set up Google Calendar…"). Re-opening it never repeats work that is already done.
+
+enum FirstRun {
+    static var isDone: Bool { FileManager.default.fileExists(atPath: Config.firstRunFlag.path) }
+    static func markDone() { writePrivate(Data("1\n".utf8), to: Config.firstRunFlag) }
+
+    /// Set when the user asked for the Terminal install, until they are signed in: the Welcome window comes back after it.
+    static var installRequestedFlag: URL { Config.dir.appendingPathComponent("install-requested") }
+    static var installRequested: Bool { FileManager.default.fileExists(atPath: installRequestedFlag.path) }
+}
+
+/// Where the data comes from, behind four small members, so the button can be swapped for another source (for example the
+/// macOS Calendar) without touching the layout of the window.
+enum ConnectFlow {
+    static let signInURL = URL(string: CalendarSetup.startURL)!
+    static let timeout: TimeInterval = 600
+
+    /// Blocking, off the main thread: makes sure what the source needs exists. Silent when nothing is missing.
+    static func prepare() throws {
+        if calendarSite() != nil { return }
+        try CalendarSetup(log: { _ in }).run()
+    }
+    /// Shows the user where to sign in (the Calendar window on Google's sign-in page).
+    static func openSignIn() { openInCalendarApp(signInURL) }
+    /// Which session is on disk (the SAPISID cookie value, or the content of the test file); nil when there is none.
+    static func fingerprint() -> String? {
+        if let f = Config.envPath("NEXTCAL_FAKE_SESSION") { return try? String(contentsOf: f, encoding: .utf8) }
+        guard let profile = calendarProfileDir() else { return nil }
+        return (try? readSessionCookies(profile: profile))?.sapisid
+    }
+    /// True when the sign-in has happened. NEXTCAL_FAKE_SESSION=<file> (tests): true as soon as that file exists.
+    static func isConnected() -> Bool {
+        if let f = Config.envPath("NEXTCAL_FAKE_SESSION") { return FileManager.default.fileExists(atPath: f.path) }
+        guard let profile = calendarProfileDir() else { return false }
+        return (try? readSessionCookies(profile: profile)) != nil
+    }
+}
+
+/// Technical detail for people who debug: goes to a log file in the settings folder, never into a window.
+private var lastLoggedDetail = ""
+func logDetail(_ text: String) {
+    if text == lastLoggedDetail { return }   // the same failure every few minutes is logged once
+    lastLoggedDetail = text
+    let f = Config.dir.appendingPathComponent("manly-calendar.log")
+    Config.ensureDir()
+    let line = ISO8601DateFormatter().string(from: Date()) + " " + text + "\n"
+    if let h = try? FileHandle(forWritingTo: f) { h.seekToEndOfFile(); h.write(Data(line.utf8)); try? h.close() }
+    else { FileManager.default.createFile(atPath: f.path, contents: Data(line.utf8), attributes: [.posixPermissions: 0o600]) }
+}
+
+func eventCountText(_ n: Int) -> String { "\(n) event" + (n == 1 ? "" : "s") }
+
+/// Pure. "Step 2 of 4: Homebrew. Follow the steps in Terminal." from the script's step marker and the items it installs (script order);
+/// nil when there is no marker yet or the marker names something that is not on the list.
+func waitingStepNote(marker: String?, items: [Requirement]) -> String? {
+    // "clt-window": the script fell back to Apple's own installer window (the softwareupdate route opens none)
+    guard let m = marker, let r = Requirement(rawValue: m == "clt-window" ? "clt" : m), let i = items.firstIndex(of: r) else { return nil }
+    return m == "clt-window" ? Strings.waitingStepApple(i + 1, of: items.count, r.name) : Strings.waitingStep(i + 1, of: items.count, r.name)
+}
+/// Pure. Stages a reopen of Calendar Desk leaves as they are (a sign-in under way, the tools being installed).
+func keepsGoingOnReopen(_ stage: WelcomeStage) -> Bool { [.preparing, .watching, .installing].contains(stage) }
+/// Pure. While the disk is nearly full the window waits by itself; once there is room it goes back to the install stage.
+func stageAfterLowSpace(lowSpace: Bool) -> WelcomeStage? { lowSpace ? nil : .install }
+
+final class FirstRunWindow: NSObject, NSWindowDelegate {
+    static var shared: FirstRunWindow!
+
+    /// Called after something changed that the menu bar must pick up (a new address, a sign-in).
+    var onChanged: () -> Void = {}
+    /// Which source the menu bar uses right now ("calendar-app", "ics" or nil).
+    var currentSource: () -> String? = { nil }
+
+    private var stage = WelcomeStage.signIn
+
+    private var panel: NSWindow?
+    private var iconView = NSImageView()
+    private var titleLabel = NSTextField(labelWithString: "")
+    private var lineLabel = NSTextField(wrappingLabelWithString: "")
+    private var tileRow = NSStackView()
+    private var smallLabel = NSTextField(wrappingLabelWithString: "")
+    private var primary: NSButton = AccentButton(title: "", target: nil, action: nil)
+    private var note = NSTextField(wrappingLabelWithString: "")
+    private var noteRow = NSStackView()
+    private var noteArea = NSStackView()   // the quiet lines under the button: the note (with its spinner) and the password explanation
+    private var whyLabel = NSTextField(wrappingLabelWithString: "")
+    private var madeLink: LinkButton?
+    private var spinner = NSProgressIndicator()
+    private var mainStack = NSStackView()
+    private var ticker: Timer?
+    private var watchStarted = Date()
+    private var installClicked = Date()
+    private var sawInstaller = false
+    private var errorText: String?
+    /// The items the running install covers (script order), so a finished one keeps its tile and gets a tick.
+    private var installItems: [Requirement] = []
+    private var failureReason: String?
+    private var spoken = ""
+    /// After "Sign In Again…": the session that was on disk when the window opened. It does not count as a sign-in.
+    private var staleSession: String?
+    private var forcedSignIn = false
+    /// After "Sign In Again…" with the same cookie: a live read that worked after this moment counts as signed in.
+    private var liveReadSince = Date()
+    private var ticks = 0
+    // The installing stage
+    private var installingView = NSStackView()
+    private var checklist = NSStackView()
+    private var bar = NSProgressIndicator()
+    private var percentLabel = NSTextField(labelWithString: "0 %")
+    private var statusLabel = NSTextField(labelWithString: "")
+    private var appleButton = NSButton(title: Strings.showAppleButton, target: nil, action: nil)
+    private var askedPassword = false
+    private var paneScroll = NSScrollView()
+    private var paneText = NSTextView()
+    private var detailsToggle = NSButton(title: Strings.hideDetails, target: nil, action: nil)
+    private var terminalLink = NSButton(title: Strings.openInTerminal, target: nil, action: nil)
+    private var cancelButton = NSButton(title: Strings.cancelButton, target: nil, action: nil)
+    private var detailsShown = true
+    private var paneRevision = -1
+    private var paneTimer: Timer?
+    private var switchToTerminal = false
+    /// The reason the last in-window setup stopped while the window was closed: the next opening says it.
+    private var pendingFailure: String?
+    private var checklistSignature = ""
+    /// Set by the menu bar part: asks for a live read now, and says whether one worked after the given moment.
+    var requestRead: () -> Void = {}
+    var readWorked: (Date) -> Bool = { _ in false }
+
+    /// The setup reached the administrator steps (the Install screen said they would come, and why): bring the window up and let
+    /// macOS show its own password window.
+    static func adminAsked() {
+        if shared == nil { shared = FirstRunWindow() }
+        if shared.panel == nil { shared.present(forceSignIn: false) } else { (shared.panel as? AppWindow)?.presentInFront() }
+        shared.renderInstalling(force: true)
+        AdminSteps.request()
+    }
+    static func show(forceSignIn: Bool = false) {
+        if shared == nil { shared = FirstRunWindow() }
+        // A sign-in or a setup in progress is not started over by a reopen: the Calendar window says hello with an `open` when it
+        // starts (that reopened Calendar Desk, rebuilt this window over Google's sign-in page and lost "Waiting for you to sign in").
+        // (while waiting for the sign-in, only as long as the Calendar window is up: closed, this window comes back as usual)
+        let calendarUp = calendarSite().flatMap { runningPID(siteID: $0.id) }.map { calendarWindowState(pid: $0) == .visible } ?? false
+        if !forceSignIn, shared.panel != nil, keepsGoingOnReopen(shared.stage), shared.stage != .watching || calendarUp {
+            if shared.stage != .watching { (shared.panel as? AppWindow)?.presentInFront() }   // while waiting it stays out of the sign-in's way
+            return
+        }
+        shared.present(forceSignIn: forceSignIn)
+    }
+    /// Signed in now? After "Sign In Again…" the old cookie does not count; only a new one does.
+    private func connectedNow() -> Bool {
+        guard ConnectFlow.isConnected() else { return false }
+        return welcomeConnected(cookiePresent: true, fingerprint: ConnectFlow.fingerprint(), stale: forcedSignIn ? staleSession : nil,
+                                liveReadOK: forcedSignIn && readWorked(liveReadSince))
+    }
+    /// Tests (`--clipping`): builds the window and measures every text in the given stages.
+    func clippingReport(stages: [WelcomeStage]) -> [String] {
+        panel = build(); var out: [String] = []
+        for st in stages {
+            stage = st; errorText = nil; installItems = Requirements.missing(); render()
+            guard let w = panel else { continue }
+            out += clippingLines(in: w.contentView!, prefix: "welcome[\(st.rawValue)]")
+        }
+        return out
+    }
+    /// Tests (`--first-run-text`): the order of the parts in the window, top to bottom.
+    func stackOrder() -> String {
+        if panel == nil { panel = build() }
+        return "ORDER: " + mainStack.arrangedSubviews.map { $0.accessibilityIdentifier() }.filter { $0 != "installing" }.joined(separator: " ")   // the installing stage has a view of its own (hidden in the stages listed here)
+    }
+    /// Tests (`--welcome-frames`): where the button and the tiles sit in the install stage, and how the button looks.
+    func framesReport() -> [String] {
+        panel = build(); stage = .install; errorText = nil; render()
+        guard let w = panel, let content = w.contentView else { return [] }
+        content.layoutSubtreeIfNeeded()
+        let p = content.convert(primary.bounds, from: primary), t = content.convert(tileRow.bounds, from: tileRow)
+        let accent = primary.bezelColor?.isEqual(Brand.accent) == true
+        return ["primary.width=\(Int(primary.frame.width.rounded())) primary.y > tiles.y: \(p.minY > t.maxY ? "yes" : "NO") bezel=\(accent ? "accent" : "NOT accent") focusRing=\(primary.focusRingType == .none ? "none" : "default") window=\(Int(w.frame.width)) wide, title text \(w.titleVisibility == .hidden ? "hidden" : "shown")"]
+    }
+    static var isVisible: Bool { shared?.panel?.isVisible ?? false }
+
+    // MARK: Window
+
+    private func present(forceSignIn: Bool = false) {
+        if panel == nil { panel = build() }
+        errorText = nil; failureReason = nil
+        let running = FileManager.default.fileExists(atPath: Requirements.runningMarker.path)
+        let missing = !Requirements.missing().isEmpty
+        forcedSignIn = forceSignIn && !missing; staleSession = forcedSignIn ? ConnectFlow.fingerprint() : nil   // the cookie rule only applies when nothing is missing
+        liveReadSince = Date(); ticks = 0
+        stage = welcomeStartStage(forceSignIn: forceSignIn, connected: ConnectFlow.isConnected(), privateAddress: currentSource() == "ics", missing: missing,
+                                  scriptRunning: running, lowSpace: missing && FreeSpace.isLow(), fromDiskImage: Requirements.runsFromDiskImageNow())
+        if missing, SetupRunner.shared.running { stage = .installing; installItems = SetupRunner.shared.state.items }
+        else if missing, let reason = pendingFailure, stage == .install { stage = .installFailed; failureReason = reason }
+        pendingFailure = nil
+        // Developer only (evidence pictures): NEXTCAL_FAKE_WELCOME=install | installFailed:<reason> opens the window at that stage with no installer run.
+        if missing, stage == .install, let f = ProcessInfo.processInfo.environment["NEXTCAL_FAKE_WELCOME"] {   // only over the install stage (never over moveFirst or a running setup)
+            let parts = f.split(separator: ":", maxSplits: 1).map(String.init)
+            if let st = WelcomeStage(rawValue: parts[0]), st == .install || st == .installFailed { stage = st; failureReason = parts.count > 1 ? parts[1] : nil }
+        }
+        if stage == .done { FirstRun.markDone() }
+        if stage == .waiting { sawInstaller = true; installItems = Requirements.missing() } else { sawInstaller = false }
+        render()
+        panel?.center()
+        // From the disk image, the disk image's own window (Calendar Desk and Applications side by side) sits at the top left:
+        // the Welcome window goes to the right of the screen so the Applications folder stays free to drop on.
+        if stage == .moveFirst, let p = panel, let vis = (p.screen ?? NSScreen.main)?.visibleFrame {
+            p.setFrameOrigin(NSPoint(x: vis.maxX - p.frame.width - 48, y: vis.midY - p.frame.height / 2))
+        }
+        (panel as? AppWindow)?.presentInFront()
+        ticker?.invalidate()
+        ticker = Timer.scheduledTimer(withTimeInterval: 2, repeats: true) { [weak self] _ in self?.tick() }
+    }
+
+    /// Closed windows are dropped (views, images); "Set Up Calendar Desk…" builds a fresh one.
+    func windowWillClose(_ notification: Notification) {
+        ticker?.invalidate(); ticker = nil; paneTimer?.invalidate(); paneTimer = nil
+        if stage == .moveFirst { DispatchQueue.main.async { NSApp.terminate(nil) } }   // the copy on the disk image can do nothing else; quitting lets the image be ejected
+        DispatchQueue.main.async { [weak self] in self?.panel?.delegate = nil; self?.panel = nil }   // after the window has finished closing
+        scheduleMemoryRelief()
+    }
+
+    /// The first stage when requirements are missing: the tiles, or the friendly free-space message when the disk is nearly full.
+    private func installStage() -> WelcomeStage { FreeSpace.isLow() ? .lowSpace : .install }
+
+    private func build() -> NSWindow {
+        iconView = NSImageView(image: appIconImage(points: 64)); iconView.imageScaling = .scaleProportionallyUpOrDown
+        iconView.widthAnchor.constraint(equalToConstant: 64).isActive = true
+        iconView.heightAnchor.constraint(equalToConstant: 64).isActive = true
+        iconView.setAccessibilityIdentifier("icon"); iconView.setAccessibilityElement(false)
+        titleLabel = label(Strings.welcomeTitle, size: 24, weight: .bold); titleLabel.setAccessibilityIdentifier("title")
+        lineLabel.font = .systemFont(ofSize: 14); lineLabel.textColor = .secondaryLabelColor; lineLabel.alignment = .center
+        lineLabel.preferredMaxLayoutWidth = 380; lineLabel.isSelectable = false; lineLabel.setAccessibilityIdentifier("line")
+
+        tileRow.orientation = .horizontal; tileRow.spacing = 4; tileRow.alignment = .top; tileRow.setAccessibilityIdentifier("tiles")
+        smallLabel.alignment = .center; smallLabel.preferredMaxLayoutWidth = 380; smallLabel.isSelectable = false
+        smallLabel.font = .systemFont(ofSize: 11); smallLabel.textColor = .secondaryLabelColor; smallLabel.setAccessibilityIdentifier("small")
+
+        primary.bezelStyle = .rounded; primary.controlSize = .large; primary.keyEquivalent = "\r"
+        primary.bezelColor = Brand.accent; primary.contentTintColor = .white   // the focus ring stays on (default)
+        primary.translatesAutoresizingMaskIntoConstraints = false
+        primary.widthAnchor.constraint(equalToConstant: 260).isActive = true
+        primary.target = self; primary.action = #selector(primaryClicked); primary.setAccessibilityIdentifier("primary")
+
+        spinner.style = .spinning; spinner.controlSize = .small; spinner.isDisplayedWhenStopped = false
+        note.font = .systemFont(ofSize: 12); note.textColor = .secondaryLabelColor; note.alignment = .center
+        note.preferredMaxLayoutWidth = 380; note.isSelectable = false
+        note.setAccessibilityIdentifier("note-text")
+        noteRow = NSStackView(views: [spinner, note]); noteRow.orientation = .horizontal; noteRow.spacing = 6; noteRow.alignment = .centerY
+        noteRow.setAccessibilityIdentifier("note-row")
+
+        whyLabel.alignment = .center; whyLabel.preferredMaxLayoutWidth = 380; whyLabel.isSelectable = false
+        whyLabel.font = .systemFont(ofSize: 11); whyLabel.textColor = .secondaryLabelColor; whyLabel.setAccessibilityIdentifier("why")
+        noteArea = NSStackView(views: [noteRow, whyLabel]); noteArea.orientation = .vertical; noteArea.alignment = .centerX; noteArea.spacing = 6
+        noteArea.setAccessibilityIdentifier("note")
+
+        let made = LinkButton(title: "Made by \(Brand.name)", url: BrandLinks.firstRunWebsite, id: "made", size: 11, quiet: true)
+        madeLink = made
+
+        buildInstallingView()
+        let stack = NSStackView(views: [iconView, titleLabel, lineLabel, primary, noteArea, tileRow, smallLabel, installingView, made])
+        mainStack = stack
+        stack.orientation = .vertical; stack.alignment = .centerX; stack.spacing = 10
+        stack.setCustomSpacing(12, after: iconView); stack.setCustomSpacing(4, after: titleLabel); stack.setCustomSpacing(20, after: lineLabel)
+        stack.setCustomSpacing(6, after: primary); stack.setCustomSpacing(20, after: noteArea)
+        stack.setCustomSpacing(12, after: tileRow); stack.setCustomSpacing(16, after: smallLabel)
+        stack.edgeInsets = NSEdgeInsets(top: 24, left: 28, bottom: 20, right: 28)
+        stack.translatesAutoresizingMaskIntoConstraints = false
+
+        let w = AppWindow(contentRect: NSRect(x: 0, y: 0, width: 520, height: 400), styleMask: [.titled, .closable], backing: .buffered, defer: false)
+        w.title = Strings.welcomeTitle           // stays for the Window menu and VoiceOver
+        w.titleVisibility = .hidden              // the heading below says it
+        w.initialFirstResponder = primary
+        w.isReleasedWhenClosed = false
+        w.delegate = self
+        let content = NSView()
+        content.addSubview(stack)
+        NSLayoutConstraint.activate([
+            stack.leadingAnchor.constraint(equalTo: content.leadingAnchor), stack.trailingAnchor.constraint(equalTo: content.trailingAnchor),
+            stack.topAnchor.constraint(equalTo: content.topAnchor), stack.bottomAnchor.constraint(equalTo: content.bottomAnchor),
+            content.widthAnchor.constraint(equalToConstant: 520),
+        ])
+        w.contentView = content
+        w.setContentSize(NSSize(width: 520, height: stack.fittingSize.height))
+        return w
+    }
+
+    /// The window follows its content; the top edge stays where it was.
+    private func fit() {
+        guard let w = panel, let stack = w.contentView?.subviews.first else { return }
+        w.contentView?.layoutSubtreeIfNeeded()
+        let old = w.frame
+        w.setContentSize(NSSize(width: 520, height: stack.fittingSize.height))
+        var f = w.frame; f.origin.x = old.origin.x; f.origin.y = old.maxY - f.height
+        w.setFrame(f, display: true, animate: false)
+    }
+
+    /// One tile: a 32 pt coloured rounded square with a symbol drawn by us (never a real logo), the tool's name and a one-line caption.
+    /// `installed`: a green tick at its top-right corner. `dim`: not reached yet (half transparent).
+    private func tileView(_ r: Requirement, installed: Bool, dim: Bool, caption: Bool = true) -> NSView {
+        let square = NSView(); square.wantsLayer = true
+        square.layer?.backgroundColor = r.tileColor.cgColor; square.layer?.cornerRadius = 8
+        square.translatesAutoresizingMaskIntoConstraints = false
+        square.widthAnchor.constraint(equalToConstant: 32).isActive = true
+        square.heightAnchor.constraint(equalToConstant: 32).isActive = true
+        let sym = NSImage(systemSymbolName: r.symbol, accessibilityDescription: nil)?.withSymbolConfiguration(.init(pointSize: 15, weight: .semibold).applying(.init(paletteColors: [.white])))
+        let iv = NSImageView(image: sym ?? NSImage()); iv.translatesAutoresizingMaskIntoConstraints = false
+        iv.setAccessibilityElement(false); iv.cell?.setAccessibilityElement(false)   // decorative: VoiceOver reads the name and caption below, not the symbol's name ("Box")
+        square.addSubview(iv)
+        NSLayoutConstraint.activate([iv.centerXAnchor.constraint(equalTo: square.centerXAnchor), iv.centerYAnchor.constraint(equalTo: square.centerYAnchor)])
+        if installed {
+            let tick = NSImage(systemSymbolName: "checkmark.circle.fill", accessibilityDescription: nil)?.withSymbolConfiguration(.init(pointSize: 12, weight: .regular).applying(.init(paletteColors: [.white, .systemGreen])))
+            let tv = NSImageView(image: tick ?? NSImage()); tv.translatesAutoresizingMaskIntoConstraints = false
+            tv.setAccessibilityElement(false); tv.cell?.setAccessibilityElement(false)
+            square.addSubview(tv)
+            NSLayoutConstraint.activate([tv.centerXAnchor.constraint(equalTo: square.trailingAnchor, constant: -1), tv.centerYAnchor.constraint(equalTo: square.topAnchor, constant: 1)])
+            square.layer?.masksToBounds = false
+        }
+        let name = label(r.name, size: 11, weight: .semibold, wrap: true); name.preferredMaxLayoutWidth = 108; name.alignment = .center
+        let cap = label(r.caption, size: 11, color: .secondaryLabelColor, wrap: true); cap.preferredMaxLayoutWidth = 108; cap.alignment = .center
+        name.heightAnchor.constraint(equalToConstant: 28).isActive = true   // room for two lines in every tile, so the row lines up
+        cap.setContentCompressionResistancePriority(.required, for: .vertical)
+        name.setContentCompressionResistancePriority(.required, for: .vertical)
+        cap.isHidden = !caption
+        let v = NSStackView(views: [square, name, cap]); v.orientation = .vertical; v.alignment = .centerX; v.spacing = 2
+        v.setCustomSpacing(6, after: square)
+        v.widthAnchor.constraint(equalToConstant: 112).isActive = true
+        v.setAccessibilityLabel("\(r.name). \(r.caption)" + (installed ? ". Installed" : ""))
+        v.alphaValue = dim ? 0.5 : 1
+        return v
+    }
+
+    /// Shows the current stage: the strings come from `Strings.look` (one table, word-counted by the tests).
+    private func render() {
+        let missing = Requirements.missing()
+        let items = (stage == .waiting || stage == .installing) ? installItems : missing
+        let marker = (try? String(contentsOf: Requirements.stepMarker, encoding: .utf8))?.trimmingCharacters(in: .whitespacesAndNewlines)
+        let look = Strings.look(stage, missing: items, step: waitingStepNote(marker: marker, items: items), appleStep: marker == "clt-window", failure: failureReason, returning: FirstRun.isDone)
+        titleLabel.stringValue = look.title ?? Strings.welcomeTitle
+        iconView.isHidden = stage == .installing
+        installingView.isHidden = stage != .installing
+        lineLabel.stringValue = look.line ?? ""; lineLabel.isHidden = look.line == nil
+        let current = marker.flatMap { Requirement(rawValue: $0) }.flatMap { items.firstIndex(of: $0) }
+        tileRow.arrangedSubviews.forEach { tileRow.removeArrangedSubview($0); $0.removeFromSuperview() }
+        for (i, r) in look.tiles.enumerated() {
+            let installed = stage == .waiting && !missing.contains(r)
+            let reached = i <= (current ?? 0)
+            let dim = stage == .waiting && !installed && !reached
+            tileRow.addArrangedSubview(tileView(r, installed: installed, dim: dim, caption: look.tileCaptions))
+        }
+        tileRow.isHidden = look.tiles.isEmpty
+        smallLabel.stringValue = look.smallPrint ?? ""; smallLabel.isHidden = look.smallPrint == nil
+        if let b = look.button { primary.title = b; primary.isEnabled = look.buttonEnabled; primary.isHidden = false } else { primary.isHidden = true }
+        note.stringValue = errorText ?? look.note ?? ""
+        note.textColor = errorText != nil ? .systemRed : .secondaryLabelColor
+        note.font = .systemFont(ofSize: 12)
+        lineLabel.font = stage == .done ? .systemFont(ofSize: 15, weight: .medium) : .systemFont(ofSize: 14)
+        lineLabel.textColor = stage == .done ? .labelColor : .secondaryLabelColor
+        if look.busy && errorText == nil { spinner.startAnimation(nil) } else { spinner.stopAnimation(nil) }
+        noteRow.isHidden = note.stringValue.isEmpty
+        whyLabel.stringValue = look.why ?? ""; whyLabel.isHidden = look.why == nil
+        noteArea.isHidden = noteRow.isHidden && whyLabel.isHidden
+        mainStack.setCustomSpacing(noteArea.isHidden ? 12 : 6, after: primary)
+        if stage == .installing {
+            renderInstalling(force: true)
+            if paneTimer == nil { paneTimer = Timer.scheduledTimer(withTimeInterval: 0.25, repeats: true) { [weak self] _ in self?.renderInstalling() } }
+        } else { paneTimer?.invalidate(); paneTimer = nil }
+        fit()
+        announce(look.line ?? look.title, note.stringValue)
+    }
+
+    /// VoiceOver says a changed line or note without the user having to find it.
+    private func announce(_ line: String?, _ noteText: String) {
+        let text = [line ?? "", noteText].filter { !$0.isEmpty }.joined(separator: " ")
+        guard text != spoken, !text.isEmpty else { return }
+        spoken = text
+        guard panel?.isVisible == true else { return }
+        NSAccessibility.post(element: lineLabel, notification: .announcementRequested,
+                             userInfo: [.announcement: text, .priority: NSAccessibilityPriorityLevel.high.rawValue])
+    }
+
+    private func fail(_ text: String) { errorText = text; render() }
+
+    // MARK: Every 2 seconds
+
+    private func tick() {
+        switch stage {
+        case .install, .installFailed, .lowSpace, .waiting:
+            if Requirements.missing().isEmpty { requirementsInstalled(); return }
+            if stage == .lowSpace, let next = stageAfterLowSpace(lowSpace: FreeSpace.isLow()) { stage = next; render(); return }
+            if stage == .waiting {
+                let running = FileManager.default.fileExists(atPath: Requirements.runningMarker.path)
+                sawInstaller = installerSeen(before: sawInstaller, running: running, startedMarker: FileManager.default.fileExists(atPath: Requirements.startedMarker.path))
+                // The script ended (or Terminal was closed) and something is still missing: say so once, plainly.
+                if let next = stageAfterWaiting(missing: true, scriptSeen: sawInstaller, scriptRunning: running, secondsSinceClick: Date().timeIntervalSince(installClicked), lowSpace: FreeSpace.isLow()) {
+                    failureReason = Requirements.lastFailure(); stage = next; render()
+                } else { render() }   // the step and the ticks move on
+            }
+        case .installing: break   // the pane's own timer keeps it current; the end comes from the runner
+        case .signIn, .watching, .stillWaiting:
+            if stage == .watching, Date().timeIntervalSince(watchStarted) > ConnectFlow.timeout {
+                stage = .stillWaiting; errorText = nil; render(); (panel as? AppWindow)?.presentInFront(); return   // back from hiding: the nudge must be seen
+            }
+            if stage == .signIn, !Requirements.missing().isEmpty { stage = installStage(); render(); return }   // something was removed meanwhile
+            ticks += 1
+            if forcedSignIn, stage != .signIn, ticks % 5 == 0 { requestRead() }   // every 10 s: the same cookie does not tell, a working read does
+            DispatchQueue.global(qos: .utility).async {
+                let connected = self.connectedNow()
+                DispatchQueue.main.async { if connected, self.stage == .signIn || self.stage == .watching || self.stage == .stillWaiting { self.signedIn() } }
+            }
+        default: break
+        }
+    }
+
+    /// The installation finished while the window was open: come to the front, say so for 2 seconds, then offer the sign-in.
+    private func requirementsInstalled() {
+        (panel as? AppWindow)?.presentInFront()
+        stage = .flash; errorText = nil; render()
+        DispatchQueue.main.asyncAfter(deadline: .now() + 2) { [weak self] in
+            guard let self = self, self.stage == .flash else { return }
+            self.stage = .signIn; self.render()
+        }
+    }
+
+    private func signedIn() {
+        forcedSignIn = false; staleSession = nil
+        FirstRun.markDone()   // the set-up is finished: from now on the Welcome window only opens on request
+        stage = .done; errorText = nil; render()
+        LiveGuardStore.reset()   // a new sign-in by the user starts fresh: no pause from earlier refusals
+        try? FileManager.default.removeItem(at: FirstRun.installRequestedFlag)
+        onChanged()
+        // the window stays until Done (or Esc); the sign-in page was in front, so bring this one back after a second
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1) { [weak self] in (self?.panel as? AppWindow)?.presentInFront() }
+    }
+
+    // MARK: The button
+
+    @objc private func primaryClicked() {
+        errorText = nil
+        switch stage {
+        case .install, .installFailed: installInWindow()
+        case .waiting:
+            let marker = (try? String(contentsOf: Requirements.stepMarker, encoding: .utf8))?.trimmingCharacters(in: .whitespacesAndNewlines)
+            if marker == "clt", Requirements.showAppleInstaller() { break }
+            NSWorkspace.shared.open(URL(fileURLWithPath: "/System/Applications/Utilities/Terminal.app"))
+        case .lowSpace: if let u = URL(string: Strings.storageURL) { NSWorkspace.shared.open(u) }
+        case .signIn, .watching, .stillWaiting: signIn()
+        case .done: panel?.close()
+        default: break
+        }
+    }
+
+    private func installInWindow() {
+        Requirements.clearMarkers()   // started, step and failed markers, before the script can create it again
+        guard Requirements.writeInstaller() else { fail(Strings.errorInstaller); return }
+        writePrivate(Data("1\n".utf8), to: FirstRun.installRequestedFlag)
+        installItems = Requirements.missing(); failureReason = nil; switchToTerminal = false
+        let runner = SetupRunner.shared
+        runner.onExit = { [weak self] code, cancelled in self?.setupEnded(code: code, cancelled: cancelled) }
+        do { try runner.start(script: Requirements.scriptToRun(), items: installItems) }
+        catch { logDetail("setup: could not start the script: \(error.localizedDescription)"); fail(Strings.errorInstaller); return }
+        paneRevision = -1; checklistSignature = ""
+        stage = .installing; render()
+    }
+
+    /// The script ended (finished, failed or stopped). With the window closed the next opening says what happened.
+    private func setupEnded(code: Int32, cancelled: Bool) {
+        let runner = SetupRunner.shared
+        writePrivate(Data(runner.console.text.utf8), to: Config.dir.appendingPathComponent("Calendar Desk Setup.log"))
+        if switchToTerminal { switchToTerminal = false; if panel != nil { installInTerminal() }; return }
+        if Requirements.missing().isEmpty { if panel != nil, stage == .installing { requirementsInstalled() }; return }
+        let reason = cancelled ? "stopped" : (runner.state.failure ?? Requirements.lastFailure())
+        failureReason = reason; pendingFailure = panel == nil ? reason : nil
+        guard panel != nil else { return }
+        (panel as? AppWindow)?.presentInFront()
+        stage = FreeSpace.isLow() ? .lowSpace : .installFailed; render()
+    }
+
+    private func installInTerminal() {
+        Requirements.clearMarkers()   // started, step and failed markers, before the script can create it again
+        guard Requirements.writeAndOpenInstaller() else { fail(Strings.errorInstaller); return }
+        writePrivate(Data("1\n".utf8), to: FirstRun.installRequestedFlag)
+        installClicked = Date(); sawInstaller = false; failureReason = nil
+        installItems = Requirements.missing()
+        stage = .waiting; render()
+    }
+
+    private func signIn() {
+        if connectedNow() { signedIn(); return }
+        stage = .preparing; render()
+        DispatchQueue.global(qos: .userInitiated).async {
+            var missingHelper = false, problem: String?
+            do { try ConnectFlow.prepare() }
+            catch SetupFailure.needsFirefoxPWA { missingHelper = true }
+            catch { problem = error.localizedDescription }
+            DispatchQueue.main.async {
+                if missingHelper { self.stage = self.installStage(); self.render(); return }
+                if let p = problem {
+                    logDetail("sign-in: could not set up the Calendar app: \(p)")
+                    self.stage = .signIn; self.fail(Strings.errorOpen); return
+                }
+                self.onChanged()
+                ConnectFlow.openSignIn()
+                self.watchStarted = Date()
+                self.stage = .watching; self.render()
+                // Google's sign-in page is the only thing to look at now: this window steps out of its way (hidden, not closed). It comes
+                // back by itself with "You're all set." after the sign-in, or with a nudge if the sign-in does not happen.
+                DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { if self.stage == .watching { NSApp.hide(nil) } }
+            }
+        }
+    }
+}
+
+// MARK: - The installing stage
+extension FirstRunWindow {
+    fileprivate func buildInstallingView() {
+        checklist = NSStackView(); checklist.orientation = .vertical; checklist.alignment = .leading; checklist.spacing = 5
+        checklist.setAccessibilityIdentifier("checklist")
+        bar = NSProgressIndicator(); bar.style = .bar; bar.isIndeterminate = false; bar.minValue = 0; bar.maxValue = 100; bar.doubleValue = 0; bar.setAccessibilityLabel("Setup progress")
+        bar.translatesAutoresizingMaskIntoConstraints = false; bar.setAccessibilityIdentifier("progress")
+        bar.setAccessibilityLabel("Setup progress")
+        percentLabel = NSTextField(labelWithString: "0 %"); percentLabel.font = .monospacedDigitSystemFont(ofSize: 12, weight: .medium)
+        percentLabel.alignment = .right; percentLabel.setContentHuggingPriority(.required, for: .horizontal)
+        percentLabel.widthAnchor.constraint(equalToConstant: 44).isActive = true
+        let barRow = NSStackView(views: [bar, percentLabel]); barRow.orientation = .horizontal; barRow.spacing = 8; barRow.alignment = .centerY
+        statusLabel = NSTextField(wrappingLabelWithString: ""); statusLabel.font = .systemFont(ofSize: 12); statusLabel.textColor = .secondaryLabelColor
+        statusLabel.isSelectable = false; statusLabel.preferredMaxLayoutWidth = 300; statusLabel.setAccessibilityIdentifier("status")
+        appleButton = NSButton(title: Strings.showAppleButton, target: self, action: #selector(showAppleClicked))
+        appleButton.bezelStyle = .rounded; appleButton.controlSize = .small; appleButton.isHidden = true
+        let statusRow = NSStackView(views: [statusLabel, appleButton]); statusRow.orientation = .horizontal; statusRow.spacing = 8; statusRow.alignment = .centerY
+        // the pane: read-only, dark, monospaced, about 10 lines
+        paneText = TerminalPaneView(); paneText.isEditable = false; paneText.isSelectable = true; paneText.isRichText = false
+        paneText.drawsBackground = true; paneText.backgroundColor = NSColor(white: 0.09, alpha: 1); paneText.textColor = NSColor(white: 0.88, alpha: 1)
+        paneText.font = .monospacedSystemFont(ofSize: 11, weight: .regular); paneText.textContainerInset = NSSize(width: 6, height: 6)
+        paneText.isVerticallyResizable = true; paneText.isHorizontallyResizable = false; paneText.autoresizingMask = [.width]
+        paneText.textContainer?.widthTracksTextView = true
+        paneText.setAccessibilityLabel("Setup terminal")
+        paneScroll = NSScrollView(); paneScroll.documentView = paneText; paneScroll.hasVerticalScroller = true; paneScroll.drawsBackground = true
+        paneScroll.backgroundColor = paneText.backgroundColor; paneScroll.borderType = .noBorder; paneScroll.wantsLayer = true; paneScroll.layer?.cornerRadius = 6
+        paneScroll.translatesAutoresizingMaskIntoConstraints = false; paneScroll.setAccessibilityIdentifier("details")
+        paneScroll.heightAnchor.constraint(equalToConstant: 170).isActive = true
+        for (b, sel, id) in [(detailsToggle, #selector(toggleDetails), "details-toggle"), (terminalLink, #selector(openInTerminalClicked), "terminal-link")] {
+            b.target = self; b.action = sel; b.isBordered = false; b.focusRingType = .none; b.setAccessibilityIdentifier(id)
+            b.attributedTitle = NSAttributedString(string: b.title, attributes: [.font: NSFont.systemFont(ofSize: 11), .foregroundColor: NSColor.secondaryLabelColor,
+                                                                              .underlineStyle: NSUnderlineStyle.single.rawValue])
+        }
+        detailsToggle.title = detailsShown ? Strings.hideDetails : Strings.showDetails; styleLinks()
+        cancelButton = NSButton(title: Strings.cancelButton, target: self, action: #selector(cancelClicked)); cancelButton.bezelStyle = .rounded
+        cancelButton.setAccessibilityIdentifier("cancel")
+        let spacer = NSView(); spacer.setContentHuggingPriority(.defaultLow, for: .horizontal)
+        let bottom = NSStackView(views: [detailsToggle, spacer, terminalLink, cancelButton]); bottom.orientation = .horizontal; bottom.spacing = 12; bottom.alignment = .centerY
+        installingView = NSStackView(views: [checklist, barRow, statusRow, paneScroll, bottom])
+        installingView.orientation = .vertical; installingView.alignment = .centerX; installingView.spacing = 10
+        installingView.setCustomSpacing(16, after: checklist); installingView.setAccessibilityIdentifier("installing")
+        installingView.isHidden = true
+        for v in [barRow, paneScroll, bottom] { v.translatesAutoresizingMaskIntoConstraints = false; v.widthAnchor.constraint(equalToConstant: 464).isActive = true }
+    }
+
+    fileprivate func styleLinks() {
+        for b in [detailsToggle, terminalLink] {
+            b.attributedTitle = NSAttributedString(string: b.title, attributes: [.font: NSFont.systemFont(ofSize: 11), .foregroundColor: NSColor.secondaryLabelColor,
+                                                                              .underlineStyle: NSUnderlineStyle.single.rawValue])
+        }
+    }
+
+    private func checklistRow(_ r: Requirement, _ state: SetupState.ItemState) -> NSView {
+        let mark: NSView
+        switch state {
+        case .working:
+            let sp = NSProgressIndicator(); sp.style = .spinning; sp.controlSize = .small; sp.startAnimation(nil); mark = sp
+        default:
+            let name = state == .done ? "checkmark.circle.fill" : (state == .failed ? "xmark.circle.fill" : "circle")
+            let color: NSColor = state == .done ? .systemGreen : (state == .failed ? .systemRed : .tertiaryLabelColor)
+            let img = NSImage(systemSymbolName: name, accessibilityDescription: nil)?.withSymbolConfiguration(.init(pointSize: 14, weight: .regular).applying(.init(paletteColors: [color])))
+            mark = NSImageView(image: img ?? NSImage())
+        }
+        mark.translatesAutoresizingMaskIntoConstraints = false
+        mark.setAccessibilityElement(false); (mark as? NSImageView)?.cell?.setAccessibilityElement(false)   // the row says "Homebrew, done"
+        mark.widthAnchor.constraint(equalToConstant: 16).isActive = true; mark.heightAnchor.constraint(equalToConstant: 16).isActive = true
+        let t = NSTextField(labelWithString: r.name); t.font = .systemFont(ofSize: 13, weight: state == .working ? .semibold : .regular)
+        t.textColor = state == .waiting ? .secondaryLabelColor : .labelColor
+        let row = NSStackView(views: [mark, t]); row.orientation = .horizontal; row.spacing = 8; row.alignment = .centerY
+        let words = [SetupState.ItemState.waiting: "waiting", .working: "working", .done: "done", .failed: "failed"][state] ?? ""
+        row.setAccessibilityLabel("\(r.name), \(words)")
+        return row
+    }
+
+    /// Brings the checklist, the bar, the status line and the pane up to date. Cheap when nothing changed (it runs 4 times a second).
+    fileprivate func renderInstalling(force: Bool = false) {
+        guard stage == .installing else { return }
+        let runner = SetupRunner.shared, st = runner.state
+        var changedLayout = force
+        let signature = st.items.map { "\($0.rawValue)=\(st.state(of: $0).rawValue)" }.joined(separator: ",")
+        if signature != checklistSignature {
+            checklistSignature = signature
+            checklist.arrangedSubviews.forEach { checklist.removeArrangedSubview($0); $0.removeFromSuperview() }
+            for r in st.items { checklist.addArrangedSubview(checklistRow(r, st.state(of: r))) }
+            changedLayout = true
+        }
+        let overall = st.overallPercent
+        bar.doubleValue = Double(overall); percentLabel.stringValue = "\(overall) %"
+        let appleOpen = st.current == .clt && Requirements.appleInstallerApp() != nil
+        let wantsPassword = runner.wantsHiddenLine
+        let status = wantsPassword ? Strings.passwordHint : st.waitingForAdmin ? Strings.adminHint : Strings.installStatus(item: st.current, percent: st.current.flatMap { st.percents[$0] }, appleWindow: appleOpen)
+        if status != statusLabel.stringValue { statusLabel.stringValue = status; announce(status, ""); changedLayout = true }
+        if appleButton.isHidden == appleOpen { appleButton.isHidden = !appleOpen }
+        if askedPassword != wantsPassword {   // macOS's own prompt waits in the terminal: show it, put the typing there, outline it
+            askedPassword = wantsPassword
+            if wantsPassword {
+                if !detailsShown { toggleDetails() }
+                panel?.makeFirstResponder(paneText)
+            }
+            paneScroll.layer?.borderWidth = wantsPassword ? 2 : 0
+            paneScroll.layer?.borderColor = NSColor.controlAccentColor.cgColor
+        }
+        if paneScroll.isHidden == detailsShown { paneScroll.isHidden = !detailsShown; changedLayout = true }
+        if paneRevision != runner.console.revision {
+            paneRevision = runner.console.revision
+            let clip = paneScroll.contentView, atEnd = paneText.frame.height - clip.bounds.maxY < 24
+            paneText.string = runner.console.text
+            if atEnd { paneText.scrollToEndOfDocument(nil) }
+        }
+        if changedLayout { fit() }
+    }
+
+    @objc fileprivate func toggleDetails() {
+        detailsShown.toggle()
+        detailsToggle.title = detailsShown ? Strings.hideDetails : Strings.showDetails; styleLinks()
+        renderInstalling(force: true)
+    }
+    @objc fileprivate func showAppleClicked() { _ = Requirements.showAppleInstaller() }
+    @objc fileprivate func openInTerminalClicked() {
+        if SetupRunner.shared.running { switchToTerminal = true; SetupRunner.shared.cancel() } else { installInTerminal() }
+    }
+    @objc fileprivate func cancelClicked() {
+        guard SetupRunner.shared.running, let w = panel else { return }
+        let alert = NSAlert()
+        alert.messageText = Strings.stopQuestion; alert.informativeText = Strings.stopInfo
+        alert.addButton(withTitle: Strings.stopButton); alert.addButton(withTitle: Strings.keepButton)
+        alert.beginSheetModal(for: w) { resp in if resp == .alertFirstButtonReturn { SetupRunner.shared.cancel() } }
+    }
+}

@@ -1,0 +1,8 @@
+front window on the laptop: screen 1
+front window on the right display: screen 2
+front window on the display above (y is negative from the top of the primary): screen 3
+front window across two screens: the one with more of it: screen 2
+front window off every screen: the mouse decides: none (mouse)
+no window: none (mouse)
+the first window is off screen, the next is on the laptop: screen 1
+notice on a 1512 x 944 usable area, 360 x 120: x 1140 y 812 (12 pt from the right edge: 12, 12 pt under the top: 12)

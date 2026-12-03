@@ -1,0 +1,21 @@
+  38 more meetings today
+  ------
+  Tomorrow · Wed, Dec 2
+  20 more meetings tomorrow
+  ------
+  Refresh Now   [⌘r]
+  Open Calendar Desk   [⌘o]
+  Updated 08:00 · private address
+  ------
+  Settings & More…   [⌘,]
+  ------
+  Visit Manly Beach Labs
+  Follow Manly Beach Labs on X
+  View Calendar Desk on GitHub
+  ------
+  Quit Calendar Desk   [⌘q]
+ends with Quit: yes
+the three Manly Beach Labs rows: 3
+rows cut:   38 more meetings today|  20 more meetings tomorrow|
+menu lines on the short screen: 40; on a tall screen: 157
+the first meeting keeps its place:   09:00 – 09:05  Event 01

@@ -1,0 +1,17 @@
+row  ● 10:00 – 10:30  Design review: reminders  · work -> calendar-app https://calendar.google.com/calendar/r/week/2026/12/1?authuser=work@example.com
+join ● 10:00 – 10:30  Design review: reminders  · work -> calendar-app https://meet.google.com/aaa-design-rev?authuser=work@example.com
+menu Join “Design review: reminders” -> calendar-app https://meet.google.com/aaa-design-rev?authuser=work@example.com
+row  ● 10:00 – 10:45  Weekly sync with Acme  · me -> calendar-app https://calendar.google.com/calendar/r/week/2026/12/1?authuser=me@example.com
+join ● 10:00 – 10:45  Weekly sync with Acme  · me -> calendar-app https://meet.google.com/bbb-sync-acme?authuser=me@example.com
+menu Join “Weekly sync with Acme” -> calendar-app https://meet.google.com/bbb-sync-acme?authuser=me@example.com
+row  ● 11:00 – 11:30  Shared planning  · me -> calendar-app https://calendar.google.com/calendar/r/week/2026/12/1?authuser=me@example.com
+join ● 11:00 – 11:30  Shared planning  · me -> calendar-app https://meet.google.com/ppp-plan-shared?authuser=me@example.com
+menu Join “Shared planning” -> calendar-app https://meet.google.com/ppp-plan-shared?authuser=me@example.com
+row  ● 13:30 – 15:00  Focus time  · work -> calendar-app https://calendar.google.com/calendar/r/week/2026/12/1?authuser=work@example.com
+row  ● 15:00 – 15:30  Coffee with Lan  · me -> calendar-app https://calendar.google.com/calendar/r/week/2026/12/1?authuser=me@example.com
+row  ● 15:30 – 16:00  Out of office  · work -> calendar-app https://calendar.google.com/calendar/r/week/2026/12/1?authuser=work@example.com
+menu Join “Design review: reminders” -> calendar-app https://meet.google.com/aaa-design-rev?authuser=work@example.com
+menu Open Calendar Desk -> calendar-app (bring to front)
+link Visit Manly Beach Labs -> https://manlybeachlabs.com/?utm_source=calendar-desk&utm_medium=app&utm_campaign=menu&utm_content=website
+link Follow Manly Beach Labs on X -> https://x.com/manlybeachlabs?utm_source=calendar-desk&utm_medium=app&utm_campaign=menu&utm_content=x
+link View Calendar Desk on GitHub -> https://github.com/manlybeachlabs/calendar-desk?utm_source=calendar-desk&utm_medium=app&utm_campaign=menu&utm_content=github

@@ -1,0 +1,16 @@
+exit status 0
+password asked for: 1 time(s); the typed word is in the pane: no
+machine lines in the pane: no
+state: done brew,clt,firefoxpwa,runtime, current runtime, failure -, overall 100 %
+--- pane
+Setting up Calendar Desk. This takes a while. You can leave it running.
+Type your Mac password and press Return. Nothing shows while you type; that is normal.
+Password: 
+Step 1 of 4: Apple Developer Tools (Apple's command line tools).
+Installing Command Line Tools for Xcode
+==> Checking for sudo access (which may request your password)...
+==> Downloading and installing Homebrew...
+==> Fetching downloads for: firefoxpwa
+Step 4 of 4: downloading the Firefox engine from Mozilla.
+  Downloading the Firefox engine… 100 %   
+All set. Returning to Calendar Desk…

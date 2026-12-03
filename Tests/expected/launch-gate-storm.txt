@@ -1,0 +1,8 @@
+== cold start, ten requests with no page at once
+app starts: 1; tabs: 0; dropped or only brought to the front: 9
+== cold start, ten requests with the same page at once
+app starts: 1; tabs: 0; dropped or only brought to the front: 9
+== cold start, three different pages at once: one start, then the latest waiting page opens once
+app starts: 1; tabs: 1; dropped or only brought to the front: 1
+== app running: the same page five times quickly, then another page
+tabs of 'same': 1; tabs of 'other': 1; app starts: 1

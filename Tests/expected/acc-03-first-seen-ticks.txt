@@ -1,0 +1,14 @@
+-- first time: holidays and birthdays off, the rest on
+account work@example.com: signed in
+  [x] Work (Work) #4285f4
+account me@example.com: signed in
+  [x] Personal (Personal) #0b8043
+  [ ] Holidays in Vietnam (en.vietnamese#holiday@group.v.calendar.google.com) #33b679
+  [ ] Birthdays (addressbook#contacts@group.v.calendar.google.com) #8e24aa
+-- the person ticks the holidays; a later read does not undo it
+account work@example.com: signed in
+  [x] Work (Work) #4285f4
+account me@example.com: signed in
+  [x] Personal (Personal) #0b8043
+  [x] Holidays in Vietnam (en.vietnamese#holiday@group.v.calendar.google.com) #33b679
+  [ ] Birthdays (addressbook#contacts@group.v.calendar.google.com) #8e24aa

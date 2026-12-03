@@ -1,0 +1,6 @@
+picture older than FirstRunWindow.swift fails: 1
+same state with CHECK_REPO_ALLOW_STALE_IMAGES=1 only warns: fail=0 note=1
+picture retaken after the window change passes: 0
+old page name fails: 1
+old repo name fails: 1
+hidden settings folder and its log file are allowed: 0

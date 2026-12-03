@@ -1,0 +1,23 @@
+header and text:
+  Calendar Desk
+  dev build · Free and open source (MIT)
+  What's new
+  Settings
+  Your next meetings in the menu bar. Off: no meetings in the menu.
+  Made by Manly Beach Labs
+  More free apps for your Mac.
+toggles (not counted): Open at login: off; Live updates: on
+buttons (not counted): Set Up Calendar Desk… | Website | Follow on X | GitHub
+result line, one at a time:
+visible words: 37 at rest, 37 with the longest result line (limit 70)
+calendars and accounts:
+  Calendars and Accounts
+  Signed in
+  A ticked calendar shows in the menu bar and reminds.
+  Add Google Account…
+  account: work@example.com (not counted)
+    [x] Work (not counted)
+  account: me@example.com (not counted)
+    [x] Personal (not counted)
+    [ ] Holidays in Vietnam (not counted)
+visible words in Calendars and Accounts: 18 (limit 25, calendar names and addresses not counted)

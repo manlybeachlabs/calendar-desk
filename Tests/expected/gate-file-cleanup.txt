@@ -1,0 +1,4 @@
+after a request: present
+after quit (cleanup): absent
+after launch: absent
+cleanup with no settings folder creates nothing: yes

@@ -1,0 +1,10 @@
+-- moveFirst
+   title: Welcome to Calendar Desk!
+   line: Drag Calendar Desk to Applications first, then open it from there.
+   visible words: 15 (BUDGET moveFirst ≤ 20)
+running from the disk image, tools missing: moveFirst
+running from the disk image, signed in: done
+runs from /Volumes/Calendar Desk/Calendar Desk.app: move first
+runs from /Volumes/Macintosh HD/Applications/Calendar Desk.app: fine
+runs from /private/var/folders/x/AppTranslocation/ABC/d/Calendar Desk.app: move first
+runs from /Applications/Calendar Desk.app: fine

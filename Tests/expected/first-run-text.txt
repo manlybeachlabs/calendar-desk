@@ -1,0 +1,259 @@
+== NEXTCAL_FAKE_DEPS=ready
+requirements missing: none
+ORDER: icon title line primary note tiles small made
+-- moveFirst
+   title: Welcome to Calendar Desk!
+   line: Drag Calendar Desk to Applications first, then open it from there.
+   visible words: 15 (BUDGET moveFirst ≤ 20)
+-- flash
+   title: Welcome to Calendar Desk!
+   line: All the tools are installed.
+   visible words: 9 (BUDGET flash ≤ 20)
+-- signIn
+   title: Welcome to Calendar Desk!
+   line: One last step: sign in to Google.
+   button: Sign In to Google…
+   line when returning: Sign in to Google again.
+   visible words: 11 (BUDGET signIn ≤ 32)
+-- preparing
+   title: Welcome to Calendar Desk!
+   line: One last step: sign in to Google.
+   button: Sign In to Google… (disabled)
+   note: Getting things ready… (spinner)
+   visible words: 14 (BUDGET preparing ≤ 32)
+-- watching
+   title: Welcome to Calendar Desk!
+   line: One last step: sign in to Google.
+   button: Sign In to Google…
+   note: Waiting for you to sign in… (spinner)
+   visible words: 17 (BUDGET watching ≤ 32)
+-- stillWaiting
+   title: Welcome to Calendar Desk!
+   line: One last step: sign in to Google.
+   button: Sign In to Google…
+   note: Window closed? Click Sign In to Google again.
+   visible words: 19 (BUDGET stillWaiting ≤ 32)
+-- done
+   title: Welcome to Calendar Desk!
+   line: You're all set. Calendar Desk is in your Dock, your next meeting in the menu bar.
+   button: Done
+   visible words: 20 (BUDGET done ≤ 20)
+== NEXTCAL_FAKE_DEPS=missing:brew,clt,firefoxpwa,runtime
+requirements missing: clt,brew,firefoxpwa,runtime
+free space: ok (the window starts at install)
+ORDER: icon title line primary note tiles small made
+-- moveFirst
+   title: Welcome to Calendar Desk!
+   line: Drag Calendar Desk to Applications first, then open it from there.
+   visible words: 15 (BUDGET moveFirst ≤ 20)
+-- install
+   title: Welcome to Calendar Desk!
+   line: First, a few free tools.
+   button: Install
+   why: macOS asks for your Mac password to install into system folders. Calendar Desk never sees it.
+   tile: Apple Developer Tools | From Apple | icon hammer.fill
+   tile: Homebrew | Installs Mac tools | icon shippingbox.fill
+   tile: Firefox PWA | Calendar window | icon macwindow
+   tile: Firefox engine | From Mozilla | icon globe
+   small print: All well known.
+   visible words: 45 (BUDGET install ≤ 45)
+-- installFailed
+   title: Welcome to Calendar Desk!
+   line: That did not finish. Try again.
+   button: Install
+   note: The setup log in the settings folder shows what went wrong.
+   why: macOS asks for your Mac password to install into system folders. Calendar Desk never sees it.
+   tile: Apple Developer Tools | (no caption) | icon hammer.fill
+   tile: Homebrew | (no caption) | icon shippingbox.fill
+   tile: Firefox PWA | (no caption) | icon macwindow
+   tile: Firefox engine | (no caption) | icon globe
+   reason admin: This needs a Mac administrator account.
+   reason admin-cancelled: macOS's password window was cancelled. Press Install to try again.
+   reason network: No internet connection. Connect and try again.
+   reason clt-cancelled: Apple's installer was closed. Try again and click Install.
+   reason clt-timeout: Apple's installer stopped. Try again. + note
+   reason brew: Homebrew did not install. + note
+   reason pwa: Firefox PWA did not install. + note
+   reason runtime: The Firefox engine did not download. Try again. + note
+   reason stopped: The setup was stopped. Press Install to start again.
+   visible words, the most with any failure reason (Apple silicon or Intel): 44 (BUDGET installFailed ≤ 45)
+   visible words: 45 (BUDGET installFailed ≤ 45)
+-- lowSpace
+   title: Welcome to Calendar Desk!
+   line: Your Mac is almost out of space.
+   button: Open Storage Settings…
+   note: Calendar Desk continues by itself when there's room.
+   visible words: 19 (BUDGET lowSpace ≤ 45)
+-- installing
+   title: Setting up Calendar Desk
+   visible words: 4 (BUDGET installing ≤ 45)
+-- waiting
+   title: Welcome to Calendar Desk!
+   line: Installing in Terminal…
+   button: Show Terminal
+   note: Follow the steps in Terminal. (spinner)
+   tile: Apple Developer Tools | From Apple | icon hammer.fill
+   tile: Homebrew | Installs Mac tools | icon shippingbox.fill
+   tile: Firefox PWA | Calendar window | icon macwindow
+   tile: Firefox engine | From Mozilla | icon globe
+   visible words: 29 (BUDGET waiting ≤ 45)
+== NEXTCAL_FAKE_DEPS=missing:firefoxpwa,runtime
+requirements missing: firefoxpwa,runtime
+free space: ok (the window starts at install)
+ORDER: icon title line primary note tiles small made
+-- moveFirst
+   title: Welcome to Calendar Desk!
+   line: Drag Calendar Desk to Applications first, then open it from there.
+   visible words: 15 (BUDGET moveFirst ≤ 20)
+-- install
+   title: Welcome to Calendar Desk!
+   line: First, a few free tools.
+   button: Install
+   note: Can take a while.
+   tile: Firefox PWA | Calendar window | icon macwindow
+   tile: Firefox engine | From Mozilla | icon globe
+   small print: All open source and well known.
+   visible words: 27 (BUDGET install ≤ 45)
+-- installFailed
+   title: Welcome to Calendar Desk!
+   line: That did not finish. Try again.
+   button: Install
+   note: The setup log in the settings folder shows what went wrong.
+   tile: Firefox PWA | (no caption) | icon macwindow
+   tile: Firefox engine | (no caption) | icon globe
+   reason admin: This needs a Mac administrator account.
+   reason admin-cancelled: macOS's password window was cancelled. Press Install to try again.
+   reason network: No internet connection. Connect and try again.
+   reason clt-cancelled: Apple's installer was closed. Try again and click Install.
+   reason clt-timeout: Apple's installer stopped. Try again. + note
+   reason brew: Homebrew did not install. + note
+   reason pwa: Firefox PWA did not install. + note
+   reason runtime: The Firefox engine did not download. Try again. + note
+   reason stopped: The setup was stopped. Press Install to start again.
+   visible words, the most with any failure reason (Apple silicon or Intel): 27 (BUDGET installFailed ≤ 45)
+   visible words: 25 (BUDGET installFailed ≤ 45)
+-- lowSpace
+   title: Welcome to Calendar Desk!
+   line: Your Mac is almost out of space.
+   button: Open Storage Settings…
+   note: Calendar Desk continues by itself when there's room.
+   visible words: 19 (BUDGET lowSpace ≤ 45)
+-- installing
+   title: Setting up Calendar Desk
+   visible words: 4 (BUDGET installing ≤ 45)
+-- waiting
+   title: Welcome to Calendar Desk!
+   line: Installing in Terminal…
+   button: Show Terminal
+   note: Follow the steps in Terminal. (spinner)
+   tile: Firefox PWA | Calendar window | icon macwindow
+   tile: Firefox engine | From Mozilla | icon globe
+   visible words: 20 (BUDGET waiting ≤ 45)
+== NEXTCAL_FAKE_DEPS=missing:runtime
+requirements missing: runtime
+free space: ok (the window starts at install)
+ORDER: icon title line primary note tiles small made
+-- moveFirst
+   title: Welcome to Calendar Desk!
+   line: Drag Calendar Desk to Applications first, then open it from there.
+   visible words: 15 (BUDGET moveFirst ≤ 20)
+-- install
+   title: Welcome to Calendar Desk!
+   line: First, a few free tools.
+   button: Install
+   note: Can take a while.
+   tile: Firefox engine | From Mozilla | icon globe
+   small print: All open source and well known.
+   visible words: 23 (BUDGET install ≤ 45)
+-- installFailed
+   title: Welcome to Calendar Desk!
+   line: That did not finish. Try again.
+   button: Install
+   note: The setup log in the settings folder shows what went wrong.
+   tile: Firefox engine | (no caption) | icon globe
+   reason admin: This needs a Mac administrator account.
+   reason admin-cancelled: macOS's password window was cancelled. Press Install to try again.
+   reason network: No internet connection. Connect and try again.
+   reason clt-cancelled: Apple's installer was closed. Try again and click Install.
+   reason clt-timeout: Apple's installer stopped. Try again. + note
+   reason brew: Homebrew did not install. + note
+   reason pwa: Firefox PWA did not install. + note
+   reason runtime: The Firefox engine did not download. Try again. + note
+   reason stopped: The setup was stopped. Press Install to start again.
+   visible words, the most with any failure reason (Apple silicon or Intel): 25 (BUDGET installFailed ≤ 45)
+   visible words: 23 (BUDGET installFailed ≤ 45)
+-- lowSpace
+   title: Welcome to Calendar Desk!
+   line: Your Mac is almost out of space.
+   button: Open Storage Settings…
+   note: Calendar Desk continues by itself when there's room.
+   visible words: 19 (BUDGET lowSpace ≤ 45)
+-- installing
+   title: Setting up Calendar Desk
+   visible words: 4 (BUDGET installing ≤ 45)
+-- waiting
+   title: Welcome to Calendar Desk!
+   line: Installing in Terminal…
+   button: Show Terminal
+   note: Follow the steps in Terminal. (spinner)
+   tile: Firefox engine | From Mozilla | icon globe
+   visible words: 16 (BUDGET waiting ≤ 45)
+== NEXTCAL_FAKE_DEPS=missing:brew,clt,firefoxpwa,runtime NEXTCAL_FAKE_FREE_SPACE=low
+requirements missing: clt,brew,firefoxpwa,runtime
+free space: low (the window starts at lowSpace)
+ORDER: icon title line primary note tiles small made
+-- moveFirst
+   title: Welcome to Calendar Desk!
+   line: Drag Calendar Desk to Applications first, then open it from there.
+   visible words: 15 (BUDGET moveFirst ≤ 20)
+-- install
+   title: Welcome to Calendar Desk!
+   line: First, a few free tools.
+   button: Install
+   why: macOS asks for your Mac password to install into system folders. Calendar Desk never sees it.
+   tile: Apple Developer Tools | From Apple | icon hammer.fill
+   tile: Homebrew | Installs Mac tools | icon shippingbox.fill
+   tile: Firefox PWA | Calendar window | icon macwindow
+   tile: Firefox engine | From Mozilla | icon globe
+   small print: All well known.
+   visible words: 45 (BUDGET install ≤ 45)
+-- installFailed
+   title: Welcome to Calendar Desk!
+   line: That did not finish. Try again.
+   button: Install
+   note: The setup log in the settings folder shows what went wrong.
+   why: macOS asks for your Mac password to install into system folders. Calendar Desk never sees it.
+   tile: Apple Developer Tools | (no caption) | icon hammer.fill
+   tile: Homebrew | (no caption) | icon shippingbox.fill
+   tile: Firefox PWA | (no caption) | icon macwindow
+   tile: Firefox engine | (no caption) | icon globe
+   reason admin: This needs a Mac administrator account.
+   reason admin-cancelled: macOS's password window was cancelled. Press Install to try again.
+   reason network: No internet connection. Connect and try again.
+   reason clt-cancelled: Apple's installer was closed. Try again and click Install.
+   reason clt-timeout: Apple's installer stopped. Try again. + note
+   reason brew: Homebrew did not install. + note
+   reason pwa: Firefox PWA did not install. + note
+   reason runtime: The Firefox engine did not download. Try again. + note
+   reason stopped: The setup was stopped. Press Install to start again.
+   visible words, the most with any failure reason (Apple silicon or Intel): 44 (BUDGET installFailed ≤ 45)
+   visible words: 45 (BUDGET installFailed ≤ 45)
+-- lowSpace
+   title: Welcome to Calendar Desk!
+   line: Your Mac is almost out of space.
+   button: Open Storage Settings…
+   note: Calendar Desk continues by itself when there's room.
+   visible words: 19 (BUDGET lowSpace ≤ 45)
+-- installing
+   title: Setting up Calendar Desk
+   visible words: 4 (BUDGET installing ≤ 45)
+-- waiting
+   title: Welcome to Calendar Desk!
+   line: Installing in Terminal…
+   button: Show Terminal
+   note: Follow the steps in Terminal. (spinner)
+   tile: Apple Developer Tools | From Apple | icon hammer.fill
+   tile: Homebrew | Installs Mac tools | icon shippingbox.fill
+   tile: Firefox PWA | Calendar window | icon macwindow
+   tile: Firefox engine | From Mozilla | icon globe
+   visible words: 29 (BUDGET waiting ≤ 45)

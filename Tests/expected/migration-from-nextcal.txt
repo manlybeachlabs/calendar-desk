@@ -1,0 +1,14 @@
+1st run:  copied: ics-url.txt
+marker file mode: 600
+existing file kept: mine
+copied file: https://example.invalid/a.ics
+not copied (log, install files, pause, subfolders): .migrated-from-nextcal first-run-done ics-url.txt 
+old folder unchanged: yes
+2nd run:  copied: nothing
+deleted file stays deleted: yes; new old-file not copied: yes
+config dir: <scratch>/home/.config/manly-calendar
+copied into manly-calendar: https://example.invalid/b.ics
+old config folder still there: https://example.invalid/b.ics, files 1
+second launch copies nothing: yes
+NEXTCAL_HOME set: nothing copied: yes
+command-line modes (no --launch) never copy: yes
