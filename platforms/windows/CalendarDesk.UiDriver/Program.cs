@@ -68,6 +68,50 @@ public static class Program
                         if (!Ours((int)pt.X, (int)pt.Y, null)) { Console.WriteLine("REFUSED: another window covers part of " + args[1]); return 3; }
                     return Shot(new[] { "shot", args[2], ((int)r.X).ToString(), ((int)r.Y).ToString(), ((int)r.Width).ToString(), ((int)r.Height).ToString() });
                 }
+            case "tray-icon-shot":   // our own tray icon only (its rectangle), enlarged; opens the hidden-icons flyout first when needed
+                {
+                    _shellClicks = true;
+                    var icon = OurTrayIcons().FirstOrDefault(i => !i.Current.IsOffscreen && !i.Current.BoundingRectangle.IsEmpty);
+                    if (icon == null)
+                    {
+                        var ch = Chevron(); if (ch == null) { Console.WriteLine("no icon"); return 1; }
+                        ClickCenter(ch.Current.BoundingRectangle, false, ch); Thread.Sleep(900);
+                        icon = OurTrayIcons().FirstOrDefault(i => !i.Current.IsOffscreen);
+                        if (icon == null) { Console.WriteLine("our icon is not in the flyout"); return 1; }
+                    }
+                    var r = icon.Current.BoundingRectangle; int scale = args.Length > 2 ? int.Parse(args[2]) : 6;
+                    int side = (int)Math.Min(r.Width, r.Height); int ix = (int)(r.X + (r.Width - side) / 2), iy = (int)(r.Y + (r.Height - side) / 2);
+                    using var bmp = new Bitmap(side, side);
+                    using (var g = Graphics.FromImage(bmp)) g.CopyFromScreen(new Point(ix, iy), Point.Empty, new Size(side, side));
+                    using var big = new Bitmap(side * scale, side * scale);
+                    using (var g = Graphics.FromImage(big)) { g.InterpolationMode = System.Drawing.Drawing2D.InterpolationMode.NearestNeighbor; g.PixelOffsetMode = System.Drawing.Drawing2D.PixelOffsetMode.Half; g.DrawImage(bmp, 0, 0, side * scale, side * scale); }
+                    big.Save(args[1], ImageFormat.Png);
+                    Console.WriteLine("tooltip: " + SafeName(icon));
+                    return 0;
+                }
+            case "tray-name":   // the tooltip of our tray icon, as Windows reads it
+                {
+                    var icon = OurTrayIcons().FirstOrDefault(); if (icon == null) { Console.WriteLine("(no icon in the taskbar tray; hidden-icons flyout is closed)"); return 1; }
+                    Console.WriteLine(SafeName(icon)); return 0;
+                }
+            case "compose":   // compose <out.png> <label left> <left.png> <label right> <right.png> [height]: two pictures side by side at one height, each with its caption
+                {
+                    int h = args.Length > 6 ? int.Parse(args[6]) : 720;
+                    using var a = new Bitmap(args[3]); using var b = new Bitmap(args[5]);
+                    int wa = (int)Math.Round(a.Width * (double)h / a.Height), wb = (int)Math.Round(b.Width * (double)h / b.Height), cap = 44, gap = 24;
+                    using var o = new Bitmap(wa + wb + gap * 3, h + cap + gap * 2);
+                    using var g = Graphics.FromImage(o);
+                    g.Clear(Color.FromArgb(246, 246, 248)); g.InterpolationMode = System.Drawing.Drawing2D.InterpolationMode.HighQualityBicubic; g.TextRenderingHint = System.Drawing.Text.TextRenderingHint.ClearTypeGridFit;
+                    using var f = new Font("Segoe UI Semibold", 15f, FontStyle.Regular, GraphicsUnit.Pixel); using var br = new SolidBrush(Color.FromArgb(40, 40, 46));
+                    g.DrawString(args[2], f, br, gap, gap + 8); g.DrawString(args[4], f, br, gap * 2 + wa, gap + 8);
+                    g.DrawImage(a, gap, gap + cap, wa, h); g.DrawImage(b, gap * 2 + wa, gap + cap, wb, h);
+                    o.Save(args[1], ImageFormat.Png); return 0;
+                }
+            case "crop":   // crop <in.png> <out.png> x y w h
+                {
+                    using var src = new Bitmap(args[1]); var r = new Rectangle(int.Parse(args[3]), int.Parse(args[4]), int.Parse(args[5]), int.Parse(args[6]));
+                    using var dst = src.Clone(r, src.PixelFormat); dst.Save(args[2], ImageFormat.Png); return 0;
+                }
             case "move": Move(int.Parse(args[1]), int.Parse(args[2])); return 0;
             default: Console.WriteLine("unknown command"); return 2;
         }
@@ -86,7 +130,7 @@ public static class Program
                 foreach (AutomationElement e in w.FindAll(TreeScope.Descendants, new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.Button)))
                 {
                     string n = SafeName(e);
-                    if (n.Contains(OurPrefix, StringComparison.OrdinalIgnoreCase) || n.Contains("Design review") || n.Contains("Team standup") || n.Contains("1:1 with Sam")) found.Add(e);
+                    if (!n.Contains("running window") && (n == OurPrefix || n.StartsWith(OurPrefix + ":", StringComparison.OrdinalIgnoreCase))) found.Add(e);   // our tray icon: its tooltip starts with the app name
                 }
         }
         return found;
@@ -327,8 +371,12 @@ public static class Program
     static int MenuShot(string png)
     {
         var m = OurMenu(); if (m == null) { Console.WriteLine("no menu is open"); return 1; }
+        // the pointer goes onto the (disabled) day header so no row is highlighted and no tooltip shows
+        foreach (AutomationElement e in m.FindAll(TreeScope.Descendants, Condition.TrueCondition))
+            if (SafeName(e).StartsWith("Today", StringComparison.OrdinalIgnoreCase) && !e.Current.BoundingRectangle.IsEmpty) { var hr = e.Current.BoundingRectangle; Move((int)(hr.X + hr.Width / 2), (int)(hr.Y + hr.Height / 2)); break; }
+        Thread.Sleep(900);
         var r = m.Current.BoundingRectangle;
-        return Shot(new[] { "shot", png, ((int)r.X - 14).ToString(), ((int)r.Y - 14).ToString(), ((int)r.Width + 28).ToString(), ((int)r.Height + 28).ToString() });
+        return Shot(new[] { "shot", png, ((int)r.X - 6).ToString(), ((int)r.Y - 6).ToString(), ((int)r.Width + 12).ToString(), ((int)r.Height + 6).ToString() });
     }
 
     [DllImport("dwmapi.dll")] static extern int DwmGetWindowAttribute(IntPtr hwnd, int attr, out RECT rect, int size);

@@ -68,6 +68,7 @@ public static class Program
         };
         Microsoft.Win32.SystemEvents.UserPreferenceChanged += (_, _) => _app.Dispatcher.BeginInvoke(_tray.Refresh);
 
+        if (args.Contains("--backdrop")) Capturer.Backdrop(args.Contains("--dark") || Theme.AppsDark);
         var setUp = !_model.SetUpPending;
         if (_model.SetUpPending) WelcomeWindow.ShowWelcome(_model);
         else if (!args.Contains("--login") && !args.Contains("--show-settings") && !args.Contains("--tray-only") && Env.Get("NEXTCAL_ICS_FILES") == null && Env.Get("NEXTCAL_ICS_FILE") == null)

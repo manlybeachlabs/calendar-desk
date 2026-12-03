@@ -13,7 +13,7 @@ using Orientation = System.Windows.Controls.Orientation;
 namespace CalendarDesk.Windows;
 
 /// <summary>Light or dark, like Windows. The tray icon follows the taskbar's setting, Calendar Desk's windows follow the apps' setting.
-/// NEXTCAL_THEME=light|dark forces it (tests and pictures).</summary>
+/// NEXTCAL_THEME=light|dark forces the apps' theme, NEXTCAL_TASKBAR_THEME the taskbar's (tests and pictures).</summary>
 public static class Theme
 {
     static int Personalize(string name, int fallback)
@@ -23,7 +23,7 @@ public static class Theme
     }
 
     public static bool AppsDark => Env.Get("NEXTCAL_THEME") is { } t ? t == "dark" : Personalize("AppsUseLightTheme", 1) == 0;
-    public static bool TaskbarDark => Env.Get("NEXTCAL_THEME") is { } t ? t == "dark" : Personalize("SystemUsesLightTheme", 0) == 0;
+    public static bool TaskbarDark => Env.Get("NEXTCAL_TASKBAR_THEME") is { } t ? t == "dark" : Personalize("SystemUsesLightTheme", 0) == 0;
 
     public static Color C(string hex) => (Color)ColorConverter.ConvertFromString(hex);
     public static SolidColorBrush B(string hex) { var b = new SolidColorBrush(C(hex)); b.Freeze(); return b; }

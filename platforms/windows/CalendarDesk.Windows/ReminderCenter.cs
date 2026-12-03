@@ -45,6 +45,7 @@ public sealed class ReminderCenter : IReminderActions
     public void BarClicked()
     {
         if (Output.Signal == BarSignal.None) return;
+        Env_Log("tray clicked: the signal stops for " + Output.SignalKeys.Count + " meeting(s)");
         _engine.ClickedBar(_m.Ctx.Now);
         Save(); Evaluate();
     }
@@ -67,6 +68,7 @@ public sealed class ReminderCenter : IReminderActions
         Schedule(o, now);
     }
 
+    static void Env_Log(string s) => CalendarDesk.Windows.Env.Log("reminder: " + s);
     static class Core { public static void Log(string s) => CalendarDesk.Windows.Env.Log("reminder: " + s); }
 
     void Schedule(ReminderOutput o, DateTimeOffset now)

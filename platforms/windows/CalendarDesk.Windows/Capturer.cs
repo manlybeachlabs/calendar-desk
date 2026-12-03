@@ -16,6 +16,25 @@ static class Capturer
     [DllImport("dwmapi.dll")] static extern int DwmGetWindowAttribute(IntPtr hwnd, int attr, out RECT rect, int size);
     [StructLayout(LayoutKind.Sequential)] struct RECT { public int Left, Top, Right, Bottom; }
 
+    /// <summary>A plain window of our own over the work area (not over the taskbar), so a picture of a menu or a window holds nothing of anyone else's.
+    /// `CalendarDesk --backdrop` shows it for real-click tests; it is never part of the product's behaviour.</summary>
+    public static Window Backdrop(bool dark)
+    {
+        var wa = System.Windows.Forms.Screen.PrimaryScreen!.WorkingArea;
+        var w = new Window
+        {
+            WindowStyle = WindowStyle.None, ResizeMode = ResizeMode.NoResize, ShowInTaskbar = false, WindowStartupLocation = WindowStartupLocation.Manual, Width = 800, Height = 600,
+            Background = new System.Windows.Media.LinearGradientBrush(dark ? System.Windows.Media.Color.FromRgb(38, 40, 52) : System.Windows.Media.Color.FromRgb(188, 200, 222), dark ? System.Windows.Media.Color.FromRgb(18, 18, 24) : System.Windows.Media.Color.FromRgb(236, 232, 244), 60),
+            Title = "Calendar Desk test backdrop",
+        };
+        w.Show();
+        var hwnd = new System.Windows.Interop.WindowInteropHelper(w).Handle;
+        SetWindowPos(hwnd, IntPtr.Zero, wa.Left, wa.Top, wa.Width, wa.Height, 0x0010 /* no activate */ | 0x0040);
+        return w;
+    }
+
+    [DllImport("user32.dll")] static extern bool SetWindowPos(IntPtr hwnd, IntPtr after, int x, int y, int cx, int cy, uint flags);
+
     public static void Schedule(System.Windows.Application app, AppModel m, ReminderCenter rc, TrayController tray, string what, string png, int delayMs, bool dark)
     {
         // a plain backdrop of our own behind every picture, so a screenshot never holds anyone else's window
