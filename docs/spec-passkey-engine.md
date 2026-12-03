@@ -60,7 +60,8 @@ start (with the engine version).
 - The restart asks the window to quit as Cmd-Q does and starts it again through the usual cold start (which swaps a waiting
   update in). The tabs come back by themselves: the profile has `browser.startup.page = 3` (set up since 0.2.0). Same profile,
   so the Google sign-in stays. The window's quit hook asks Calendar Desk to quit too; during the restart that one request (a plain quit from another program) is refused; a logout, restart or shutdown and
-  Calendar Desk's own quit (Sparkle, Quit) are not.
+  Calendar Desk's own quit (Sparkle, Quit) are not. A plain quit from Activity Monitor or a script during those 60 s is refused
+  too (it cannot be told from the hook's).
 - macOS checks a newly copied app at its first start (Gatekeeper; 86 to 141 s for Mozilla's Firefox on a Mac mini, 3 Dec), and
   the window waited that long. So after installing, Calendar Desk runs the new Firefox once with `--version` in the background
   (still "checking" in the menu) and only then asks; the check stays valid when `Firefox.app.next` is moved into place.

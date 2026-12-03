@@ -588,7 +588,7 @@ extension Engine {
         if source.pathExtension.lowercased() == "dmg" {
             var buf = [CChar](repeating: 0, count: Int(PATH_MAX))
             let real = realpath(source.path, &buf) != nil ? String(cString: buf) : source.path
-            for disk in attachedImageDisks(runTool("/usr/bin/hdiutil", ["info", "-plist"]).text, imagePath: real) {
+            for disk in attachedImageDisks(runTool("/usr/bin/hdiutil", ["info", "-plist"]).text, imagePath: real) + (real == source.path ? [] : attachedImageDisks(runTool("/usr/bin/hdiutil", ["info", "-plist"]).text, imagePath: source.path)) {
                 log("Mozilla's image was still open from an install that was cut off; closing it first")
                 if runTool("/usr/bin/hdiutil", ["detach", disk, "-quiet"]).status != 0 { _ = runTool("/usr/bin/hdiutil", ["detach", "-force", disk, "-quiet"]) }
             }
@@ -830,9 +830,13 @@ enum EngineUpdater {
     }
 
     /// While a download runs: the size Mozilla announced, the partial file, and the plain reason of the last failure.
-    static var expectedSize: Int64?
-    static var downloading: URL?
-    static var lastFailure: String?
+    /// Written by the fetch thread, read by the status refresh and at quit: every one behind `stateLock`.
+    private static let stateLock = NSLock()
+    private static func locked<T>(_ f: () -> T) -> T { stateLock.lock(); defer { stateLock.unlock() }; return f() }
+    private static var _expectedSize: Int64?, _downloading: URL?, _lastFailure: String?, _installing = false, _download: Process?, _stopping = false
+    static var expectedSize: Int64? { get { locked { _expectedSize } } set { locked { _expectedSize = newValue } } }
+    static var downloading: URL? { get { locked { _downloading } } set { locked { _downloading = newValue } } }
+    static var lastFailure: String? { get { locked { _lastFailure } } set { locked { _lastFailure = newValue } } }
     /// The download now, 0...1 (nil: none runs, or its size is unknown and `isDownloading` tells).
     static var progress: Double? {
         if installing { return 1 }   // downloaded: being checked and copied
@@ -841,12 +845,12 @@ enum EngineUpdater {
         return engineDownloadProgress(have: have, total: expectedSize)
     }
     static var isDownloading: Bool { downloading != nil || installing }
-    static var installing = false
+    static var installing: Bool { get { locked { _installing } } set { locked { _installing = newValue } } }
     /// The running download, so a quit can end it (else it goes on alone and nobody installs what it fetched).
-    static var download: Process?
+    static var download: Process? { get { locked { _download } } set { locked { _download = newValue } } }
     static func stopDownload() { stopping = true; if let d = download, d.isRunning { d.terminate() } }
     /// Set when Calendar Desk quits: the attempt then stays marked running, so the next start sees it cut off (not failed).
-    static var stopping = false
+    static var stopping: Bool { get { locked { _stopping } } set { locked { _stopping = newValue } } }
 
     /// Downloads (resumable) and installs. Blocking. The disk image is deleted after a good install or a refused copy.
     static func downloadAndInstall(_ l: (url: String, version: String)) -> (ok: Bool, message: String) {
@@ -930,8 +934,7 @@ enum EngineUpdater {
     }
     /// The plain reason of the last failed attempt, when the last attempt failed (for the menu and the passkey popup).
     static func failureNow() -> String? { let st = load(); return st.failed ? (st.why ?? "the download did not finish") : nil }
-    /// When the next automatic try comes (after a failed attempt), for the words shown.
-    static func nextTry() -> Date? { let st = load(); return st.failed ? st.attempt?.addingTimeInterval(3600) : nil }
+
 
     private static let busy = NSLock()
     /// Called when anything the passkey status depends on changed (download start, end, failure): the menu and the window's note.

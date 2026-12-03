@@ -42,7 +42,10 @@ func passkeyMenuRow(_ s: PasskeyState) -> (title: String, action: Bool)? {
     case .downloading(let p):
         if let p = p, p >= 1 { return ("Passkeys: checking Firefox from Mozilla…", false) }
         return ("Passkeys: downloading Firefox from Mozilla… " + (p.map { "\(Int($0 * 100))%" } ?? ""), false)
-    case .failed: return ("Passkeys: Download Firefox from Mozilla Again", true)
+    case .failed(let why):
+        // a copy Mozilla offered that failed the signature check is not downloaded again until Mozilla offers a newer one
+        if passkeyFailureIsRefusal(why) { return ("Passkeys: waiting for a newer Firefox from Mozilla", false) }
+        return ("Passkeys: Download Firefox from Mozilla Again", true)
     case .restartToUse: return ("Restart Calendar Window to Turn On Passkeys", true)
     }
 }
@@ -52,6 +55,9 @@ func passkeyMenuDetail(_ s: PasskeyState) -> String? {
     if case .failed(let why) = s { return "Last try failed: \(why)" }
     return nil
 }
+
+/// Pure. True for the failure of a copy Mozilla offered that was refused (not a network or disk problem): no retry helps.
+func passkeyFailureIsRefusal(_ why: String) -> Bool { why.hasPrefix("Mozilla's") }
 
 let passkeyHintWayOut = "No security key? Click Cancel, then \u{201c}Try another way\u{201d} on the sign-in page to use your password or your phone."
 
@@ -64,6 +70,8 @@ func passkeyHintText(_ s: PasskeyState) -> String? {
     case .downloading(let p):
         let part = p.map { $0 >= 1 ? " (checking it now)" : " (\(Int($0 * 100))% done)" } ?? ""
         return "Passkeys saved on this Mac or your phone can't be used in this window yet: Calendar Desk is downloading Firefox from Mozilla for them\(part), then asks to restart this window. " + passkeyHintWayOut
+    case .failed(let why) where passkeyFailureIsRefusal(why):
+        return "Passkeys saved on this Mac or your phone need Firefox from Mozilla, and the copy Mozilla offers now did not pass Calendar Desk's signature check (\(why)). Calendar Desk tries the next version Mozilla offers. " + passkeyHintWayOut
     case .failed(let why):
         return "Passkeys saved on this Mac or your phone need Firefox from Mozilla, and Calendar Desk could not download it (\(why)). It tries again within the hour; to try now, choose \u{201c}Download Firefox from Mozilla Again\u{201d} in Calendar Desk's menu in the menu bar. " + passkeyHintWayOut
     case .restartToUse:
@@ -219,6 +227,7 @@ enum EngineSwitchTables {
             ("downloading, size unknown", true, false, "no engine installed", false, true, false, true, nil, nil),
             ("downloaded, being checked", true, false, "no engine installed", false, true, false, true, 1.0, nil),
             ("failed: no connection", true, false, "no engine installed", false, true, false, false, nil, "no connection to Mozilla"),
+            ("failed: Mozilla's copy refused", true, false, "no engine installed", false, true, false, false, nil, "Mozilla's copy of 161.0.2 did not pass the signature check; a newer version is tried when Mozilla offers one"),
             ("installed, macOS's first-start check still running, window on firefoxpwa", true, true, "ready, version 161.0.1", true, true, false, true, 1.0, nil),
             ("ready, window on firefoxpwa (the owner's case)", true, true, "ready, version 161.0.1", true, true, false, false, nil, nil),
             ("update waiting, window on firefoxpwa", true, true, "the prepared update 161.0.1 is swapped in first; ready", false, true, false, false, nil, nil),

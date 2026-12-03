@@ -17,6 +17,9 @@ downloaded, being checked: downloading(Optional(1.0))
 failed: no connection: failed("no connection to Mozilla")
   menu: Passkeys: Download Firefox from Mozilla Again (clickable) / Last try failed: no connection to Mozilla
   note: Passkeys saved on this Mac or your phone need Firefox from Mozilla, and Calendar Desk could not download it (no connection to Mozilla). It tries again within the hour; to try now, choose “Download Firefox from Mozilla Again” in Calendar Desk's menu in the menu bar. No security key? Click Cancel, then “Try another way” on the sign-in page to use your password or your phone.
+failed: Mozilla's copy refused: failed("Mozilla\'s copy of 161.0.2 did not pass the signature check; a newer version is tried when Mozilla offers one")
+  menu: Passkeys: waiting for a newer Firefox from Mozilla / Last try failed: Mozilla's copy of 161.0.2 did not pass the signature check; a newer version is tried when Mozilla offers one
+  note: Passkeys saved on this Mac or your phone need Firefox from Mozilla, and the copy Mozilla offers now did not pass Calendar Desk's signature check (Mozilla's copy of 161.0.2 did not pass the signature check; a newer version is tried when Mozilla offers one). Calendar Desk tries the next version Mozilla offers. No security key? Click Cancel, then “Try another way” on the sign-in page to use your password or your phone.
 installed, macOS's first-start check still running, window on firefoxpwa: downloading(Optional(1.0))
   menu: Passkeys: checking Firefox from Mozilla…
   note: Passkeys saved on this Mac or your phone can't be used in this window yet: Calendar Desk is downloading Firefox from Mozilla for them (checking it now), then asks to restart this window. No security key? Click Cancel, then “Try another way” on the sign-in page to use your password or your phone.
