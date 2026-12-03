@@ -11,13 +11,13 @@ script contains hdiutil attach: yes
 script contains firefoxpwa runtime install: yes
 last line: open -b com.manlybeachlabs.calendar
 == run 1
-Setting up Calendar Desk. This takes a while. You can leave it running.
+Setting up Calendar Desk. This takes a minute or two.
 Step 1 of 1: downloading the Firefox engine from Mozilla.
 All set. Returning to Calendar Desk…
 marker removed at the end: yes
 step marker at the end: runtime; failed marker: no
 == run 2
-Setting up Calendar Desk. This takes a while. You can leave it running.
+Setting up Calendar Desk. This takes a minute or two.
 All set. Returning to Calendar Desk…
 marker removed at the end: yes
 step marker at the end: runtime; failed marker: no

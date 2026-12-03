@@ -252,6 +252,8 @@ hdiutil create -volname "$APP_NAME" -srcfolder "$WORK/stage" -fs HFS+ -format UD
 # It is mounted where macOS mounts disk images (/Volumes), not at a folder of our own: Finder finds a volume by its name only there.
 MNT="$(hdiutil attach "$WORK/rw.dmg" -noverify | awk -F'\t' 'END { print $NF }')"
 VOL="$(basename "$MNT")"   # normally "$APP_NAME"; "$APP_NAME 1" when a disk image of that name is already mounted
+# Finder may need a few seconds to see a volume that was just mounted (seen on macOS 27: "Can't get disk")
+for _ in $(seq 1 20); do osascript -e "tell application \"Finder\" to exists disk \"$VOL\"" 2>/dev/null | grep -q true && break; sleep 0.5; done
 if ! osascript <<OSA_EOF
 tell application "Finder"
   tell disk "$VOL"

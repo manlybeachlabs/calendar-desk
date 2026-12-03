@@ -390,7 +390,7 @@ make_settings() {
 
 make_first_run() {
   echo "first-run.png"
-  launch_app first-run FIRSTRUN=1 NEXTCAL_NOW="$BUSY" NEXTCAL_FAKE_FREE_SPACE=ok NEXTCAL_FAKE_DEPS=missing:brew,clt,firefoxpwa,runtime
+  launch_app first-run FIRSTRUN=1 NEXTCAL_NOW="$BUSY" NEXTCAL_FAKE_FREE_SPACE=ok NEXTCAL_FAKE_DEPS=missing:runtime   # a new Mac: only Mozilla's Firefox is missing (firefoxpwa is inside the app)
   local id; id="$(wait_window "$APP_PID" 'Welcome to Calendar Desk!')" || return 1
   sleep 1
   screencapture -x -o -l "$id" "$OUT/first-run.png"; shrink "$OUT/first-run.png"

@@ -1,7 +1,7 @@
 bash -n: ok
 header lists: Firefox engine: From Mozilla
 NEED_TOOLS: NEED_TOOLS=0
-Setting up Calendar Desk. This takes a while. You can leave it running.
+Setting up Calendar Desk. This takes a minute or two.
 Step 1 of 1: downloading the Firefox engine from Mozilla.
 All set. Returning to Calendar Desk…
 step marker at the end: runtime; failed marker: none

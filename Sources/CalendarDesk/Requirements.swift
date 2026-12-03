@@ -456,7 +456,7 @@ enum Requirements {
           return 1
         }
 
-        echo \#(q(Strings.terminalWelcome))
+        echo \#(q(Strings.onlyEngine(items) ? Strings.terminalWelcomeEngineOnly : Strings.terminalWelcome))
         echo
 
         if [ "$NEED_TOOLS" = 1 ]; then

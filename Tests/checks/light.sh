@@ -85,6 +85,8 @@ light_build_script() {
   [ -n "$helper" ] && [ -n "$app" ] && [ "$helper" -lt "$app" ] && echo "firefoxpwa signed before the app: yes" || echo "firefoxpwa signed before the app: NO"
   echo "Developer ID signing uses the hardened runtime and a timestamp: $(grep -c '^  SIGN=(codesign --force --options runtime --timestamp --sign "\$SIGN_IDENTITY")' "$f" | sed 's/^1$/yes/;s/^0$/NO/')"
   echo "--deep used to sign: $(grep -E '(^\s*codesign --force|SIGN=\()' "$f" | grep -c -e '--deep' | sed 's/^0$/no/;s/^[1-9].*$/YES/')"
+  echo "firefoxpwa patches applied by the build: $(ls scripts/firefoxpwa-patches/ | tr '\n' ' ')"
+  echo "the starter patch removes swiftc: $(grep -c '^-.*Command::new("swiftc")' scripts/firefoxpwa-patches/macos-shell-loader.patch | sed 's/^1$/yes/;s/^0$/NO/'), adds no new swiftc: $(grep -c '^+.*Command::new("swiftc")' scripts/firefoxpwa-patches/macos-shell-loader.patch | sed 's/^0$/yes/;s/^[1-9]$/NO/')"
   local b=scripts/build-firefoxpwa.sh
   echo "source pinned: $(grep -oE '^FFPWA_VERSION="[^"]+"' "$b"), sha256 $(grep -cE '^FFPWA_SHA256="[0-9a-f]{64}"' "$b" | sed 's/^1$/pinned/;s/^0$/NOT PINNED/'), rust $(grep -oE '^RUST_TOOLCHAIN="[^"]+"' "$b" | cut -d'"' -f2), --locked: $(grep -c 'build --release --locked' "$b" | sed 's/^1$/yes/;s/^0$/NO/')"
 }

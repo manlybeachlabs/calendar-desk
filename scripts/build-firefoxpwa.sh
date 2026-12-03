@@ -13,10 +13,15 @@
 # Needs Rust's rustup (https://rustup.rs) and Apple's command line tools: only to build, never on the Mac of a person who
 # installs Calendar Desk. RUSTUP_HOME and CARGO_HOME are honoured, so the toolchain can live in a folder of its own.
 #
+# One change to the source, in scripts/firefoxpwa-patches/ (published with this script, as MPL-2.0 asks for modified files):
+# macos-shell-loader.patch writes the starter of a web app's Mac app file as a shell script instead of compiling it with swiftc,
+# which needs Apple's command line tools (a Mac without them would show Apple's installer and the setup would fail).
+#
 # The output folder holds: firefoxpwa (the program), userchrome/ (its files for the Firefox profile and engine), LICENSE (MPL-2.0)
 # and SOURCE.txt (where the source is: MPL-2.0 section 3.2 asks that people who get the program can find its source).
 set -euo pipefail
 cd "$(dirname "$0")/.."
+REPO="$PWD"
 
 FFPWA_VERSION="2.20.1"
 FFPWA_SHA256="97ee2e61698f79629871b7eeca1d70c32ccfc68a49902b9ecd6da05b142bfe19"
@@ -48,7 +53,8 @@ fi
 ROOT="$PWD/.build/firefoxpwa-$FFPWA_VERSION"
 OUT="$ROOT/out-$KIND"
 STAMP="$OUT/.pins"
-PINS="version=$FFPWA_VERSION sha256=$FFPWA_SHA256 rust=$RUST_TOOLCHAIN macos=$DEPLOYMENT_TARGET targets=${TARGETS[*]} app=$DEFAULT_APP link=-S"
+PATCH_SUM="$(cat scripts/firefoxpwa-patches/*.patch 2>/dev/null | shasum -a 256 | cut -c1-16)"
+PINS="patches=$PATCH_SUM version=$FFPWA_VERSION sha256=$FFPWA_SHA256 rust=$RUST_TOOLCHAIN macos=$DEPLOYMENT_TARGET targets=${TARGETS[*]} app=$DEFAULT_APP link=-S"
 
 say() { [ "$PRINT" = 1 ] && echo "$*" >&2 || echo "$*"; }
 
@@ -85,6 +91,12 @@ cd "$SRC/native"
 sed -i '' -e "s/^version = \"0.0.0\"/version = \"$FFPWA_VERSION\"/" Cargo.toml
 awk -v v="$FFPWA_VERSION" 'BEGIN{p=0} /^name = "firefoxpwa"$/ {p=1} p && /^version = "0.0.0"$/ {print "version = \"" v "\""; p=0; next} {print}' Cargo.lock > Cargo.lock.new && mv Cargo.lock.new Cargo.lock
 sed -i '' -e "s/DISTRIBUTION_VERSION = '0.0.0'/DISTRIBUTION_VERSION = '$FFPWA_VERSION'/" userchrome/profile/chrome/pwa/chrome.sys.mjs
+PATCHES=()
+for p in "$REPO"/scripts/firefoxpwa-patches/*.patch; do
+  [ -f "$p" ] || continue
+  (cd "$SRC" && patch -p1 --forward --quiet < "$p") || { echo "The patch $(basename "$p") does not apply" >&2; exit 1; }
+  PATCHES+=("$(basename "$p") ($(shasum -a 256 "$p" | cut -c1-12))")
+done
 grep -q "DISTRIBUTION_VERSION = '$FFPWA_VERSION'" userchrome/profile/chrome/pwa/chrome.sys.mjs || { echo "Could not set the version in the web app code" >&2; exit 1; }
 
 export MACOSX_DEPLOYMENT_TARGET="$DEPLOYMENT_TARGET"
@@ -108,7 +120,9 @@ cp -R userchrome "$OUT/userchrome"
 cp LICENSE "$OUT/LICENSE"
 cat > "$OUT/SOURCE.txt" <<EOF
 firefoxpwa $FFPWA_VERSION (PWAsForFirefox), by filips and its contributors, under the Mozilla Public License 2.0 (LICENSE here).
-Built unchanged from its source; only the version number is written in, as its Homebrew package does.
+Built from its source with the version number written in (as its Homebrew package does) and one change for Calendar Desk:
+${PATCHES[*]:-no patch}. The patch is in Calendar Desk's source, scripts/firefoxpwa-patches/ (MPL-2.0, like the file it changes):
+https://github.com/manlybeachlabs/calendar-desk/tree/main/scripts/firefoxpwa-patches
 Source: $FFPWA_URL
 SHA-256: $FFPWA_SHA256
 Project: https://github.com/filips123/PWAsForFirefox

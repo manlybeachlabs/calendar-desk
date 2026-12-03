@@ -130,6 +130,8 @@ enum Strings {
     static let errorInstaller = "Couldn't prepare the installer. Please try again."
     /// First line the Terminal window prints.
     static let terminalWelcome = "Setting up Calendar Desk. This takes a while. You can leave it running."
+    /// The same first line when only Mozilla's Firefox is downloaded (the usual install): the Welcome window says "a minute or two".
+    static let terminalWelcomeEngineOnly = "Setting up Calendar Desk. This takes a minute or two."
 
     /// `step`: the line for the waiting note, already worked out from the step marker. `failure`: the reason word of the last run.
     static func look(_ stage: WelcomeStage, missing: [Requirement], step: String? = nil, appleStep: Bool = false, failure: String? = nil, returning: Bool = false) -> WelcomeLook {

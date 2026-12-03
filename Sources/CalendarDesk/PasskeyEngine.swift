@@ -474,9 +474,14 @@ extension Engine {
     // MARK: start
 
     /// `<prefix>/share/firefoxpwa/userchrome` or `<prefix>/opt/firefoxpwa/share/userchrome`, found from firefoxpwa's path (a Homebrew link or its real place).
+    /// The firefoxpwa inside Calendar Desk keeps them in Contents/Resources/firefoxpwa/userchrome (its FFPWA_SYSDATA).
     static func userchromeDir(firefoxpwa: String) -> URL? {
         let fm = FileManager.default
         var found: URL?
+        if let data = BundledFirefoxPWA.environment(bin: firefoxpwa)["FFPWA_SYSDATA"] {
+            let u = URL(fileURLWithPath: data).appendingPathComponent("userchrome")
+            return fm.fileExists(atPath: u.appendingPathComponent("profile/chrome/pwa/chrome.sys.mjs").path) ? u : nil
+        }
         for path in [firefoxpwa, URL(fileURLWithPath: firefoxpwa).resolvingSymlinksInPath().path] {
             let prefix = URL(fileURLWithPath: path).deletingLastPathComponent().deletingLastPathComponent()
             for c in ["share/firefoxpwa/userchrome", "opt/firefoxpwa/share/userchrome", "share/userchrome"] {
