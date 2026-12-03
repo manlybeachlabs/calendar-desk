@@ -188,18 +188,32 @@ func profileFilesNeedCopy(source: Date?, profile: Date?) -> Bool {
 
 /// Pure. The starter script of the app file: Calendar Desk opens the window (on the engine); firefoxpwa is the way out when it is not there.
 let engineLoaderMarker = "# Calendar Desk starter"
+/// The first argument with which Calendar Desk starts its engine through the app file (see `engineLoaderScript`).
+let engineStartFlag = "--calendar-desk-engine"
 /// `env`: what the firefoxpwa inside Calendar Desk needs to find its files (empty for a Homebrew copy).
-func engineLoaderScript(siteID: String, firefoxpwa: String, bundleID: String, env: [String: String] = [:]) -> String {
+/// `engine`: the engine's program. With it, the starter also runs that program (Mozilla's Firefox, unchanged) when Calendar Desk
+/// starts the app file with `engineStartFlag`: macOS then shows the app file's icon (today's date) and name on the Dock and in
+/// Cmd-Tab from the first moment, never Firefox's (started as Firefox.app, the Dock showed Firefox's icon until the boot script
+/// replaced it). The process is still Mozilla's signed program, so passkeys work as before.
+func engineLoaderScript(siteID: String, firefoxpwa: String, bundleID: String, env: [String: String] = [:], engine: String? = nil) -> String {
     let q = Requirements.shellQuote
     let prefix = env.isEmpty ? "" : "env " + env.sorted { $0.key < $1.key }.map { "\($0.key)=\(q($0.value)) " }.joined()
+    let engineLine = engine.map { "[ \"$1\" = \(engineStartFlag) ] && shift && exec \(q($0)) \"$@\"\n" } ?? ""
     return """
     #!/bin/sh
     \(engineLoaderMarker): opens the Calendar window through Calendar Desk, which runs it on its Firefox engine.
     # Written by Calendar Desk. If Calendar Desk is not there, the window starts the way firefoxpwa starts it.
-    open -b \(q(bundleID)) && exit 0
+    \(engineLine)open -b \(q(bundleID)) && exit 0
     exec \(prefix)\(q(firefoxpwa)) site launch --direct-launch \(q(siteID)) "$@" -- --allow-downgrade
 
     """
+}
+
+/// Pure. The arguments of `open` that start the engine: through the app file when its starter runs the engine (the Dock shows the
+/// Calendar app's icon and name), else Firefox.app itself (as in 0.2.1).
+func engineSpawnArguments(appFile: String?, engineApp: String, siteID: String, profile: String, url: URL?) -> [String] {
+    guard let a = appFile else { return engineOpenArguments(app: engineApp, siteID: siteID, profile: profile, url: url) }
+    return ["-n", "-a", a, "--args", engineStartFlag] + engineArguments(siteID: siteID, profile: profile, url: url)
 }
 
 enum EngineTables {
@@ -220,6 +234,22 @@ enum EngineTables {
         var nextRun = ready; nextRun.nextVersion = "151.0"; nextRun.windowRunning = true; out.append(line(".next waiting, window running", nextRun))
         var nextIdle = ready; nextIdle.nextVersion = "151.0"; out.append(line(".next waiting, window not running", nextIdle))
         var nextOnly = EngineFacts(); nextOnly.nextVersion = "151.0"; out.append(line(".next waiting, no engine yet, window not running", nextOnly))
+        return out
+    }
+
+    /// `CalendarDesk --engine-start-table`: how the engine is started so the Dock shows the Calendar app, not Firefox.
+    static func startTable() -> [String] {
+        var out = ["# the app file's starter, with the engine"]
+        out += engineLoaderScript(siteID: "SITE", firefoxpwa: "/test/bin/firefoxpwa", bundleID: "com.manlybeachlabs.calendar",
+                                  engine: "/e/Firefox.app/Contents/MacOS/firefox").split(separator: "\n").map(String.init)
+        out.append("# an apostrophe in the engine's path")
+        out += engineLoaderScript(siteID: "SITE", firefoxpwa: "/test/bin/firefoxpwa", bundleID: "com.manlybeachlabs.calendar",
+                                  engine: "/Users/o'neil/E/Firefox.app/Contents/MacOS/firefox").split(separator: "\n").filter { $0.contains("exec '/Users") }.map(String.init)
+        out.append("# open arguments: through the app file when its starter runs the engine, else Firefox.app (0.2.1)")
+        let u = URL(string: "https://meet.google.com/abc-defg-hij")
+        out.append(engineSpawnArguments(appFile: "/A/Calendar Desk.app", engineApp: "/e/Firefox.app", siteID: "SITE", profile: "/p/profiles/PROF", url: nil).joined(separator: " "))
+        out.append(engineSpawnArguments(appFile: "/A/Calendar Desk.app", engineApp: "/e/Firefox.app", siteID: "SITE", profile: "/p/profiles/PROF", url: u).joined(separator: " "))
+        out.append(engineSpawnArguments(appFile: nil, engineApp: "/e/Firefox.app", siteID: "SITE", profile: "/p/profiles/PROF", url: nil).joined(separator: " "))
         return out
     }
 
@@ -501,15 +531,25 @@ extension Engine {
         if runTool("/usr/bin/ditto", [src.path, profile.path]).status != 0 { log("could not copy firefoxpwa's profile files") }
     }
 
+    /// The app file when its starter runs the engine now (the starter written for this engine path), else nil.
+    static func appFileStartingEngine(siteName: String) -> URL? {
+        guard let app = calendarAppFile(name: siteName),
+              let text = try? String(contentsOf: loaderURL(app), encoding: .utf8) else { return nil }
+        return text.contains(engineLoaderMarker) && text.contains(engineStartFlag + " ] && shift && exec " + Requirements.shellQuote(executable) + " ") ? app : nil
+    }
+
     /// Starts the engine on the Calendar app's profile. nil when it could not be started.
     static func spawn(site: (id: String, profile: URL, name: String), url: URL?) -> Bool {
         // Through LaunchServices (`open -n -a`), not as our child: macOS then treats Firefox as its own app, so its passkey
         // permission prompt names Firefox and the permission is Firefox's. Started as a child, macOS asked on behalf of the
         // parent program instead (measured 3 Dec: "Allow <parent> to access your accounts with saved passkeys?").
+        // Through the app file, whose starter runs the engine's program: macOS shows the app file's icon (today's date) and
+        // name on the Dock and in Cmd-Tab from the start, never Firefox's (measured 3 Dec; the passkey prompt is unchanged).
         // -n: a new copy of this bundle even when the person's own Firefox (same bundle id) is running.
         let p = Process()
         p.executableURL = URL(fileURLWithPath: "/usr/bin/open")
-        p.arguments = engineOpenArguments(app: Config.engineApp.path, siteID: site.id, profile: site.profile.path, url: url)
+        p.arguments = engineSpawnArguments(appFile: appFileStartingEngine(siteName: site.name)?.path, engineApp: Config.engineApp.path,
+                                           siteID: site.id, profile: site.profile.path, url: url)
         p.standardOutput = FileHandle.nullDevice; p.standardError = FileHandle.nullDevice
         do { try p.run() } catch { return false }
         p.waitUntilExit()
@@ -542,6 +582,7 @@ extension Engine {
         if route.useEngine {
             let version = bundleVersion(Config.engineApp)   // read before the start: it is what is marked if this start fails
             if !DateIconKeeper.iconIsCurrent() { _ = try? DateIcon.updateCalendarAppIcon() }   // it opens showing today's date
+            if appFileStartingEngine(siteName: site.name) == nil { applyStarter() }   // started through the app file: its icon on the Dock
             syncProfileFiles(profile: site.profile, firefoxpwa: bin)
             let page = (url != nil && !calendarURLIsStartPage(url)) ? url : nil   // the start page opens by itself
             if spawn(site: site, url: page), watch(siteID: site.id) {
@@ -577,7 +618,7 @@ extension Engine {
         let env = BundledFirefoxPWA.environment(bin: bin)
         guard engineRoute(facts()).useEngine || !env.isEmpty else { return }
         let loader = loaderURL(app)
-        let script = engineLoaderScript(siteID: site.id, firefoxpwa: bin, bundleID: Requirements.bundleID, env: env)
+        let script = engineLoaderScript(siteID: site.id, firefoxpwa: bin, bundleID: Requirements.bundleID, env: env, engine: executable)
         let current = try? String(contentsOf: loader, encoding: .utf8)
         if current == script { return }
         let fm = FileManager.default

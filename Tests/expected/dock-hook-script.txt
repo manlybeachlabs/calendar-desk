@@ -5,7 +5,8 @@
 //   2. puts "About Calendar Desk" and "Settings & More…" in the app menu and "Settings & More…" first in the Dock menu;
 //      both open Calendar Desk's Settings & More;
 //   3. trims the browser menus to what a calendar needs, so the Firefox settings are not mistaken for the app's settings;
-//   4. names the window and the tab "Calendar Desk" (the tab keeps the date range of the week it shows);
+//   4. names the window and the tab "Calendar Desk" (the tab keeps the date range of the week it shows), and the app itself
+//      "Calendar Desk" in the menu bar, the Dock and Cmd-Tab (the name macOS keeps for a running app, set from inside it);
 //   5. adds a short note inside the "Touch your security key" popup that says how to sign in without a security key.
 const { setInterval, setTimeout } = ChromeUtils.importESModule("resource://gre/modules/Timer.sys.mjs");
 const APP = "Calendar Desk";
@@ -89,6 +90,24 @@ try {
     sendIsTrue: objc.declare("objc_msgSend", D, ct.int8_t, P, P),
   };
 } catch (_) {}
+// The bold name in the menu bar (and the Dock and Cmd-Tab) is the name macOS keeps for the running app. It comes from the
+// program's Info.plist (Firefox), which cannot change without breaking Mozilla's signature, so it is set here, at the start,
+// through LaunchServices (the call Chromium uses to name its helper processes). Nothing is written to disk.
+function nameApp() {
+  try {
+    const ct = typeof ctypes !== "undefined" ? ctypes : ChromeUtils.importESModule("resource://gre/modules/ctypes.sys.mjs").ctypes;
+    const cs = ct.open("/System/Library/Frameworks/CoreServices.framework/CoreServices");
+    const cf = ct.open("/System/Library/Frameworks/CoreFoundation.framework/CoreFoundation");
+    const D = ct.default_abi, P = ct.voidptr_t;
+    const currentASN = cs.declare("_LSGetCurrentApplicationASN", D, P);
+    const setItem = cs.declare("_LSSetApplicationInformationItem", D, ct.int32_t, ct.int, P, P, P, P);
+    const displayNameKey = cs.declare("_kLSDisplayNameKey", P);
+    const cfString = cf.declare("CFStringCreateWithCString", D, P, P, ct.char.ptr, ct.uint32_t);
+    const asn = currentASN();
+    if (!asn.isNull()) setItem(-2, asn, displayNameKey, cfString(null, APP, 0x08000100), null);   // -2: this session; UTF-8
+  } catch (_) {}
+}
+nameApp();
 const nsstr = (s) => cocoa.sendStr(cocoa.getClass("NSString"), cocoa.sel("stringWithUTF8String:"), s);
 const jsstr = (ns) => { try { return cocoa.sendRetStr(ns, cocoa.sel("UTF8String")).readString(); } catch (_) { return ""; } };
 
