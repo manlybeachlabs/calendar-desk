@@ -149,13 +149,63 @@ func engineRoute(_ f: EngineFacts) -> (useEngine: Bool, reason: String) {
     return (true, lead + "ready, version \(v)" + old + tail)
 }
 
-/// Pure. When the background fetch may try: at most one attempt an hour, and after a failed attempt once a day; while there is no
-/// usable engine every hour (when the last attempt went well), otherwise once a day.
-func engineFetchDue(engineUsable: Bool, lastAttempt: Date?, lastAttemptFailed: Bool = false, lastCheck: Date?, now: Date) -> Bool {
-    if let a = lastAttempt, now.timeIntervalSince(a) < (lastAttemptFailed ? 86400 : 3600) { return false }
+/// Pure. When the background fetch may try: at most one attempt an hour; while there is no usable engine every hour (also after a
+/// failed attempt: passkeys wait on it), otherwise once a day (after a failed attempt too). `interrupted`: the last attempt never
+/// ended (Calendar Desk was quit or updated during it, as on the owner's Mac on 3 Dec): it is tried again at once.
+func engineFetchDue(engineUsable: Bool, lastAttempt: Date?, lastAttemptFailed: Bool = false, lastCheck: Date?, now: Date, interrupted: Bool = false) -> Bool {
+    if interrupted { return true }
+    if let a = lastAttempt, now.timeIntervalSince(a) < (lastAttemptFailed && engineUsable ? 86400 : 3600) { return false }
     if !engineUsable { return true }
     guard let c = lastCheck else { return true }
     return now.timeIntervalSince(c) >= 86400
+}
+
+/// Pure. The disks (`/dev/diskN`) the image at `imagePath` is attached as now, from `hdiutil info -plist`: an install that was cut
+/// off (Calendar Desk quit while Mozilla's image was open) leaves it attached, and attaching it again fails ("Resource busy").
+func attachedImageDisks(_ plist: String, imagePath: String) -> [String] {
+    guard let root = try? PropertyListSerialization.propertyList(from: Data(plist.utf8), options: [], format: nil) as? [String: Any],
+          let images = root["images"] as? [[String: Any]] else { return [] }
+    return images.filter { ($0["image-path"] as? String) == imagePath }.compactMap { img in
+        ((img["system-entities"] as? [[String: Any]]) ?? []).compactMap { $0["dev-entry"] as? String }.min { $0.count < $1.count }
+    }
+}
+
+/// Pure. Whether the attempt recorded in the state file was cut off: it names a process (`recordedPID`) that is not this one and is
+/// no Calendar Desk any more (`programAtPID`: the program running under that number now, nil when none runs).
+func engineFetchInterrupted(recordedPID: Int32?, ownPID: Int32, programAtPID: String?) -> Bool {
+    guard let p = recordedPID, p > 0, p != ownPID else { return false }
+    guard let prog = programAtPID else { return true }
+    return !prog.hasSuffix("/CalendarDesk")
+}
+
+/// Pure. The download programs left running from an earlier Calendar Desk that write our partial file (`ps -axo pid=,command=` text).
+/// The download goes on by itself when Calendar Desk quits; a second one into the same file would mix the two.
+func orphanDownloadPIDs(_ psText: String, partial: String) -> [Int32] {
+    psText.split(separator: "\n").compactMap { raw -> Int32? in
+        let line = raw.trimmingCharacters(in: .whitespaces)
+        guard let sp = line.firstIndex(of: " "), let pid = Int32(line[..<sp]) else { return nil }
+        let cmd = line[sp...].trimmingCharacters(in: .whitespaces)
+        return cmd.hasPrefix("/usr/bin/curl ") && cmd.contains(" -o " + partial + " ") ? pid : nil
+    }
+}
+
+/// Pure. What a failed download says, in plain words, from curl's exit status.
+func engineDownloadFailure(curlStatus rc: Int32) -> String {
+    switch rc {
+    case 5, 6, 7: return "no connection to Mozilla"
+    case 28: return "the connection was too slow or stopped"
+    case 18, 56, 52, 92, 16: return "the connection broke off"
+    case 22: return "Mozilla's server refused the download"
+    case 23: return "the file could not be saved (is the disk full?)"
+    case 35, 60: return "a secure connection to Mozilla could not be made"
+    default: return "the download stopped (curl \(rc))"
+    }
+}
+
+/// Pure. Download progress from the bytes on disk and the size Mozilla announced (nil when the size is unknown), 0...1.
+func engineDownloadProgress(have: Int64, total: Int64?) -> Double? {
+    guard let t = total, t > 0 else { return nil }
+    return min(1, max(0, Double(have) / Double(t)))
 }
 
 /// Pure. A version Mozilla's copy of which was refused (not accepted, or its seal failed) is never downloaded again.
@@ -334,6 +384,30 @@ enum EngineTables {
             let d = engineFetchDue(engineUsable: usable, lastAttempt: t0.addingTimeInterval(-att), lastAttemptFailed: true, lastCheck: t0.addingTimeInterval(-att), now: t0)
             out.append("usable \(usable ? "yes" : "no"), failed attempt \(Int(att)) s ago: \(d ? "fetch" : "wait")")
         }
+        out.append("# background fetch with no engine: a failed attempt waits an hour (0.2.1 waited a day), a cut-off one none")
+        for (label, ago, failed, cut) in [("failed attempt 40 s ago", 40.0, true, false), ("failed attempt 2 h ago", 7200.0, true, false),
+                                          ("cut-off attempt 17 s ago", 17.0, false, true), ("attempt running in another Calendar Desk, 17 s ago", 17.0, false, false)] as [(String, Double, Bool, Bool)] {
+            let d = engineFetchDue(engineUsable: false, lastAttempt: t0.addingTimeInterval(-ago), lastAttemptFailed: failed, lastCheck: nil, now: t0, interrupted: cut)
+            out.append("\(label): \(d ? "fetch" : "wait")")
+        }
+        out.append("# was the recorded attempt cut off? (recorded process, this process, the program under that number now)")
+        for (rec, prog) in [(nil, nil), (Int32(500), nil), (Int32(500), "/Applications/Calendar Desk.app/Contents/MacOS/CalendarDesk"), (Int32(500), "/usr/libexec/other"), (Int32(42), "/x/CalendarDesk")] as [(Int32?, String?)] {
+            out.append("recorded \(rec.map(String.init) ?? "none"), now \(prog ?? "nothing"): \(engineFetchInterrupted(recordedPID: rec, ownPID: 42, programAtPID: prog) ? "cut off: fetch again now" : "not cut off")")
+        }
+        out.append("# a download left running by an earlier Calendar Desk")
+        let part = "/Users/x/.config/manly-calendar/cache/firefox-161.0.1.dmg.part"
+        let ps = " 101 /usr/bin/curl -fL -C - --retry 3 --connect-timeout 20 -o \(part) https://download-installer.cdn.mozilla.net/x.dmg\n 102 /usr/bin/curl -o /tmp/other https://x\n 103 /bin/zsh -c curl -o \(part) x\n 104 /usr/bin/curl -fL -o \(part)2 x\n"
+        out.append("left running: \(orphanDownloadPIDs(ps, partial: part).map(String.init).joined(separator: ", "))")
+        out.append("# Mozilla's image still attached from a cut-off install (hdiutil info -plist)")
+        let info = #"<?xml version="1.0" encoding="UTF-8"?><plist version="1.0"><dict><key>images</key><array><dict><key>image-path</key><string>/Users/x/.config/manly-calendar/cache/firefox-161.0.1.dmg</string><key>system-entities</key><array><dict><key>dev-entry</key><string>/dev/disk12s1</string><key>mount-point</key><string>/private/var/folders/T/calendar-desk-engine-1</string></dict><dict><key>dev-entry</key><string>/dev/disk12</string></dict></array></dict><dict><key>image-path</key><string>/Users/x/other.dmg</string><key>system-entities</key><array><dict><key>dev-entry</key><string>/dev/disk13</string></dict></array></dict></array></dict></plist>"#
+        out.append("ours attached as: \(attachedImageDisks(info, imagePath: "/Users/x/.config/manly-calendar/cache/firefox-161.0.1.dmg").joined(separator: ", "))")
+        out.append("another image: \(attachedImageDisks(info, imagePath: "/Users/x/none.dmg").count) disks; not a plist: \(attachedImageDisks("x", imagePath: "/x").count) disks")
+        out.append("# why a download failed (curl's exit status)")
+        for rc in [6, 7, 28, 56, 22, 23, 60, 99] as [Int32] { out.append("curl \(rc): \(engineDownloadFailure(curlStatus: rc))") }
+        out.append("# progress (bytes on disk, size Mozilla announced)")
+        for (have, total) in [(0, 166986443), (75143899, 166986443), (166986443, 166986443), (10, nil), (10, 0)] as [(Int64, Int64?)] {
+            out.append("\(have) of \(total.map(String.init) ?? "unknown"): \(engineDownloadProgress(have: have, total: total).map { String(format: "%.2f", $0) } ?? "unknown")")
+        }
         out.append("# a version that was refused")
         for (v, r) in [("151.0", "151.0"), ("151.0.1", "151.0"), ("151.0", nil)] as [(String, String?)] {
             out.append("offered \(v), refused \(r ?? "none"): \(engineFetchSkips(version: v, refused: r) ? "do not download" : "download")")
@@ -510,6 +584,12 @@ extension Engine {
             }
         }
         if source.pathExtension.lowercased() == "dmg" {
+            var buf = [CChar](repeating: 0, count: Int(PATH_MAX))
+            let real = realpath(source.path, &buf) != nil ? String(cString: buf) : source.path
+            for disk in attachedImageDisks(runTool("/usr/bin/hdiutil", ["info", "-plist"]).text, imagePath: real) {
+                log("Mozilla's image was still open from an install that was cut off; closing it first")
+                if runTool("/usr/bin/hdiutil", ["detach", disk, "-quiet"]).status != 0 { _ = runTool("/usr/bin/hdiutil", ["detach", "-force", disk, "-quiet"]) }
+            }
             let m = fm.temporaryDirectory.appendingPathComponent("calendar-desk-engine-\(UUID().uuidString)")
             try? fm.createDirectory(at: m, withIntermediateDirectories: true)
             mount = m
@@ -740,56 +820,144 @@ enum EngineUpdater {
 
     /// The disk image Mozilla's link points to now: its address and version. Reads the redirect only (a few hundred bytes).
     static func latest() -> (url: String, version: String)? {
-        let r = runTool("/usr/bin/curl", ["-sIL", "-o", "/dev/null", "-w", "%{url_effective}", "--connect-timeout", "15", "--max-time", "60", Engine.mozURL])
-        let url = r.text.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard r.status == 0, let v = engineVersionFromURL(url) else { return nil }
+        let r = runTool("/usr/bin/curl", ["-sIL", "-o", "/dev/null", "-w", "%{url_effective}\n%header{content-length}", "--connect-timeout", "15", "--max-time", "60", Engine.mozURL])
+        let lines = r.text.split(separator: "\n").map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+        guard r.status == 0, let url = lines.first, let v = engineVersionFromURL(url) else { lastFailure = r.status == 0 ? "Mozilla's answer had no version" : engineDownloadFailure(curlStatus: r.status); return nil }
+        expectedSize = lines.count > 1 ? Int64(lines[1]) : nil
         return (url, v)
     }
+
+    /// While a download runs: the size Mozilla announced, the partial file, and the plain reason of the last failure.
+    static var expectedSize: Int64?
+    static var downloading: URL?
+    static var lastFailure: String?
+    /// The download now, 0...1 (nil: none runs, or its size is unknown and `isDownloading` tells).
+    static var progress: Double? {
+        if installing { return 1 }   // downloaded: being checked and copied
+        guard let p = downloading else { return nil }
+        let have = ((try? FileManager.default.attributesOfItem(atPath: p.path))?[.size] as? NSNumber)?.int64Value ?? 0
+        return engineDownloadProgress(have: have, total: expectedSize)
+    }
+    static var isDownloading: Bool { downloading != nil || installing }
+    static var installing = false
+    /// The running download, so a quit can end it (else it goes on alone and nobody installs what it fetched).
+    static var download: Process?
+    static func stopDownload() { if let d = download, d.isRunning { d.terminate() } }
 
     /// Downloads (resumable) and installs. Blocking. The disk image is deleted after a good install or a refused copy.
     static func downloadAndInstall(_ l: (url: String, version: String)) -> (ok: Bool, message: String) {
         try? FileManager.default.createDirectory(at: cacheDir, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
         let dmg = cacheDir.appendingPathComponent("firefox-\(l.version).dmg"), partial = dmg.appendingPathExtension("part")
         if !FileManager.default.fileExists(atPath: dmg.path) {
-            var rc = runTool("/usr/bin/curl", ["-fL", "-C", "-", "--retry", "3", "--connect-timeout", "20", "-o", partial.path, l.url]).status
-            if rc == 33 { try? FileManager.default.removeItem(at: partial); rc = runTool("/usr/bin/curl", ["-fL", "--retry", "3", "--connect-timeout", "20", "-o", partial.path, l.url]).status }
-            guard rc == 0 else { Engine.log("download failed (curl \(rc)); it resumes at the next try"); return (false, "download failed") }
+            // a download an earlier Calendar Desk left running writes the same file: it is stopped, this one resumes from its bytes
+            let orphans = orphanDownloadPIDs(runTool("/bin/ps", ["-axo", "pid=,command="]).text, partial: partial.path)
+            if !orphans.isEmpty { Engine.log("stopping a download left by an earlier Calendar Desk (\(orphans.count))"); orphans.forEach { kill($0, SIGTERM) }; Thread.sleep(forTimeInterval: 1) }
+            downloading = partial
+            defer { downloading = nil }
+            // a stall of a minute ends the try (curl 28) instead of hanging; -C - resumes what is on disk, also a complete file
+            let common = ["-fL", "--retry", "3", "--retry-delay", "5", "--connect-timeout", "20", "--speed-limit", "1024", "--speed-time", "60"]
+            var rc = runDownload(common + ["-C", "-", "-o", partial.path, l.url])
+            if rc == 33 || rc == 36 { try? FileManager.default.removeItem(at: partial); rc = runDownload(common + ["-o", partial.path, l.url]) }
+            guard rc == 0 else {
+                let why = engineDownloadFailure(curlStatus: rc)
+                lastFailure = why
+                Engine.log("download failed: \(why) (curl \(rc)); it resumes at the next try"); return (false, "download failed: " + why)
+            }
             try? FileManager.default.moveItem(at: partial, to: dmg)
         }
+        installing = true; changed?()
+        defer { installing = false }
         let r = Engine.install(from: dmg)
+        if r.ok { warmUp() }
         if r.ok || engineInstallRefused(r.message) { try? FileManager.default.removeItem(at: dmg) }
+        if !r.ok { lastFailure = r.message }
         return r
     }
 
-    /// The state file: line 1 the last attempt (epoch), 2 the last good check, 3 "1" when the last attempt failed, 4 a refused version.
-    private struct State { var attempt: Date?; var check: Date?; var failed = false; var refused: String? }
-    private static func load() -> State {
+    /// Runs the new Firefox once (`--version`, no window): macOS checks a newly copied app at its first start, which took 86 to 141 s
+    /// for Mozilla's Firefox on a Mac mini (3 Dec). Done here, in the background, the window's restart afterwards takes seconds;
+    /// the check stays valid when Firefox.app.next is moved into place.
+    static func warmUp() {
+        let fm = FileManager.default
+        let app = fm.fileExists(atPath: Engine.next.path) ? Engine.next : Config.engineApp
+        let t0 = Date()
+        let p = Process()
+        p.executableURL = app.appendingPathComponent("Contents/MacOS/firefox"); p.arguments = ["--version"]
+        p.standardOutput = FileHandle.nullDevice; p.standardError = FileHandle.nullDevice
+        guard (try? p.run()) != nil else { return }
+        let deadline = Date().addingTimeInterval(600)
+        while p.isRunning, Date() < deadline { Thread.sleep(forTimeInterval: 0.5) }
+        if p.isRunning { p.terminate() }
+        Engine.log(String(format: "macOS's first-start check of the new Firefox took %.0f s", Date().timeIntervalSince(t0)))
+    }
+
+    /// curl, as a child this program can stop when it quits (runTool would leave it running alone).
+    private static func runDownload(_ args: [String]) -> Int32 {
+        let p = Process()
+        p.executableURL = URL(fileURLWithPath: "/usr/bin/curl"); p.arguments = args
+        p.standardOutput = FileHandle.nullDevice; p.standardError = FileHandle.nullDevice
+        do { try p.run() } catch { return -1 }
+        download = p
+        p.waitUntilExit()
+        download = nil
+        return p.terminationReason == .uncaughtSignal ? 130 : p.terminationStatus
+    }
+
+    /// The state file: line 1 the last attempt (epoch), 2 the last good check (0 = none yet; not a progress), 3 "1" when the last attempt
+    /// failed, 4 a refused version, 5 the process number of the Calendar Desk whose attempt is running (empty when none runs), 6 why
+    /// the last attempt failed, in plain words. Files written by 0.2.1 have lines 1 to 4 only.
+    struct State { var attempt: Date?; var check: Date?; var failed = false; var refused: String?; var pid: Int32?; var why: String?; var legacy = false }
+    static func load() -> State {
         let l = ((try? String(contentsOf: stateFile, encoding: .utf8)) ?? "").components(separatedBy: "\n")
         func d(_ i: Int) -> Date? { i < l.count ? TimeInterval(l[i]).flatMap { $0 > 0 ? Date(timeIntervalSince1970: $0) : nil } : nil }
-        return State(attempt: d(0), check: d(1), failed: l.count > 2 && l[2] == "1", refused: l.count > 3 && !l[3].isEmpty ? l[3] : nil)
+        func t(_ i: Int) -> String? { l.count > i && !l[i].isEmpty ? l[i] : nil }
+        return State(attempt: d(0), check: d(1), failed: l.count > 2 && l[2] == "1", refused: t(3), pid: t(4).flatMap { Int32($0) }, why: t(5),
+                     legacy: d(0) != nil && l.count < 6)
     }
     private static func save(_ s: State) {
         Config.ensureDir()
-        try? "\(s.attempt?.timeIntervalSince1970 ?? 0)\n\(s.check?.timeIntervalSince1970 ?? 0)\n\(s.failed ? "1" : "0")\n\(s.refused ?? "")\n".write(to: stateFile, atomically: true, encoding: .utf8)
+        let why = (s.why ?? "").replacingOccurrences(of: "\n", with: " ")
+        try? "\(s.attempt?.timeIntervalSince1970 ?? 0)\n\(s.check?.timeIntervalSince1970 ?? 0)\n\(s.failed ? "1" : "0")\n\(s.refused ?? "")\n\(s.pid.map(String.init) ?? "")\n\(why)\n".write(to: stateFile, atomically: true, encoding: .utf8)
     }
+    /// True when the recorded attempt was cut off (its Calendar Desk is gone). A "failed" in a file of 0.2.1 counts too: 0.2.1 wrote
+    /// it before every attempt, so it cannot tell a failure from a quit (the owner's Mac on 3 Dec); it is tried once more at once.
+    static func interrupted(_ st: State) -> Bool {
+        if st.legacy, st.failed { return true }
+        return engineFetchInterrupted(recordedPID: st.pid, ownPID: getpid(), programAtPID: st.pid.flatMap { executablePath(pid: $0) })
+    }
+    /// The plain reason of the last failed attempt, when the last attempt failed (for the menu and the passkey popup).
+    static func failureNow() -> String? { let st = load(); return st.failed ? (st.why ?? "the download did not finish") : nil }
+    /// When the next automatic try comes (after a failed attempt), for the words shown.
+    static func nextTry() -> Date? { let st = load(); return st.failed ? st.attempt?.addingTimeInterval(3600) : nil }
 
     private static let busy = NSLock()
+    /// Called when anything the passkey status depends on changed (download start, end, failure): the menu and the window's note.
+    static var changed: (() -> Void)?
     /// One round: when due, looks at Mozilla's link and fetches a missing or newer engine. Blocking (call it off the main thread).
-    static func round() {
+    /// `force`: the person asked (Try Again): no waiting rule.
+    static func round(force: Bool = false) {
         guard allowed, calendarAppIsSetUp(), busy.try() else { return }
         defer { busy.unlock() }
         let f = Engine.facts()
         let usable = f.installed && f.problem == nil
         var st = load()
-        guard engineFetchDue(engineUsable: usable, lastAttempt: st.attempt, lastAttemptFailed: st.failed, lastCheck: st.check, now: Date()) else { return }
-        st.attempt = Date(); st.failed = true; save(st)   // failed until it is known to have worked
-        guard let l = latest() else { Engine.log("could not read the version Mozilla offers"); return }
+        let cut = interrupted(st)
+        guard force || engineFetchDue(engineUsable: usable, lastAttempt: st.attempt, lastAttemptFailed: st.failed, lastCheck: st.check, now: Date(), interrupted: cut) else { return }
+        if cut { Engine.log("the last fetch was cut off (Calendar Desk quit during it); trying again now") }
+        // the attempt is marked running (with this process's number), not failed: a quit during it is seen as cut off at the next start
+        st.attempt = Date(); st.failed = false; st.pid = getpid(); st.why = nil; save(st)
+        lastFailure = nil
+        changed?()
+        defer { st.pid = nil; save(st); changed?() }
+        func failed(_ why: String) { st.failed = true; st.why = why }
+        guard let l = latest() else { Engine.log("could not read the version Mozilla offers: \(lastFailure ?? "")"); failed(lastFailure ?? "Mozilla could not be reached"); return }
         if engineFetchSkips(version: l.version, refused: st.refused) { return }   // refused before: not downloaded again
         let have = [f.version, f.nextVersion].compactMap { $0 }.max { compareVersions($0, $1) < 0 }
-        if usable || f.nextVersion != nil, let h = have, compareVersions(l.version, h) <= 0 { st.check = Date(); st.failed = false; save(st); return }
+        if usable || f.nextVersion != nil, let h = have, compareVersions(l.version, h) <= 0 { st.check = Date(); return }
         let r = downloadAndInstall(l)
-        if r.ok { st.check = Date(); st.failed = false; save(st); Engine.applyStarterAsync() }
-        else if engineInstallRefused(r.message) { st.refused = l.version; save(st) }
+        if r.ok { st.check = Date(); Engine.applyStarterAsync() }
+        else if engineInstallRefused(r.message) { st.refused = l.version; failed(r.message) }
+        else { failed(lastFailure ?? r.message) }
     }
 
     private static var timer: Timer?
@@ -821,6 +989,18 @@ enum EngineCommands {
         out.append("route: \(r.useEngine ? "engine" : "firefoxpwa")")
         out.append("reason: \(r.reason)")
         return out
+    }
+
+    /// `--engine-fetch-due`: whether the background fetch would try now, from the real state file and engine folder (NEXTCAL_NOW sets now).
+    static func fetchDue() -> [String] {
+        let f = Engine.facts()
+        let usable = f.installed && f.problem == nil
+        let st = EngineUpdater.load()
+        let cut = EngineUpdater.interrupted(st)
+        let due = engineFetchDue(engineUsable: usable, lastAttempt: st.attempt, lastAttemptFailed: st.failed, lastCheck: st.check, now: now(), interrupted: cut)
+        let iso = ISO8601DateFormatter()
+        return ["engine usable: \(usable ? "yes" : "no")", "last attempt: \(st.attempt.map { iso.string(from: $0) } ?? "never")\(st.failed ? ", failed" : "")\(cut ? ", cut off" : "")",
+                "why: \(st.why ?? "(not recorded)")", "fetch now: \(due ? "yes" : "no")"]
     }
 
     /// `--install-engine [--from <dmg or Firefox.app>]`; returns the exit status.

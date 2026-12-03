@@ -25,7 +25,7 @@ import Cocoa
 //   CalendarDesk --reminder-preview DIR   draw the proposed reminder notice, menu bar signal, full-screen reminder and settings (light and dark) into DIR, then exit
 //   CalendarDesk --accounts-discover / --calendar-choices / --calendars-sim "untick Name; tick Name" / --add-account-route   print what the several-accounts code decides (fake accounts, no network), then exit
 //   CalendarDesk --notice-corner-check   build the real notice panel (1 and 2 meetings) and check that it is clear outside its rounded corners, then exit
-//   CalendarDesk --install-engine [--from <dmg or Firefox.app>] / --engine-status / --engine-table / --engine-pure-table / --engine-seal-check <file> / --engine-loader-script <site id>   the passkey engine (Mozilla's Firefox), then exit
+//   CalendarDesk --install-engine [--from <dmg or Firefox.app>] / --engine-status / --engine-table / --engine-pure-table / --engine-switch-table / --engine-fetch-due / --engine-seal-check <file> / --engine-loader-script <site id>   the passkey engine (Mozilla's Firefox), then exit
 //   CalendarDesk --brand-links     print every link to Manly Beach Labs the app can open (with its utm_ tags), then exit
 //
 // Environment (tests): NEXTCAL_ICS_FILES="path|Calendar|address|#rrggbb[|calendar id];..." loads fake accounts (overrides NEXTCAL_ICS_FILE), NEXTCAL_FAKE_ACCOUNTS="200:a@example.com,200:b@example.org,401" fakes the account discovery,
@@ -73,6 +73,8 @@ if CommandLine.arguments.contains("--session-table") { CoverageTables.sessionTab
 if CommandLine.arguments.contains("--engine-table") { EngineTables.table().forEach { print($0) }; exit(0) }
 if CommandLine.arguments.contains("--engine-start-table") { EngineTables.startTable().forEach { print($0) }; exit(0) }
 if CommandLine.arguments.contains("--engine-pure-table") { EngineTables.pureTable().forEach { print($0) }; exit(0) }
+if CommandLine.arguments.contains("--engine-fetch-due") { EngineCommands.fetchDue().forEach { print($0) }; exit(0) }
+if CommandLine.arguments.contains("--engine-switch-table") { EngineSwitchTables.table().forEach { print($0) }; exit(0) }   // passkeys after an update
 if CommandLine.arguments.contains("--engine-status") { EngineCommands.status().forEach { print($0) }; exit(0) }
 if let i = CommandLine.arguments.firstIndex(of: "--engine-seal-check") { EngineCommands.sealFile(args: Array(CommandLine.arguments.dropFirst(i + 1))).forEach { print($0) }; exit(0) }
 if let i = CommandLine.arguments.firstIndex(of: "--engine-loader-script") {

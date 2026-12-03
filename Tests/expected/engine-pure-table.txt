@@ -27,10 +27,41 @@ usable yes, attempt 4000 s ago, check 90000 s ago: fetch
 usable yes, attempt 90000 s ago, check 90000 s ago: fetch
 # background fetch after a failed attempt (engine usable, seconds since it, last check)
 usable no, failed attempt 600 s ago: wait
-usable no, failed attempt 7200 s ago: wait
+usable no, failed attempt 7200 s ago: fetch
 usable no, failed attempt 90000 s ago: fetch
 usable yes, failed attempt 7200 s ago: wait
 usable yes, failed attempt 90000 s ago: fetch
+# background fetch with no engine: a failed attempt waits an hour (0.2.1 waited a day), a cut-off one none
+failed attempt 40 s ago: wait
+failed attempt 2 h ago: fetch
+cut-off attempt 17 s ago: fetch
+attempt running in another Calendar Desk, 17 s ago: wait
+# was the recorded attempt cut off? (recorded process, this process, the program under that number now)
+recorded none, now nothing: not cut off
+recorded 500, now nothing: cut off: fetch again now
+recorded 500, now /Applications/Calendar Desk.app/Contents/MacOS/CalendarDesk: not cut off
+recorded 500, now /usr/libexec/other: cut off: fetch again now
+recorded 42, now /x/CalendarDesk: not cut off
+# a download left running by an earlier Calendar Desk
+left running: 101
+# Mozilla's image still attached from a cut-off install (hdiutil info -plist)
+ours attached as: /dev/disk12
+another image: 0 disks; not a plist: 0 disks
+# why a download failed (curl's exit status)
+curl 6: no connection to Mozilla
+curl 7: no connection to Mozilla
+curl 28: the connection was too slow or stopped
+curl 56: the connection broke off
+curl 22: Mozilla's server refused the download
+curl 23: the file could not be saved (is the disk full?)
+curl 60: a secure connection to Mozilla could not be made
+curl 99: the download stopped (curl 99)
+# progress (bytes on disk, size Mozilla announced)
+0 of 166986443: 0.00
+75143899 of 166986443: 0.45
+166986443 of 166986443: 1.00
+10 of unknown: unknown
+10 of 0: unknown
 # a version that was refused
 offered 151.0, refused 151.0: do not download
 offered 151.0.1, refused 151.0: download

@@ -232,6 +232,22 @@ check launch-table          "$BIN" --launch-table
 check dock-hook-bundle-id   "$BIN" --dock-hook-bundle-test            # the boot script follows the bundle id; stops loudly when its line is gone
 check engine-table          "$BIN" --engine-table
 check engine-pure-table     "$BIN" --engine-pure-table                    # version compare, compatibility.ini, download address, fetch timing, warm path
+check engine-switch-table   "$BIN" --engine-switch-table                  # passkeys after an update: menu row, popup note, the one restart question, session tabs
+# The owner's Mac on 3 Dec (mission 2026-12-03-passkey-after-update): the state file 0.2.1 left after Calendar Desk quit 17 s into
+# the download (attempt 18:16:01, marked failed before it began, no engine). 0.2.1 waited a day. Now: 0.2.1's "failed" is tried again
+# at once (it cannot tell a quit from a failure), an attempt whose Calendar Desk is gone (process number recorded, nothing runs under
+# it) too, and a real failure with no engine waits an hour.
+engine_fetch_after_quit() {
+  local h; h=$(mktemp -d)
+  printf '1796296561.928876\n0.0\n1\n\n' > "$h/engine-fetch.txt"
+  for t in 2026-12-03T18:16:41+07:00 2026-12-03T20:30:14+07:00; do echo "== 0.2.1's file, now $t"; NEXTCAL_HOME="$h" NEXTCAL_NOW=$t "$BIN" --engine-fetch-due; done
+  printf '1796296561.928876\n0\n0\n\n99999999\n\n' > "$h/engine-fetch.txt"
+  echo "== this build's file, cut off (its Calendar Desk is gone), now 18:16:41"; NEXTCAL_HOME="$h" NEXTCAL_NOW=2026-12-03T18:16:41+07:00 "$BIN" --engine-fetch-due
+  printf '1796296561.928876\n0\n1\n\n\nno connection to Mozilla\n' > "$h/engine-fetch.txt"
+  echo "== this build's file, failed: no connection, now 18:16:41"; NEXTCAL_HOME="$h" NEXTCAL_NOW=2026-12-03T18:16:41+07:00 "$BIN" --engine-fetch-due
+  rm -rf "$h"
+}
+check engine-fetch-after-quit engine_fetch_after_quit
 engine_seal_cases() {   # recorded codesign output (Tests/fixtures/engine-seal-*.txt)
   for n in pass valid two-only fourth modified missing unsigned other-app; do echo "$n: $("$BIN" --engine-seal-check "Tests/fixtures/engine-seal-$n.txt")"; done
 }

@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- 🔑 **Passkeys after updating from 0.2.0 or an early 0.2.1.** If Calendar Desk was quit during the background download of Mozilla's Firefox (closing the Calendar window quits it too), 0.2.1 waited a whole day before trying again, so passkeys stayed off. Now the next start continues the download at once, the menu shows its progress (or why it failed, with **Download Firefox from Mozilla Again**), and when it is ready Calendar Desk asks once to restart the Calendar window: your tabs and Google sign-in stay. The "Touch your security key" box says which of these is happening.
+
 ## 0.2.1
 
 **Passkeys, automatic updates and an install of about a minute.** Google's passkey sign-in works in the Calendar window, Calendar Desk keeps itself up to date (it asks first), and a new Mac installs it in about a minute with no Mac password.

@@ -110,7 +110,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     let dayFmt: DateFormatter = { let f = DateFormatter(); f.locale = Locale(identifier: "en"); f.setLocalizedDateFormatFromTemplate("EEEdMMM"); return f }()   // day names stay English
     let rangeFmt: DateIntervalFormatter = { let f = DateIntervalFormatter(); f.locale = menuLocale; f.timeStyle = .short; f.dateStyle = .none; return f }()
 
-    func applicationWillTerminate(_ n: Notification) { gateCleanup() }   // the page hashes do not stay on disk after quit
+    func applicationWillTerminate(_ n: Notification) { gateCleanup(); EngineUpdater.stopDownload() }   // a download never goes on alone
+    /// While Calendar Desk restarts the Calendar window on the engine, the old window's quit hook asks Calendar Desk to quit too: refused then.
+    func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+        if EngineRestart.inProgress, !quitting { return .terminateCancel }
+        return .terminateNow
+    }   // the page hashes do not stay on disk after quit
 
     /// Set while this program is quitting or has just started the window app hidden (a "reopen" must not bring a window forward then).
     var quitting = false
@@ -175,6 +180,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         dateIcon.start()
         Engine.applyStarterAsync()   // the app file's starter, when the engine is ready
         EngineUpdater.start()        // an engine for people who had Calendar Desk before it (never in tests)
+        if EngineUpdater.allowed { PasskeyStatus.start() }   // the passkey row and note, and the one question to restart the window
         DispatchQueue.main.async { AppUpdater.shared.start() }   // Sparkle, after the menu bar item is up (Updates.swift)
         let welcome = FirstRunWindow()
         welcome.onChanged = { [weak self] in self?.poll(.setup) }
@@ -313,6 +319,25 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let o = NSMenuItem(title: "Open Calendar Desk", action: #selector(openCalendar), keyEquivalent: "o"); o.target = self
         o.image = symbol("calendar")
         menu.addItem(o)
+        addPasskeyRow()
+    }
+
+    /// Passkeys after an update: the download's progress, its failure (with Try Again), or the restart that turns them on.
+    func addPasskeyRow() {
+        let s = PasskeyStatus.current
+        guard let row = passkeyMenuRow(s) else { return }
+        let it = NSMenuItem(title: row.title, action: row.action ? #selector(passkeyAction) : nil, keyEquivalent: ""); it.target = self
+        it.image = symbol("person.badge.key")
+        it.isEnabled = row.action
+        menu.addItem(it)
+        if let d = passkeyMenuDetail(s) { let why = NSMenuItem(title: "    " + short(d, 60), action: nil, keyEquivalent: ""); why.isEnabled = false; menu.addItem(why) }
+    }
+    @objc func passkeyAction() {
+        switch PasskeyStatus.current {
+        case .restartToUse: EngineRestart.restart()
+        case .failed: DispatchQueue.global(qos: .utility).async { EngineUpdater.round(force: true) }
+        default: break
+        }
     }
 
     /// An enabled item under a status line that has a way out: sign in again.
@@ -463,6 +488,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         var items = 1 + 1 + 1 + 1 + 3 + 1 + 1   // Refresh, Open, Updated (or the error line), Check for Updates, Settings, the three links, Quit
         if (current ?? next)?.joinURL != nil { items += 1 }
         if lastError != nil, Plain.action(for: lastError!) != nil { items += 1 }
+        if passkeyMenuRow(PasskeyStatus.current) != nil { items += passkeyMenuDetail(PasskeyStatus.current) == nil ? 1 : 2 }
         return CGFloat(items) * MenuFit.item + 3 * MenuFit.separator + MenuFit.margin
     }
 

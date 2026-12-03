@@ -1,0 +1,42 @@
+# what people are told about passkeys (setUp, route, engine there, window, on engine, downloading, failure)
+not set up: none
+  menu: (no row)
+  note: (the script's own note)
+after the update, before the first try: waiting
+  menu: Passkeys: Firefox from Mozilla is downloaded soon
+  note: Passkeys saved on this Mac or your phone can't be used in this window yet: Calendar Desk is about to download Firefox from Mozilla for them, then asks to restart this window. No security key? Click Cancel, then “Try another way” on the sign-in page to use your password or your phone.
+downloading 45%: downloading(Optional(0.45))
+  menu: Passkeys: downloading Firefox from Mozilla… 45%
+  note: Passkeys saved on this Mac or your phone can't be used in this window yet: Calendar Desk is downloading Firefox from Mozilla for them (45% done), then asks to restart this window. No security key? Click Cancel, then “Try another way” on the sign-in page to use your password or your phone.
+downloading, size unknown: downloading(nil)
+  menu: Passkeys: downloading Firefox from Mozilla… 
+  note: Passkeys saved on this Mac or your phone can't be used in this window yet: Calendar Desk is downloading Firefox from Mozilla for them, then asks to restart this window. No security key? Click Cancel, then “Try another way” on the sign-in page to use your password or your phone.
+downloaded, being checked: downloading(Optional(1.0))
+  menu: Passkeys: checking Firefox from Mozilla…
+  note: Passkeys saved on this Mac or your phone can't be used in this window yet: Calendar Desk is downloading Firefox from Mozilla for them (checking it now), then asks to restart this window. No security key? Click Cancel, then “Try another way” on the sign-in page to use your password or your phone.
+failed: no connection: failed("no connection to Mozilla")
+  menu: Passkeys: Download Firefox from Mozilla Again (clickable) / Last try failed: no connection to Mozilla
+  note: Passkeys saved on this Mac or your phone need Firefox from Mozilla, and Calendar Desk could not download it (no connection to Mozilla). It tries again within the hour; to try now, choose “Download Firefox from Mozilla Again” in Calendar Desk's menu in the menu bar. No security key? Click Cancel, then “Try another way” on the sign-in page to use your password or your phone.
+ready, window on firefoxpwa (the owner's case): restartToUse
+  menu: Restart Calendar Window to Turn On Passkeys (clickable)
+  note: Passkeys saved on this Mac or your phone are ready: restart this window to use them (Calendar Desk's menu in the menu bar › Restart Calendar Window to Turn On Passkeys). Your tabs and Google sign-in stay. No security key? Click Cancel, then “Try another way” on the sign-in page to use your password or your phone.
+  asked never, engine 161.0.1: ask
+  asked 161.0.1, engine 161.0.1: menuOnly
+  asked 160.0, engine 161.0.1: ask
+  asked never, engine 161.0.1, restarting: nothing
+update waiting, window on firefoxpwa: restartToUse
+  menu: Restart Calendar Window to Turn On Passkeys (clickable)
+  note: Passkeys saved on this Mac or your phone are ready: restart this window to use them (Calendar Desk's menu in the menu bar › Restart Calendar Window to Turn On Passkeys). Your tabs and Google sign-in stay. No security key? Click Cancel, then “Try another way” on the sign-in page to use your password or your phone.
+  asked never, engine 161.0.1: ask
+  asked 161.0.1, engine 161.0.1: menuOnly
+  asked 160.0, engine 161.0.1: ask
+  asked never, engine 161.0.1, restarting: nothing
+ready, window on the engine: working
+  menu: (no row)
+  note: (the script's own note)
+ready, no window: none
+  menu: (no row)
+  note: (the script's own note)
+engine failed to start: unavailable("engine 161.0.1 failed to start earlier")
+  menu: (no row)
+  note: Passkeys saved on this Mac or your phone can't be used in this window: Firefox from Mozilla did not start on this Mac. No security key? Click Cancel, then “Try another way” on the sign-in page to use your password or your phone.
