@@ -142,9 +142,9 @@ public sealed class CalendarDeskApp
         _ui.Apply(_out);
         if (_engine.TakeStateChanged()) ReminderStateStore.Save(_ctx, _engine.State);
         var alert = _out.Signal != BarSignal.None;
-        if (alert != _alert || _out.BarTitle != _barTitle) { _alert = alert; _barTitle = _out.BarTitle; Rebuild(); }
+        if (alert != _alert || _out.Signal != _signal || _out.BarTitle != _barTitle) { _alert = alert; _signal = _out.Signal; _barTitle = _out.BarTitle; Rebuild(); }
     }
-    bool _alert; string? _barTitle; bool _firstLoadDone, _trayStarted;
+    bool _alert; BarSignal _signal; string? _barTitle; bool _firstLoadDone, _trayStarted;
 
     void Join(string key, IReadOnlyList<string>? cardKeys)
     {
@@ -202,7 +202,7 @@ public sealed class CalendarDeskApp
         var look = CoreMenu.Look(_ctx, input);
         var alert = _out.Signal != BarSignal.None;
         var title = _out.BarTitle ?? look.Text;
-        _tray.SetLook(new TrayLook(alert ? "calendar-desk-alert-symbolic" : Adapter.BarIcon(look.Symbol), title, look.Tooltip ?? title, alert));
+        _tray.SetLook(new TrayLook(alert ? (_out.Signal == BarSignal.Glow ? "calendar-desk-glow" : "calendar-desk-now") : Adapter.BarIcon(look.Symbol), title, look.Tooltip ?? title, alert));
         var nodes = Adapter.ToNodes(CoreMenu.Build(_ctx, _registry, input), new Adapter.Handlers(Click));
         if (int.TryParse(Environment.GetEnvironmentVariable("CALDESK_MENU_LIMIT"), out var lim)) nodes = nodes.Take(lim).ToList();
         _tray.SetMenu(nodes);

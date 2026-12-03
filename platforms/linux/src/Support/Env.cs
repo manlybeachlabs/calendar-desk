@@ -23,6 +23,9 @@ public static class Env
         }
     }
 
+    /// <summary>How the notice appears: a small window at the top right where apps may place windows (X11, KDE and wlroots through layer-shell), a desktop notification on GNOME Wayland.</summary>
+    public static bool UsesCornerWindow(SessionKind kind, bool layerShell) => kind == SessionKind.X11 || (kind is SessionKind.KdeWayland or SessionKind.OtherWayland && layerShell);
+
     /// <summary>Find a program on PATH (or in ~/.local/bin).</summary>
     public static string? Which(string name)
     {

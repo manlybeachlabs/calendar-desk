@@ -1,0 +1,7 @@
+#!/bin/sh
+set -e
+# stop a running copy so the files can go (only this program, by exact name)
+if [ "$1" = remove ] || [ "$1" = upgrade ] || [ "$1" = deconfigure ]; then
+  pkill -x calendar-desk >/dev/null 2>&1 || true
+fi
+exit 0

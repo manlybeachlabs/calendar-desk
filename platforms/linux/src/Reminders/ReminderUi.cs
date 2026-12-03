@@ -20,7 +20,7 @@ public sealed class ReminderUi
 
     public ReminderUi(Adw.Application app, ReminderActions actions) { _app = app; _a = actions; }
 
-    public bool UsesCornerWindow => Env.Session == SessionKind.X11 || (Env.Session is SessionKind.KdeWayland or SessionKind.OtherWayland && Native.LayerShellAvailable);
+    public bool UsesCornerWindow => Env.UsesCornerWindow(Env.Session, Native.LayerShellAvailable);
     public string Mode => UsesCornerWindow ? "corner window" : "desktop notification";
     public bool CoverOpen => _cover.Count > 0;
     static string JoinLabel(ReminderRow r) => r.Service != null ? $"Join {r.Service}" : "Open Event";
