@@ -27,7 +27,8 @@ enum DockIcon {
     //   3. trims the browser menus to what a calendar needs, so the Firefox settings are not mistaken for the app's settings;
     //   4. names the window and the tab "Calendar Desk" (the tab keeps the date range of the week it shows), and the app itself
     //      "Calendar Desk" in the menu bar, the Dock and Cmd-Tab (the name macOS keeps for a running app, set from inside it);
-    //   5. adds a short note inside the "Touch your security key" popup that says how to sign in without a security key.
+    //   5. adds a short note inside the "Touch your security key" popup that says how to sign in without a security key, and what
+    //      Calendar Desk is doing about passkeys (from passkey-note.txt next to this file, which Calendar Desk keeps current).
     const { setInterval, setTimeout } = ChromeUtils.importESModule("resource://gre/modules/Timer.sys.mjs");
     const APP = "Calendar Desk";
     const SETTINGS = "Settings & More…";
@@ -372,8 +373,11 @@ enum DockIcon {
     // When a page asks for a passkey, this window can only offer Firefox's "Touch your security key" popup: passkeys saved in
     // iCloud Keychain or on a phone need an Apple permission that only Mozilla's own signed Firefox carries, and the Firefox inside
     // this app is re-signed by firefoxpwa (docs/troubleshooting.md). So the popup gets a short, calm note that says the way out.
+    // When Calendar Desk is fetching Mozilla's Firefox, or it is ready and this window must restart, passkey-note.txt says so (read
+    // each time the popup shows; without the file this default stays).
     const PASSKEY_HINT = "Passkeys saved on this Mac or your phone can't be used in this window yet. No security key? Click Cancel, " +
       "then \u201cTry another way\u201d on the sign-in page to use your password or your phone.";
+    const passkeyNotePath = () => PathUtils.join(Services.dirsvc.get("ProfD", Ci.nsIFile).path, "chrome", "user", "passkey-note.txt");
     function passkeyHint(win) {
       try {
         const panel = win.PopupNotifications && win.PopupNotifications.panel;
@@ -391,6 +395,7 @@ enum DockIcon {
               line.textContent = PASSKEY_HINT;
               line.setAttribute("style", "margin-block-start: 8px; max-width: 26em; opacity: 0.85;");
               body.appendChild(line);
+              IOUtils.readUTF8(passkeyNotePath()).then((t) => { if (t && t.trim()) line.textContent = t.trim().slice(0, 600); }).catch(() => {});
             }
           } catch (_) {}
         };

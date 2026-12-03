@@ -40,6 +40,35 @@ start (with the engine version).
 - Existing users (update from 0.2.0): Calendar Desk, on its real launch with the Calendar app set up and no usable engine,
   downloads the disk image in the background (at most one try per hour, logged in `engine.log` in the settings folder) and
   installs it. Until then the window opens as today.
+- The fetch state (`engine-fetch.txt` in the settings folder): the last attempt, the last good check (0 = none yet; it is not a
+  progress), "1" when the last attempt failed, a refused version, the process number of the Calendar Desk whose attempt is
+  running, and why the last attempt failed. An attempt is marked running, not failed, while it runs: when Calendar Desk is quit
+  or updated during it (closing the Calendar window quits it too), the next start sees the attempt cut off and tries again at
+  once, resuming the bytes on disk. 0.2.1 marked every attempt failed before it began and then waited a day, so a quit during
+  the download left people without passkeys for a day (the owner's Mac, 3 Dec: the whole disk image was on disk, never
+  installed); a "failed" in a 0.2.1 file is therefore tried again at once. A real failure with no engine waits an hour.
+- The download is a child of Calendar Desk that ends when Calendar Desk quits; one left running by an older version is stopped
+  first. A stall of a minute ends the try (no hang). The menu shows its progress, or the failure in plain words with
+  **Download Firefox from Mozilla Again**.
+
+### Moving a running window onto the engine
+
+- When the engine is ready (or an update waits in `Firefox.app.next`) and the Calendar window runs on firefoxpwa's engine,
+  Calendar Desk asks once per engine version: "Turn on passkeys in the Calendar window?" with **Restart Window** and
+  **Later**. It never closes the window without asking. After Later, the menu keeps **Restart Calendar Window to Turn On
+  Passkeys**.
+- The restart asks the window to quit as Cmd-Q does and starts it again through the usual cold start (which swaps a waiting
+  update in). The tabs come back by themselves: the profile has `browser.startup.page = 3` (set up since 0.2.0). Same profile,
+  so the Google sign-in stays. The window's quit hook asks Calendar Desk to quit too; during the restart that one request (a plain quit from another program) is refused; a logout, restart or shutdown and
+  Calendar Desk's own quit (Sparkle, Quit) are not. A plain quit from Activity Monitor or a script during those 60 s is refused
+  too (it cannot be told from the hook's).
+- macOS checks a newly copied app at its first start (Gatekeeper; 86 to 141 s for Mozilla's Firefox on a Mac mini, 3 Dec), and
+  the window waited that long. So after installing, Calendar Desk runs the new Firefox once with `--version` in the background
+  (still "checking" in the menu) and only then asks; the check stays valid when `Firefox.app.next` is moved into place.
+- The "Touch your security key" note says what is going on: downloading (with the percent), the download failed (why, and
+  the menu item to try again), or ready (restart this window). Calendar Desk keeps `chrome/user/passkey-note.txt` in the
+  profile current; the window's script reads it each time the popup shows (a window started by an older version shows the
+  old note until it restarts).
 - `CalendarDesk --install-engine [--from <dmg>]` and `CalendarDesk --engine-status` are also there by hand.
 
 ### How the Calendar window starts with it
@@ -96,7 +125,10 @@ without breaking Mozilla's signature; the boot script renames the running app in
 `CalendarDesk --engine-table` prints the route decisions (engine / firefoxpwa and why) for: no engine, ready, older than the
 profile, failed marker, running already, unverified. `--engine-seal-check` parsing is tested on recorded codesign output (pass:
 only our three files added; fail: a modified file, a missing file, a fourth added file, another Team ID). `--engine-loader-script`
-prints the app-file starter. Version comparison and `compatibility.ini` parsing have golden lines.
+prints the app-file starter. Version comparison and `compatibility.ini` parsing have golden lines. `--engine-switch-table` prints
+the passkey state, its menu row and popup note per case, and the restart question;
+`--engine-fetch-due` says whether the background fetch would try now from the real state file (the tests replay the owner's
+file of 3 Dec).
 
 ## Real-app proof
 
