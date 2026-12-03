@@ -43,7 +43,8 @@ public static class DesktopDark
             if (scheme == "prefer-dark") return true;
             if (scheme == "prefer-light") return false;
             // a theme name says "dark" only on desktops that choose their look by theme: not GNOME (its colour scheme answers) and not KDE (kdeglobals)
-            if (!d.Contains("GNOME") && !d.Contains("KDE"))
+            var first = d.Split(':')[0];
+            if (first is not ("GNOME" or "UBUNTU" or "POP" or "GNOME-CLASSIC" or "GNOME-FLASHBACK" or "KDE"))
             {
                 if (ThemeNameIsDark(Get("org.cinnamon.desktop.interface", "gtk-theme"))) return true;
                 if (ThemeNameIsDark(Get("org.gnome.desktop.interface", "gtk-theme"))) return true;

@@ -38,10 +38,10 @@ public static class DateIcon
         return sb.ToString();
     }
 
-    static volatile bool _invalidated;
+    static int _invalidated;
     /// <summary>Tell the running app to look at the Calendar window and write the icon again (after a set-up).</summary>
-    public static void Invalidate() => _invalidated = true;
-    public static bool TakeInvalidated() { var v = _invalidated; _invalidated = false; return v; }
+    public static void Invalidate() => Interlocked.Exchange(ref _invalidated, 1);
+    public static bool TakeInvalidated() => Interlocked.Exchange(ref _invalidated, 0) == 1;
 
     static string DataHome => Environment.GetEnvironmentVariable("XDG_DATA_HOME") is { Length: > 0 } c ? c : Path.Combine(Env.Home, ".local/share");
 
@@ -99,10 +99,10 @@ public static class DateIcon
                     File.WriteAllLines(tmp, File.ReadAllLines(desktopFile).Select(l => l.StartsWith("Icon=") ? wantLine : l));
                     File.Move(tmp, desktopFile, true);
                 }
-                File.SetLastWriteTimeUtc(desktopFile, now);      // the taskbar re-reads the app entry
             }
             foreach (var f in stale) try { File.Delete(f); } catch { }   // after the .desktop file names the new picture
             Directory.SetLastWriteTimeUtc(hicolor, now);         // the icon theme folder: the theme looks again
+            if (File.Exists(desktopFile)) File.SetLastWriteTimeUtc(desktopFile, DateTime.UtcNow);   // last: the taskbar re-reads the app entry (the order was measured)
             Nudge(way);
             return true;
         }

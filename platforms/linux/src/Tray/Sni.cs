@@ -261,7 +261,7 @@ public sealed class StatusNotifier : IDisposable
                 case "GetLayout":
                 {
                     int parent = r.ReadInt32(); int depth = r.ReadInt32();
-                    var by = _s._byId; var rev = _s._revision;
+                    var rev = _s._revision; var by = _s._byId;
                     var w = ctx.CreateReplyWriter("u(ia{sv}av)");
                     w.WriteUInt32(rev);
                     _s.WriteLayoutItem(ref w, by, parent == 0 ? 0 : parent, depth == 0 ? 0 : -1);

@@ -91,9 +91,9 @@ public sealed class CalendarDeskApp
         var date = _ctx.Now.Date; var dark = IsDarkDesktop();
         var now = DateTime.UtcNow;
         var changed = _iconDone != (date, dark);
+        if (DateIcon.TakeInvalidated()) { _iconSite = null; _iconSiteLook = DateTime.MinValue; changed = true; }   // the Calendar window was set up again
         if (!changed && (now - _iconCheck).TotalSeconds < 60) return;   // otherwise look again once a minute: firefoxpwa may write its own icon files again
         _iconCheck = now;
-        if (DateIcon.TakeInvalidated()) { _iconSite = null; _iconSiteLook = DateTime.MinValue; changed = true; }   // the Calendar window was set up again
         if (_iconSite == null || (now - _iconSiteLook).TotalSeconds >= 60)
         {
             if (_iconSite == null && (now - _iconSiteLook).TotalSeconds < 15) return;
