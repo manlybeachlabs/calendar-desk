@@ -584,18 +584,16 @@ func loginStartsWindowApp(_ reason: LaunchReason, calendarAppSetUp: Bool) -> Boo
 func startCalendarAppHidden() {
     if let log = openLogFile() { appendOpenLog("start calendar-app hidden", to: log); return }
     guard let site = calendarSite(), runningPID(siteID: site.id) == nil else { return }
-    // With the engine (or an app file whose starter is ours) the app file is not used: its starter opens Calendar Desk, which is already here.
-    // The engine is started directly and hidden as soon as its window shows (a request to hide, which macOS may ignore: the window may then show).
-    let appFile = calendarAppFile(name: site.name)
-    if Engine.coldRouteUsesEngine() || appFile.map(Engine.starterIsOurs) == true {
-        guard let bin = firefoxPWAPath() else { return }
-        DispatchQueue.global(qos: .utility).async { Engine.coldStart(site: site, bin: bin, url: nil, hide: true) }
-        return
+    // Started directly, never through the app file (its starter may be ours and open Calendar Desk again), and through the same gate as
+    // every other start, so a click on the menu during it cannot start a second copy. The window is hidden as soon as it shows (a request
+    // to hide, which macOS may ignore: the window may then show).
+    guard let bin = firefoxPWAPath() else { return }
+    DispatchQueue.global(qos: .utility).async {
+        gatedOpen(url: nil, appUp: { runningPID(siteID: site.id).map { calendarWindowState(pid: $0) == .visible } ?? false }) {
+            Engine.coldStart(site: site, bin: bin, url: nil, hide: true)
+            return true
+        }
     }
-    guard let app = appFile else { return }
-    let c = NSWorkspace.OpenConfiguration()
-    c.activates = false; c.hides = true
-    NSWorkspace.shared.openApplication(at: app, configuration: c) { _, _ in }
 }
 
 // MARK: - The small menu of Settings and Welcome

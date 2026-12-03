@@ -25,6 +25,26 @@ usable yes, attempt never, check never: fetch
 usable yes, attempt 4000 s ago, check 4000 s ago: wait
 usable yes, attempt 4000 s ago, check 90000 s ago: fetch
 usable yes, attempt 90000 s ago, check 90000 s ago: fetch
+# background fetch after a failed attempt (engine usable, seconds since it, last check)
+usable no, failed attempt 600 s ago: wait
+usable no, failed attempt 7200 s ago: wait
+usable no, failed attempt 90000 s ago: fetch
+usable yes, failed attempt 7200 s ago: wait
+usable yes, failed attempt 90000 s ago: fetch
+# a version that was refused
+offered 151.0, refused 151.0: do not download
+offered 151.0.1, refused 151.0: download
+offered 151.0, refused none: download
+Mozilla's copy was not accepted: the sig: refused
+Mozilla's signature is not untouched: un: refused
+download failed: not a refusal
+copying the engine failed: not a refusal
+# entitlement (plist)
+true: yes
+false: no
+string true: no
+missing: no
+not a plist: no
 # the running Calendar window
 /tmp/e/Firefox.app/Contents/MacOS/firefox -> engine: open the page with the engine
 /opt/homebrew/Cellar/x/runtime/Firefox.app/Contents/MacOS/firefox -> firefoxpwa: --direct-launch

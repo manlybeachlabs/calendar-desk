@@ -1,0 +1,2 @@
+com.manlybeachlabs.calendar: const BUNDLE_ID = "com.manlybeachlabs.calendar";
+com.example.test-copy: const BUNDLE_ID = "com.example.test-copy";

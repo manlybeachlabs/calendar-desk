@@ -10,8 +10,12 @@ import Cocoa
 
 enum DockIcon {
     /// The script. Plain words in the comments: it is the one piece of code Calendar Desk puts inside another program.
-    static var script: String {
-        scriptTemplate.replacingOccurrences(of: #"const BUNDLE_ID = "com.manlybeachlabs.calendar";"#, with: "const BUNDLE_ID = \(jsonString(Requirements.bundleID));")   // a test copy with another id reaches only itself
+    static var script: String { script(bundleID: Requirements.bundleID) }
+    /// The script for one bundle id (a test copy with another id reaches only itself). Stops loudly if the line to change is gone.
+    static func script(bundleID: String) -> String {
+        let line = #"const BUNDLE_ID = "com.manlybeachlabs.calendar";"#
+        precondition(scriptTemplate.contains(line), "the BUNDLE_ID line of the boot script is gone")
+        return scriptTemplate.replacingOccurrences(of: line, with: "const BUNDLE_ID = \(jsonString(bundleID));")
     }
     static let scriptTemplate = #"""
     // Calendar Desk: makes this Calendar app feel like its own app.

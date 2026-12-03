@@ -1,5 +1,6 @@
 import Cocoa
 import Darwin
+import Security
 
 // MARK: - The passkey engine: Mozilla's own Firefox, used for the Calendar window
 // Firefox uses macOS passkeys only when its program carries Apple's entitlement, which Mozilla's signature holds. firefoxpwa patches and
@@ -11,6 +12,9 @@ enum Engine {
     static let teamID = "43AQ936H96"
     static let identifier = "org.mozilla.firefox"
     static let entitlement = "com.apple.developer.web-browser.public-key-credential"
+    /// Mozilla's designated requirement: Apple's anchor, a Developer ID leaf, Mozilla's team and Mozilla's identifier. The text
+    /// "Team ID = x" printed by `codesign -dv` can be written into any ad hoc signature; this is checked against Apple's chain.
+    static let requirement = #"anchor apple generic and certificate leaf[field.1.2.840.113635.100.6.1.13] exists and certificate leaf[subject.OU] = "43AQ936H96" and identifier "org.mozilla.firefox""#
     static let mozURL = "https://download.mozilla.org/?product=firefox-latest-ssl&os=osx"
 
     /// firefoxpwa 2.20.1's `userchrome/runtime/_autoconfig.cfg` (MPL-2.0), byte for byte: loads the web app code from the profile.
@@ -67,6 +71,15 @@ func engineSealCheck(_ text: String, appPath: String) -> SealResult {
     }
     let missing = Engine.ourFiles.map { $0.path }.filter { !added.contains($0) }
     return missing.isEmpty ? SealResult(ok: true, why: "only our 3 files added") : SealResult(ok: false, why: "our file not listed: " + missing.joined(separator: ", "))
+}
+
+/// Pure. True only when the entitlements (the plist `codesign -d --entitlements - --xml` prints, other text around it is ignored)
+/// hold the key with the boolean value true: a string "true", false or a missing key is not enough.
+func entitlementIsTrue(_ text: String, key: String = Engine.entitlement) -> Bool {
+    guard let a = text.range(of: "<?xml"), let b = text.range(of: "</plist>", range: a.lowerBound..<text.endIndex),
+          let plist = try? PropertyListSerialization.propertyList(from: Data(text[a.lowerBound..<b.upperBound].utf8), options: [], format: nil) as? [String: Any]
+    else { return false }
+    return (plist[key] as? Bool) == true
 }
 
 /// Pure. `Identifier=` and `TeamIdentifier=` from `codesign -dv` text.
@@ -136,13 +149,20 @@ func engineRoute(_ f: EngineFacts) -> (useEngine: Bool, reason: String) {
     return (true, lead + "ready, version \(v)" + old + tail)
 }
 
-/// Pure. When the background fetch may try: at most one attempt an hour; while there is no usable engine every hour, otherwise once a day.
-func engineFetchDue(engineUsable: Bool, lastAttempt: Date?, lastCheck: Date?, now: Date) -> Bool {
-    if let a = lastAttempt, now.timeIntervalSince(a) < 3600 { return false }
+/// Pure. When the background fetch may try: at most one attempt an hour, and after a failed attempt once a day; while there is no
+/// usable engine every hour (when the last attempt went well), otherwise once a day.
+func engineFetchDue(engineUsable: Bool, lastAttempt: Date?, lastAttemptFailed: Bool = false, lastCheck: Date?, now: Date) -> Bool {
+    if let a = lastAttempt, now.timeIntervalSince(a) < (lastAttemptFailed ? 86400 : 3600) { return false }
     if !engineUsable { return true }
     guard let c = lastCheck else { return true }
     return now.timeIntervalSince(c) >= 86400
 }
+
+/// Pure. A version Mozilla's copy of which was refused (not accepted, or its seal failed) is never downloaded again.
+func engineFetchSkips(version: String, refused: String?) -> Bool { refused == version }
+
+/// Pure. True when the install refused the copy itself (not a network or disk problem).
+func engineInstallRefused(_ message: String) -> Bool { message.hasPrefix("Mozilla's") }
 
 /// Pure. The program arguments that start the web app on the engine (the same as firefoxpwa's).
 func engineArguments(siteID: String, profile: String, url: URL?) -> [String] {
@@ -171,7 +191,7 @@ func engineLoaderScript(siteID: String, firefoxpwa: String, bundleID: String) ->
     \(engineLoaderMarker): opens the Calendar window through Calendar Desk, which runs it on its Firefox engine.
     # Written by Calendar Desk. If Calendar Desk is not there, the window starts the way firefoxpwa starts it.
     open -b \(q(bundleID)) && exit 0
-    exec \(q(firefoxpwa)) site launch --direct-launch \(q(siteID)) "$@"
+    exec \(q(firefoxpwa)) site launch --direct-launch \(q(siteID)) "$@" -- --allow-downgrade
 
     """
 }
@@ -219,6 +239,24 @@ enum EngineTables {
         for (usable, att, chk) in [(false, nil, nil), (false, 600.0, nil), (false, 3700.0, nil), (true, nil, nil), (true, 4000.0, 4000.0), (true, 4000.0, 90000.0), (true, 90000.0, 90000.0)] as [(Bool, Double?, Double?)] {
             let d = engineFetchDue(engineUsable: usable, lastAttempt: att.map { t0.addingTimeInterval(-$0) }, lastCheck: chk.map { t0.addingTimeInterval(-$0) }, now: t0)
             out.append("usable \(usable ? "yes" : "no"), attempt \(att.map { "\(Int($0)) s ago" } ?? "never"), check \(chk.map { "\(Int($0)) s ago" } ?? "never"): \(d ? "fetch" : "wait")")
+        }
+        out.append("# background fetch after a failed attempt (engine usable, seconds since it, last check)")
+        for (usable, att) in [(false, 600.0), (false, 7200.0), (false, 90000.0), (true, 7200.0), (true, 90000.0)] as [(Bool, Double)] {
+            let d = engineFetchDue(engineUsable: usable, lastAttempt: t0.addingTimeInterval(-att), lastAttemptFailed: true, lastCheck: t0.addingTimeInterval(-att), now: t0)
+            out.append("usable \(usable ? "yes" : "no"), failed attempt \(Int(att)) s ago: \(d ? "fetch" : "wait")")
+        }
+        out.append("# a version that was refused")
+        for (v, r) in [("151.0", "151.0"), ("151.0.1", "151.0"), ("151.0", nil)] as [(String, String?)] {
+            out.append("offered \(v), refused \(r ?? "none"): \(engineFetchSkips(version: v, refused: r) ? "do not download" : "download")")
+        }
+        for m in ["Mozilla's copy was not accepted: the signature does not verify as Mozilla's", "Mozilla's signature is not untouched: unexpected: x", "download failed", "copying the engine failed"] {
+            out.append("\(m.prefix(40)): \(engineInstallRefused(m) ? "refused" : "not a refusal")")
+        }
+        out.append("# entitlement (plist)")
+        func ent(_ v: String) -> String { "Executable=/x\n<?xml version=\"1.0\" encoding=\"UTF-8\"?><!DOCTYPE plist PUBLIC \"-//Apple//DTD PLIST 1.0//EN\" \"http://www.apple.com/DTDs/PropertyList-1.0.dtd\"><plist version=\"1.0\"><dict>\(v)</dict></plist>\n" }
+        let k = "<key>\(Engine.entitlement)</key>"
+        for (name, text) in [("true", ent(k + "<true/>")), ("false", ent(k + "<false/>")), ("string true", ent(k + "<string>true</string>")), ("missing", ent("<key>other</key><true/>")), ("not a plist", "nothing")] {
+            out.append("\(name): \(entitlementIsTrue(text) ? "yes" : "no")")
         }
         out.append("# the running Calendar window")
         let eng = "/tmp/e/Firefox.app/Contents/MacOS/firefox"
@@ -276,13 +314,20 @@ extension Engine {
     static func quickCheck(_ app: URL) -> (version: String?, problem: String?) {
         let version = bundleVersion(app)
         guard version != nil else { return (nil, "no version in Info.plist") }
-        let id = parseCodesignIdentity(runTool("/usr/bin/codesign", ["-dv", app.path]).text)
-        if id.team != teamID { return (version, "Team ID is not \(teamID)") }
-        if id.identifier != identifier { return (version, "identifier is not \(identifier)") }
+        if !satisfiesMozillaRequirement(app) { return (version, "not signed by Mozilla (requirement not met)") }
         for f in ourFiles where !FileManager.default.fileExists(atPath: app.appendingPathComponent("Contents/Resources/" + f.path).path) {
             return (version, "\(f.path) is missing")
         }
         return (version, nil)
+    }
+
+    /// Mozilla's signature on the program itself, against Apple's chain, without looking at the resource files (a copy with our
+    /// three added files fails the seal on purpose; the seal is judged by `sealCheck`). False for an ad hoc or any other signature.
+    static func satisfiesMozillaRequirement(_ app: URL) -> Bool {
+        var code: SecStaticCode?, req: SecRequirement?
+        guard SecStaticCodeCreateWithPath(app as CFURL, [], &code) == errSecSuccess, let c = code,
+              SecRequirementCreateWithString(requirement as CFString, [], &req) == errSecSuccess, let r = req else { return false }
+        return SecStaticCodeCheckValidityWithErrors(c, SecCSFlags(rawValue: kSecCSDoNotValidateResources), r, nil) == errSecSuccess
     }
 
     static func failedMarkerVersion() -> String? {
@@ -313,10 +358,15 @@ extension Engine {
     /// Whether the engine would start the window now, without changing anything (a waiting update counts as ready).
     static func coldRouteUsesEngine() -> Bool { engineRoute(facts()).useEngine }
 
-    /// A cold start is about to happen (no window runs): a waiting update is swapped in first, then the route is decided.
-    static func coldRoute() -> (useEngine: Bool, reason: String) {
-        swapNextIfWaiting()
-        return engineRoute(facts())
+    /// The lock file: a start holds it shared from the route decision until its window is up; a swap needs it exclusively.
+    static var swapLockPath: String { Config.engineDir.appendingPathComponent(".install.lock").path }
+
+    /// The route for a cold start. `swapped`: a waiting update was swapped in (or none waits); when it could not be (the lock is held
+    /// by another start), the update does not count.
+    static func coldRoute(swapped: Bool) -> (useEngine: Bool, reason: String) {
+        var f = facts()
+        if !swapped { f.nextVersion = nil }
+        return engineRoute(f)
     }
 
     // MARK: install
@@ -346,11 +396,8 @@ extension Engine {
     /// Checks Mozilla's untouched copy: its signature, who signed it and the passkey entitlement. nil = good, else what is wrong.
     static func verifyPristine(_ app: URL) -> String? {
         guard FileManager.default.fileExists(atPath: app.appendingPathComponent("Contents/Info.plist").path) else { return "no Firefox.app there" }
-        if runTool("/usr/bin/codesign", ["--verify", "--deep", "--strict", app.path]).status != 0 { return "the signature does not verify" }
-        let id = parseCodesignIdentity(runTool("/usr/bin/codesign", ["-dv", app.path]).text)
-        if id.team != teamID { return "not signed by Mozilla's team" }
-        if id.identifier != identifier { return "not Mozilla's Firefox" }
-        if !runTool("/usr/bin/codesign", ["-d", "--entitlements", "-", "--xml", app.path]).text.contains(entitlement) { return "the passkey entitlement is missing" }
+        if runTool("/usr/bin/codesign", ["--verify", "--deep", "--strict", "-R=" + requirement, app.path]).status != 0 { return "the signature does not verify as Mozilla's" }
+        if !entitlementIsTrue(runTool("/usr/bin/codesign", ["-d", "--entitlements", "-", "--xml", app.path]).text) { return "the passkey entitlement is missing" }
         return nil
     }
 
@@ -360,7 +407,7 @@ extension Engine {
         let fm = FileManager.default
         do { try fm.createDirectory(at: Config.engineDir, withIntermediateDirectories: true) } catch { return fail("cannot create the engine folder") }
         // one install at a time (the install script, the background fetch and the command line may meet)
-        let lockFD = open(Config.engineDir.appendingPathComponent(".install.lock").path, O_CREAT | O_RDWR, 0o600)
+        let lockFD = open(Config.engineDir.appendingPathComponent(".installing.lock").path, O_CREAT | O_RDWR, 0o600)
         defer { if lockFD >= 0 { flock(lockFD, LOCK_UN); close(lockFD) } }
         if lockFD >= 0, flock(lockFD, LOCK_EX | LOCK_NB) != 0 { return (false, "another engine install is running") }
 
@@ -394,8 +441,11 @@ extension Engine {
         let seal = sealCheck(part)
         guard seal.ok else { return fail("Mozilla's signature is not untouched: \(seal.why)") }
 
+        // the swap needs the exclusive lock: a Calendar start holds it shared while it decides and starts the engine
+        let swapFD = open(swapLockPath, O_CREAT | O_RDWR, 0o600)
+        defer { if swapFD >= 0 { flock(swapFD, LOCK_UN); close(swapFD) } }
         let running = calendarSite().map { runningPID(siteID: $0.id) != nil } ?? false
-        if running {   // never under a running window: it is swapped in at the next start
+        if running || swapFD < 0 || flock(swapFD, LOCK_EX | LOCK_NB) != 0 {   // never under a running window or a starting one: swapped in at the next start
             try? fm.removeItem(at: next)
             do { try fm.moveItem(at: part, to: next) } catch { return fail("could not prepare the update") }
             log("engine \(version) prepared (Firefox.app.next); it is used at the next start of the Calendar window")
@@ -461,9 +511,17 @@ extension Engine {
     }
 
     /// A cold start (nothing runs): the engine when the route says so, else firefoxpwa's own start. Blocking; `hide` hides the window once it shows.
+    /// The swap lock is held shared from the route decision until the window is up, so an install cannot swap the engine under it.
     static func coldStart(site: (id: String, profile: URL, name: String), bin: String, url: URL?, hide: Bool = false) {
-        let route = coldRoute()
+        try? FileManager.default.createDirectory(at: Config.engineDir, withIntermediateDirectories: true)
+        let fd = open(swapLockPath, O_CREAT | O_RDWR, 0o600)
+        defer { if fd >= 0 { flock(fd, LOCK_UN); close(fd) } }
+        var swapped = false
+        if fd >= 0, flock(fd, LOCK_EX | LOCK_NB) == 0 { swapNextIfWaiting(); swapped = true }   // nobody else holds it: swap, then share
+        if fd >= 0 { flock(fd, LOCK_SH) }
+        let route = coldRoute(swapped: swapped)
         if route.useEngine {
+            let version = bundleVersion(Config.engineApp)   // read before the start: it is what is marked if this start fails
             if !DateIconKeeper.iconIsCurrent() { _ = try? DateIcon.updateCalendarAppIcon() }   // it opens showing today's date
             syncProfileFiles(profile: site.profile, firefoxpwa: bin)
             let page = (url != nil && !calendarURLIsStartPage(url)) ? url : nil   // the start page opens by itself
@@ -471,8 +529,11 @@ extension Engine {
                 if hide, let p = runningPID(siteID: site.id) { NSRunningApplication(processIdentifier: p)?.hide() }
                 return
             }
-            markFailed(version: bundleVersion(Config.engineApp))
-        }
+            // it ended with no window: but another start (the app file, a second click) may have brought one up meanwhile
+            Thread.sleep(forTimeInterval: 2)
+            if runningPID(siteID: site.id) != nil { return }
+            markFailed(version: version)
+        } else if runningPID(siteID: site.id) != nil { return }
         // the way it was before: the profile may last have been used by the newer engine, hence --allow-downgrade
         let proc = Process()
         proc.executableURL = URL(fileURLWithPath: bin)
@@ -501,9 +562,11 @@ extension Engine {
         let fm = FileManager.default
         let original = loader.appendingPathExtension("firefoxpwa")
         if !fm.fileExists(atPath: original.path), fm.fileExists(atPath: loader.path), !starterIsOurs(app) { try? fm.copyItem(at: loader, to: original) }   // kept once
-        do {
-            try Data(script.utf8).write(to: loader)
-            try fm.setAttributes([.posixPermissions: 0o755], ofItemAtPath: loader.path)
+        do {   // written aside and renamed: a start that reads the file never sees half of it
+            let tmp = loader.deletingLastPathComponent().appendingPathComponent(".loader.\(UUID().uuidString)")
+            try Data(script.utf8).write(to: tmp)
+            try fm.setAttributes([.posixPermissions: 0o755], ofItemAtPath: tmp.path)
+            if rename(tmp.path, loader.path) != 0 { try? fm.removeItem(at: tmp); throw CocoaError(.fileWriteUnknown) }
         } catch { log("could not write the app file's starter: \(error.localizedDescription)") }
     }
 
@@ -541,18 +604,20 @@ enum EngineUpdater {
             try? FileManager.default.moveItem(at: partial, to: dmg)
         }
         let r = Engine.install(from: dmg)
-        if r.ok || r.message.contains("not accepted") || r.message.contains("not untouched") { try? FileManager.default.removeItem(at: dmg) }
+        if r.ok || engineInstallRefused(r.message) { try? FileManager.default.removeItem(at: dmg) }
         return r
     }
 
-    private static func dates() -> (attempt: Date?, check: Date?) {
-        let l = ((try? String(contentsOf: stateFile, encoding: .utf8)) ?? "").split(separator: "\n").map { TimeInterval($0) }
-        func d(_ i: Int) -> Date? { i < l.count ? l[i].flatMap { $0 > 0 ? Date(timeIntervalSince1970: $0) : nil } : nil }
-        return (d(0), d(1))
+    /// The state file: line 1 the last attempt (epoch), 2 the last good check, 3 "1" when the last attempt failed, 4 a refused version.
+    private struct State { var attempt: Date?; var check: Date?; var failed = false; var refused: String? }
+    private static func load() -> State {
+        let l = ((try? String(contentsOf: stateFile, encoding: .utf8)) ?? "").components(separatedBy: "\n")
+        func d(_ i: Int) -> Date? { i < l.count ? TimeInterval(l[i]).flatMap { $0 > 0 ? Date(timeIntervalSince1970: $0) : nil } : nil }
+        return State(attempt: d(0), check: d(1), failed: l.count > 2 && l[2] == "1", refused: l.count > 3 && !l[3].isEmpty ? l[3] : nil)
     }
-    private static func save(attempt: Date?, check: Date?) {
+    private static func save(_ s: State) {
         Config.ensureDir()
-        try? "\(attempt?.timeIntervalSince1970 ?? 0)\n\(check?.timeIntervalSince1970 ?? 0)\n".write(to: stateFile, atomically: true, encoding: .utf8)
+        try? "\(s.attempt?.timeIntervalSince1970 ?? 0)\n\(s.check?.timeIntervalSince1970 ?? 0)\n\(s.failed ? "1" : "0")\n\(s.refused ?? "")\n".write(to: stateFile, atomically: true, encoding: .utf8)
     }
 
     private static let busy = NSLock()
@@ -562,14 +627,16 @@ enum EngineUpdater {
         defer { busy.unlock() }
         let f = Engine.facts()
         let usable = f.installed && f.problem == nil
-        let (att, chk) = dates()
-        guard engineFetchDue(engineUsable: usable, lastAttempt: att, lastCheck: chk, now: Date()) else { return }
-        save(attempt: Date(), check: chk)
+        var st = load()
+        guard engineFetchDue(engineUsable: usable, lastAttempt: st.attempt, lastAttemptFailed: st.failed, lastCheck: st.check, now: Date()) else { return }
+        st.attempt = Date(); st.failed = true; save(st)   // failed until it is known to have worked
         guard let l = latest() else { Engine.log("could not read the version Mozilla offers"); return }
+        if engineFetchSkips(version: l.version, refused: st.refused) { return }   // refused before: not downloaded again
         let have = [f.version, f.nextVersion].compactMap { $0 }.max { compareVersions($0, $1) < 0 }
-        if usable || f.nextVersion != nil, let h = have, compareVersions(l.version, h) <= 0 { save(attempt: Date(), check: Date()); return }
+        if usable || f.nextVersion != nil, let h = have, compareVersions(l.version, h) <= 0 { st.check = Date(); st.failed = false; save(st); return }
         let r = downloadAndInstall(l)
-        if r.ok { save(attempt: Date(), check: Date()); Engine.applyStarterAsync() }
+        if r.ok { st.check = Date(); st.failed = false; save(st); Engine.applyStarterAsync() }
+        else if engineInstallRefused(r.message) { st.refused = l.version; save(st) }
     }
 
     private static var timer: Timer?
@@ -610,7 +677,7 @@ enum EngineCommands {
             r = Engine.install(from: URL(fileURLWithPath: (p as NSString).expandingTildeInPath))
         } else if let l = EngineUpdater.latest() { r = EngineUpdater.downloadAndInstall(l) }
         else { r = (false, "could not read the version Mozilla offers"); Engine.log("install failed: " + r.message) }
-        if r.ok { Engine.applyStarterAsync(); Thread.sleep(forTimeInterval: 0.5) }
+        if r.ok { Engine.applyStarter() }
         print((r.ok ? "ok: " : "failed: ") + r.message)
         return r.ok ? 0 : 1
     }

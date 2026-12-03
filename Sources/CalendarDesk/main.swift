@@ -54,6 +54,17 @@ if CommandLine.arguments.contains("--config-dir") {   // for the tests; with --l
 }
 
 // The passkey engine (Mozilla's own Firefox): see PasskeyEngine.swift and docs/spec-passkey-engine.md
+if CommandLine.arguments.contains("--dock-hook-bundle-test") {   // the boot script follows the bundle id (a copy with another id must reach only itself)
+    for id in ["com.manlybeachlabs.calendar", "com.example.test-copy"] {
+        let l = DockIcon.script(bundleID: id).split(separator: "\n").filter { $0.contains("BUNDLE_ID =") }
+        print("\(id): \(l.map { $0.trimmingCharacters(in: .whitespaces) }.joined(separator: " | "))")
+    }
+    exit(0)
+}
+if let i = CommandLine.arguments.firstIndex(of: "--engine-check-app") {   // the signature check on one Firefox.app (program only, resources not judged)
+    let a = URL(fileURLWithPath: CommandLine.arguments.dropFirst(i + 1).first ?? "")
+    print("mozilla requirement: \(Engine.satisfiesMozillaRequirement(a) ? "met" : "NOT met")"); exit(0)
+}
 if CommandLine.arguments.contains("--engine-table") { EngineTables.table().forEach { print($0) }; exit(0) }
 if CommandLine.arguments.contains("--engine-pure-table") { EngineTables.pureTable().forEach { print($0) }; exit(0) }
 if CommandLine.arguments.contains("--engine-status") { EngineCommands.status().forEach { print($0) }; exit(0) }

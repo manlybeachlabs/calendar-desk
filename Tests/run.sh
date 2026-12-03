@@ -229,6 +229,7 @@ check rename-table          "$BIN" --rename-table
 check launch-table          "$BIN" --launch-table
 
 # The passkey engine (Mozilla's own Firefox, see docs/spec-passkey-engine.md): decisions only, no engine is installed or started.
+check dock-hook-bundle-id   "$BIN" --dock-hook-bundle-test            # the boot script follows the bundle id; stops loudly when its line is gone
 check engine-table          "$BIN" --engine-table
 check engine-pure-table     "$BIN" --engine-pure-table                    # version compare, compatibility.ini, download address, fetch timing, warm path
 engine_seal_cases() {   # recorded codesign output (Tests/fixtures/engine-seal-*.txt)
