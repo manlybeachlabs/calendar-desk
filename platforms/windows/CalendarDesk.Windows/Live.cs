@@ -122,7 +122,7 @@ public sealed class BrowserSessionProvider : IEventProvider
 
     public static SessionCookies ReadSessionCookies(string profile)
     {
-        var tmp = Path.Combine(Path.GetTempPath(), "manly-calendar-" + Guid.NewGuid().ToString("N"));
+        var tmp = Path.Combine(Path.GetTempPath(), "calendar-desk-cookies-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(tmp);
         try
         {

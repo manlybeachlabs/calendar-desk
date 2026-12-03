@@ -20,6 +20,7 @@ public static class Program
     static AppModel _model = null!;
     static ReminderCenter _rc = null!;
     static TrayController _tray = null!;
+    static DateIconService _dateIcon = null!;
     static System.Windows.Application _app = null!;
 
     [STAThread]
@@ -27,6 +28,13 @@ public static class Program
     {
         var started = SafeStartTime();
         if (args.Contains("--menu")) return TextMenu();
+        if (Array.IndexOf(args, "--date-icon") is var di && di >= 0 && di + 3 < args.Length)   // --date-icon <out.png|out.ico> <yyyy-MM-dd> <light|dark> [size]
+        {
+            var d = DateTime.Parse(args[di + 2], System.Globalization.CultureInfo.InvariantCulture); bool dk = args[di + 3] == "dark";
+            File.WriteAllBytes(args[di + 1], args[di + 1].EndsWith(".ico") ? DateIcon.Ico(d, dk) : DateIcon.Png(DateIcon.Render(d, dk, di + 4 < args.Length ? int.Parse(args[di + 4]) : 256)));
+            return 0;
+        }
+        if (Array.IndexOf(args, "--icon-spike") is var sp && sp >= 0 && sp + 3 < args.Length) return IconSpike(args[sp + 1], DateTime.Parse(args[sp + 2], System.Globalization.CultureInfo.InvariantCulture), args[sp + 3] == "dark", args.Contains("--hold"));
         if (args.Contains("--uninstall-cleanup")) { var m0 = new AppModel(); Pwa.UninstallCleanup(m0.Pwa, m0.Ctx); return 0; }
 
         using var mutex = new Mutex(true, MutexName, out bool first);
@@ -57,16 +65,18 @@ public static class Program
         var poll = new DispatcherTimer { Interval = RefreshGate.TimerInterval }; poll.Tick += (_, _) => _model.Poll(RefreshGate.Trigger.Timer); poll.Start();
         var title = new DispatcherTimer { Interval = TimeSpan.FromSeconds(20) }; title.Tick += (_, _) => _tray.Refresh(); title.Start();
         _rc.Start();
+        _dateIcon = new DateIconService(_model); _dateIcon.Start();
+        _model.Pwa.SetUpFinished += _dateIcon.Refresh;
         Listen(MutexName + ".Open", () => _model.Pwa.OpenInCalendarApp(null));
         Listen(MutexName + ".Settings", ShowSettings);
-        Microsoft.Win32.SystemEvents.PowerModeChanged += (_, e) => { if (e.Mode == Microsoft.Win32.PowerModes.Resume) _app.Dispatcher.BeginInvoke(() => { _rc.Evaluate(); var once = new DispatcherTimer(DispatcherPriority.Background, _app.Dispatcher) { Interval = TimeSpan.FromSeconds(5) }; once.Tick += (_, _) => { once.Stop(); _model.Poll(RefreshGate.Trigger.Setup); }; once.Start(); }); };
+        Microsoft.Win32.SystemEvents.PowerModeChanged += (_, e) => { if (e.Mode == Microsoft.Win32.PowerModes.Resume) _app.Dispatcher.BeginInvoke(() => { _rc.Evaluate(); _dateIcon.Changed(); var once = new DispatcherTimer(DispatcherPriority.Background, _app.Dispatcher) { Interval = TimeSpan.FromSeconds(5) }; once.Tick += (_, _) => { once.Stop(); _model.Poll(RefreshGate.Trigger.Setup); }; once.Start(); }); };
         Microsoft.Win32.SystemEvents.SessionSwitch += (_, e) =>
         {
             if (e.Reason == Microsoft.Win32.SessionSwitchReason.SessionLock) _rc.Situation = _rc.Situation with { DisplayAsleep = true };
-            else if (e.Reason == Microsoft.Win32.SessionSwitchReason.SessionUnlock) _rc.Situation = _rc.Situation with { DisplayAsleep = false };
+            else if (e.Reason == Microsoft.Win32.SessionSwitchReason.SessionUnlock) { _rc.Situation = _rc.Situation with { DisplayAsleep = false }; _app.Dispatcher.BeginInvoke(_dateIcon.Changed); }
             _app.Dispatcher.BeginInvoke(() => _rc.Evaluate());
         };
-        Microsoft.Win32.SystemEvents.UserPreferenceChanged += (_, _) => _app.Dispatcher.BeginInvoke(_tray.Refresh);
+        Microsoft.Win32.SystemEvents.UserPreferenceChanged += (_, _) => _app.Dispatcher.BeginInvoke(() => { _tray.Refresh(); _dateIcon.Refresh(); });
 
         if (args.Contains("--backdrop")) Capturer.Backdrop(args.Contains("--dark") || Theme.AppsDark);
         var setUp = !_model.SetUpPending;
@@ -78,6 +88,38 @@ public static class Program
         int ci = Array.IndexOf(args, "--capture");
         if (ci >= 0 && ci + 2 < args.Length) Capturer.Schedule(_app, _model, _rc, _tray, args[ci + 1], args[ci + 2], ci + 3 < args.Length && int.TryParse(args[ci + 3], out var d) ? d : 1500, args.Contains("--dark"));
         _app.Run();
+        return 0;
+    }
+
+    /// <summary>Developer check of the date icon on the Calendar window of the test setup: --icon-spike link|window|overlay|clear|info yyyy-MM-dd light|dark [--hold].</summary>
+    static int IconSpike(string mode, DateTime date, bool dark, bool hold)
+    {
+        var m = new AppModel(); var site = m.Pwa.Site(); if (site == null) { Console.WriteLine("no Calendar window set up"); return 2; }
+        var wins = WindowIcon.FindWindows(site.Value.Id); var sw = Stopwatch.StartNew();
+        Console.WriteLine($"site {site.Value.Id}; windows {wins.Count}; links {string.Join(" | ", WindowIcon.LinksOf(site.Value.Id))}");
+        foreach (var w in wins) Console.WriteLine($"  hwnd {w} title \"{WindowIcon.TitleOf(w)}\"");
+        if (mode == "info") foreach (var l in Directory.EnumerateFiles(Environment.GetFolderPath(Environment.SpecialFolder.Programs), "Calendar*.lnk")) { var r = WindowIcon.ReadLink(l); Console.WriteLine($"  {l}: aumid {r.Aumid} args {r.Args} icon {r.Icon},{r.Index}"); }
+        var keep = new List<IntPtr>();
+        switch (mode)
+        {
+            case "link":
+                var dir = Path.Combine(m.Ctx.ConfigDir, "icons"); Directory.CreateDirectory(dir);
+                var ico = Path.Combine(dir, $"date-{date:yyyy-MM-dd}-{(dark ? "dark" : "light")}.ico"); File.WriteAllBytes(ico, DateIcon.Ico(date, dark));
+                foreach (var l in WindowIcon.LinksOf(site.Value.Id)) { WindowIcon.SetLinkIcon(l, ico); Console.WriteLine("  icon of " + Path.GetFileName(l) + " -> " + ico); }
+                WindowIcon.NotifyIconsChanged(); break;
+            case "window":
+                foreach (var w in wins) { var (b, s) = WindowIcon.SetWindowIcon(w, sz => DateIcon.Png(DateIcon.Render(date, dark, sz))); keep.Add(b); keep.Add(s); Console.WriteLine("  window icon set on " + w); }
+                break;
+            case "overlay":
+                var small = WindowIcon.HIcon(DateIcon.Png(DateIcon.Render(date, dark, 32))); keep.Add(small);
+                foreach (var w in wins) Console.WriteLine($"  overlay on {w}: HRESULT 0x{WindowIcon.SetOverlay(w, small, $"{date:ddd d}"):X8}");
+                break;
+            case "clear":
+                foreach (var w in wins) Console.WriteLine($"  overlay cleared on {w}: HRESULT 0x{WindowIcon.SetOverlay(w, IntPtr.Zero, ""):X8}");
+                break;
+        }
+        Console.WriteLine($"done in {sw.ElapsedMilliseconds} ms");
+        if (hold) Thread.Sleep(60_000);
         return 0;
     }
 

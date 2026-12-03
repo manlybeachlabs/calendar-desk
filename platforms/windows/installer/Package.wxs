@@ -20,15 +20,19 @@
         <Directory Id="INSTALLFOLDER" Name="Calendar Desk" />
       </Directory>
     </StandardDirectory>
-    <StandardDirectory Id="ProgramMenuFolder" />
+    <StandardDirectory Id="ProgramMenuFolder">
+      <!-- its own Start menu folder: the Calendar window (made at Welcome) has the entry "Calendar Desk" in the main list -->
+      <Directory Id="StartFolder" Name="Calendar Desk" />
+    </StandardDirectory>
 
     <ComponentGroup Id="AppFiles" Directory="INSTALLFOLDER">
       <Files Include="$(var.Source)\**" />
     </ComponentGroup>
 
     <!-- Start menu entry, and the cleanup of what the app itself writes outside its folder (the "Open at login" entry) -->
-    <Component Id="StartMenu" Directory="ProgramMenuFolder">
+    <Component Id="StartMenu" Directory="StartFolder">
       <Shortcut Id="StartMenuShortcut" Name="Calendar Desk" Description="Calendar Desk" Target="[INSTALLFOLDER]CalendarDesk.exe" WorkingDirectory="INSTALLFOLDER" Icon="CalendarDesk.ico" />
+      <RemoveFolder Id="RemoveStartFolder" On="uninstall" />
       <RegistryValue Root="HKCU" Key="Software\Manly Beach Labs\Calendar Desk" Name="installed" Type="integer" Value="1" KeyPath="yes" />
       <RemoveRegistryValue Root="HKCU" Key="Software\Microsoft\Windows\CurrentVersion\Run" Name="CalendarDesk" />
       <RemoveRegistryKey Root="HKCU" Key="Software\Manly Beach Labs\Calendar Desk" Action="removeOnUninstall" />

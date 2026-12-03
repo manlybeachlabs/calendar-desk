@@ -5,7 +5,7 @@ namespace CalendarDesk.Core;
 /// <summary>What the tray item shows: tooltip text next to the calendar mark, or, with no meeting left today, no text and the idle symbol.</summary>
 public sealed record BarLook(string Text, string Symbol, string? Tooltip, string Spoken = "Calendar Desk");
 
-public enum MenuAction { None, OpenEvent, Join, OpenLink, OpenCalendar, Refresh, SignIn, TurnOnLive, Settings, Quit }
+public enum MenuAction { None, OpenEvent, Join, OpenLink, OpenCalendar, Refresh, SignIn, TurnOnLive, CheckForUpdates, Settings, Quit }
 
 /// <summary>One row of the tray menu. The same model drives the native Windows context menu and the text the golden files check.</summary>
 public sealed class MenuEntry
@@ -95,9 +95,10 @@ public static class MenuBuilder
         _ => Array.Empty<MenuEntry>(),
     };
 
-    /// <summary>The end of every menu: Settings &amp; More… and Quit, with the three Manly Beach Labs links between them.</summary>
+    /// <summary>The end of every menu: Check for Updates…, Settings &amp; More… and Quit, with the three Manly Beach Labs links between them.</summary>
     static IEnumerable<MenuEntry> Footer()
     {
+        yield return new MenuEntry { Title = "Check for Updates…", Action = MenuAction.CheckForUpdates, Icon = "arrow.triangle.2.circlepath" };
         yield return new MenuEntry { Title = "Settings & More…", Key = ",", Action = MenuAction.Settings, Icon = "gearshape" };
         yield return Sep();
         foreach (var (title, icon, url) in new[]

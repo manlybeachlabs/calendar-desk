@@ -23,7 +23,11 @@ public sealed class Pwa
     /// <summary>SHA-256 of that .msi as GitHub publishes it for the release asset.</summary>
     public const string PinnedMsiSha256 = "08d7bf5809ab897eb4946400cc509cdde417d7781396d00bf21307e16863753b";
     public const string StartUrl = "https://calendar.google.com/calendar/u/0/r";
-    public const string AppName = "Calendar Desk Calendar";   // not the product name itself: the Start menu entry of the tray app is "Calendar Desk"
+    /// <summary>The Calendar window's name: its title bar and taskbar button read exactly this (never "Mozilla Firefox").</summary>
+    public const string AppName = "Calendar Desk";
+    /// <summary>The name of the first test builds: a web app with this name is still ours.</summary>
+    public const string LegacyAppName = "Calendar Desk Calendar";
+    public event Action? SetUpFinished;
 
     readonly CoreContext _ctx;
     public Pwa(CoreContext ctx) { _ctx = ctx; }
@@ -65,7 +69,7 @@ public sealed class Pwa
         if (File.Exists(OwnSiteFile) && FindSite(File.ReadAllText(OwnSiteFile).Trim(), null) is { } known) return known;
         // an older install (before the id was kept): the one web app that carries our name, only when Welcome installed firefoxpwa
         if (Env.Get("NEXTCAL_PWA_DIR") == null && !InstalledByUs) return null;
-        if (FindSite(null, AppName) is { } adopt)
+        if ((FindSite(null, AppName) ?? FindSite(null, LegacyAppName)) is { } adopt)
         {
             try { Directory.CreateDirectory(_ctx.ConfigDir); File.WriteAllText(OwnSiteFile, adopt.Id + "\n"); } catch (IOException) { }
             return adopt;
@@ -192,6 +196,7 @@ public sealed class Pwa
     public static readonly (string Key, string Value, string Why)[] Prefs =
     {
         ("firefoxpwa.enableTabsMode", "true", "tab bar"),
+        ("firefoxpwa.dynamicWindowTitle", "false", "the window title is always the app name, never the page title followed by the browser name"),
         ("firefoxpwa.linksTarget", "3", "links open in a new tab"),
         ("firefoxpwa.launchType", "1", "pages opened from the tray use a new tab of the running window"),
         ("browser.warnOnQuitShortcut", "false", "Ctrl+Q quits without asking \"Quit Firefox?\""),
@@ -271,6 +276,7 @@ public sealed class Pwa
             }
         }
         log("Done.");
+        SetUpFinished?.Invoke();
     }
 
     /// <summary>Ends the headless first start: only Firefox processes of this site (their command line carries FFPWA-&lt;site id&gt;).</summary>
@@ -367,7 +373,7 @@ public sealed class Pwa
         return false;
     }
 
-    static string CommandLineOf(Process p)
+    internal static string CommandLineOf(Process p)
     {
         // read through the Windows management interface: the plain Process class does not expose the command line
         using var searcher = new System.Management.ManagementObjectSearcher($"SELECT CommandLine FROM Win32_Process WHERE ProcessId = {p.Id}");
