@@ -34,6 +34,9 @@ public sealed class StatusNotifier : IDisposable
     TrayLook _look = new("calendar-desk-symbolic", "", "Calendar Desk", false);
     List<MenuNode> _menu = new();
     Dictionary<int, MenuNode> _byId = new();
+    Dictionary<int, MenuNode> _prevById = new();   // the layout before, for clicks that were sent before the host saw the new one
+    int _nextId = 1;
+    MenuNode? Find(int id) => _byId.TryGetValue(id, out var n) ? n : _prevById.TryGetValue(id, out var o) ? o : null;
     uint _revision = 1;
     string _menuSig = "";
     readonly SynchronizationContext _ui;
@@ -115,10 +118,12 @@ public sealed class StatusNotifier : IDisposable
     public void SetMenu(List<MenuNode> items)
     {
         var sig = string.Join("\n", items.Select(n => $"{n.Separator}|{n.Label}|{n.Enabled}|{n.IconName}|{n.Checked}"));
-        var by = new Dictionary<int, MenuNode>(); int id = 1;
-        foreach (var n in items) by[id++] = n;
-        _menu = items; _byId = by;           // replaced as a whole: a layout request in flight keeps the old one
-        if (sig == _menuSig) return;         // nothing changed: no layout signal (the host would ask again)
+        if (sig == _menuSig) { _menu = items; var same = new Dictionary<int, MenuNode>(); int k = 0; foreach (var key in _byId.Keys.OrderBy(x => x)) same[key] = items[k++]; _byId = same; return; }   // nothing changed: same ids, no layout signal (the host would ask again)
+        // a changed layout gets new ids that were never used before: a host that keeps items by id (the GNOME AppIndicator extension) then drops the old rows
+        // instead of showing them next to the new ones
+        var by = new Dictionary<int, MenuNode>();
+        foreach (var n in items) by[_nextId++] = n;
+        _prevById = _byId; _menu = items; _byId = by;           // replaced as a whole: a layout request in flight keeps the old one
         _menuSig = sig; _revision++;
         if (_conn != null) Signal(MenuIface, "LayoutUpdated", "ui", (ref MessageWriter w) => { w.WriteUInt32(_revision); w.WriteInt32(0); }, MenuPath);
     }
@@ -269,7 +274,7 @@ public sealed class StatusNotifier : IDisposable
                     using var w = ctx.CreateReplyWriter("a(ia{sv})");
                     var a = w.WriteArrayStart(DBusType.Struct);
                     foreach (var id in ids)
-                        if (_s._byId.TryGetValue(id, out var n)) { w.WriteStructureStart(); w.WriteInt32(id); w.WriteDictionary(_s.NodeProps(n)); }
+                        if (_s.Find(id) is { } n) { w.WriteStructureStart(); w.WriteInt32(id); w.WriteDictionary(_s.NodeProps(n)); }
                     w.WriteArrayEnd(a);
                     ctx.Reply(w.CreateMessage());
                     break;
@@ -278,7 +283,7 @@ public sealed class StatusNotifier : IDisposable
                 {
                     int id = r.ReadInt32(); var name = r.ReadString();
                     using var w = ctx.CreateReplyWriter("v");
-                    var d = _s._byId.TryGetValue(id, out var n) ? _s.NodeProps(n) : new();
+                    var d = _s.Find(id) is { } n ? _s.NodeProps(n) : new();
                     w.WriteVariant(d.TryGetValue(name, out var v) ? v : (VariantValue)"");
                     ctx.Reply(w.CreateMessage());
                     break;
@@ -286,7 +291,7 @@ public sealed class StatusNotifier : IDisposable
                 case "Event":
                 {
                     int id = r.ReadInt32(); var type = r.ReadString();
-                    if (type == "clicked" && _s._byId.TryGetValue(id, out var n) && n.Enabled) _s._ui.Post(_ => n.OnClick?.Invoke(), null);
+                    if (type == "clicked" && _s.Find(id) is { } n && n.Enabled) _s._ui.Post(_ => n.OnClick?.Invoke(), null);
                     Empty(ctx);
                     break;
                 }
