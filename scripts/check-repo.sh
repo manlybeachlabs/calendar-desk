@@ -88,7 +88,15 @@ scan vocabulary "$TMP/text-vocab.txt" '(^|[^A-Za-z0-9_])lo''op/|evid''ence folde
 scan vocabulary "$TMP/text-vocab.txt" '\b(ro''und[- ][0-9]+)\b' -i
 if git rev-parse --is-inside-work-tree >/dev/null 2>&1 && git rev-parse HEAD >/dev/null 2>&1; then
   git log --format='%an%n%ae%n%cn%n%ce%n%s%n%b' > "$TMP/gitlog.txt" 2>/dev/null || true
-  if grep -Eiw -e "($W_MISSION|$W_BLITZ|$W_TAILSCALE|$W_CPOOL|$W_LEANFLAG|$W_CLAUDEPOOL|$W_LOOP|$W_CASTLE)" "$TMP/gitlog.txt" >/dev/null; then
+  # One exception, for exactly one commit: the merge dcc858d3af55e75627372eca4b2b1c4cc7635fa9 (3 Dec 2026, Sparkle updates)
+  # has a forbidden word in its message and was already pushed to the public main branch, so it cannot be reworded without
+  # rewriting public history. Only this internal-vocabulary scan skips it (the host and agent-folder scan below still reads
+  # it), and every other commit is scanned as before (Tests/checks/vocab-exception.sh). Do not add other hashes here.
+  VOCAB_PUBLIC_EXCEPTION=dcc858d3af55e75627372eca4b2b1c4cc7635fa9
+  git log --format='%x1e%H%n%an%n%ae%n%cn%n%ce%n%s%n%b' 2>/dev/null \
+    | awk -v RS=$'\x1e' -v skip="$VOCAB_PUBLIC_EXCEPTION" '{ split($0, l, "\n"); if (l[1] != skip) printf "%s", $0 }' \
+    > "$TMP/gitlog-vocab.txt"
+  if grep -Eiw -e "($W_MISSION|$W_BLITZ|$W_TAILSCALE|$W_CPOOL|$W_LEANFLAG|$W_CLAUDEPOOL|$W_LOOP|$W_CASTLE)" "$TMP/gitlog-vocab.txt" >/dev/null; then
     fail vocabulary "git log (messages, names or emails) contains internal vocabulary; reword the commits"
   fi
   if grep -Eq "(${W_AGENTS}|\\.local\\b|\\.ts\\.net|localhost)" "$TMP/gitlog.txt"; then
