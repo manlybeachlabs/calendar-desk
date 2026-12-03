@@ -1,6 +1,6 @@
 # Install Calendar Desk
 
-Calendar Desk is a normal Mac app. You download one file, drag the app into Applications and open it. You do not need Python, Xcode or a copy of this repo. Live mode needs a few free tools; the welcome window installs them for you, inside the window, when you click **Install** (see [Requirements](#requirements-and-how-to-remove-them)).
+Calendar Desk is a normal Mac app. You download one file, drag the app into Applications and open it. You do not need Python, Xcode, Homebrew or a copy of this repo. The one thing it needs besides itself is Mozilla's Firefox: the welcome window downloads it for you, inside the window, when you click **Install**. It takes a minute or two, needs no administrator account and asks for no Mac password (see [Requirements](#requirements-and-how-to-remove-them)).
 
 Needs macOS 13 (Ventura) or later. Works on Apple silicon and Intel Macs.
 
@@ -8,7 +8,7 @@ Needs macOS 13 (Ventura) or later. Works on Apple silicon and Intel Macs.
 
 ## Install
 
-1. Download [CalendarDesk-0.2.0.dmg](https://github.com/manlybeachlabs/calendar-desk/releases/download/v0.2.0/CalendarDesk-0.2.0.dmg) (the newest version; other versions and the checksums are on the [releases page](https://github.com/manlybeachlabs/calendar-desk/releases)).
+1. Download [CalendarDesk-0.2.1.dmg](https://github.com/manlybeachlabs/calendar-desk/releases/download/v0.2.1/CalendarDesk-0.2.1.dmg) (the newest version; other versions and the checksums are on the [releases page](https://github.com/manlybeachlabs/calendar-desk/releases)).
 2. Open the downloaded file. A window shows **Calendar Desk** and an **Applications** folder.
 
    ![The Calendar Desk disk image window](images/dmg.png)
@@ -19,13 +19,11 @@ Needs macOS 13 (Ventura) or later. Works on Apple silicon and Intel Macs.
 
 Calendar Desk opens in its own window, with today's date on its Dock icon, and puts your next meeting in the menu bar.
 
-Homebrew may print a note about its own analytics; `brew analytics off` turns them off. Calendar Desk sends nothing.
-
-Next: the first-open warning, then the welcome window.
+The download is about 12 MB. Next: the first-open warning, then the welcome window.
 
 ## First time you open it (macOS warnings)
 
-macOS checks apps that came from the internet before it opens them. Calendar Desk 0.2.0 is signed and notarized by Apple (each release's notes say whether that build is): the first time you open it, macOS only asks whether you want to open an app downloaded from the internet. Click **Open**, and that's it.
+macOS checks apps that came from the internet before it opens them. Calendar Desk 0.2.0 and later are signed and notarized by Apple (each release's notes say whether that build is): the first time you open it, macOS only asks whether you want to open an app downloaded from the internet. Click **Open**, and that's it.
 
 Older builds that were not notarized (before 0.2.0) need a few more clicks and an administrator password. It does not mean the file is damaged:
 
@@ -50,56 +48,67 @@ xattr -dr com.apple.quarantine "/Applications/Calendar Desk.app"
 
 ## The welcome window
 
-![The welcome window: a welcome line, a row of tiles for the tools that will be installed, and one Install button](images/first-run.png)
+![The welcome window: a welcome line, one tile for the Firefox engine, and one Install button](images/first-run.png)
 
 One window, one button. The button changes by itself:
 
-1. **Welcome, button and tiles.** Shown only when something is missing. The window says "First, a few free tools." and puts the big **Install** button first, with a line of its own under it that says why a password is coming: "macOS asks for your Mac password to install into system folders. Calendar Desk never sees it." (on an Intel Mac with Homebrew missing the password is typed into the box in this window, because Homebrew's package is for Apple silicon only and its script asks with `sudo`, so the line says instead "Homebrew needs your Mac password, typed in the box here. It goes to macOS, never kept."; said before you press Install, in every state of this stage: the first time, after the password window was cancelled and after a failure; it stays next to the status line ("macOS's password window was cancelled. Press Install to try again.") and never replaces it; the same line for every set that needs a password, and after a failure the tiles show only their names, to keep the window short; the line is not there, and "Can take a while." is, when only Firefox PWA or the engine is missing) Below the button is one small tile for each missing tool, built from the check, so the tiles are exactly what will be installed: **Apple Developer Tools** ("From Apple"; these are Apple's Command Line Tools), **Homebrew** ("Installs Mac tools"), **Firefox PWA** ("Calendar window") and **Firefox engine** ("From Mozilla"). The tiles are our own drawings, not the tools' logos. The small print says "All well known." (when Apple's tools are not in the list it says "All open source and well known. ..."). The window shows no sizes; the sizes are in the table below.
+1. **Welcome, button and tile.** Shown only when something is missing. On a new Mac that is one thing: the window says "First, one free download." and shows one tile, **Firefox engine** ("From Mozilla"), above the big **Install** button. A note under it says "Takes a minute or two." and the small print says "Free and open source, straight from Mozilla." There is no Apple Developer Tools, no Homebrew, no administrator account and no Mac password: a standard (non-administrator) account can install it.
    **Install** switches the same window to the **installing stage**, like a classic setup program, with no Terminal window:
-   - a title, "Setting up Calendar Desk", and a checklist of the missing tools in the order they install, each waiting, working (a small spinner), done (a tick) or failed;
-   - one progress bar for the whole setup with a percent, and one plain status line such as "Downloading the Firefox engine… 42 %". Apple's tools count for 35, Homebrew 25, Firefox PWA 15 and the Firefox engine 25, scaled to the tools that are missing; inside the engine step the bar follows the download;
-   - a small console below, read-only, that shows what the setup script prints, live. **Hide details** folds it away and **Show details** brings it back;
-   - when Apple's tools or Homebrew are missing, macOS shows its own password window once ("Calendar Desk wants to make changes. Enter your password to allow this."). macOS takes the password (or Touch ID) itself; Calendar Desk never sees it. With that OK, macOS runs a short, fixed script as an administrator: Apple's Command Line Tools through `softwareupdate`, and Homebrew from Homebrew's own installer package after checking it is signed by Homebrew (Developer ID team 927JGANW46). The package downloads, resumably, while Apple's tools install. Cancel in that window stops the setup with "macOS's password window was cancelled. Press Install to try again."; on an Intel Mac (Homebrew's package is for Apple silicon) Homebrew's install.sh asks for the password in the console, as in Terminal;
-   - **Cancel** asks "Stop the setup?" once, then stops the script and everything it started. Finished steps are kept, and the window says "The setup was stopped. Press Install to start again.";
-   - **Open in Terminal instead** stops the run and runs the same script in a Terminal window (the old way). The window then says "Installing in Terminal…" and the button is **Show Terminal**.
-   Apple's tools install with the same `softwareupdate` route Homebrew's own installer uses first. If macOS has no such update to offer, Apple's own installer window opens (it cannot be put inside our window): the status line says "Apple's own installer is open. Click Install there." and a small **Show Apple's Installer** button next to it brings that window forward. Closing the window does not stop the setup; the menu bar item keeps it, and opening the welcome window again (**Settings & More…**, then **Set Up Calendar Desk…**) shows the same stage. When the script ends, Calendar Desk checks the tools and shows the next step by itself. If it stopped, the window says why: "This needs a Mac administrator account.", "No internet connection. Connect and try again.", "Apple's installer was closed. Try again and click Install.", "Apple's installer stopped. Try again.", "Homebrew did not install.", "Firefox PWA did not install." or "The Firefox engine did not download. Try again.", and, for the Homebrew, Firefox PWA, engine and timeout cases (and any other), the note "The setup log in the settings folder shows what went wrong." (the file is `Calendar Desk Setup.log`), and the button is **Install** again. If Calendar Desk runs from the disk image (or from where macOS put it without moving it), the window says "Drag Calendar Desk to Applications first, then open it from there." and offers no button until you do; closing that window quits the copy on the disk image so it can be ejected, and opening the copy in Applications takes over from it. If your Mac is almost out of space, the window says "Your Mac is almost out of space." and shows **Open Storage Settings…**; it carries on by itself when there is room.
-2. **Sign In to Google…** Calendar Desk sets up its window, opens it on Google's sign-in page and watches for your sign-in. A line under the button says (no notice in the app: the README says live mode is unofficial) When it sees the sign-in, the window says "You're all set. Calendar Desk is in your Dock, your next meeting in the menu bar." and waits for you to click **Done**.
+   - a title, "Setting up Calendar Desk", the tile with a spinner while it works and a tick when it is done, and a progress bar with a percent that follows the download, with one plain status line such as "Downloading the Firefox engine… 42 %";
+   - a small console below, read-only, that shows what the setup prints, live. **Hide details** folds it away and **Show details** brings it back;
+   - **Cancel** asks "Stop the setup?" once, then stops the setup and everything it started. The window says "The setup was stopped. Press Install to start again.";
+   - **Open in Terminal instead** stops the run and runs the same setup in a Terminal window. The window then says "Installing in Terminal…" and the button is **Show Terminal**.
+
+   What Install does: it downloads Mozilla's own Firefox from Mozilla's official link (`https://download.mozilla.org/?product=firefox-latest-ssl&os=osx`; today Firefox 161.0.1, a download of about 167 MB), checks it against Mozilla's signature (Mozilla's Apple-issued Developer ID, Team ID 43AQ936H96, the name `org.mozilla.firefox` and the passkey entitlement) and uses it only when it matches. Anything else is deleted and not used. A dropped connection does not start the download over: it continues where it stopped. The window waits by itself while the disk has less than about 2 GB free.
+
+   Closing the window does not stop the setup; the menu bar item keeps it, and opening the welcome window again (**Settings & More…**, then **Set Up Calendar Desk…**) shows the same stage. When the setup ends, Calendar Desk checks again and shows the next step by itself. If it stopped, the window says why: "No internet connection. Connect and try again.", "Mozilla's download site did not answer. Try again later.", "Your Mac is out of space. Free some space and try again." or "The Firefox engine did not download. Try again." (this one with the note "The setup log in the settings folder shows what went wrong."; the file is `Calendar Desk Setup.log`), and the button is **Install** again. If Calendar Desk runs from the disk image (or from where macOS put it without moving it), the window says "Drag Calendar Desk to Applications first, then open it from there." and offers no button until you do; closing that window quits the copy on the disk image so it can be ejected, and opening the copy in Applications takes over from it. If your Mac is almost out of space, the window says "Your Mac is almost out of space." and shows **Open Storage Settings…**; it carries on by itself when there is room.
+2. **Sign In to Google…** Calendar Desk sets up its window, opens it on Google's sign-in page and watches for your sign-in. When it sees the sign-in, the window says "You're all set. Calendar Desk is in your Dock, your next meeting in the menu bar." and waits for you to click **Done**.
 3. **You're set.**
 
 Reopen the window any time: choose **Settings & More…** in the Calendar Desk menu, then **Set Up Calendar Desk…**.
 
-Live mode, with the Calendar window and your own sign-in, is the only route in the app, so Calendar Desk needs these tools. If you do not want to install them, do not use Calendar Desk.
+Live mode, with the Calendar window and your own sign-in, is the only route in the app, so Calendar Desk needs Firefox. If you do not want to download it, do not use Calendar Desk.
+
+How long it takes, measured on a Mac with no Apple tools and no Homebrew: from **Install** to the **Sign In to Google…** step, plus the setup of the Calendar Desk window, 63 seconds on a 50 Mbit/s connection (44 seconds to download and install, 19 seconds of setup); the download step alone took about 43 seconds at about 260 Mbit/s.
+
+A build of Calendar Desk without its own firefoxpwa (a developer build) still offers the older route in the same window: Apple's Developer Tools, Homebrew and firefoxpwa, with a Mac password. Release builds, which is what you download, always carry firefoxpwa.
 
 ## Why inside the window, and why Terminal is still there
 
-Calendar Desk runs the setup script in a small console inside its own window, so you can watch every line it prints and read the script first (below).
+Calendar Desk runs the setup in a small console inside its own window, so you can watch every line it prints and read the script first (below).
 
-- Your Mac password is asked by macOS in its own window (in Terminal, by `sudo`). Calendar Desk never sees it and never installs anything in the background on its own.
+- No Mac password is asked for the usual install. Calendar Desk never installs anything in the background on its own.
 - The console is read-only. It is not a shell: you cannot type commands into it.
 - **Open in Terminal instead** runs the same script in Terminal.app, where you can type as usual. Use it if you prefer Terminal or want to see the output in your own window.
 
-Downloads are built to survive a bad connection. The Firefox engine starts downloading at the start of the setup, in the background, while Apple's tools and Homebrew install. A dropped connection resumes the same file where it stopped (up to six tries in a row with no progress, with growing waits), and the file is checked (Mozilla's signature) before it is copied into place. Homebrew downloads use its own parallel and retry settings, and `brew install` and the engine install are tried up to three times. If everything still fails on the network, the window says "No internet connection. Connect and try again."
+The download is built to survive a bad connection. A dropped connection resumes the same file where it stopped (up to six tries in a row with no progress, with growing waits), and the file is checked (Mozilla's signature) before it is used. If everything still fails on the network, the window says "No internet connection. Connect and try again."
 
 ## Requirements and how to remove them
 
-Per feature (the first-run window shows these as tiles, without sizes):
-
 | Feature | Needs | Disk | How to remove |
 |---|---|---|---|
-| Live updates and the Calendar Desk window | Apple's **Command Line Tools** (needed by Homebrew; macOS shows its own installer; only if missing) | about 1 GB | Leave them (other tools use them), or follow Apple's steps to remove them |
-| | **Homebrew**, the standard Mac package manager (only if you do not have it) | varies (not measured) | Homebrew's own uninstall script: <https://github.com/Homebrew/install#uninstall-homebrew> |
-| | **Firefox PWA** (`firefoxpwa`), free and open source: runs Google Calendar as its own Mac app | small | `brew uninstall firefoxpwa` |
-| | **Firefox engine**, downloaded from Mozilla by Firefox PWA | about 530 MB | delete the folder `~/Library/Application Support/firefoxpwa` (this also removes the Calendar Desk window's profile, your Google sign-in in it, and its settings) |
+| Live updates and the Calendar Desk window | **firefoxpwa** 2.20.1 ([PWAsForFirefox](https://pwasforfirefox.filips.si/), free and open source, MPL-2.0): runs Google Calendar as its own Mac app. It is inside Calendar Desk, nothing to install | inside the app (the app is about 26 MB) | goes with the app |
+| | **Firefox engine**, Mozilla's own Firefox, downloaded from Mozilla once (about 167 MB). Calendar Desk keeps one copy, `~/Library/Application Support/Calendar Desk/Engine/Firefox.app`. firefoxpwa's copy, `~/Library/Application Support/firefoxpwa/runtime/Firefox.app`, is made as an APFS clone of it: on the Mac's usual disk format it shares the disk space, on other formats it is a real copy | about 570 MB added in all (the Google profile grows after you sign in) | delete the folder `~/Library/Application Support/Calendar Desk`, and the folder `~/Library/Application Support/firefoxpwa` (this also removes the Calendar Desk window's profile, your Google sign-in in it, and its settings) |
 
-Nothing else is installed. Calendar Desk itself never runs these steps in the background and keeps your password nowhere: the steps run in the setup console of the welcome window, which you start with the button.
+Nothing else is installed: no Apple Developer Tools (Command Line Tools), no Homebrew, no administrator account. The downloaded disk image is deleted after the install (while it downloads it waits in `~/Library/Caches/CalendarDesk`). Calendar Desk keeps no password anywhere: it asks for none.
 
-To remove the Calendar Desk window but keep the tools: `firefoxpwa site list` shows its id, then `firefoxpwa site uninstall <id>`.
+To remove the Calendar Desk window but keep the rest, use the two `firefoxpwa` commands in [Uninstall](#uninstall), step 4.
+
+Firefox is Mozilla's, used under Mozilla's own terms. Calendar Desk does not redistribute it: each person downloads it from Mozilla.
+
+## Updating from 0.2.0
+
+Install 0.2.1 as in [Update](#update). It keeps your Firefox profile and your Google sign-in, installs nothing again and removes nothing of Homebrew's. From then on Calendar Desk uses its own firefoxpwa. If you had 0.2.0, Homebrew's firefoxpwa, Homebrew and Apple's tools stay installed. Once you have opened Calendar Desk 0.2.1 once, you can remove them yourself if nothing else on your Mac needs them, for example `brew uninstall firefoxpwa`.
+
+Homebrew may print a note about its own analytics; `brew analytics off` turns them off. Calendar Desk sends nothing.
+
+If you later upgrade Homebrew's firefoxpwa to a newer version than the one inside Calendar Desk, Calendar Desk uses the newer one, so the two never rewrite each other's files.
 
 ## What the install script does
 
-When you click **Install**, Calendar Desk writes `Calendar Desk Setup.command` into its settings folder (`~/.config/manly-calendar/`, mode 755) and runs it in the console of the welcome window (**Open in Terminal instead** opens the same file with Terminal). It is plain bash. This is the version for a Mac that has none of the tools; on yours, only the missing steps are listed in the header, and each step is skipped when it is already done, so running it twice is safe. The real file has your full folder path where this copy has `$HOME`. `CalendarDesk --print-install-script` prints the current version.
+When you click **Install**, Calendar Desk writes `Calendar Desk Setup.command` into its settings folder (`~/.config/manly-calendar/`, mode 755) and runs it in the console of the welcome window (**Open in Terminal instead** opens the same file with Terminal). It is plain bash. On a normal install only the Firefox engine step is listed and the steps for Apple's tools and Homebrew are left out. The copy below is the longest version, the one for a developer build on a Mac that has none of the tools (it still offers the older Homebrew route). Each step is skipped when it is already done, so running it twice is safe. The real file has your full folder path where this copy has `$HOME`. `CalendarDesk --print-install-script` prints the current version.
 
-Two things to know when you read it. The lines starting with `emit` write short machine lines (`@@step`, `@@percent`, `@@done`, `@@fail`) to file descriptor 3, which the welcome window reads to draw the checklist and the bar; in Terminal that descriptor is closed and they are skipped. And the Apple tools step follows the `softwareupdate` route of [Homebrew's install.sh](https://github.com/Homebrew/install/blob/HEAD/install.sh) (BSD 2-Clause; the notice is in [THIRD-PARTY-NOTICES.md](../THIRD-PARTY-NOTICES.md)).
+Two things to know when you read it. The lines starting with `emit` write short machine lines (`@@step`, `@@percent`, `@@done`, `@@fail`) to file descriptor 3, which the welcome window reads to draw the tile and the bar; in Terminal that descriptor is closed and they are skipped. And the Apple tools step follows the `softwareupdate` route of [Homebrew's install.sh](https://github.com/Homebrew/install/blob/HEAD/install.sh) (BSD 2-Clause; the notice is in [THIRD-PARTY-NOTICES.md](../THIRD-PARTY-NOTICES.md)).
 
 ```bash
 #!/bin/bash
@@ -109,8 +118,9 @@ Two things to know when you read it. The lines starting with `emit` write short 
 #   - Homebrew: Installs Mac tools
 #   - Firefox PWA: Calendar window
 #   - Firefox engine: From Mozilla
-# Nothing else is installed. In the Welcome window macOS asks for your password in its own window (Calendar Desk never sees it);
-# in Terminal, sudo asks for it.
+# Nothing else is installed. The Firefox engine is Mozilla's own Firefox, downloaded from Mozilla and checked against Mozilla's
+# signature before use; it goes into your user folder, so no password is needed for it. Apple's tools and Homebrew (only when listed
+# above): in the Welcome window macOS asks for your password in its own window (Calendar Desk never sees it); in Terminal, sudo asks.
 # Safe to run again: steps that are already done are skipped.
 # The Apple tools step follows the softwareupdate route of Homebrew's install.sh (BSD 2-Clause, Copyright Homebrew contributors;
 # the notice is in THIRD-PARTY-NOTICES.md).
@@ -132,8 +142,12 @@ PARTURL="$PART.url"
 SIZEFILE="$PART.size"
 MOZ_URL='https://download.mozilla.org/?product=firefox-latest-ssl&os=osx'
 MOZ_TEAM=43AQ936H96
+MOZ_REQ='anchor apple generic and certificate leaf[field.1.2.840.113635.100.6.1.13] exists and certificate leaf[subject.OU] = "43AQ936H96" and identifier "org.mozilla.firefox"'
 RUNTIME_APP="$HOME/Library/Application Support/firefoxpwa/runtime/Firefox.app"
 RUNTIME_DIR=$(dirname "$RUNTIME_APP")
+ENGINE_APP="$HOME/Library/Application Support/Calendar Desk/Engine/Firefox.app"
+APP_BIN="/Applications/Calendar Desk.app/Contents/MacOS/CalendarDesk"
+NEED_TOOLS=1   # 1 only when Apple's tools, Homebrew or firefoxpwa are listed above
 DL_PID=""; MON_PID=""; KEEP_PID=""; ENGINE_MNT=""; CLT_PLACEHOLDER=""
 BREW_PKG="$HOME/Library/Caches/CalendarDesk/Homebrew.pkg"
 BREW_PKG_URL='https://github.com/Homebrew/brew/releases/latest/download/Homebrew.pkg'
@@ -158,10 +172,17 @@ cleanup() {
   rm -f "$MARKER"
 }
 
+free_kb() { df -k "$HOME" 2>/dev/null | awk 'NR==2 {print $4}'; }
 stop() {
-  # a network step that failed for want of a network says so, whatever it was
-  case "$1" in brew|pwa|runtime)
+  # a network step that failed for want of a network (or of room on the disk) says so, whatever it was
+  case "$1" in brew|pwa)
     curl -fsI https://github.com --connect-timeout 10 >/dev/null 2>&1 || set -- network "No internet connection. Connect and try again." ;;
+  runtime)
+    if [ "$(free_kb)" -lt 1000000 ] 2>/dev/null; then set -- disk "Your Mac is out of space. Free some space and try again."
+    elif ! curl -fsI "$MOZ_URL" --connect-timeout 10 >/dev/null 2>&1; then
+      if curl -fsI https://captive.apple.com --connect-timeout 10 >/dev/null 2>&1; then set -- mozilla "Mozilla's download site did not answer. Try again later."
+      else set -- network "No internet connection. Connect and try again."; fi
+    fi ;;
   esac
   echo "$1" > "$FAILED"
   emit "fail $1"
@@ -242,14 +263,27 @@ wait_engine_download() {   # in Terminal: a one-line text bar while the download
   [ -n "$MON_PID" ] && { kill "$MON_PID" 2>/dev/null; MON_PID=""; }
   return $rc
 }
-# Installs the engine from the downloaded file the way `firefoxpwa runtime install` does: attach read-only, empty the runtime
-# folder, copy Firefox.app, detach. 0 = done, 2 = the file is broken or not Mozilla's, 1 = anything else.
+# Calendar Desk installs Mozilla's Firefox from the downloaded file (checked against Mozilla's signature) as its own engine, then
+# firefoxpwa's engine is made as a clone of it: on the Mac's usual disk format (APFS) a clone shares the space of the first copy,
+# so Firefox is on the disk once. 0 = done, 1 = not done (the caller falls back to the copy below).
+engine_then_clone() {
+  "$APP_BIN" --install-engine --from "$DMG" >/dev/null 2>&1 || return 1
+  [ -d "$ENGINE_APP" ] || return 1
+  mkdir -p "$RUNTIME_DIR" && find "$RUNTIME_DIR" -mindepth 1 -maxdepth 1 -exec rm -rf {} + || return 1
+  if ! cp -cR "$ENGINE_APP" "$RUNTIME_DIR/Firefox.app.part" 2>/dev/null; then
+    rm -rf "$RUNTIME_DIR/Firefox.app.part"
+    ditto "$ENGINE_APP" "$RUNTIME_DIR/Firefox.app.part" || { rm -rf "$RUNTIME_DIR/Firefox.app.part"; return 1; }
+  fi
+  mv "$RUNTIME_DIR/Firefox.app.part" "$RUNTIME_APP" && [ -d "$RUNTIME_APP" ]
+}
+# The fallback: installs firefoxpwa's engine from the downloaded file the way `firefoxpwa runtime install` does: attach read-only,
+# empty the runtime folder, copy Firefox.app, detach. 0 = done, 2 = the file is broken or not Mozilla's, 1 = anything else.
 install_engine_from_file() {
   local mnt rc=1
   mnt=$(mktemp -d "${TMPDIR:-/tmp}/calendar-desk-firefox.XXXXXX") || return 1
   if hdiutil attach -readonly -nobrowse -noverify -noautoopen -mountpoint "$mnt" "$DMG" >/dev/null 2>&1; then
     ENGINE_MNT=$mnt
-    if [ -d "$mnt/Firefox.app" ] && codesign --verify --deep --strict "$mnt/Firefox.app" >/dev/null 2>&1 \
+    if [ -d "$mnt/Firefox.app" ] && codesign --verify --deep --strict -R="$MOZ_REQ" "$mnt/Firefox.app" >/dev/null 2>&1 \
        && codesign -dv "$mnt/Firefox.app" 2>&1 | grep -q "^TeamIdentifier=$MOZ_TEAM\$"; then
       if mkdir -p "$RUNTIME_DIR" && find "$RUNTIME_DIR" -mindepth 1 -maxdepth 1 -exec rm -rf {} + \
          && ditto "$mnt/Firefox.app" "$RUNTIME_DIR/Firefox.app.part" && mv "$RUNTIME_DIR/Firefox.app.part" "$RUNTIME_APP" && [ -d "$RUNTIME_APP" ]; then rc=0
@@ -264,12 +298,13 @@ install_engine_from_file() {
 engine_from_download() {
   # the background download may have given up (offline for minutes while Apple's tools installed): one more resumable go
   wait_engine_download || { start_engine_download; wait_engine_download || return 1; }
-  install_engine_from_file; local rc=$?
+  local rc=0
+  engine_then_clone || { install_engine_from_file; rc=$?; }
   if [ "$rc" = 2 ]; then   # a broken file: delete it and download once more
     rm -f "$DMG"
     start_engine_download
     wait_engine_download || return 1
-    install_engine_from_file; rc=$?
+    rc=0; engine_then_clone || { install_engine_from_file; rc=$?; }
   fi
   [ "$rc" = 0 ] && rm -f "$DMG" "$PARTURL" "$SIZEFILE"
   return $rc
@@ -338,12 +373,23 @@ engine_with_firefoxpwa() {   # the old way, up to 3 tries
 echo 'Setting up Calendar Desk. This takes a while. You can leave it running.'
 echo
 
-id -Gn | grep -qw admin || stop admin "This needs a Mac administrator account."
-curl -fsI https://github.com --connect-timeout 15 >/dev/null || stop network "No internet connection. Connect and try again."
+if [ "$NEED_TOOLS" = 1 ]; then
+  id -Gn | grep -qw admin || stop admin "This needs a Mac administrator account."
+  curl -fsI https://github.com --connect-timeout 15 >/dev/null || stop network "No internet connection. Connect and try again."
+elif [ ! -d "$RUNTIME_APP" ]; then
+  [ "$(free_kb)" -lt 1000000 ] 2>/dev/null && stop disk "Your Mac is out of space. Free some space and try again."
+  curl -fsI "$MOZ_URL" --connect-timeout 15 >/dev/null 2>&1 || stop runtime "The Firefox engine did not download."
+fi
+
+# what was there before this run (the administrator steps may install Apple's tools and Homebrew before their own steps)
+CLT_AT_START=0; xcode-select -p >/dev/null 2>&1 && CLT_AT_START=1
+BREW_AT_START=0; command -v brew >/dev/null 2>&1 && BREW_AT_START=1
 
 # The Firefox engine downloads in the background while the other steps run.
 [ -d "$RUNTIME_APP" ] || start_engine_download
 
+# Apple's tools, Homebrew and firefoxpwa: only for a build of Calendar Desk without its own firefoxpwa (NEED_TOOLS=1)
+if [ "$NEED_TOOLS" = 1 ]; then
 # Apple's tools and Homebrew need an administrator. In the Welcome window: macOS's own password window, once (the app asks
 # for it); Homebrew's installer package is downloaded first. In Terminal: the password, once, for sudo, kept alive.
 if ! xcode-select -p >/dev/null 2>&1 || ! command -v brew >/dev/null 2>&1; then
@@ -364,7 +410,11 @@ fi
 
 emit "step clt"; echo clt > "$STEP"
 if xcode-select -p >/dev/null 2>&1; then
-  echo 'Apple Developer Tools: already installed. Skipping.'
+  if [ "$CLT_AT_START" = 1 ]; then
+    echo 'Apple Developer Tools: already installed. Skipping.'
+  else
+    echo 'Apple Developer Tools: installed.'
+  fi
 else
   echo 'Step 1 of 4: Apple Developer Tools (Apple'\''s command line tools).'
   # Homebrew's own route (softwareupdate), without Apple's window (in the Welcome window the administrator steps did it)
@@ -400,7 +450,11 @@ emit "done clt"
 
 emit "step brew"; echo brew > "$STEP"
 if command -v brew >/dev/null 2>&1; then
-  echo 'Homebrew: already installed. Skipping.'
+  if [ "$BREW_AT_START" = 1 ]; then
+    echo 'Homebrew: already installed. Skipping.'
+  else
+    echo 'Homebrew: installed.'
+  fi
 else
   echo 'Step 2 of 4: installing Homebrew with Homebrew'\''s own installer.'
   if [ "$PKG_ROUTE" = 1 ]; then
@@ -441,6 +495,7 @@ else
   echo 'Calendar Desk does not need the "Next steps" or the note above. You can ignore them.'
 fi
 emit "done firefoxpwa"
+fi   # NEED_TOOLS
 
 emit "step runtime"; echo runtime > "$STEP"
 if [ -d "$RUNTIME_APP" ]; then
@@ -459,7 +514,7 @@ echo "All set. Returning to Calendar Desk…"
 open -b com.manlybeachlabs.calendar
 ```
 
-You can read it, run it yourself (`bash "$HOME/.config/manly-calendar/Calendar Desk Setup.command"`) or install the same things by hand: `brew install firefoxpwa` and `firefoxpwa runtime install`.
+You can read it, run it yourself (`bash "$HOME/.config/manly-calendar/Calendar Desk Setup.command"`) or, for a build without its own firefoxpwa, install the same things by hand: `brew install firefoxpwa` and `firefoxpwa runtime install`.
 
 ## Check your download (optional)
 
@@ -476,11 +531,12 @@ It should print `CalendarDesk-<version>.dmg: OK`. This proves the file is the on
 Choose **Settings & More…** in the Calendar Desk menu (`⌘,`). One page, no tabs:
 
 - **Open at login** (off by default) and **Live updates** (on by default; help line: "Your next meetings in the menu bar. Off: no meetings in the menu.").
-- **Set Up Calendar Desk…**.
+- **Check for updates automatically** (on by default): once a day Calendar Desk looks for a newer version (see [Update](#update)).
+- **Set Up Calendar Desk…** and **Check for Updates…**.
 - **Made by Manly Beach Labs** ("More free apps for your Mac."): Website, Follow on X and GitHub.
 - At the top: the icon, the name, the version and a **What's new** link.
 
-The menu itself has **Refresh Now**, **Open Calendar Desk**, **Settings & More…**, then **Visit Manly Beach Labs**, **Follow Manly Beach Labs on X** and **View Calendar Desk on GitHub**, and **Quit Calendar Desk**.
+The menu itself has **Refresh Now**, **Open Calendar Desk**, **Check for Updates…**, **Settings & More…**, then **Visit Manly Beach Labs**, **Follow Manly Beach Labs on X** and **View Calendar Desk on GitHub**, and **Quit Calendar Desk**.
 
 ## Start at login
 
@@ -488,7 +544,11 @@ Calendar Desk does not start at login by default, and nothing switches it on for
 
 ## Update
 
-Download the new DMG and drag **Calendar Desk** onto **Applications** again (choose **Replace**). Your settings stay. Calendar Desk does not check for updates by itself, so watch the [releases page](https://github.com/manlybeachlabs/calendar-desk/releases).
+From 0.2.1 on, Calendar Desk updates itself, and only when you say so. Once a day, in the background, it looks for a newer version (with [Sparkle](https://sparkle-project.org), the updater many Mac apps use). When there is one, a window shows the new version and what is new in it, with **Install Update**, **Remind Me Later** and **Skip This Version**. Nothing is downloaded or installed before you press **Install Update**; then Calendar Desk downloads the new version, checks its signature, replaces itself and opens again. Your settings, your Google sign-in and the Calendar window stay as they are. **Check for Updates…** in the menu bar menu or in Settings & More looks at once.
+
+Every update is signed with Calendar Desk's own update key, and so is the list of versions it reads: an update or a list that was changed or signed with another key is refused, and the version you have keeps running. Switch **Check for updates automatically** off in Settings & More to stop the daily check; nothing is sent then (what the check sends: [privacy](privacy.md#what-calendar-desk-sends-and-to-whom)).
+
+Version 0.2.0 and earlier cannot update themselves: download the new DMG from the [releases page](https://github.com/manlybeachlabs/calendar-desk/releases) and drag **Calendar Desk** onto **Applications** again (choose **Replace**). Your settings stay. What 0.2.1 does with a 0.2.0 install: [Updating from 0.2.0](#updating-from-020).
 
 ## Uninstall
 
@@ -497,18 +557,20 @@ There is no uninstall button; you remove Calendar Desk by hand. Four steps, in t
 1. **Switch off Open at login** (only if you switched it on): in **Settings & More…** untick **Open at login**. If you skip this, remove the entry yourself in **System Settings > General > Login Items & Extensions** (**Login Items** on macOS 13 and 14).
 2. **Quit** with **Quit Calendar Desk** in the menu bar menu. This also closes the Calendar window.
 3. **Move the app to the Trash:** in Finder, open **Applications** and drag **Calendar Desk** to the Trash. This is not enough on its own: step 4 removes the second "Calendar Desk" that stays behind.
-4. **Remove the Calendar Desk window.** It is a separate small app that Firefox PWA made: its own app in the Applications folder of your home folder, also named **Calendar Desk** (an early build may have named it **Calendar**). Without Terminal: in Finder choose **Go > Home**, open **Applications** and drag **Calendar Desk** to the Trash. The clean way is Firefox PWA's own command, in Terminal:
+4. **Remove the Calendar Desk window.** (Also delete the folder `~/Library/Application Support/Calendar Desk`: it holds Firefox, about 530 MB.) It is a separate small app that Firefox PWA made: its own app in the Applications folder of your home folder, also named **Calendar Desk** (an early build may have named it **Calendar**). Without Terminal: in Finder choose **Go > Home**, open **Applications** and drag **Calendar Desk** to the Trash. The clean way is firefoxpwa's own command, in Terminal. Run it before step 3, because the program is inside the app:
 
    ```bash
-   firefoxpwa site list
-   firefoxpwa site uninstall <id>
+   export FFPWA_SYSDATA="/Applications/Calendar Desk.app/Contents/Resources/firefoxpwa"
+   export FFPWA_EXECUTABLES="/Applications/Calendar Desk.app/Contents/Helpers"
+   "$FFPWA_EXECUTABLES/firefoxpwa" site list
+   "$FFPWA_EXECUTABLES/firefoxpwa" site uninstall <id>
    ```
 
-   `site list` prints each web app with its id; use the id of the site named **Calendar Desk** (its address is calendar.google.com; an early build may show Google Calendar or Calendar). This removes the window app and its profile, which holds your Google sign-in in that window. If **Calendar Desk** is still in that folder afterwards, drag it to the Trash. If the `firefoxpwa` command is not found, drag **Calendar Desk** from the Applications folder of your home folder to the Trash instead, and delete the folder `~/Library/Application Support/firefoxpwa` if you do not use Firefox PWA for anything else (it holds the window's profile, with your Google sign-in in it).
+   `site list` prints each web app with its id; use the id of the site named **Calendar Desk** (its address is calendar.google.com; an early build may show Google Calendar or Calendar). This removes the window app and its profile, which holds your Google sign-in in that window. If **Calendar Desk** is still in that folder afterwards, drag it to the Trash. If the command is not found (the app is already in the Trash), drag **Calendar Desk** from the Applications folder of your home folder to the Trash instead, and delete the folder `~/Library/Application Support/firefoxpwa` if you do not use Firefox PWA for anything else (it holds the window's profile, with your Google sign-in in it).
 
 Optional:
 
 - **Your Calendar Desk settings** (your Live updates choice, the saved web key, the log and the install script): `rm -r "$HOME/.config/manly-calendar"`. An early build's folder is separate and Calendar Desk never touches it; see [troubleshooting](troubleshooting.md).
-- **The tools** (Homebrew, Firefox PWA and the Firefox engine) are kept unless you remove them, because other apps may use them. See [Requirements and how to remove them](#requirements-and-how-to-remove-them).
+- **Tools from 0.2.0** (Homebrew, Homebrew's firefoxpwa, Apple's tools) are kept unless you remove them, because other apps may use them. See [Updating from 0.2.0](#updating-from-020).
 
 Your Google account and calendars are not changed by any of this.

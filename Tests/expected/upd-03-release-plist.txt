@@ -1,0 +1,10 @@
+SUAllowsAutomaticUpdates bool false
+SUAutomaticallyUpdate bool false
+SUEnableAutomaticChecks bool true
+SUEnableSystemProfiling bool false
+SUFeedURL string $FEED_URL
+SUPublicEDKey string $ED_KEY
+SURequireSignedFeed bool true
+SUScheduledCheckInterval integer 86400
+SUVerifyUpdateBeforeExtraction bool true
+feed address is UpdateFeed.releaseURL: yes

@@ -12,4 +12,4 @@ machine lines on fd 3 (step, percent, done, fail): 4 steps, 4 dones, 3 percent, 
 codesign check before copying: yes, team id check: yes
 Homebrew: HOMEBREW_DOWNLOAD_CONCURRENCY HOMEBREW_CURL_RETRIES HOMEBREW_NO_AUTO_UPDATE HOMEBREW_NO_ENV_HINTS HOMEBREW_NO_ASK HOMEBREW_NO_COLOR 
 installer saved to a file, not run from $(...): yes
-network failures stop with reason network: 1 place(s)
+network failures stop with reason network: 2 place(s)

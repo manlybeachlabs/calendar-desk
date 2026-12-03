@@ -5,3 +5,5 @@ All open source and well known. ...
 Step 2 of 4: Homebrew. Follow the steps in Terminal.
 # macOS's own password window (the administrator steps of the setup):
 Calendar Desk wants to make changes. Enter your password to allow this.
+# macOS's own passkey permission prompt the first time the Calendar window (on the passkey engine) uses passkeys:
+Allow Firefox to access your accounts with saved passkeys?

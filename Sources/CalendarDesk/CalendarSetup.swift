@@ -6,10 +6,77 @@ import Cocoa
 // It is safe to run again: it only re-applies the settings.
 
 /// firefoxpwa: the small program that runs a web page as its own Mac app.
-/// NEXTCAL_FIREFOXPWA overrides the search (tests): a path, or "none" for "not installed".
+/// Calendar Desk carries its own copy (Contents/Helpers/firefoxpwa, its files in Contents/Resources/firefoxpwa; built by
+/// scripts/build-firefoxpwa.sh) and prefers it. A Homebrew copy (how 0.2.0 installed it) is used only when the app has none
+/// (a developer build). NEXTCAL_FIREFOXPWA overrides the search (tests): a path, or "none" for "not installed".
 func firefoxPWAPath() -> String? {
     if let p = ProcessInfo.processInfo.environment["NEXTCAL_FIREFOXPWA"], !p.isEmpty { return p == "none" ? nil : p }
-    return ["/opt/homebrew/bin/firefoxpwa", "/usr/local/bin/firefoxpwa"].first { FileManager.default.isExecutableFile(atPath: $0) }
+    let chosen = chooseFirefoxPWA()
+    BundledFirefoxPWA.syncEnvironment(bin: chosen)   // the choice can change while the app runs (brew upgrade, brew uninstall)
+    return chosen
+}
+
+private func chooseFirefoxPWA() -> String? {
+    let brew = ["/opt/homebrew/bin/firefoxpwa", "/usr/local/bin/firefoxpwa"].first { FileManager.default.isExecutableFile(atPath: $0) }
+    if let b = BundledFirefoxPWA.executable {
+        // Both share one data folder (profiles, config, runtime): a NEWER Homebrew copy (upgraded since 0.2.0) is used instead,
+        // so an older firefoxpwa never rewrites what a newer one wrote.
+        if let h = brew, let hv = BundledFirefoxPWA.homebrewVersion(h), let bv = BundledFirefoxPWA.version, preferredFirefoxPWA(bundled: bv, homebrew: hv) == .homebrew { return h }
+        return b.path
+    }
+    return brew
+}
+
+/// Pure. Which firefoxpwa runs when both are there: ours, unless Homebrew's is newer.
+enum FirefoxPWAChoice: String { case bundled, homebrew }
+func preferredFirefoxPWA(bundled: String, homebrew: String) -> FirefoxPWAChoice { compareVersions(homebrew, bundled) > 0 ? .homebrew : .bundled }
+
+/// The firefoxpwa inside Calendar Desk.app. It does not know where its own files are, so it needs FFPWA_SYSDATA (its userchrome
+/// files) and FFPWA_EXECUTABLES (its folder, which it writes into the app file it makes). `exportForChildren()` sets both in
+/// Calendar Desk's own environment at launch, so every start of it (setup, window, rename) inherits them.
+enum BundledFirefoxPWA {
+    static var helpers: URL { Bundle.main.bundleURL.appendingPathComponent("Contents/Helpers") }
+    static var dataDir: URL { Bundle.main.bundleURL.appendingPathComponent("Contents/Resources/firefoxpwa") }
+    /// The program, when this copy of the app has it and its userchrome files.
+    static var executable: URL? {
+        let exe = helpers.appendingPathComponent("firefoxpwa")
+        let fm = FileManager.default
+        guard fm.isExecutableFile(atPath: exe.path),
+              fm.fileExists(atPath: dataDir.appendingPathComponent("userchrome/profile/chrome/pwa/chrome.sys.mjs").path) else { return nil }
+        return exe
+    }
+    /// Our version, from the first line of SOURCE.txt ("firefoxpwa 2.20.1 (PWAsForFirefox), ...").
+    static var version: String? {
+        guard let t = try? String(contentsOf: dataDir.appendingPathComponent("SOURCE.txt"), encoding: .utf8) else { return nil }
+        let w = t.split(separator: " ", maxSplits: 2)
+        return w.count >= 2 && w[0] == "firefoxpwa" ? String(w[1]) : nil
+    }
+    /// Homebrew's version, from where its link points (`../Cellar/firefoxpwa/<version>/bin/firefoxpwa`); nothing is run.
+    static func homebrewVersion(_ link: String) -> String? {
+        let parts = URL(fileURLWithPath: link).resolvingSymlinksInPath().pathComponents
+        guard let i = parts.firstIndex(of: "Cellar"), i + 2 < parts.count, parts[i + 1] == "firefoxpwa" else { return nil }
+        return parts[i + 2]
+    }
+    /// Pure. The variables a start of `bin` needs: none for a Homebrew copy (it knows its folders), two for ours.
+    static func environment(bin: String, helpers: String, dataDir: String) -> [String: String] {
+        URL(fileURLWithPath: bin).deletingLastPathComponent().standardized.path == URL(fileURLWithPath: helpers).standardized.path
+            ? ["FFPWA_SYSDATA": dataDir, "FFPWA_EXECUTABLES": helpers] : [:]
+    }
+    static func environment(bin: String) -> [String: String] { environment(bin: bin, helpers: helpers.path, dataDir: dataDir.path) }
+    /// At launch (and at every lookup of firefoxpwa): when the firefoxpwa in use is ours, its two variables are in this process's
+    /// environment, which every start of it inherits; when it is Homebrew's (or none), ours are taken out again, so a Homebrew copy
+    /// never reads our files.
+    static func exportForChildren() { _ = firefoxPWAPath() }
+    private static let lock = NSLock()
+    static func syncEnvironment(bin: String?) {
+        let wanted = bin.map { environment(bin: $0) } ?? [:]
+        lock.lock(); defer { lock.unlock() }
+        for k in ["FFPWA_SYSDATA", "FFPWA_EXECUTABLES"] {
+            let now = ProcessInfo.processInfo.environment[k]
+            if let v = wanted[k] { if now != v { setenv(k, v, 1) } }
+            else if now != nil, now == environment(bin: helpers.appendingPathComponent("firefoxpwa").path)[k] { unsetenv(k) }   // only ours
+        }
+    }
 }
 
 /// NEXTCAL_BREW overrides the search (tests): a path, or "none".
@@ -111,7 +178,15 @@ final class CalendarSetup {
     /// test it on a throwaway web app): the engine runs headless with CALENDAR_DESK_PREPARE set, until the profile is written.
     static func prepareProfile(pwa: String, siteID: String, profile: URL) throws {
         let p = Process()
-        p.executableURL = URL(fileURLWithPath: pwa); p.arguments = ["site", "launch", "--direct-launch", siteID]
+        if Engine.coldRouteUsesEngine() {
+            // On Calendar Desk's own engine (always there after a new install): firefoxpwa's start would first re-sign its whole
+            // Firefox copy (measured: up to a minute on a slow disk). The profile files firefoxpwa would copy are copied here.
+            Engine.syncProfileFiles(profile: profile, firefoxpwa: pwa)
+            p.executableURL = URL(fileURLWithPath: Engine.executable)
+            p.arguments = engineArguments(siteID: siteID, profile: profile.path, url: nil)
+        } else {
+            p.executableURL = URL(fileURLWithPath: pwa); p.arguments = ["site", "launch", "--direct-launch", siteID]
+        }
         var env = ProcessInfo.processInfo.environment
         env["MOZ_HEADLESS"] = "1"             // the browser engine runs with no window
         env["CALENDAR_DESK_PREPARE"] = "1"    // the script inside it neither starts nor quits the menu bar part
@@ -200,7 +275,7 @@ final class CalendarSetup {
         if dryRun {
             let d = DateIcon.parts(for: now())
             log("  draws \(d.weekday) \(d.day) into \(Config.appsDir.path)/\(name).app/Contents/Resources/app.icns")
-        } else { log("  " + (try DateIcon.updateCalendarAppIcon())) }
+        } else { log("  " + (try DateIcon.updateCalendarAppIcon())); Engine.applyStarter() }   // the new app file opens through Calendar Desk
         log(dryRun ? "Dry run finished: nothing was changed." : "Done. Sign in to Google in the \"\(name)\" window once.")
     }
 }

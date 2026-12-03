@@ -1,0 +1,63 @@
+--- a/native/src/integrations/implementation/macos.rs
++++ b/native/src/integrations/implementation/macos.rs
+@@ -475,46 +475,21 @@
+ 
+     plist::to_file_xml(info_plist, &info_plist_value).context(WRITE_APPLICATION_FILE_ERROR)?;
+     write(pkg_info, format!("APPL{appid}")).context(WRITE_APPLICATION_FILE_ERROR)?;
+-
+-    // Create and compile a custom loader executable using the Swift compiler
+-    // Swift compiler (swiftc) is part of Xcode Command Line Tools, which are required by Homebrew
+-    if Command::new("xcode-select").stdout(Stdio::null()).arg("-p").status().is_ok() {
+-        let loader_source_content = format!(
+-            r#"import Foundation
+-let task = Process()
+-task.launchPath = "{exe}"
+-task.arguments = ["site", "launch", "--direct-launch", "{ulid}"] + CommandLine.arguments[1...]
+-task.launch()
+-task.waitUntilExit()
+-"#
+-        );
+-
+-        let mut loader_source_file = tempfile::Builder::new()
+-            .prefix("firefoxpwa-loader-")
+-            .suffix(".swift")
+-            .tempfile()
+-            .context(CREATE_TEMP_FILE_ERROR)?;
+ 
+-        loader_source_file
+-            .as_file_mut()
+-            .write_all(loader_source_content.as_bytes())
+-            .context(WRITE_LOADER_SOURCE_ERROR)?;
+-
+-        debug!("Compiling loader source");
+-
+-        let status = Command::new("swiftc")
+-            .arg("-O")
+-            .arg("-o")
+-            .arg(loader)
+-            .arg(loader_source_file.path().as_os_str())
+-            .status()
+-            .context(COMPILE_LOADER_SOURCE_ERROR)?;
+-
+-        if !status.success() {
+-            bail!(COMPILE_LOADER_SOURCE_ERROR);
+-        }
+-    } else {
+-        bail!("Could not find Xcode Command Line Tools");
++    // The loader is a small shell script: compiling a Swift loader needs Apple's Command Line Tools (swiftc), which a Mac
++    // without Homebrew does not have (asking for it pops up Apple's installer). Changed for Calendar Desk, which carries firefoxpwa.
++    // The folders go in too, so the starter works wherever the app that carries firefoxpwa is kept.
++    let q = |p: &std::path::Path| p.display().to_string().replace('\'', "'\\''");
++    let loader_content = format!(
++        "#!/bin/sh\nexport FFPWA_SYSDATA='{}' FFPWA_EXECUTABLES='{}'\nexec '{}' site launch --direct-launch '{ulid}' \"$@\"\n",
++        q(&args.dirs.sysdata),
++        q(&args.dirs.executables),
++        exe.replace('\'', "'\\''")
++    );
++    write(&loader, loader_content).context(WRITE_LOADER_SOURCE_ERROR)?;
++    {
++        use std::os::unix::fs::PermissionsExt;
++        std::fs::set_permissions(&loader, std::fs::Permissions::from_mode(0o755)).context(WRITE_LOADER_SOURCE_ERROR)?;
+     }
+ 
+     // Update icons if needed

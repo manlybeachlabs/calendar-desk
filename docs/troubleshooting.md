@@ -25,20 +25,18 @@ macOS hides menu bar items that do not fit. If your menu bar is crowded (a notch
 
 Calendar Desk has no calendar to read yet.
 
-- Choose **Settings & More…** in the Calendar Desk menu, then **Set Up Calendar Desk…**. The welcome window shows the next step: **Install** (if tools are missing) or **Sign In to Google…**. Until set-up is finished the menu bar says "Set up", and the menu starts with **Set Up Calendar Desk…**.
+- Choose **Settings & More…** in the Calendar Desk menu, then **Set Up Calendar Desk…**. The welcome window shows the next step: **Install** (if Firefox is missing) or **Sign In to Google…**. Until set-up is finished the menu bar says "Set up", and the menu starts with **Set Up Calendar Desk…**.
 - If the menu says "Live updates are off.", choose **Turn On Live Updates** right under it (or switch **Live updates** back on in Settings & More).
 
 ## The install did not finish
 
-- The setup runs inside the welcome window. If it stopped, the window says why and the button is **Install** again: press it, and steps that are already done are skipped. A half-downloaded Firefox engine continues where it stopped.
+- The setup runs inside the welcome window. If it stopped, the window says why and the button is **Install** again: press it, and steps that are already done are skipped. A half-downloaded Firefox continues where it stopped.
 - If the script stops, it prints one line saying what failed and "press Install in Calendar Desk to try again." in the console; the whole output is saved in `Calendar Desk Setup.log` in the settings folder (`~/.config/manly-calendar/`).
-- If the script ended and something is still missing, the welcome window says why, for example "This needs a Mac administrator account.", "No internet connection. Connect and try again.", "Apple's installer was closed. Try again and click Install." or "That did not finish. Try again." Press **Install** again.
+- If the script ended and something is still missing, the welcome window says why: "No internet connection. Connect and try again." (check your connection), "Mozilla's download site did not answer. Try again later." (Mozilla's site, not your Mac; wait a while), "Your Mac is out of space. Free some space and try again." (the setup needs about 2 GB free; the window waits by itself while there is less) or "The Firefox engine did not download. Try again." Press **Install** again; the download continues where it stopped. Calendar Desk checks the download against Mozilla's signature and deletes anything that does not match, so a file that is not Mozilla's is never used.
 - **Stopped on purpose:** **Cancel** stops the setup and the window says "The setup was stopped. Press Install to start again."
 - **Prefer Terminal?** **Open in Terminal instead** (in the installing stage) runs the same script in a Terminal window.
-- **Command Line Tools:** Calendar Desk first asks macOS for them the way Homebrew's installer does, with no window. If macOS does not offer them that way, Apple's own installer window opens: click **Install** there and wait; the setup continues when it is done. This download can take a while. The status line says "Apple's own installer is open. Click Install there." and **Show Apple's Installer** brings the window forward; if you still do not see it, click its icon in the Dock.
 - **"Your Mac is almost out of space."** The welcome window shows this when the Mac is very low on free disk space. Press **Open Storage Settings…**, free some space (empty the Trash, remove large files); the window carries on by itself.
-- **Your Mac password:** macOS asks for it in its own window ("Calendar Desk wants to make changes"). You need an administrator account. Clicked Cancel there? Press **Install** again.
-- No internet or a firewall that blocks `raw.githubusercontent.com`, GitHub or Mozilla's download servers stops the install. Try another network.
+- No internet or a firewall that blocks Mozilla's download servers (`download.mozilla.org`, `download-installer.cdn.mozilla.net`) stops the install. Try another network. No Mac password and no administrator account is needed.
 - You can read the script before you run it: [install.md](install.md#what-the-install-script-does).
 
 ## "Signed out of Google" or "Not connected"
@@ -47,6 +45,28 @@ Live mode reads the sign-in of the Calendar Desk window. When Google signs you o
 
 1. Choose **Settings & More…**, then **Set Up Calendar Desk…** and **Sign In to Google…** (or **Open Calendar Desk** in the menu, then sign in).
 2. Choose **Refresh Now** in the Calendar Desk menu.
+
+## The menu bar and Dock name of the Calendar window says "Firefox"
+
+With the passkey engine the Calendar window runs on Mozilla's own, untouched Firefox, and macOS takes the bold app name in the menu bar, the Dock label and Cmd-Tab from that program, which cannot be renamed without breaking Mozilla's signature (and with it passkeys). The window, the Dock icon with today's date, its menu items and Quit still say Calendar Desk.
+
+To see where the engine stands, run in Terminal: `"/Applications/Calendar Desk.app/Contents/MacOS/CalendarDesk" --engine-status`. It prints the engine's place and version, whether its signature checks out, and whether the window starts on it ("route: engine") or the way it did before ("route: firefoxpwa") with the reason. `engine.log` in `~/.config/manly-calendar` has one line per install or failure.
+
+If the engine ended before a window showed, Calendar Desk remembers it (an `engine-failed` file next to the engine), opens the window through firefoxpwa as before and tries the engine again only after a newer Firefox arrives or you run **Set Up Calendar Desk** again. Passkeys then fall back to the way out below.
+
+## Google asks for a passkey and only "Touch your security key" appears
+
+Normally the Calendar window runs on Mozilla's own Firefox (the passkey engine) and Google's passkey request shows macOS's own passkey window: Passwords (iCloud Keychain), your phone (Scan QR Code) or a security key. The first time, macOS asks "Allow Firefox to access your accounts with saved passkeys?"; click **Allow** to use passkeys there.
+
+Only "Touch your security key" means the window opened on Firefox PWA's engine instead: the passkey engine is not there yet (it downloads in the background after an update) or did not start. macOS only lets a browser use passkeys when the browser carries a permission Apple gives to each browser maker; Firefox PWA changes and re-signs its Firefox, so the permission is gone and only a USB security key can answer. Quit the Calendar window and open it again once the engine is there (see the engine status above).
+
+To sign in anyway:
+
+1. Click **Cancel** in the "Touch your security key" box. (The box now says this too.)
+2. On Google's page, click **Try another way**.
+3. Choose your password, or **Tap Yes on your phone or tablet**.
+
+A USB security key still works: touch it when the box asks.
 
 ## Calendar Desk says live mode is paused
 
@@ -59,7 +79,7 @@ Calendar Desk uses Google's web endpoint, not the official Calendar API. It is u
 ## The Join button does nothing
 
 - With the Calendar Desk window set up, Google Meet calls and Google documents open in its window (as a new tab). Zoom, Teams, Webex, Whereby calls and pages on other sites open in your default browser. Use **Settings & More…**, then **Set Up Calendar Desk…**, if you have not done that yet.
-- With no Calendar Desk window (not set up, or Firefox PWA missing), every click opens your default browser: Join, documents, the event page and **Open Calendar Desk**.
+- With no Calendar Desk window (not set up, or Firefox missing), every click opens your default browser: Join, documents, the event page and **Open Calendar Desk**.
 - If Calendar Desk is running but its Calendar window is closed, Calendar Desk restarts it. If you only minimised its window or moved it to another desktop, Calendar Desk brings that window back and does not restart anything. Give it a few seconds.
 - The call may not be a Meet, Zoom, Teams, Webex or Whereby link. Other links are listed as normal links under the event.
 - If your browser or the meeting app asks for permission, allow it once.
@@ -80,7 +100,7 @@ Calendar Desk sets Firefox so that ⌘Q quits without asking. If Firefox asks wh
 
 ## macOS will not open Calendar Desk
 
-Calendar Desk 0.2.0 is notarized by Apple: macOS only asks once whether to open an app downloaded from the internet. If macOS blocks it instead (an older build that is not notarized, or a copy you built yourself), approve it in System Settings:
+Calendar Desk 0.2.0 and later are notarized by Apple: macOS only asks once whether to open an app downloaded from the internet. If macOS blocks it instead (an older build that is not notarized, or a copy you built yourself), approve it in System Settings:
 
 1. Double-click **Calendar Desk** and click **Done** (not Move to Trash).
 2. Open **System Settings > Privacy & Security**, scroll to **Security**, and click **Open Anyway** next to "Calendar Desk was blocked".
@@ -94,7 +114,11 @@ On macOS 13 and 14, Control-click the app and choose **Open** instead. More in [
 
 ## I want to remove the tools Calendar Desk installed
 
-See [Requirements and how to remove them](install.md#requirements-and-how-to-remove-them).
+Calendar Desk carries firefoxpwa itself and downloads only Firefox, so there is nothing else to remove: see [Requirements and how to remove them](install.md#requirements-and-how-to-remove-them).
+
+## I had 0.2.0 and Homebrew, Apple's tools or firefoxpwa are still on my Mac
+
+That is expected. Updating to 0.2.1 keeps your Firefox profile and your Google sign-in, reinstalls nothing and removes nothing of Homebrew's. Calendar Desk uses its own firefoxpwa from then on. After you have opened Calendar Desk 0.2.1 once, you can remove Homebrew's firefoxpwa (`brew uninstall firefoxpwa`), Homebrew and Apple's tools yourself if nothing else on your Mac needs them: [Updating from 0.2.0](install.md#updating-from-020).
 
 ## I used the early NextCal build
 

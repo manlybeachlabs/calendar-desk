@@ -16,6 +16,7 @@ ICON:calendar-desk
   Open Calendar Desk   [⌘o]
   Updated 00:10 · private address
   ------
+  Check for Updates…
   Settings & More…   [⌘,]
   ------
   Visit Manly Beach Labs

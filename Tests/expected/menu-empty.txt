@@ -11,6 +11,7 @@ TOOLTIP:No more meetings today
   Open Calendar Desk   [⌘o]
   Updated 08:00 · private address
   ------
+  Check for Updates…
   Settings & More…   [⌘,]
   ------
   Visit Manly Beach Labs

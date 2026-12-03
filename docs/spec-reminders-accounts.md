@@ -202,6 +202,12 @@ all-day, a cancelled instance, a moved instance) and `Tests/fixtures/account-b.i
 | CASE-REM-14b | Full screen ON with no file and with an older file that says `coverScreen: false` without `coverScreenChosen`; a real choice (off) is kept | T3, T4 | auto |
 | CASE-REM-30b | "," (and the Settings button) on the full screen: the meetings move to the notice (not dismissed), Settings & More opens at Reminders | T3 | auto, app |
 | CASE-REM-02c | `--notice-corner-check`: the notice window (1 and 2 meetings) is not opaque, its background is clear, the material is rounded by its mask (transparent outside the 16 pt continuous corner at 1x and 2x), and the notice's own drawing leaves the corners empty | T1 | auto |
+| CASE-REM-36 | Five meetings at 14:00 with the full screen off: one notice with three rows, "+2 more · open the menu" and one Dismiss All; the bar says "Meeting A +4 · now" | T1, T2 | auto |
+| CASE-REM-50 | Each mark writes one log line: what showed (notice, glow, full, red), a short meeting key (never the title), the mark, when it showed and how late | T7 | auto |
+| CASE-ACC-12 | One account: the menu is exactly as before accounts existed (no colour dot, no short name) | T6 | auto |
+| CASE-ACC-13 | No request in the code writes to Google (no POST, PUT, PATCH, DELETE, body or upload); ticks live only in Calendar Desk's settings | T6 | auto |
+| CASE-ACC-14 | Google does not answer for the second account (429 or no answer) → one account, as before | T6 | auto |
+| CASE-ACC-15 | The Calendars and Accounts section: own words within 25, no path, nothing cut off | T6 | auto |
 
 ### Traceability (Try line → requirements → cases)
 
