@@ -71,6 +71,7 @@ if let i = CommandLine.arguments.firstIndex(of: "--engine-check-app") {   // the
 if CommandLine.arguments.contains("--update-settings-table") { CoverageTables.updateSettingsTable().forEach { print($0) }; exit(0) }
 if CommandLine.arguments.contains("--session-table") { CoverageTables.sessionTable().forEach { print($0) }; exit(0) }
 if CommandLine.arguments.contains("--engine-table") { EngineTables.table().forEach { print($0) }; exit(0) }
+if CommandLine.arguments.contains("--engine-start-table") { EngineTables.startTable().forEach { print($0) }; exit(0) }
 if CommandLine.arguments.contains("--engine-pure-table") { EngineTables.pureTable().forEach { print($0) }; exit(0) }
 if CommandLine.arguments.contains("--engine-status") { EngineCommands.status().forEach { print($0) }; exit(0) }
 if let i = CommandLine.arguments.firstIndex(of: "--engine-seal-check") { EngineCommands.sealFile(args: Array(CommandLine.arguments.dropFirst(i + 1))).forEach { print($0) }; exit(0) }

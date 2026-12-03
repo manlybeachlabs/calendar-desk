@@ -55,17 +55,24 @@ newer, as firefoxpwa does. Everything else is unchanged:
 | Thing | With the engine | Same as today? |
 |---|---|---|
 | Profile, Google sign-in | the same firefoxpwa profile folder; nothing moved or copied | yes |
-| Dock icon with today's date | the same boot script sets it within about a second (the Firefox logo shows first, briefly) | almost |
+| Dock icon with today's date | the engine starts through the app file (below), so the Dock shows the app file's icon (today's date) from the first moment, never the Firefox logo | yes |
 | App menu items, Settings & More, Quit | the same boot script (About/Hide/Quit Calendar Desk, Settings & More…) | yes |
 | Quit | Cmd-Q quits the window and the menu bar program, as today | yes |
 | Open at login | only the menu bar program, as today | yes |
 | One instance | `pgrep` on `firefox --class FFPWA-<site>` finds either engine; a running window is never started twice | yes |
 | The app file `~/Applications/Calendar Desk.app` (Spotlight, a pinned Dock item) | its starter is replaced by a short script that opens Calendar Desk (which opens the window with the engine); it falls back to firefoxpwa when Calendar Desk is not there. Re-applied whenever firefoxpwa rewrites the app file | the window opens the same way |
-| Bold app name in the menu bar, Dock label, Cmd-Tab | **Firefox** | no (loss) |
+| Bold app name in the menu bar, Dock label, Cmd-Tab | Calendar Desk: the Dock label and Cmd-Tab come from the app file; the boot script sets the menu bar name at the start (LaunchServices display name). The menu bar may show "Firefox" for about a tenth of a second while the window starts | almost |
 
-The loss: the name comes from the program's Info.plist, and changing it breaks Mozilla's signature, which is the whole point.
-The window, the Dock icon (date), the menu items and Quit still say Calendar Desk. Acceptable for passkeys; it is said in the
-release notes and in troubleshooting.
+Why the app file: started as Firefox.app (0.2.1), macOS showed Firefox's icon and name on the Dock until the boot script
+replaced the icon (several seconds). Since 0.2.2 Calendar Desk runs `open -n -a <app file> --args --calendar-desk-engine <the
+arguments above>`; the app file's starter (written by Calendar Desk) sees the first argument and `exec`s the engine's program.
+LaunchServices started the app file, so the Dock tile and Cmd-Tab are the app file's (its icon is today's date); the process is
+still Mozilla's signed program with its passkey entitlement, so the passkey prompt is unchanged ("Allow Firefox ..."). When the
+app file's starter is not ours (firefoxpwa rewrote it, or the app file is gone) Calendar Desk writes it again before the start, or
+falls back to starting Firefox.app as in 0.2.1. Without a usable engine (an update from 0.2.0, before Mozilla's copy is
+downloaded) the same starter has a second line: `--calendar-desk-firefoxpwa` runs firefoxpwa's own start, so that window too
+shows the app file's icon and name (started as Calendar Desk's child, it showed the Firefox logo). The menu bar name comes from the program's Info.plist, which cannot change
+without breaking Mozilla's signature; the boot script renames the running app instead.
 
 ### Firefox updates
 

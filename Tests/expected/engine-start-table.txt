@@ -1,0 +1,31 @@
+# the app file's starter, with the engine
+#!/bin/sh
+# Calendar Desk starter: opens the Calendar window through Calendar Desk, which runs it on its Firefox engine.
+# Written by Calendar Desk. If Calendar Desk is not there, the window starts the way firefoxpwa starts it.
+[ "$1" = --calendar-desk-engine ] && shift && exec '/e/Firefox.app/Contents/MacOS/firefox' "$@"
+[ "$1" = --calendar-desk-firefoxpwa ] && shift && exec '/test/bin/firefoxpwa' site launch --direct-launch 'SITE' "$@" -- --allow-downgrade
+open -b 'com.manlybeachlabs.calendar' && exit 0
+exec '/test/bin/firefoxpwa' site launch --direct-launch 'SITE' "$@" -- --allow-downgrade
+# an apostrophe in the engine's path
+[ "$1" = --calendar-desk-engine ] && shift && exec '/Users/o'\''neil/E/Firefox.app/Contents/MacOS/firefox' "$@"
+# does the starter run this engine? (else Calendar Desk writes it again, or starts Firefox.app)
+our starter, this engine: runs the engine
+our starter, another engine path: does not
+our starter without the engine line: does not
+firefoxpwa's own starter: does not
+the line without our marker: does not
+# does the starter also start firefoxpwa's engine? (no engine of ours yet)
+our starter with the engine line: starts firefoxpwa
+our starter without it: does not
+firefoxpwa's own starter: does not
+written for another firefoxpwa: does not
+written without the variables the bundled one needs: does not
+written with the variables, asked with them: starts firefoxpwa
+written for another site: does not
+-n -a /A/Calendar Desk.app --args --calendar-desk-firefoxpwa
+-n -g -a /A/Calendar Desk.app --args --calendar-desk-firefoxpwa
+-n -a /A/Calendar Desk.app --args --calendar-desk-firefoxpwa --url https://meet.google.com/abc-defg-hij
+# open arguments: through the app file when its starter runs the engine, else Firefox.app (0.2.1)
+-n -a /A/Calendar Desk.app --args --calendar-desk-engine --class FFPWA-SITE --name FFPWA-SITE --profile /p/profiles/PROF --pwa SITE
+-n -a /A/Calendar Desk.app --args --calendar-desk-engine --class FFPWA-SITE --name FFPWA-SITE --profile /p/profiles/PROF --pwa SITE --url https://meet.google.com/abc-defg-hij
+-n -a /e/Firefox.app --args --class FFPWA-SITE --name FFPWA-SITE --profile /p/profiles/PROF --pwa SITE
