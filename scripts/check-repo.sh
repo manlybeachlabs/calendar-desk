@@ -145,7 +145,7 @@ while IFS= read -r f; do
   out=$(bash -n "$f" 2>&1) || fail shell-syntax "$f: $out"
 done < "$TMP/sh.txt"
 if command -v shellcheck >/dev/null 2>&1; then
-  tr '\n' '\0' < "$TMP/sh.txt" | xargs -0 -r shellcheck -S error >/dev/null 2>&1 || note "shellcheck reports errors (run: shellcheck -S error scripts/*.sh)"
+  tr '\n' '\0' < "$TMP/sh.txt" | xargs -0 -r shellcheck -S error >/dev/null 2>&1 || note "shellcheck reports errors (run: shellcheck -S error on the scripts of scripts/, apps/ and core/)"
 fi
 [ "$FAILS" = "$before" ] && ok "shell syntax ($(wc -l < "$TMP/sh.txt" | tr -d ' ') scripts)"
 
@@ -254,7 +254,7 @@ scan retired "$TMP/prose.list" '\(about [0-9.]+ ?(GB|MB), a few minutes\)|window
 # ---------------------------------------------------------------- doc strings (the docs quote only what the app shows)
 before=$FAILS
 scripts/doc-strings.sh > "$TMP/docstrings.txt" 2>&1 || true
-while IFS= read -r line; do [ -n "$line" ] && fail docs "$line (docs may quote only menu items and lines from Strings.swift, MenuBar.swift or hook-menus.txt; see scripts/doc-strings.sh)"; done < "$TMP/docstrings.txt"
+while IFS= read -r line; do [ -n "$line" ] && fail docs "$line (docs may quote only menu items and lines from apps/macos/Sources/CalendarDesk/Strings.swift, MenuBar.swift or shared/tests/expected/hook-menus.txt; see scripts/doc-strings.sh)"; done < "$TMP/docstrings.txt"
 [ "$FAILS" = "$before" ] && ok "docs quote only menu items and lines that exist in the app"
 
 # ---------------------------------------------------------------- utm links (convention: docs/marketing.md)
@@ -271,7 +271,7 @@ while IFS= read -r line; do
   case "$line" in *utm_*) ;; *) fail utm "brand link without a utm_ tag: $line" ;; esac
 done < "$TMP/brand.txt"
 # a brand URL written out in the Swift sources must live in the one function file
-grep -E '^Sources/.*\.swift$' "$TMP/text.txt" | grep -v 'Links+Brand\.swift$' > "$TMP/swift-other.txt" || true
+grep -E '^apps/macos/Sources/.*\.swift$' "$TMP/text.txt" | grep -v 'Links+Brand\.swift$' > "$TMP/swift-other.txt" || true
 scan utm "$TMP/swift-other.txt" 'https?://(www\.)?(manlybeachlabs\.com|x\.com/manlybeachlabs)'
 [ "$FAILS" = "$before" ] && ok "utm links follow the convention ($(wc -l < "$TMP/utm.txt" | tr -d ' ') tagged links)"
 
@@ -288,7 +288,8 @@ claim() { # name, pattern, [-i]
   local hits; hits=$(grep -E ${3:+"$3"} -e "$2" "$TMP/claims.txt" 2>/dev/null || true)
   [ -z "$hits" ] || { printf '%s\n' "$hits" | while IFS= read -r l; do printf 'FAIL  [claims:%s] %s\n' "$1" "$(printf '%s' "$l" | cut -c1-170)"; done; FAILS=$((FAILS + $(printf '%s\n' "$hits" | wc -l))); }
 }
-claim platform  '\b(Windows|Linux|Android|iOS)\b|App Store|Mac App Store'
+# Calendar Desk ships for macOS, Windows and Linux (0.3.0), as downloads only: never claim a phone or tablet version or an app store
+claim platform  '\b(Android|iOS|iPadOS|ChromeOS)\b|App Store|Mac App Store|Microsoft Store|Snap Store|Flathub'
 claim official  'officially|official (Google|Apple) |Google[- ]approved|Apple[- ]approved|Google partner|certified by' -i
 claim numbers   '[0-9][0-9,.]*[kKmM]?\+? +(active +)?(users|downloads|installs|stars|customers)|(under|only|just) [0-9]+ ?(MB|KB|ms|seconds)|uses? [0-9]+ ?MB|[0-9]+ ?(x|times) faster' -i
 claim approval 'compliant|complies|complying|safe with Google|safe for Google|approved by (Google|Apple)|Google[- ]safe' -i
@@ -302,7 +303,16 @@ if [ -n "$nota" ]; then printf '%s\n' "$nota" | while IFS= read -r l; do printf 
 
 # ---------------------------------------------------------------- the Download link names this version (owner, 3 Dec)
 before=$FAILS
-if out=$(scripts/check-download-link.sh VERSION README.md docs/install.md 2>&1); then ok "the README's Download link downloads CalendarDesk-$(tr -d '[:space:]' < VERSION).dmg directly"
+# One link per system: the Mac disk image, the Windows installer, the Linux .deb and .rpm. While a release is prepared (README
+# already names it, VERSION not yet), CHECK_REPO_RELEASE_VERSION=<x.y.z> checks against that version instead (said in a note).
+dl_v="${CHECK_REPO_RELEASE_VERSION:-$(tr -d '[:space:]' < VERSION)}"
+if [ -n "${CHECK_REPO_RELEASE_VERSION:-}" ]; then
+  # once the release has set VERSION, the setting has done its job: it must go (from .github/workflows/ci.yml too), or it would
+  # hide a README that falls behind the next VERSION
+  if [ "$CHECK_REPO_RELEASE_VERSION" = "$(tr -d '[:space:]' < VERSION)" ]; then fail download "VERSION is $dl_v now: remove CHECK_REPO_RELEASE_VERSION (.github/workflows/ci.yml)"
+  else note "Download links checked against the coming release $dl_v (CHECK_REPO_RELEASE_VERSION), VERSION is $(tr -d '[:space:]' < VERSION)"; fi
+fi
+if out=$(CHECK_DOWNLOAD_ALSO="windows-x64.msi linux-x86_64.deb linux-x86_64.rpm" scripts/check-download-link.sh VERSION README.md docs/install.md docs/install-windows.md docs/install-linux.md 2>&1); then ok "the README's Download links download the $dl_v files for Mac, Windows and Linux directly"
 else while IFS= read -r l; do fail download "$l"; done <<< "$out"; fi
 
 # ---------------------------------------------------------------- disclosure and early release
@@ -325,9 +335,10 @@ need README.md 'extension mode.*not started, no date' 'the planned extension mod
 [ "$FAILS" = "$before" ] && ok "disclosure (unofficial, API terms) and early-release wording present"
 
 # install.md shows the install script: compare it with the app's own output when a built binary exists (note only)
-if [ -x .build/release/CalendarDesk ] && [ -f docs/install.md ]; then
+MAC_BIN=apps/macos/.build/release/CalendarDesk   # built by: cd apps/macos && swift build -c release
+if [ -x "$MAC_BIN" ] && [ -f docs/install.md ]; then
   mkdir -p "$TMP/h"
-  NEXTCAL_HOME="$TMP/h" NEXTCAL_FAKE_DEPS=missing:brew,clt,firefoxpwa,runtime .build/release/CalendarDesk --print-install-script 2>/dev/null \
+  NEXTCAL_HOME="$TMP/h" NEXTCAL_FAKE_DEPS=missing:brew,clt,firefoxpwa,runtime "$MAC_BIN" --print-install-script 2>/dev/null \
     | sed -E -e "s#'[^']*/(CalendarDesk-install\\.[a-z]+|Calendar Desk Setup\\.command)'#'\$HOME/.config/manly-calendar/\\1'#g" -e "s#'[^']*/CalendarDesk' --install-engine#\"/Applications/Calendar Desk.app/Contents/MacOS/CalendarDesk\" --install-engine#" -e "s|'[^']*/Library/Application Support/firefoxpwa/runtime/Firefox.app'|\"\$HOME/Library/Application Support/firefoxpwa/runtime/Firefox.app\"|" > "$TMP/script.app" || true
   awk '/^## What the install script does/ {on = 1} on && /^```bash/ {f = 1; next} f && /^```/ {exit} f {print}' docs/install.md > "$TMP/script.doc"
   if [ -s "$TMP/script.app" ] && ! diff -q "$TMP/script.app" "$TMP/script.doc" >/dev/null 2>&1; then
@@ -353,8 +364,8 @@ done
 # CONTRIBUTING.md. The NEXT""CAL_* environment hooks of the tests keep their prefix on purpose and are ignored here.
 before=$FAILS
 W_OLDNAME="next""cal|next ""cal|next-""cal"; W_OLDHOME="letscode""tothebeach"
-GOLD_OLD="Tests/expected/home-untouched.txt Tests/expected/migration-from-next""cal.txt"
-OLD_ALLOWED="Sources/CalendarDesk/LegacyMigration.swift Tests/run.sh docs/troubleshooting.md docs/privacy.md CHANGELOG.md CONTRIBUTING.md $GOLD_OLD"
+GOLD_OLD="shared/tests/expected/home-untouched.txt shared/tests/expected/migration-from-next""cal.txt"
+OLD_ALLOWED="apps/macos/Sources/CalendarDesk/LegacyMigration.swift apps/macos/Tests/run.sh docs/troubleshooting.md docs/privacy.md CHANGELOG.md CONTRIBUTING.md $GOLD_OLD"
 while IFS= read -r f; do
   case " $OLD_ALLOWED " in *" $f "*) continue ;; esac
   hit=$(sed -E 's/NEXT''CAL_[A-Z_]*//g' "$f" | grep -inE "$W_OLDNAME|$W_OLDHOME" | head -1)
@@ -402,7 +413,7 @@ while IFS= read -r f; do
   case "$f" in CHANGELOG.md|scripts/check-repo.sh) continue ;; esac
   hit=$(grep -nE "$W_SABOUT|Manly ""Calendar" "$f" | head -1)
   [ -n "$hit" ] && fail oldnames "$f: the page is Settings & More and the product is Calendar Desk; found line ${hit%%:*}"
-  case "$f" in Sources/*|Tests/*) continue ;; esac
+  case "$f" in apps/macos/Sources/*|apps/macos/Tests/*|shared/tests/*) continue ;; esac
   hit=$(sed -e "s#\.config/$W_HYPHEN##g" -e "s#$W_HYPHEN\.log##g" "$f" | grep -nE "$W_HYPHEN" | head -1)
   [ -n "$hit" ] && fail oldnames "$f: use calendar-desk (only ~/.config/$W_HYPHEN and its log file keep the old name); found line ${hit%%:*}"
 done < "$TMP/text.txt"
@@ -413,16 +424,17 @@ done < "$TMP/text.txt"
 # CHECK_REPO_ALLOW_STALE_IMAGES=1 turns the failure into a note (while the pictures are being retaken).
 before=$FAILS
 if git rev-parse --is-inside-work-tree >/dev/null 2>&1; then
+  MAC=apps/macos   # the Mac app lives here; the pictures show its windows
   # What each picture shows, so it goes stale only when one of those files changes (an unknown picture: every window file).
   sources_for() {
     case "$(basename "$1")" in
-      first-run*) echo Sources/CalendarDesk/FirstRunWindow.swift Sources/CalendarDesk/Brand.swift Sources/CalendarDesk/Strings.swift ;;
-      settings*) echo Sources/CalendarDesk/SettingsWindow.swift Sources/CalendarDesk/Brand.swift Sources/CalendarDesk/Strings.swift ;;
-      hero*|menu-docs*) echo Sources/CalendarDesk/MenuBar.swift Sources/CalendarDesk/RowViews.swift Sources/CalendarDesk/Strings.swift ;;
-      idle-*) echo Tests/expected/idle-icon.txt ;;   # the idle icon's look is pinned by this golden
-      dmg*) echo scripts/build-release.sh scripts/make-dmg-background.swift assets/AppIcon.icns ;;
-      social-preview*) echo scripts/make-social-preview.swift assets/AppIcon.icns ;;
-      *) echo Sources/CalendarDesk/FirstRunWindow.swift Sources/CalendarDesk/SettingsWindow.swift Sources/CalendarDesk/Brand.swift Sources/CalendarDesk/DateIcon.swift ;;
+      first-run*) echo $MAC/Sources/CalendarDesk/FirstRunWindow.swift $MAC/Sources/CalendarDesk/Brand.swift $MAC/Sources/CalendarDesk/Strings.swift ;;
+      settings*) echo $MAC/Sources/CalendarDesk/SettingsWindow.swift $MAC/Sources/CalendarDesk/Brand.swift $MAC/Sources/CalendarDesk/Strings.swift ;;
+      hero*|menu-docs*) echo $MAC/Sources/CalendarDesk/MenuBar.swift $MAC/Sources/CalendarDesk/RowViews.swift $MAC/Sources/CalendarDesk/Strings.swift ;;
+      idle-*) echo shared/tests/expected/idle-icon.txt ;;   # the idle icon's look is pinned by this golden
+      dmg*) echo $MAC/scripts/build-release.sh $MAC/scripts/make-dmg-background.swift $MAC/assets/AppIcon.icns ;;
+      social-preview*) echo $MAC/scripts/make-social-preview.swift $MAC/assets/AppIcon.icns ;;
+      *) echo $MAC/Sources/CalendarDesk/FirstRunWindow.swift $MAC/Sources/CalendarDesk/SettingsWindow.swift $MAC/Sources/CalendarDesk/Brand.swift $MAC/Sources/CalendarDesk/DateIcon.swift ;;
     esac
   }
   stale=0
@@ -443,7 +455,7 @@ if git rev-parse --is-inside-work-tree >/dev/null 2>&1; then
     if [ "$t" -lt "$newest" ]; then
       stale=$((stale + 1))
       if [ "${CHECK_REPO_ALLOW_STALE_IMAGES:-0}" = 1 ]; then note "stale picture (allowed by CHECK_REPO_ALLOW_STALE_IMAGES=1): $img is older than the last change to $newest_file"
-      else fail images-stale "$img is older than the last change to $newest_file: retake it with scripts/make-screenshots.sh"; fi
+      else fail images-stale "$img is older than the last change to $newest_file: retake it with apps/macos/scripts/make-screenshots.sh"; fi
     fi
   done
   [ "$stale" -eq 0 ] && ok "no picture in docs/images is older than the windows and icons it shows"

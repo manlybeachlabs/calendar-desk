@@ -90,7 +90,7 @@ Calendar Desk is a small, free app for people who live in Google Calendar on a M
 
 <!-- claims:off -->
 - Notarized by Apple. Say it only when that release was checked and passed `spctl` and `stapler`.
-- On the App Store, or made for Windows or Linux.
+- On the App Store, the Microsoft Store or a Linux app store (Snap Store, Flathub), or on phones and tablets.
 - "Official", "approved", "safe with Google" or "compliant", or any link to Google that suggests approval. Live mode is the opposite: say it is unofficial.
 - That it is a finished product. It is an early release.
 - Number of users, downloads or stars, or any speed number we have not measured.
@@ -114,7 +114,7 @@ Always include the limit: Google's web endpoint is unofficial and may change.
 4. The menu is built from upcoming events only. Join links and document links are extracted from attachments and descriptions.
 5. Tests run on a sample calendar with a fake clock and time zone, so they need no network and no Google account.
 
-**How to contribute.** Read [CONTRIBUTING.md](../CONTRIBUTING.md). Run `swift build -c release`, `Tests/run.sh` and `scripts/check-repo.sh`. Add a fixture event and a check line for any parsing or menu change. Never put real calendar data, cookies or secret addresses anywhere.
+**How to contribute.** Read [CONTRIBUTING.md](../CONTRIBUTING.md). Run `swift build -c release` in `apps/macos`, `apps/macos/Tests/run.sh` and `scripts/check-repo.sh`. Add a fixture event and a check line for any parsing or menu change. Never put real calendar data, cookies or secret addresses anywhere.
 
 **Honest limits.** The Google web endpoint is unofficial, may conflict with Google's API terms and can change without notice. Live mode uses the Calendar web app's own key and a Firefox user agent; read the data flow in [how-it-works.md](how-it-works.md) before you build on it. The live Google calls and the windows are checked by hand. There is no auto-update yet. This is an early release.
 

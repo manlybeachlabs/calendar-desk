@@ -1,0 +1,14 @@
+#!/bin/sh
+set -e
+# "remove" is the clean uninstall the owner asked for: stop the running copy and take away what it keeps for each person (settings, open-at-login
+# entry that would point to a deleted file, the Calendar window site). Firefox PWA and its engine stay. An upgrade touches nothing.
+if [ "$1" = remove ]; then
+  pkill -x calendar-desk >/dev/null 2>&1 || true
+  for h in /home/*; do
+    [ -d "$h" ] || continue
+    u=$(stat -c %U "$h" 2>/dev/null) || continue
+    [ "$u" != root ] || continue
+    runuser -u "$u" -- env -i HOME="$h" PATH=/usr/bin:/bin /usr/bin/calendar-desk --uninstall-user-data >/dev/null 2>&1 || true
+  done
+fi
+exit 0

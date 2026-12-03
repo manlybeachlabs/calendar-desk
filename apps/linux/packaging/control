@@ -1,0 +1,17 @@
+Package: calendar-desk
+Version: @VERSION@
+Section: utils
+Priority: optional
+Architecture: amd64
+Installed-Size: @SIZE@
+Depends: libgtk-4-1 (>= 4.10), libadwaita-1-0 (>= 1.4), libicu74 | libicu72 | libicu70 | libicu-dev, libsqlite3-0, zlib1g, libssl3t64 | libssl3, libx11-6, hicolor-icon-theme
+Recommends: gnome-shell-extension-appindicator | kde-plasma-desktop | xfce4-statusnotifier-plugin
+Suggests: firefoxpwa
+Maintainer: Manly Beach Labs <noreply@manlybeachlabs.com>
+Homepage: https://github.com/manlybeachlabs/calendar-desk
+Description: Google Calendar as a desktop app, with your next meeting in the tray
+ Calendar Desk shows today and tomorrow in a tray menu, with Join for every call
+ service, and reminds you before a meeting: a notice, a tray signal and a full
+ screen card. The calendar window runs in its own Firefox engine (Firefox PWA).
+ .
+ On GNOME the tray needs the AppIndicator extension (enabled by default on Ubuntu).

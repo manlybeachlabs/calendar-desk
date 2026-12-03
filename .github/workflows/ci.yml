@@ -10,8 +10,13 @@ jobs:
         with:
           fetch-depth: 0
       - name: Build
+        working-directory: apps/macos
         run: swift build -c release
       - name: Tests
+        working-directory: apps/macos
         run: Tests/run.sh
       - name: Repo checks (links, utm tags, secrets, placeholders, shell syntax)
+        # README already links the 0.3.0 files; the release sets VERSION to 0.3.0 and removes this line (check-repo says so)
+        env:
+          CHECK_REPO_RELEASE_VERSION: "0.3.0"
         run: scripts/check-repo.sh

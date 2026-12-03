@@ -6,3 +6,9 @@
 *.ics.local
 dist/
 .agents/
+# Windows and Linux (.NET)
+bin/
+obj/
+*.user
+.vs/
+artifacts/

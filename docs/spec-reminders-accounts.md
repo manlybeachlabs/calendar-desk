@@ -16,7 +16,7 @@ full-screen reminder like In Your Face (on by default, can be turned off); sever
 - **Meeting key**: `event uid | start` (a moved meeting has a new key). The account is a label only, so a Dismiss holds even if the meeting's chosen account changes (REQ-ACC-09).
 - **Acted on**: the person clicked Join, Dismiss or Open Event for that meeting key (in the notice, the full-screen reminder or
   the menu).
-- **Tags**: `[auto]` checked by `Tests/run.sh` with fake ICS data and a fake clock; `[app]` checked in the real app with fake
+- **Tags**: `[auto]` checked by `apps/macos/Tests/run.sh` with fake ICS data and a fake clock; `[app]` checked in the real app with fake
   ICS data on a test Mac; `[acct]` needs a throwaway Google test account (never the owner's).
 
 ## Settings and defaults (Settings & More)
@@ -146,10 +146,10 @@ Changes apply at once, to the next mark (no restart). The files survive a relaun
 
 ## Test cases
 
-`[auto]` cases run in `Tests/run.sh` through a new pure planner mode: `CalendarDesk --reminder-plan` with `NEXTCAL_ICS_FILES`,
+`[auto]` cases run in `apps/macos/Tests/run.sh` through a new pure planner mode: `CalendarDesk --reminder-plan` with `NEXTCAL_ICS_FILES`,
 `NEXTCAL_NOW` and a scripted clock prints each mark, what it shows and why (no window). Fixtures to add:
-`Tests/fixtures/reminders.ics` (meetings at 10:00 with Meet, 10:00 with Zoom, 10:30 with no link, 11:00 declined, 11:30 focus time,
-all-day, a cancelled instance, a moved instance) and `Tests/fixtures/account-b.ics`.
+`shared/tests/fixtures/reminders.ics` (meetings at 10:00 with Meet, 10:00 with Zoom, 10:30 with no link, 11:00 declined, 11:30 focus time,
+all-day, a cancelled instance, a moved instance) and `shared/tests/fixtures/account-b.ics`.
 
 | Case | Checks | Try | Tag |
 |---|---|---|---|

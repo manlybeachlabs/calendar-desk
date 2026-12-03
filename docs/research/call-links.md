@@ -1,8 +1,8 @@
 # Call links that get a Join button
 
-Source of truth in code: `callProviders` in `Sources/CalendarDesk/Links.swift`. Tests: `Tests/fixtures/call-providers.ics`
+Source of truth in code: `callProviders` in `apps/macos/Sources/CalendarDesk/Links.swift`. Tests: `shared/tests/fixtures/call-providers.ics`
 (one made-up meeting per provider, plus documents and other pages on the same hosts), checks `join-providers`,
-`join-provider-clicks`, `documents-never-join` in `Tests/run.sh`.
+`join-provider-clicks`, `documents-never-join` in `apps/macos/Tests/run.sh`.
 
 The button says the provider's name: "Join Zoom", "Join Slack Huddle", "Join FaceTime". A link that matches no provider gets no
 Join button and stays in the event's document links.

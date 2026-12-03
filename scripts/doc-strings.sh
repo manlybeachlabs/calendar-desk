@@ -4,13 +4,14 @@
 #   - a **bold** name that ends with "…", or that starts like a button or menu item the app has (Turn On, Refresh, Quit, Open Calendar Desk,
 #     View, Visit, Follow, Join, Show, Install in, Sign In, Done), and
 #   - a "double-quoted" line of 4 or more words that ends with . ! ? or … (a line the app shows).
-# Each must appear in Strings.swift, MenuBar.swift, FirstRunWindow.swift, SettingsWindow.swift, Requirements.swift or Tests/expected/hook-menus.txt
+# Each must appear in Strings.swift, MenuBar.swift, FirstRunWindow.swift, SettingsWindow.swift, Requirements.swift (apps/macos/Sources/CalendarDesk/) or shared/tests/expected/hook-menus.txt
 # (straight and curly apostrophes count the same).
 # Words from macOS, Terminal or other tools go in scripts/doc-strings-allow.txt (one per line, with the reason in a comment line above).
 # Prints one line per offender and exits 1 when there is any; prints nothing and exits 0 otherwise.
 cd "$(dirname "$0")/.." || exit 2
 DOCS=(README.md docs/install.md docs/troubleshooting.md docs/how-it-works.md docs/privacy.md docs/messaging.md docs/marketing.md CHANGELOG.md)
-SRC=(Sources/CalendarDesk/Strings.swift Sources/CalendarDesk/MenuBar.swift Tests/expected/hook-menus.txt Sources/CalendarDesk/FirstRunWindow.swift Sources/CalendarDesk/SettingsWindow.swift Sources/CalendarDesk/Requirements.swift Sources/CalendarDesk/CalendarsSection.swift)
+MAC=apps/macos/Sources/CalendarDesk
+SRC=($MAC/Strings.swift $MAC/MenuBar.swift shared/tests/expected/hook-menus.txt $MAC/FirstRunWindow.swift $MAC/SettingsWindow.swift $MAC/Requirements.swift $MAC/CalendarsSection.swift)
 norm() { sed "s/[’‘]/'/g"; }
 # Swift comments do not count (a trailing "// ..." is cut off): only what the app really shows.
 corpus=$( { sed -E 's#[[:space:]]+//.*$##; /^[[:space:]]*\/\//d' "${SRC[0]}" "${SRC[1]}" "${SRC[3]}" "${SRC[4]}" "${SRC[5]}" "${SRC[6]}"; cat "${SRC[2]}"; } | norm)

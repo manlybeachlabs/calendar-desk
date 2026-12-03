@@ -69,7 +69,7 @@ Every link from Calendar Desk to Manly Beach Labs and to its X account carries a
 
 ## The convention
 
-One function builds every link in the app: `utmURL(_ base: String, medium: String, campaign: String, content: String) -> URL` in `Sources/CalendarDesk/Links+Brand.swift`. This page is the single written source for its values. `scripts/check-repo.sh` checks that every tagged link in the repo follows it.
+One function builds every link in the app: `utmURL(_ base: String, medium: String, campaign: String, content: String) -> URL` in `apps/macos/Sources/CalendarDesk/Links+Brand.swift`. This page is the single written source for its values. `scripts/check-repo.sh` checks that every tagged link in the repo follows it.
 
 | Parameter | Allowed values | Meaning |
 |---|---|---|
@@ -124,7 +124,7 @@ On manlybeachlabs.com, filter visits by `utm_source=calendar-desk`. `utm_medium`
 
 ## The Calendar window picture
 
-`docs/images/calendar-window.png` (the README's hero) is not made by `scripts/make-screenshots.sh`: it needs a signed-in Google account. Google's own product screenshots may not be reused (its brand guidance allows unaltered screenshots only "for educational purposes in textbooks or other standard teaching materials"), so the picture comes from the real Calendar Desk window, like this:
+`docs/images/calendar-window.png` (the README's hero) is not made by `apps/macos/scripts/make-screenshots.sh`: it needs a signed-in Google account. Google's own product screenshots may not be reused (its brand guidance allows unaltered screenshots only "for educational purposes in textbooks or other standard teaching materials"), so the picture comes from the real Calendar Desk window, like this:
 
 1. A throw-away Calendar window, never the one you use: run `CalendarDesk --setup-calendar-app` with its own `HOME`, `FFPWA_USERDATA`, `NEXTCAL_PWA_DIR`, `NEXTCAL_APPS_DIR` and `NEXTCAL_HOME`, all in one scratch folder. Start it with `open -n --env HOME=... --env FFPWA_USERDATA=... "<scratch>/Applications/Calendar Desk.app"`. Check that your own `~/Library/Application Support/firefoxpwa/config.json` and `~/Applications` did not change.
 2. **Before you quit that window even once, remove its quit hook** (`chrome/user/boot.sys.mjs` in the throw-away profile). On quit, the hook starts `Calendar Desk --quit`, and macOS finds the INSTALLED Calendar Desk by its bundle id, so it quits the copy you really use, and its reminders stop. That happened once while this picture was made (3 Dec 2026, about two minutes).

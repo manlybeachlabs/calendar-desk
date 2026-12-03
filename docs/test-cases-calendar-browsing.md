@@ -2,11 +2,11 @@
 
 The scenarios in [spec-calendar-browsing.md](spec-calendar-browsing.md) own the expected behaviour. This file lists every scenario as a case and records how it is checked.
 
-- **Auto**: `Tests/run.sh` on any Mac (no Calendar app, no Google account, no window). The evidence column names the check as it prints in the run.
+- **Auto**: `apps/macos/Tests/run.sh` on any Mac (no Calendar app, no Google account, no window). The evidence column names the check as it prints in the run.
 - **Real app**: needs the real Calendar app (Firefox PWA); run on a macOS test machine. The status says whether it was run.
 - **None**: needs a person looking or typing; not covered by a script.
 
-Status today: all Auto cases pass (`Tests/run.sh`, 2026-12-01). The cases that need the real Calendar app were run on a macOS 26.6.2 test machine on 2026-12-01 and pass; only CASE-BROWSE-32 (keyboard) has not been run. Each Auto check was shown to fail when its rule was broken on purpose (10 changes, each turned the matching check red); see the end of this page.
+Status today: all Auto cases pass (`apps/macos/Tests/run.sh`, 2026-12-01). The cases that need the real Calendar app were run on a macOS 26.6.2 test machine on 2026-12-01 and pass; only CASE-BROWSE-32 (keyboard) has not been run. Each Auto check was shown to fail when its rule was broken on purpose (10 changes, each turned the matching check red); see the end of this page.
 
 | Case | Focus | Scenarios | Surface | Type / priority / tier | Evidence | Status |
 |---|---|---|---|---|---|---|
@@ -79,7 +79,7 @@ Run on a macOS test machine (take a snapshot first) with Homebrew and Firefox PW
 
 ## Proof that the checks can fail
 
-Each rule was broken on purpose, one at a time, and `Tests/run.sh` was run; the rule was restored afterwards.
+Each rule was broken on purpose, one at a time, and `apps/macos/Tests/run.sh` was run; the rule was restored afterwards.
 
 | Broken on purpose | Checks that turned red |
 |---|---|

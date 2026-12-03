@@ -8,9 +8,9 @@
 set -euo pipefail
 
 REPO="manlybeachlabs/calendar-desk"
-DESCRIPTION="The full Google Calendar as a native, local Mac app: its own window and Dock icon, all your Google accounts, your next meeting in the menu bar with one-click Join and reminders. No account, no server of ours. Free and open source. Early release."
+DESCRIPTION="The full Google Calendar as a native, local app for Mac, Windows and Linux: its own window and icon, all your Google accounts, your next meeting in the menu bar or tray with one-click Join and reminders. No account, no server of ours. Free and open source. Early release."
 HOMEPAGE="https://manlybeachlabs.com/?utm_source=calendar-desk&utm_medium=github&utm_campaign=readme&utm_content=website"
-TOPICS="google-calendar,menu-bar,menubar-app,macos,macos-app,swift,appkit,calendar,meetings,next-meeting,google-meet,zoom,productivity,remote-work,open-source,firefox-pwa"
+TOPICS="google-calendar,menu-bar,menubar-app,macos,windows,linux,cross-platform,swift,dotnet,calendar,meetings,next-meeting,google-meet,zoom,productivity,open-source,firefox-pwa"
 
 dry=0
 [ "${1:-}" = "--dry-run" ] && dry=1

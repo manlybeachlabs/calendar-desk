@@ -1,0 +1,10 @@
+Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/
+Upstream-Name: Calendar Desk
+Source: https://github.com/manlybeachlabs/calendar-desk
+
+Files: *
+Copyright: Manly Beach Labs
+License: MIT
+ Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated
+ documentation files (the "Software"), to deal in the Software without restriction. See the LICENSE file of the
+ source repository for the full text.
