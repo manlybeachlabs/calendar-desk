@@ -63,7 +63,7 @@ Calendar Desk is a small, free app for people who live in Google Calendar on a M
 - **Is it official?** No. Calendar Desk is an independent app from Manly Beach Labs and is not affiliated with Google. Live mode is unofficial.
 - **How does it read my calendar?** Live mode uses the sign-in of the Calendar Desk window on your Mac and asks the web endpoint that calendar.google.com uses, from your Mac. There is no Calendar Desk server.
 - **Is it free?** Yes: free, open source (MIT), no subscription. Live mode installs free tools; the install guide lists them.
-- **What does it install?** The app is a drag-and-drop DMG. For live mode, a welcome window shows what is missing (Homebrew, Apple's developer tools, Firefox PWA, the Firefox engine) and installs it inside the same window, with a live console you can read, after you click.
+- **What does it install?** The app is a drag-and-drop DMG. For live mode, a welcome window downloads one thing, Mozilla's Firefox (a minute or two, no administrator account, no Mac password), inside the same window, with a live console you can read, after you click. Firefox PWA is inside the app.
 - **Does it work with other calendars?** No. It is built for Google Calendar.
 - **What happens if Google changes something?** Live mode may stop working. The menu then says so, until an update. There is no auto-update: you download the new version.
 - **How do I remove it?** By hand: quit with Quit Calendar Desk in the menu, drag Calendar Desk from Applications to the Trash and remove the Calendar Desk window app (`firefoxpwa site uninstall`). The install guide has every step and how to remove the tools too.
@@ -158,7 +158,7 @@ Google Calendar on your desk. Calendar Desk gives your Google Calendar its own M
 **What is unofficial, and known limits**
 - Live mode is the unofficial part (see above). You can switch it off in Settings & More.
 - It shows today and tomorrow, does not create or edit events. Reading a second Google account has not been tried against Google yet; if Google does not answer for it, Calendar Desk shows one account as before.
-- Live mode needs free tools (Homebrew, Apple's developer tools, Firefox PWA, the Firefox engine). The welcome window lists what is missing before you click.
+- Live mode needs Mozilla's Firefox, one free download of about 167 MB. The welcome window shows it before you click.
 - Mac only, macOS 13 or later, Apple silicon and Intel. No auto-update: download the next version.
 - Early release: rough edges are likely. Please tell us in an issue.
 
@@ -166,7 +166,7 @@ Google Calendar on your desk. Calendar Desk gives your Google Calendar its own M
 
 **Check your download:** the SHA-256 is in the attached `SHA256SUMS` file (`shasum -a 256 -c SHA256SUMS`).
 
-**Thanks** to the Firefox PWA project, whose free and open source tool lets Google Calendar run as its own Mac app, and to Homebrew. Bug reports, ideas and pull requests are welcome.
+**Thanks** to the Firefox PWA project, whose free and open source tool lets Google Calendar run as its own Mac app, and to Mozilla for Firefox. Bug reports, ideas and pull requests are welcome.
 
 Calendar Desk is a free app from [Manly Beach Labs](https://manlybeachlabs.com/?utm_source=calendar-desk&utm_medium=release&utm_campaign=release_notes&utm_content=website). Follow [@manlybeachlabs](https://x.com/manlybeachlabs?utm_source=calendar-desk&utm_medium=release&utm_campaign=release_notes&utm_content=x).
 ```

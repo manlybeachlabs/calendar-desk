@@ -1,0 +1,3 @@
+key is base64 of 32 bytes: yes
+key is the placeholder (43 A's and =): no
+key appears once in the file: yes

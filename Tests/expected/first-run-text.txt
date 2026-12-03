@@ -75,6 +75,8 @@ ORDER: icon title line primary note tiles small made
    reason brew: Homebrew did not install. + note
    reason pwa: Firefox PWA did not install. + note
    reason runtime: The Firefox engine did not download. Try again. + note
+   reason mozilla: Mozilla's download site did not answer. Try again later.
+   reason disk: Your Mac is out of space. Free some space and try again.
    reason stopped: The setup was stopped. Press Install to start again.
    visible words, the most with any failure reason (Apple silicon or Intel): 44 (BUDGET installFailed ≤ 45)
    visible words: 45 (BUDGET installFailed ≤ 45)
@@ -129,6 +131,8 @@ ORDER: icon title line primary note tiles small made
    reason brew: Homebrew did not install. + note
    reason pwa: Firefox PWA did not install. + note
    reason runtime: The Firefox engine did not download. Try again. + note
+   reason mozilla: Mozilla's download site did not answer. Try again later.
+   reason disk: Your Mac is out of space. Free some space and try again.
    reason stopped: The setup was stopped. Press Install to start again.
    visible words, the most with any failure reason (Apple silicon or Intel): 27 (BUDGET installFailed ≤ 45)
    visible words: 25 (BUDGET installFailed ≤ 45)
@@ -159,12 +163,12 @@ ORDER: icon title line primary note tiles small made
    visible words: 15 (BUDGET moveFirst ≤ 20)
 -- install
    title: Welcome to Calendar Desk!
-   line: First, a few free tools.
+   line: First, one free download.
    button: Install
-   note: Can take a while.
+   note: Takes a minute or two.
    tile: Firefox engine | From Mozilla | icon globe
-   small print: All open source and well known.
-   visible words: 23 (BUDGET install ≤ 45)
+   small print: Free and open source, straight from Mozilla.
+   visible words: 24 (BUDGET install ≤ 45)
 -- installFailed
    title: Welcome to Calendar Desk!
    line: That did not finish. Try again.
@@ -179,6 +183,8 @@ ORDER: icon title line primary note tiles small made
    reason brew: Homebrew did not install. + note
    reason pwa: Firefox PWA did not install. + note
    reason runtime: The Firefox engine did not download. Try again. + note
+   reason mozilla: Mozilla's download site did not answer. Try again later.
+   reason disk: Your Mac is out of space. Free some space and try again.
    reason stopped: The setup was stopped. Press Install to start again.
    visible words, the most with any failure reason (Apple silicon or Intel): 25 (BUDGET installFailed ≤ 45)
    visible words: 23 (BUDGET installFailed ≤ 45)
@@ -235,6 +241,8 @@ ORDER: icon title line primary note tiles small made
    reason brew: Homebrew did not install. + note
    reason pwa: Firefox PWA did not install. + note
    reason runtime: The Firefox engine did not download. Try again. + note
+   reason mozilla: Mozilla's download site did not answer. Try again later.
+   reason disk: Your Mac is out of space. Free some space and try again.
    reason stopped: The setup was stopped. Press Install to start again.
    visible words, the most with any failure reason (Apple silicon or Intel): 44 (BUDGET installFailed ≤ 45)
    visible words: 45 (BUDGET installFailed ≤ 45)

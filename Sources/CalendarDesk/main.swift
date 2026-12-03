@@ -25,6 +25,7 @@ import Cocoa
 //   CalendarDesk --reminder-preview DIR   draw the proposed reminder notice, menu bar signal, full-screen reminder and settings (light and dark) into DIR, then exit
 //   CalendarDesk --accounts-discover / --calendar-choices / --calendars-sim "untick Name; tick Name" / --add-account-route   print what the several-accounts code decides (fake accounts, no network), then exit
 //   CalendarDesk --notice-corner-check   build the real notice panel (1 and 2 meetings) and check that it is clear outside its rounded corners, then exit
+//   CalendarDesk --install-engine [--from <dmg or Firefox.app>] / --engine-status / --engine-table / --engine-pure-table / --engine-seal-check <file> / --engine-loader-script <site id>   the passkey engine (Mozilla's Firefox), then exit
 //   CalendarDesk --brand-links     print every link to Manly Beach Labs the app can open (with its utm_ tags), then exit
 //
 // Environment (tests): NEXTCAL_ICS_FILES="path|Calendar|address|#rrggbb[|calendar id];..." loads fake accounts (overrides NEXTCAL_ICS_FILE), NEXTCAL_FAKE_ACCOUNTS="200:a@example.com,200:b@example.org,401" fakes the account discovery,
@@ -35,9 +36,12 @@ import Cocoa
 //                      NEXTCAL_OPEN_LOG=<file> appends the URL of every page the app would open instead of opening it, NEXTCAL_ALLOW_CAPTURE=1 lets screenshots see the reminder panels,
 //                      NEXTCAL_FAKE_DEPS=ready|missing|missing:brew,clt,firefoxpwa,runtime forces the requirements check, NEXTCAL_FAKE_SESSION=<file> fakes a Google sign-in while the file exists,
 //                      NEXTCAL_FAKE_WELCOME=install|installFailed:<reason, e.g. admin-cancelled> opens the Welcome window at that stage (with NEXTCAL_FAKE_DEPS=missing:...; runs no installer), NEXTCAL_FAKE_ADMIN=cancel|sudo answers macOS's password window,
-//                      NEXTCAL_FAKE_HTTP_STATUS=401,401,200 gives each live poll a fake answer (no network), NEXTCAL_NO_LOGIN_ITEM=1 never registers the app as a login item, NEXTCAL_PWA_DIR=<folder> / NEXTCAL_APPS_DIR=<folder> / NEXTCAL_FIREFOXPWA=<path> / NEXTCAL_BREW=<path> point the Calendar app code at scratch folders.
+//                      NEXTCAL_FAKE_HTTP_STATUS=401,401,200 gives each live poll a fake answer (no network), NEXTCAL_NO_LOGIN_ITEM=1 never registers the app as a login item, NEXTCAL_PWA_DIR=<folder> / NEXTCAL_APPS_DIR=<folder> / NEXTCAL_ENGINE_DIR=<folder> (NEXTCAL_ENGINE_FETCH=1 allows the background fetch with NEXTCAL_HOME set) / NEXTCAL_FIREFOXPWA=<path> / NEXTCAL_BREW=<path> point the Calendar app code at scratch folders.
+
+TestEnvironment.apply(info: Bundle.main.infoDictionary, bundleID: Bundle.main.bundleIdentifier)   // test builds only (Updates.swift)
 
 if let tz = ProcessInfo.processInfo.environment["NEXTCAL_TZ"], let zone = TimeZone(identifier: tz) { NSTimeZone.default = zone }   // tests: fixed time zone
+BundledFirefoxPWA.exportForChildren()   // our own firefoxpwa (Contents/Helpers) needs to be told where its files are
 
 // CalendarDesk --migrate-test <old folder> <new folder>: runs the one-time copy from the early build's folder, prints what it copied
 if let i = CommandLine.arguments.firstIndex(of: "--migrate-test") {
@@ -51,6 +55,34 @@ if CommandLine.arguments.contains("--config-dir") {   // for the tests; with --l
     if CommandLine.arguments.contains("--launch") { Config.prepareForLaunch() }
     print(Config.dir.path); exit(0)
 }
+
+// The passkey engine (Mozilla's own Firefox): see PasskeyEngine.swift and docs/spec-passkey-engine.md
+if CommandLine.arguments.contains("--dock-hook-bundle-test") {   // the boot script follows the bundle id (a copy with another id must reach only itself)
+    for id in ["com.manlybeachlabs.calendar", "com.example.test-copy"] {
+        let l = DockIcon.script(bundleID: id).split(separator: "\n").filter { $0.contains("BUNDLE_ID =") }
+        print("\(id): \(l.map { $0.trimmingCharacters(in: .whitespaces) }.joined(separator: " | "))")
+    }
+    exit(0)
+}
+if let i = CommandLine.arguments.firstIndex(of: "--engine-check-app") {   // the signature check on one Firefox.app (program only, resources not judged)
+    let a = URL(fileURLWithPath: CommandLine.arguments.dropFirst(i + 1).first ?? "")
+    print("mozilla requirement: \(Engine.satisfiesMozillaRequirement(a) ? "met" : "NOT met")"); exit(0)
+}
+if CommandLine.arguments.contains("--update-settings-table") { CoverageTables.updateSettingsTable().forEach { print($0) }; exit(0) }
+if CommandLine.arguments.contains("--session-table") { CoverageTables.sessionTable().forEach { print($0) }; exit(0) }
+if CommandLine.arguments.contains("--engine-table") { EngineTables.table().forEach { print($0) }; exit(0) }
+if CommandLine.arguments.contains("--engine-pure-table") { EngineTables.pureTable().forEach { print($0) }; exit(0) }
+if CommandLine.arguments.contains("--engine-status") { EngineCommands.status().forEach { print($0) }; exit(0) }
+if let i = CommandLine.arguments.firstIndex(of: "--engine-seal-check") { EngineCommands.sealFile(args: Array(CommandLine.arguments.dropFirst(i + 1))).forEach { print($0) }; exit(0) }
+if let i = CommandLine.arguments.firstIndex(of: "--engine-loader-script") {
+    print(engineLoaderScript(siteID: CommandLine.arguments.dropFirst(i + 1).first ?? "SITE", firefoxpwa: firefoxPWAPath() ?? "/opt/homebrew/bin/firefoxpwa", bundleID: Requirements.bundleID), terminator: "")
+    exit(0)
+}
+if let i = CommandLine.arguments.firstIndex(of: "--engine-dump-file") {   // the content of one of our three files (tests compare it with firefoxpwa's)
+    let f = CommandLine.arguments.dropFirst(i + 1).first ?? ""
+    FileHandle.standardOutput.write(Data((Engine.ourFiles.first { $0.path == f }?.content ?? "").utf8)); exit(0)
+}
+if CommandLine.arguments.contains("--install-engine") { exit(EngineCommands.install(args: CommandLine.arguments)) }
 
 if CommandLine.arguments.contains("--brand-links") {
     for l in BrandLinks.all { print("\(l.id)  \(l.url.absoluteString)" + (l.followsConvention ? "" : "  [BREAKS THE CONVENTION]")) }
@@ -159,6 +191,20 @@ if let i = CommandLine.arguments.firstIndex(of: "--open-link") {   // the click 
 }
 if CommandLine.arguments.contains("--print-admin-script") { print(AdminSteps.rootScript(user: "someone"), terminator: ""); exit(0) }   // the administrator steps (root), to read
 if CommandLine.arguments.contains("--print-install-script") { print(Requirements.installScript(items: Requirements.missing()), terminator: ""); exit(0) }
+if CommandLine.arguments.contains("--bundled-firefoxpwa-table") {   // the variables our own firefoxpwa gets, and the app file's starter with them
+    let helpers = "/Applications/Calendar Desk.app/Contents/Helpers", data = "/Applications/Calendar Desk.app/Contents/Resources/firefoxpwa"
+    for bin in [helpers + "/firefoxpwa", "/opt/homebrew/bin/firefoxpwa", "/usr/local/bin/firefoxpwa"] {
+        let e = BundledFirefoxPWA.environment(bin: bin, helpers: helpers, dataDir: data)
+        print("\(bin): " + (e.isEmpty ? "no variables" : e.sorted { $0.key < $1.key }.map { "\($0.key)=\($0.value)" }.joined(separator: " ")))
+    }
+    for (b, h) in [("2.20.1", "2.20.1"), ("2.20.1", "2.20.0"), ("2.20.1", "2.21.0"), ("2.20.1", "2.20.1_1")] {
+        print("ours \(b), Homebrew's \(h): \(preferredFirefoxPWA(bundled: b, homebrew: h).rawValue)")
+    }
+    print("-- starter with our firefoxpwa")
+    print(engineLoaderScript(siteID: "SITE", firefoxpwa: helpers + "/firefoxpwa", bundleID: "com.manlybeachlabs.calendar",
+                             env: BundledFirefoxPWA.environment(bin: helpers + "/firefoxpwa", helpers: helpers, dataDir: data)), terminator: "")
+    exit(0)
+}
 if CommandLine.arguments.contains("--check-requirements") {
     let m = Requirements.missing()
     print(m.isEmpty ? "ready" : "missing: " + m.map { $0.rawValue }.joined(separator: ", ")); exit(m.isEmpty ? 0 : 1)
@@ -354,13 +400,13 @@ if CommandLine.arguments.contains("--settings-text") {   // every visible string
     let results = SettingsText.resultStrings()
     var bad = false
     print("header and text:"); for t in shown { print("  " + t) }
-    print("toggles (not counted): \(SettingsText.openAtLoginToggle): \(LoginItem.isEnabled ? "on" : "off"); \(SettingsText.liveToggle): \(LiveSetting.isOn ? "on" : "off")")
-    print("buttons (not counted): \(SettingsText.setupButton) | \(SettingsText.buttons.joined(separator: " | "))")
+    print("toggles (not counted): \(SettingsText.openAtLoginToggle): \(LoginItem.isEnabled ? "on" : "off"); \(SettingsText.liveToggle): \(LiveSetting.isOn ? "on" : "off"); \(UpdateText.toggle): on by default in a release (Info.plist)")
+    print("buttons (not counted): \(SettingsText.setupButton) | \(UpdateText.button) | \(SettingsText.buttons.joined(separator: " | "))")
     print("result line, one at a time:"); for t in results { print("  " + t) }
     let words = shown.reduce(0) { $0 + wordCount($1) }
     let worst = words + (results.map { wordCount($0) }.max() ?? 0)
     print("visible words: \(words) at rest, \(worst) with the longest result line (limit \(SettingsText.budget))" + (worst > SettingsText.budget ? "  OVER BUDGET" : ""))
-    let everything = shown + results + [SettingsText.liveToggle, SettingsText.openAtLoginToggle, SettingsText.setupButton] + SettingsText.buttons
+    let everything = shown + results + [SettingsText.liveToggle, SettingsText.openAtLoginToggle, SettingsText.setupButton, UpdateText.toggle, UpdateText.button] + SettingsText.buttons
     for t in everything where t.contains("/") || t.contains("\\") { print("PATH IN TEXT: \(t)"); bad = true }
     // Calendars and Accounts (only when accounts are known): its own budget, apart from the page's (names and addresses are not counted)
     var calOver = false

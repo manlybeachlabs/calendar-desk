@@ -20,7 +20,7 @@ Calendar Desk reads a Google sign-in and a calendar. The things we care most abo
 ## What is out of scope
 
 - Google changing or blocking its web endpoint (Calendar Desk uses an unofficial endpoint and says so).
-- Problems in Firefox PWA, Firefox, Homebrew or macOS themselves. Please report those to their own projects.
+- Problems in Firefox PWA (inside the app), Firefox, Homebrew or macOS themselves. Please report those to their own projects.
 - Anyone who already has access to your Mac account.
 
 ## Supported versions

@@ -1,8 +1,10 @@
 import Cocoa
 
 // MARK: - Requirements of the Calendar app
-// The Calendar app needs four things on the Mac: Apple's Command Line Tools and Homebrew (to install the next one), the
-// `firefoxpwa` program, and the Firefox engine that `firefoxpwa runtime install` downloads. Calendar Desk only LOOKS for them
+// The Calendar app needs the `firefoxpwa` program and the Firefox engine (Mozilla's Firefox). Calendar Desk carries its own
+// firefoxpwa (Contents/Helpers, see BundledFirefoxPWA), so on a normal install only the engine is missing: one download from
+// Mozilla, no administrator, no Mac password. Apple's Command Line Tools and Homebrew (the 0.2.0 way to get firefoxpwa) are
+// asked for only by a build of the app without its own firefoxpwa (a developer build). Calendar Desk only LOOKS for them
 // (files that exist; nothing is run or installed by the app). To install what is missing it writes a small script,
 // Calendar Desk Setup.command, and runs it inside the Welcome window (a built-in console on a pseudo-terminal, see SetupConsole.swift);
 // "Open in Terminal instead" opens the same script in a Terminal window. The app passes a password straight to sudo and keeps nothing.
@@ -54,7 +56,8 @@ enum Requirement: String, CaseIterable {
 
 /// Free space on the system volume. NEXTCAL_FAKE_FREE_SPACE=low|ok (tests).
 enum FreeSpace {
-    static let minimumBytes: Int64 = 5_000_000_000
+    /// Mozilla's disk image (about 170 MB), the engine (about 530 MB) and the profile, with room to spare.
+    static let minimumBytes: Int64 = 2_000_000_000
     static func isLow() -> Bool {
         switch ProcessInfo.processInfo.environment["NEXTCAL_FAKE_FREE_SPACE"] {
         case "low": return true
@@ -115,7 +118,8 @@ extension Requirements {
 
 enum Requirements {
     static let scriptName = "Calendar Desk Setup.command"
-    static let bundleID = "com.manlybeachlabs.calendar"
+    /// This copy's own id (a test copy built with another id must never reach the installed Calendar Desk); the command-line binary has none.
+    static var bundleID: String { Bundle.main.bundleIdentifier ?? "com.manlybeachlabs.calendar" }
 
     static var scriptURL: URL { Config.dir.appendingPathComponent(scriptName) }
     /// Exists while the script runs in Terminal (the script removes it when it ends, however it ends).
@@ -147,8 +151,11 @@ enum Requirements {
             if fake.hasPrefix("missing:") { let some = fake.dropFirst(8).split(separator: ",").compactMap { Requirement(rawValue: String($0)) }; return Requirement.allCases.filter(some.contains) }
         }
         var m: [Requirement] = []
-        let brew = homebrewPath() != nil, pwa = firefoxPWAPath() != nil
-        if !brew || !pwa, !commandLineToolsInstalled() { m.append(.clt) }   // Homebrew needs them; nothing to ask for when only the engine is missing
+        // Our own firefoxpwa (or a Homebrew one from 0.2.0) is there: nothing but the engine can be missing. Without any firefoxpwa
+        // (a developer build), the 0.2.0 way: Homebrew installs it, and Homebrew needs Apple's tools.
+        let pwa = firefoxPWAPath() != nil
+        let brew = pwa || homebrewPath() != nil
+        if !pwa, !commandLineToolsInstalled() { m.append(.clt) }
         if !brew { m.append(.brew) }
         if !pwa { m.append(.firefoxpwa) }
         if !FileManager.default.fileExists(atPath: runtimeApp.path) { m.append(.runtime) }
@@ -187,13 +194,20 @@ enum Requirements {
         let skip = { (r: Requirement) in "\(r.name): already installed. Skipping." }
         let done = { (r: Requirement) in "\(r.name): installed." }
         let q = shellQuote
+        // Apple's tools, Homebrew and a Homebrew firefoxpwa: only a build without its own firefoxpwa ever lists them
+        let needsTools = items.contains(.clt) || items.contains(.brew) || items.contains(.firefoxpwa)
+        // the firefoxpwa to fall back on for the engine: ours (with the two variables it needs, also in Terminal), else the one on PATH
+        let ours = firefoxPWAPath().flatMap { BundledFirefoxPWA.environment(bin: $0).isEmpty ? nil : $0 }   // ours only when it is the one in use
+        let pwaCall = ours.map { b in "env " + BundledFirefoxPWA.environment(bin: b).sorted { $0.key < $1.key }.map { "\($0.key)=\(q($0.value)) " }.joined() + q(b) } ?? "firefoxpwa"
         return #"""
         #!/bin/bash
         # Calendar Desk: installs what the Calendar window needs. Written by Calendar Desk; it runs in the Welcome window (or in Terminal).
         # It installs only this:
         \#(list.isEmpty ? "#   (nothing: everything is already there)" : list)
-        # Nothing else is installed. In the Welcome window macOS asks for your password in its own window (Calendar Desk never sees it);
-        # in Terminal, sudo asks for it.
+        # Nothing else is installed. The Firefox engine is Mozilla's own Firefox, downloaded from Mozilla and checked against Mozilla's
+        # signature before use (only if that file cannot be used twice, firefoxpwa downloads Firefox itself, without that check); it
+        # goes into your user folder, so no password is needed for it. Apple's tools and Homebrew (only when listed
+        # above): in the Welcome window macOS asks for your password in its own window (Calendar Desk never sees it); in Terminal, sudo asks.
         # Safe to run again: steps that are already done are skipped.
         # The Apple tools step follows the softwareupdate route of Homebrew's install.sh (BSD 2-Clause, Copyright Homebrew contributors;
         # the notice is in THIRD-PARTY-NOTICES.md).
@@ -215,8 +229,12 @@ enum Requirements {
         SIZEFILE="$PART.size"
         MOZ_URL='https://download.mozilla.org/?product=firefox-latest-ssl&os=osx'
         MOZ_TEAM=43AQ936H96
+        MOZ_REQ=\#(q(Engine.requirement))
         RUNTIME_APP=\#(runtime)
         RUNTIME_DIR=$(dirname "$RUNTIME_APP")
+        ENGINE_APP=\#(q(Config.engineApp.path))
+        APP_BIN=\#(q(Bundle.main.executablePath ?? "CalendarDesk"))
+        NEED_TOOLS=\#(needsTools ? "1" : "0")   # 1 only when Apple's tools, Homebrew or firefoxpwa are listed above
         DL_PID=""; MON_PID=""; KEEP_PID=""; ENGINE_MNT=""; CLT_PLACEHOLDER=""
         BREW_PKG=\#(q(AdminSteps.packageURL.path))
         BREW_PKG_URL='https://github.com/Homebrew/brew/releases/latest/download/Homebrew.pkg'
@@ -230,6 +248,7 @@ enum Requirements {
         emit() { if [ "$FD3" = 1 ]; then { printf '@@%s\n' "$*" >&3; } 2>/dev/null; fi; return 0; }
 
         cleanup() {
+          local rc=$?
           for p in $DL_PID $MON_PID $KEEP_PID ${PKG_PID:-}; do
             [ -n "$p" ] || continue
             pkill -P "$p" 2>/dev/null
@@ -237,14 +256,24 @@ enum Requirements {
           done
           # stopped half way: the Firefox disk image still attached, Apple's placeholder file still there
           [ -n "${ENGINE_MNT:-}" ] && { hdiutil detach -force "$ENGINE_MNT" -quiet >/dev/null 2>&1; rmdir "$ENGINE_MNT" 2>/dev/null; }
+          # Calendar Desk's own engine install, stopped half way (only after a failed or stopped run): its disk image and its half copy
+          [ "$rc" != 0 ] && hdiutil info 2>/dev/null | awk -F'\t' '/calendar-desk-engine-/ {print $NF}' | while IFS= read -r m; do hdiutil detach -force "$m" -quiet >/dev/null 2>&1; rmdir "$m" 2>/dev/null; done
+          [ "$rc" != 0 ] && rm -rf "$(dirname "$ENGINE_APP")/Firefox.app.part" 2>/dev/null
           [ -n "${CLT_PLACEHOLDER:-}" ] && sudo -n /bin/rm -f "$CLT_PLACEHOLDER" 2>/dev/null
           rm -f "$MARKER"
         }
 
+        free_kb() { df -k "$HOME" 2>/dev/null | awk 'NR==2 {print $4}'; }
         stop() {
-          # a network step that failed for want of a network says so, whatever it was
-          case "$1" in brew|pwa|runtime)
+          # a network step that failed for want of a network (or of room on the disk) says so, whatever it was
+          case "$1" in brew|pwa)
             curl -fsI https://github.com --connect-timeout 10 >/dev/null 2>&1 || set -- network "No internet connection. Connect and try again." ;;
+          runtime)
+            if [ "$(free_kb)" -lt 1000000 ] 2>/dev/null; then set -- disk "Your Mac is out of space. Free some space and try again."
+            elif ! curl -fsI "$MOZ_URL" --connect-timeout 10 >/dev/null 2>&1; then
+              if curl -fsI https://captive.apple.com --connect-timeout 10 >/dev/null 2>&1; then set -- mozilla "Mozilla's download site did not answer. Try again later."
+              else set -- network "No internet connection. Connect and try again."; fi
+            fi ;;
           esac
           echo "$1" > "$FAILED"
           emit "fail $1"
@@ -325,14 +354,27 @@ enum Requirements {
           [ -n "$MON_PID" ] && { kill "$MON_PID" 2>/dev/null; MON_PID=""; }
           return $rc
         }
-        # Installs the engine from the downloaded file the way `firefoxpwa runtime install` does: attach read-only, empty the runtime
-        # folder, copy Firefox.app, detach. 0 = done, 2 = the file is broken or not Mozilla's, 1 = anything else.
+        # Calendar Desk installs Mozilla's Firefox from the downloaded file (checked against Mozilla's signature) as its own engine, then
+        # firefoxpwa's engine is made as a clone of it: on the Mac's usual disk format (APFS) a clone shares the space of the first copy,
+        # so Firefox is on the disk once. 0 = done, 1 = not done (the caller falls back to the copy below).
+        engine_then_clone() {
+          "$APP_BIN" --install-engine --from "$DMG" >/dev/null 2>&1 || return 1
+          [ -d "$ENGINE_APP" ] || return 1
+          mkdir -p "$RUNTIME_DIR" && find "$RUNTIME_DIR" -mindepth 1 -maxdepth 1 -exec rm -rf {} + || return 1
+          if ! cp -cR "$ENGINE_APP" "$RUNTIME_DIR/Firefox.app.part" 2>/dev/null; then
+            rm -rf "$RUNTIME_DIR/Firefox.app.part"
+            ditto "$ENGINE_APP" "$RUNTIME_DIR/Firefox.app.part" || { rm -rf "$RUNTIME_DIR/Firefox.app.part"; return 1; }
+          fi
+          mv "$RUNTIME_DIR/Firefox.app.part" "$RUNTIME_APP" && [ -d "$RUNTIME_APP" ]
+        }
+        # The fallback: installs firefoxpwa's engine from the downloaded file the way `firefoxpwa runtime install` does: attach read-only,
+        # empty the runtime folder, copy Firefox.app, detach. 0 = done, 2 = the file is broken or not Mozilla's, 1 = anything else.
         install_engine_from_file() {
           local mnt rc=1
           mnt=$(mktemp -d "${TMPDIR:-/tmp}/calendar-desk-firefox.XXXXXX") || return 1
           if hdiutil attach -readonly -nobrowse -noverify -noautoopen -mountpoint "$mnt" "$DMG" >/dev/null 2>&1; then
             ENGINE_MNT=$mnt
-            if [ -d "$mnt/Firefox.app" ] && codesign --verify --deep --strict "$mnt/Firefox.app" >/dev/null 2>&1 \
+            if [ -d "$mnt/Firefox.app" ] && codesign --verify --deep --strict -R="$MOZ_REQ" "$mnt/Firefox.app" >/dev/null 2>&1 \
                && codesign -dv "$mnt/Firefox.app" 2>&1 | grep -q "^TeamIdentifier=$MOZ_TEAM\$"; then
               if mkdir -p "$RUNTIME_DIR" && find "$RUNTIME_DIR" -mindepth 1 -maxdepth 1 -exec rm -rf {} + \
                  && ditto "$mnt/Firefox.app" "$RUNTIME_DIR/Firefox.app.part" && mv "$RUNTIME_DIR/Firefox.app.part" "$RUNTIME_APP" && [ -d "$RUNTIME_APP" ]; then rc=0
@@ -347,12 +389,13 @@ enum Requirements {
         engine_from_download() {
           # the background download may have given up (offline for minutes while Apple's tools installed): one more resumable go
           wait_engine_download || { start_engine_download; wait_engine_download || return 1; }
-          install_engine_from_file; local rc=$?
+          local rc=0
+          engine_then_clone || { install_engine_from_file; rc=$?; }
           if [ "$rc" = 2 ]; then   # a broken file: delete it and download once more
             rm -f "$DMG"
             start_engine_download
             wait_engine_download || return 1
-            install_engine_from_file; rc=$?
+            rc=0; engine_then_clone || { install_engine_from_file; rc=$?; }
           fi
           [ "$rc" = 0 ] && rm -f "$DMG" "$PARTURL" "$SIZEFILE"
           return $rc
@@ -411,18 +454,24 @@ enum Requirements {
         engine_with_firefoxpwa() {   # the old way, up to 3 tries
           local n=1
           while [ "$n" -le 3 ]; do
-            firefoxpwa runtime install && [ -d "$RUNTIME_APP" ] && return 0
+            \#(pwaCall) runtime install && [ -d "$RUNTIME_APP" ] && return 0
             [ "$n" -lt 3 ] && pause_for "$n"
             n=$((n + 1))
           done
           return 1
         }
 
-        echo \#(q(Strings.terminalWelcome))
+        echo \#(q(Strings.onlyEngine(items) ? Strings.terminalWelcomeEngineOnly : Strings.terminalWelcome))
         echo
 
-        id -Gn | grep -qw admin || stop admin "This needs a Mac administrator account."
-        curl -fsI https://github.com --connect-timeout 15 >/dev/null || stop network "No internet connection. Connect and try again."
+        if [ "$NEED_TOOLS" = 1 ]; then
+          id -Gn | grep -qw admin || stop admin "This needs a Mac administrator account."
+          curl -fsI https://github.com --connect-timeout 15 >/dev/null || stop network "No internet connection. Connect and try again."
+        elif [ ! -d "$RUNTIME_APP" ]; then
+          [ "$(free_kb)" -lt 1000000 ] 2>/dev/null && stop disk "Your Mac is out of space. Free some space and try again."
+          # Mozilla is asked only when the file is not downloaded yet (a retry after a failed copy works offline)
+          [ -f "$DMG" ] || curl -fsI "$MOZ_URL" --connect-timeout 15 >/dev/null 2>&1 || stop runtime "The Firefox engine did not download."
+        fi
 
         # what was there before this run (the administrator steps may install Apple's tools and Homebrew before their own steps)
         CLT_AT_START=0; xcode-select -p >/dev/null 2>&1 && CLT_AT_START=1
@@ -431,6 +480,8 @@ enum Requirements {
         # The Firefox engine downloads in the background while the other steps run.
         [ -d "$RUNTIME_APP" ] || start_engine_download
 
+        # Apple's tools, Homebrew and firefoxpwa: only for a build of Calendar Desk without its own firefoxpwa (NEED_TOOLS=1)
+        if [ "$NEED_TOOLS" = 1 ]; then
         # Apple's tools and Homebrew need an administrator. In the Welcome window: macOS's own password window, once (the app asks
         # for it); Homebrew's installer package is downloaded first. In Terminal: the password, once, for sudo, kept alive.
         if ! xcode-select -p >/dev/null 2>&1 || ! command -v brew >/dev/null 2>&1; then
@@ -536,6 +587,7 @@ enum Requirements {
           echo 'Calendar Desk does not need the "Next steps" or the note above. You can ignore them.'
         fi
         emit "done firefoxpwa"
+        fi   # NEED_TOOLS
 
         emit "step runtime"; echo runtime > "$STEP"
         if [ -d "$RUNTIME_APP" ]; then
@@ -543,6 +595,8 @@ enum Requirements {
         else
           echo \#(q(say(.runtime, "downloading the Firefox engine from Mozilla.")))
           [ -n "$DL_PID" ] || start_engine_download
+          # the last way out, when Mozilla's file could not be used twice: firefoxpwa's own download (from the same Mozilla link;
+          # it is not checked against Mozilla's signature, and Calendar Desk's passkey engine is not made from it)
           engine_from_download || engine_with_firefoxpwa || stop runtime "The Firefox engine did not download."
         fi
         [ -d "$RUNTIME_APP" ] || stop runtime "The Firefox engine did not download."

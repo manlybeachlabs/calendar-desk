@@ -16,7 +16,9 @@ The [README](../README.md) is the short tour. This page has the answers, the set
 
 **Will it remind me before a meeting?** Yes. A notice 2 minutes before by default (or when it starts, 1, 5 or 10 minutes, or off), a menu bar item that glows 1 minute before and turns red at the start until you click it, and a full-screen reminder at the start (on by default; you can switch it off in Settings & More, under Reminders). While your microphone is in use, the full-screen reminder gives way to the notice.
 
-**Why does it install Homebrew and other tools?** Live mode runs Google Calendar as its own Mac app, which needs Firefox PWA, a free open source tool, and Homebrew is the standard way to install it. The welcome window lists exactly what it will install before you click, and the script it runs is in [install.md](install.md#what-the-install-script-does).
+**What does it download?** One thing: Mozilla's own Firefox (about 167 MB), straight from Mozilla, when you click **Install** in the welcome window. Live mode runs Google Calendar as its own Mac app, and that needs a real browser engine. The helper that does it, firefoxpwa, is already inside Calendar Desk, so there is no Homebrew, no Apple Developer Tools, no administrator account and no Mac password. The download is checked against Mozilla's signature before it is used. The script it runs is in [install.md](install.md#what-the-install-script-does).
+
+**How long does the install take, and how much space does it use?** A minute or two. It adds about 570 MB on your disk (the profile grows after you sign in); the app itself is about 26 MB.
 
 **Why Firefox PWA and not Chrome?** Calendar Desk needs a real browser engine (so Google sign-in just works) that it can turn into its own Mac app, with its own Dock icon, menus and profile. Firefox PWA does that, and it is free and open source.
 
@@ -26,11 +28,11 @@ The [README](../README.md) is the short tour. This page has the answers, the set
 
 **Is there a Windows or Linux version?** No. Calendar Desk is a Mac app. <!-- claim-ok -->
 
-**How do I update?** Download the new DMG from the [releases page](https://github.com/manlybeachlabs/calendar-desk/releases) and drag Calendar Desk onto Applications again. Your settings stay. There is no auto-update.
+**How do I update?** From 0.2.1 on, Calendar Desk looks for a new version once a day and asks you before it installs it (**Check for Updates…** in the menu looks at once; you can switch the daily check off in Settings & More). From 0.2.0, download the new DMG from the [releases page](https://github.com/manlybeachlabs/calendar-desk/releases) and drag Calendar Desk onto Applications again. Your settings stay, and so do your Google sign-in and Firefox profile; nothing of Homebrew's is removed ([Updating from 0.2.0](install.md#updating-from-020)). [More](install.md#update).
 
 **What happens if Google changes something?** Live mode may stop working. Calendar Desk then shows a warning until it is updated.
 
-**How do I remove it?** Switch **Open at login** off, choose **Quit Calendar Desk** in the menu, drag Calendar Desk from Applications to the Trash, and remove the Calendar Desk window app with `firefoxpwa site uninstall`. Every step, and how to remove the tools too: [install.md](install.md#uninstall).
+**How do I remove it?** Switch **Open at login** off, choose **Quit Calendar Desk** in the menu, drag Calendar Desk from Applications to the Trash, and remove the Calendar Desk window app. Every step, and the folders to delete: [install.md](install.md#uninstall).
 
 **Something does not work.** Start with [troubleshooting.md](troubleshooting.md), then open an [issue](https://github.com/manlybeachlabs/calendar-desk/issues/new/choose). Never paste cookies or keys into an issue, and change names and titles in screenshots first.
 
@@ -41,6 +43,7 @@ One page, from the menu (`⌘,`) or the Calendar Desk window's app menu:
 <img src="images/settings.png" width="460" alt="The Settings & More page: Open at login and Live updates, Set Up Calendar Desk, the Reminders section and Calendars and Accounts with two made-up accounts">
 
 - **Open at login** (off by default) and **Live updates** (on by default; off: no meetings in the menu).
+- **Check for updates automatically** (on by default) and **Check for Updates…**.
 - **Set Up Calendar Desk…** opens the welcome window again.
 - Reminders: when to remind (2 minutes before by default; 0, 1, 5 or 10 minutes, or off), the menu bar signal, the full-screen reminder (on by default, with its microphone rule) and a sound.
 - Calendars and Accounts: a tick for each calendar (ticked calendars show in the menu bar and remind), and **Add Google Account…**.
@@ -50,7 +53,7 @@ More about the page: [how-it-works.md](how-it-works.md#the-settings--more-page).
 
 ## How it works, in plain words
 
-1. Calendar Desk turns calendar.google.com into its own Mac app (with the free [Firefox PWA](https://pwasforfirefox.filips.si/) tool), and you sign in to Google there, like in any browser.
+1. Calendar Desk turns calendar.google.com into its own Mac app (with the free [Firefox PWA](https://pwasforfirefox.filips.si/) tool, which is inside Calendar Desk), and you sign in to Google there, like in any browser.
 2. Every few minutes, the menu bar part reads your next meetings with that same sign-in, from your Mac, straight from Google.
 3. It finds the call link and the documents of each meeting, builds the menu and plans the reminders. Nothing leaves your Mac except the requests to Google.
 
@@ -63,12 +66,12 @@ The full data flow, for the curious: [how-it-works.md](how-it-works.md). Everyth
 - The menu shows today and tomorrow. Events you declined and cancelled events are hidden.
 - Reminders are Calendar Desk's own windows, so they also show during Focus and Do Not Disturb. They need Calendar Desk running.
 - Live mode asks Google at most every 5 minutes, and never with **Live updates** off. After three refusals in a row it pauses for an hour, and says so in the menu.
-- Live mode needs four free tools (Apple's developer tools, Homebrew, Firefox PWA and the Firefox engine); the welcome window installs the missing ones. About 1 GB for Apple's tools and about 530 MB for the Firefox engine, plus Homebrew if you don't have it: [install.md](install.md#requirements-and-how-to-remove-them).
-- You need an administrator account to install it the first time; a standard user has to ask an administrator.
+- Live mode needs Mozilla's Firefox, which the welcome window downloads (about 167 MB, about 570 MB on disk): [install.md](install.md#requirements-and-how-to-remove-them). A standard (non-administrator) account can install it.
 - macOS hides menu bar items that do not fit. If Calendar Desk disappears behind the « chevron, close another menu bar item. More in [troubleshooting.md](troubleshooting.md).
 
 ## Credits
 
 - [Firefox PWA](https://pwasforfirefox.filips.si/), the free and open source tool that lets Google Calendar run as its own Mac app.
-- [Homebrew](https://brew.sh), which installs it, and Mozilla's Firefox engine underneath.
+- Mozilla's Firefox, the engine underneath, which each person downloads from Mozilla.
+- [Homebrew](https://brew.sh): 0.2.0 used it to install Firefox PWA, and a developer build still can.
 - Code that follows other open source projects, with its license: [THIRD-PARTY-NOTICES.md](../THIRD-PARTY-NOTICES.md).

@@ -140,6 +140,7 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
     private var targets: [LinkTarget] = []
     private var loginBox = NSButton(checkboxWithTitle: SettingsText.openAtLoginToggle, target: nil, action: nil)
     private var liveBox = NSButton(checkboxWithTitle: SettingsText.liveToggle, target: nil, action: nil)
+    private var updatesBox = NSButton(checkboxWithTitle: UpdateText.toggle, target: nil, action: nil)   // Sparkle's daily check (Updates.swift)
     private var result = NSTextField(wrappingLabelWithString: "")
     private var reminderPane = ReminderSettingsPane()   // the Reminders section (ReminderSettings.swift)
     private var reminderSection: NSView?
@@ -190,6 +191,8 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
         loginBox.state = LoginItem.isEnabled ? .on : .off   // off unless the user switched it on; never "mixed"
         approvalRow.isHidden = !LoginItem.needsApproval
         liveBox.state = LiveSetting.isOn ? .on : .off
+        updatesBox.isEnabled = AppUpdater.shared.isAvailable   // a copy that cannot update itself shows the switch off and dimmed
+        updatesBox.state = AppUpdater.shared.automaticChecks ? .on : .off
         reminderPane.show(ReminderSettingsStore.load())
         result.stringValue = ""; result.isHidden = true
         say("")   // the window fits what is shown (the approval note may be there)
@@ -242,12 +245,14 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
         // Settings
         loginBox.target = self; loginBox.action = #selector(loginToggled); loginBox.setAccessibilityIdentifier("open-at-login")
         liveBox.target = self; liveBox.action = #selector(liveToggled); liveBox.setAccessibilityIdentifier("live-updates")
+        updatesBox.target = self; updatesBox.action = #selector(updatesToggled); updatesBox.setAccessibilityIdentifier("automatic-update-checks")
         let help = label(SettingsText.liveHelp, size: 11, color: .secondaryLabelColor, wrap: true); help.alignment = .left
         help.preferredMaxLayoutWidth = 340
         let helpRow = NSStackView(views: [help]); helpRow.edgeInsets = NSEdgeInsets(top: 0, left: 20, bottom: 0, right: 0)   // under the toggle label
         // The owner removed the "Paste Private Calendar Address" button from this page (a saved address still works).
         let setup = pill(SettingsText.setupButton, "setup-google", target: self, action: #selector(setupGoogle))
-        let actions = NSStackView(views: [setup]); actions.orientation = .horizontal; actions.spacing = 8
+        let checkUpdates = pill(UpdateText.button, "check-for-updates", target: AppUpdater.shared, action: #selector(AppUpdater.checkForUpdates))
+        let actions = NSStackView(views: [setup, checkUpdates]); actions.orientation = .horizontal; actions.spacing = 8
         result.font = .systemFont(ofSize: 12); result.textColor = .secondaryLabelColor; result.alignment = .left
         result.preferredMaxLayoutWidth = 380; result.isSelectable = false; result.isHidden = true
         result.setAccessibilityIdentifier("result")
@@ -258,9 +263,9 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
         approvalButton.controlSize = .small; approvalButton.font = .systemFont(ofSize: 11)
         approvalRow = NSStackView(views: [approvalNote, approvalButton]); approvalRow.orientation = .vertical; approvalRow.alignment = .leading; approvalRow.spacing = 6
         approvalRow.edgeInsets = NSEdgeInsets(top: 0, left: 20, bottom: 0, right: 0); approvalRow.isHidden = true
-        let settings = NSStackView(views: [heading(SettingsText.settingsHeading), loginBox, approvalRow, liveBox, helpRow, actions, result])
+        let settings = NSStackView(views: [heading(SettingsText.settingsHeading), loginBox, approvalRow, liveBox, helpRow, updatesBox, actions, result])
         settings.orientation = .vertical; settings.alignment = .leading; settings.spacing = 8
-        settings.setCustomSpacing(2, after: liveBox); settings.setCustomSpacing(12, after: helpRow)
+        settings.setCustomSpacing(2, after: liveBox); settings.setCustomSpacing(12, after: updatesBox)
 
         reminderSection = reminderPane.view()   // its own words and budget: `--settings-text reminders`, `--clipping reminders`
 
@@ -339,6 +344,8 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
         LiveSetting.set(liveBox.state == .on)
         onChanged()   // the menu bar asks again (or stops asking Google) right away
     }
+
+    @objc private func updatesToggled() { AppUpdater.shared.automaticChecks = updatesBox.state == .on }
 
     @objc private func setupGoogle() { FirstRunWindow.show() }
 }

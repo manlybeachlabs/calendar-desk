@@ -10,15 +10,23 @@ import Cocoa
 
 enum DockIcon {
     /// The script. Plain words in the comments: it is the one piece of code Calendar Desk puts inside another program.
-    static let script = #"""
+    static var script: String { script(bundleID: Requirements.bundleID) }
+    /// The script for one bundle id (a test copy with another id reaches only itself). Stops loudly if the line to change is gone.
+    static func script(bundleID: String) -> String {
+        let line = #"const BUNDLE_ID = "com.manlybeachlabs.calendar";"#
+        precondition(scriptTemplate.contains(line), "the BUNDLE_ID line of the boot script is gone")
+        return scriptTemplate.replacingOccurrences(of: line, with: "const BUNDLE_ID = \(jsonString(bundleID));")
+    }
+    static let scriptTemplate = #"""
     // Calendar Desk: makes this Calendar app feel like its own app.
     // Installed and refreshed by Calendar Desk; it is safe to delete (the app then looks like Firefox again).
-    // It runs inside this app and does four things, without any network:
+    // It runs inside this app and does five things, without any network:
     //   1. shows today's date on the Dock icon, from dock-icon.icns next to this file (the way Apple Calendar does);
     //   2. puts "About Calendar Desk" and "Settings & More…" in the app menu and "Settings & More…" first in the Dock menu;
     //      both open Calendar Desk's Settings & More;
     //   3. trims the browser menus to what a calendar needs, so the Firefox settings are not mistaken for the app's settings;
-    //   4. names the window and the tab "Calendar Desk" (the tab keeps the date range of the week it shows).
+    //   4. names the window and the tab "Calendar Desk" (the tab keeps the date range of the week it shows);
+    //   5. adds a short note inside the "Touch your security key" popup that says how to sign in without a security key.
     const { setInterval, setTimeout } = ChromeUtils.importESModule("resource://gre/modules/Timer.sys.mjs");
     const APP = "Calendar Desk";
     const SETTINGS = "Settings & More…";
@@ -342,6 +350,38 @@ enum DockIcon {
       } catch (_) {}
     }
 
+    // When a page asks for a passkey, this window can only offer Firefox's "Touch your security key" popup: passkeys saved in
+    // iCloud Keychain or on a phone need an Apple permission that only Mozilla's own signed Firefox carries, and the Firefox inside
+    // this app is re-signed by firefoxpwa (docs/troubleshooting.md). So the popup gets a short, calm note that says the way out.
+    const PASSKEY_HINT = "Passkeys saved on this Mac or your phone can't be used in this window yet. No security key? Click Cancel, " +
+      "then \u201cTry another way\u201d on the sign-in page to use your password or your phone.";
+    function passkeyHint(win) {
+      try {
+        const panel = win.PopupNotifications && win.PopupNotifications.panel;
+        if (!panel || win.calendarDeskPasskeyHint) return;
+        win.calendarDeskPasskeyHint = true;
+        const add = () => {
+          try {
+            for (const n of Array.from(panel.children)) {
+              const id = n.getAttribute("popupid") || n.id || "";
+              if (!id.startsWith("webauthn-prompt-presence") || n.querySelector(".calendar-desk-passkey-hint")) continue;
+              const body = n.querySelector(".popup-notification-body");
+              if (!body) continue;   // not built yet: the observer below comes back when it is
+              const line = win.document.createXULElement("description");
+              line.className = "calendar-desk-passkey-hint";
+              line.textContent = PASSKEY_HINT;
+              line.setAttribute("style", "margin-block-start: 8px; max-width: 26em; opacity: 0.85;");
+              body.appendChild(line);
+            }
+          } catch (_) {}
+        };
+        panel.addEventListener("popupshowing", add);
+        panel.addEventListener("popupshown", add);
+        // a prompt that replaces another one while the panel is open fires neither event: its new content is caught here
+        new win.MutationObserver(add).observe(panel, { childList: true, subtree: true });
+      } catch (_) {}
+    }
+
     function dockMenu() {
       try {
         const d = Services.appShell.hiddenDOMWindow.document;
@@ -367,9 +407,9 @@ enum DockIcon {
         if (topic === "domwindowopened") subject.addEventListener("DOMContentLoaded", () => { if (!closeFirefoxAbout(subject)) tweak(subject); }, { once: true });
       },
     });
-    Services.obs.addObserver({ observe(subject) { guardPreferences(subject); brandWindow(subject); applyDockIcon(); setTimeout(() => { tweak(subject); guardPreferences(subject); brandWindow(subject); dockMenu(); startTimers(); if (!PREPARING) startCalendarDesk(); }, 1500); } }, "browser-delayed-startup-finished");
+    Services.obs.addObserver({ observe(subject) { guardPreferences(subject); brandWindow(subject); passkeyHint(subject); applyDockIcon(); setTimeout(() => { tweak(subject); guardPreferences(subject); brandWindow(subject); passkeyHint(subject); dockMenu(); startTimers(); if (!PREPARING) startCalendarDesk(); }, 1500); } }, "browser-delayed-startup-finished");
     Services.obs.addObserver({ observe() { if (!PREPARING) quitCalendarDesk(); } }, "quit-application-granted");
-    for (const win of Services.wm.getEnumerator("navigator:browser")) setTimeout(() => { tweak(win); guardPreferences(win); brandWindow(win); startTimers(); }, 500);
+    for (const win of Services.wm.getEnumerator("navigator:browser")) setTimeout(() => { tweak(win); guardPreferences(win); brandWindow(win); passkeyHint(win); startTimers(); }, 500);
     setTimeout(dockMenu, 8000);
     let timersStarted = false;
     function startTimers() {   // not before the window is up: the menu bar does not exist yet
@@ -554,4 +594,10 @@ enum DockIcon {
         out.append("not ours, so the profile is not current: \(!isCurrent(profile: other, today: Date()))")
         return out
     }
+}
+
+/// A JSON/JS string literal of `s` (for the boot script).
+func jsonString(_ s: String) -> String {
+    (try? JSONSerialization.data(withJSONObject: [s], options: []))
+        .flatMap { String(data: $0, encoding: .utf8) }.map { String($0.dropFirst().dropLast()) } ?? "\"\(s)\""
 }

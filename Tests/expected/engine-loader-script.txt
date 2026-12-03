@@ -1,0 +1,7 @@
+#!/bin/sh
+# Calendar Desk starter: opens the Calendar window through Calendar Desk, which runs it on its Firefox engine.
+# Written by Calendar Desk. If Calendar Desk is not there, the window starts the way firefoxpwa starts it.
+open -b 'com.manlybeachlabs.calendar' && exit 0
+exec '/test/bin/firefoxpwa' site launch --direct-launch 'SITE123' "$@" -- --allow-downgrade
+--- an apostrophe in the path
+exec '/test/it'\''s/firefoxpwa' site launch --direct-launch 'SITE123' "$@" -- --allow-downgrade

@@ -227,6 +227,26 @@ check open-table            "$BIN" --open-table
 # Calendar Desk is the Calendar app: the name of the Calendar app and what each way of opening Calendar Desk does.
 check rename-table          "$BIN" --rename-table
 check launch-table          "$BIN" --launch-table
+
+# The passkey engine (Mozilla's own Firefox, see docs/spec-passkey-engine.md): decisions only, no engine is installed or started.
+check dock-hook-bundle-id   "$BIN" --dock-hook-bundle-test            # the boot script follows the bundle id; stops loudly when its line is gone
+check engine-table          "$BIN" --engine-table
+check engine-pure-table     "$BIN" --engine-pure-table                    # version compare, compatibility.ini, download address, fetch timing, warm path
+engine_seal_cases() {   # recorded codesign output (Tests/fixtures/engine-seal-*.txt)
+  for n in pass valid two-only fourth modified missing unsigned other-app; do echo "$n: $("$BIN" --engine-seal-check "Tests/fixtures/engine-seal-$n.txt")"; done
+}
+check engine-seal-check     engine_seal_cases
+engine_loader() { NEXTCAL_FIREFOXPWA=/test/bin/firefoxpwa "$BIN" --engine-loader-script SITE123; echo "--- an apostrophe in the path"; NEXTCAL_FIREFOXPWA="/test/it's/firefoxpwa" "$BIN" --engine-loader-script SITE123 | tail -n 1; }
+check engine-loader-script  engine_loader
+# the three files we add are firefoxpwa's, byte for byte (skipped when firefoxpwa is not installed here)
+engine_files_same() {
+  local d=/opt/homebrew/opt/firefoxpwa/share/userchrome/runtime
+  [ -d "$d" ] || { echo skipped; return; }
+  for f in _autoconfig.cfg defaults/pref/autoconfig.js; do
+    t=$(mktemp -d); "$BIN" --engine-dump-file "$f" > "$t/x"; cmp -s "$t/x" "$d/$f" && echo "$f: same" || echo "$f: DIFFERS"; rm -rf "$t"
+  done
+}
+if engine_files_same | grep -q DIFFERS; then echo "FAILED   engine-files-same-as-firefoxpwa"; fail=1; else echo "ok       engine-files-same-as-firefoxpwa"; fi
 check dock-hook-script      "$BIN" --dock-hook-script
 check dock-hook-install     "$BIN" --dock-hook-test
 # The script inside the Calendar app, run against stand-ins for Firefox (needs node; skipped without it).

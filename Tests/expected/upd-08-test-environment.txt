@@ -1,0 +1,8 @@
+release bundle id: NEXTCAL_COVTEST_A = (not set)
+other bundle id: NEXTCAL_COVTEST_B = b
+other bundle id: COVTEST_OTHER = (not set)
+other bundle id: PATH unchanged = yes
+other bundle id: HOME unchanged = yes
+value set by the caller: NEXTCAL_COVTEST_C = from the caller
+no bundle id: NEXTCAL_COVTEST_D = (not set)
+no CDTestEnvironment: NEXTCAL_COVTEST_E = (not set)
