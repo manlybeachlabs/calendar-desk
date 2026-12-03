@@ -113,7 +113,7 @@ public sealed class StatusNotifier : IDisposable
         "Id" => "calendar-desk",
         "Title" => "Calendar Desk",
         "Status" => _look.Attention ? "NeedsAttention" : "Active",
-        "WindowId" => 0u,
+        "WindowId" => 0,
         "IconName" => _look.IconName,
         "IconThemePath" => _iconThemePath,
         "OverlayIconName" => "",
