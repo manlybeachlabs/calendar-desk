@@ -1,0 +1,5 @@
+src/bin/
+src/obj/
+data/icons/hicolor/index.theme
+*.deb
+out/

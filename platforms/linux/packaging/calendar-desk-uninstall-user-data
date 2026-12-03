@@ -1,0 +1,4 @@
+#!/bin/sh
+# Removes what Calendar Desk keeps for the person who runs it: settings, open-at-login entry, the Calendar window (a Firefox PWA site).
+# It leaves Firefox PWA and its Firefox engine alone (other apps may use them).
+exec /usr/bin/calendar-desk --uninstall-user-data

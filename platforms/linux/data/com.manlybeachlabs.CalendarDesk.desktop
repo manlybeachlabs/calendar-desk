@@ -1,0 +1,16 @@
+[Desktop Entry]
+Type=Application
+Name=Calendar Desk
+GenericName=Calendar
+Comment=Your next meeting in the tray, with reminders
+Exec=calendar-desk
+Icon=calendar-desk
+Terminal=false
+Categories=Office;Calendar;
+StartupWMClass=com.manlybeachlabs.CalendarDesk
+Keywords=calendar;meeting;reminder;google;
+Actions=Settings;
+
+[Desktop Action Settings]
+Name=Settings
+Exec=calendar-desk --settings

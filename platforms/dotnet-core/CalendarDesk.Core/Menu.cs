@@ -98,7 +98,7 @@ public static class MenuBuilder
     /// <summary>The end of every menu: Check for Updates…, Settings &amp; More… and Quit, with the three Manly Beach Labs links between them.</summary>
     static IEnumerable<MenuEntry> Footer()
     {
-        yield return new MenuEntry { Title = "Check for Updates…", Action = MenuAction.CheckForUpdates, Icon = "arrow.down.circle" };
+        yield return new MenuEntry { Title = "Check for Updates…", Action = MenuAction.CheckForUpdates, Icon = "arrow.triangle.2.circlepath" };
         yield return new MenuEntry { Title = "Settings & More…", Key = ",", Action = MenuAction.Settings, Icon = "gearshape" };
         yield return Sep();
         foreach (var (title, icon, url) in new[]
@@ -210,7 +210,7 @@ public static class MenuBuilder
 
     static double FootHeight(MenuInput input, Event? e)
     {
-        int items = 1 + 1 + 1 + 3 + 1 + 1;
+        int items = 1 + 1 + 1 + 1 + 3 + 1 + 1;   // Refresh, Open, Updated (or the error line), Check for Updates, Settings, the three links, Quit
         if (e?.JoinUrl != null) items++;
         if (input.LastError != null && Plain.ActionFor(input.LastError) != null) items++;
         return items * MenuFit.Item + 3 * MenuFit.Separator + MenuFit.Margin;
