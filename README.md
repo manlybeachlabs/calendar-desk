@@ -1,7 +1,7 @@
 <!-- For editors: this page is the short tour. One line and one picture per feature; every detail lives in docs/ (faq.md, install.md,
      privacy.md, how-it-works.md) or CONTRIBUTING.md. Pictures: apps/macos/scripts/make-screenshots.sh (made-up meetings only).
-     Wording rules: docs/messaging.md. scripts/check-repo.sh checks claims, links, pictures and the Download links (they name the
-     version being released: VERSION, or CHECK_REPO_RELEASE_VERSION while that version is being prepared). -->
+     Wording rules: docs/messaging.md. scripts/check-repo.sh checks claims, links, pictures and the Download links (they name
+     the version in VERSION). -->
 
 <p align="center">
   <img src="apps/macos/assets/AppIcon.svg" width="88" height="88" alt="The Calendar Desk icon: a purple calendar with a lightning mark">
@@ -50,7 +50,7 @@ The full Google Calendar as a real desktop app for **Mac, Windows and Linux**: i
 
 **🔑 Sign in with a passkey.** When Google asks for your passkey, your system shows its own passkey window: on a Mac Touch ID, iCloud Keychain or your phone, like in Safari; on Windows, Windows Hello.
 
-**🔄 Always up to date.** On a Mac, Calendar Desk looks for a new version once a day and installs it only when you say so (**Check for Updates…** in the menu looks at once). On Windows and Linux, **Check for Updates…** shows the newest version to download.
+**🔄 Always up to date.** On a Mac, Calendar Desk looks for a new version once a day and installs it only when you say so (**Check for Updates…** in the menu looks at once). On Windows and Linux, Calendar Desk does not update itself yet: **Check for Updates…** shows the version you have and opens the releases page, and you install the newer file over the old one (your settings stay).
 
 **👥 All your Google accounts in one place.** Every meeting from every account in one list, each marked with its account. Tick the calendars that should show and remind. (Early release: reading a second account has not been tried against Google yet.)
 

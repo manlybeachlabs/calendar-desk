@@ -28,7 +28,7 @@ The [README](../README.md) is the short tour. This page has the answers, the set
 
 **Is there a Windows or Linux version?** No. Calendar Desk is a Mac app. <!-- claim-ok -->
 
-**How do I update?** From 0.2.1 on, Calendar Desk looks for a new version once a day and asks you before it installs it (**Check for Updates…** in the menu looks at once; you can switch the daily check off in Settings & More). From 0.2.0, download the new DMG from the [releases page](https://github.com/manlybeachlabs/calendar-desk/releases) and drag Calendar Desk onto Applications again. Your settings stay, and so do your Google sign-in and Firefox profile; nothing of Homebrew's is removed ([Updating from 0.2.0](install.md#updating-from-020)). [More](install.md#update).
+**How do I update?** From 0.2.1 on, Calendar Desk looks for a new version once a day and asks you before it installs it (**Check for Updates…** in the menu looks at once; you can switch the daily check off in Settings & More). From 0.2.0, download the new DMG from the [releases page](https://github.com/manlybeachlabs/calendar-desk/releases) and drag Calendar Desk onto Applications again. Your settings stay, and so do your Google sign-in and Firefox profile; nothing of Homebrew's is removed ([Updating from 0.2.0](install.md#updating-from-020)). [More](install.md#update). On Windows and Linux Calendar Desk does not update itself: **Check for Updates…** shows the version you have and opens the releases page; download the newer .msi, .deb or .rpm and install it over the old one, and your settings stay.
 
 **What happens if Google changes something?** Live mode may stop working. Calendar Desk then shows a warning until it is updated.
 

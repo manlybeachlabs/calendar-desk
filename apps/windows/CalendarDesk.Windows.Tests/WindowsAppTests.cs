@@ -254,3 +254,15 @@ public class ReviewFixTests
         finally { Environment.SetEnvironmentVariable("NEXTCAL_PWA_DIR", null); Directory.Delete(dir, true); }
     }
 }
+
+public class UpdateDialogTests
+{
+    [Fact] public void SaysTheInstalledVersionAndHowToUpdate()
+    {
+        var t = UpdateDialog.Text;
+        Assert.Contains("Calendar Desk " + UpdateDialog.InstalledVersion, t);
+        Assert.Matches(@"^\d+\.\d+\.\d+$", UpdateDialog.InstalledVersion);
+        Assert.Contains(".msi", t); Assert.Contains("does not update itself", t);
+        Assert.DoesNotContain("apt", t); Assert.DoesNotContain("dnf", t); Assert.DoesNotContain("automatic", t);
+    }
+}

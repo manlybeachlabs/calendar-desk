@@ -14,7 +14,7 @@ Steps that publish anything, sign with a company certificate or talk to Apple ar
 
 ## 1. Prepare
 
-1. Choose the version (semantic: `0.2.0`). Write it to `VERSION` (one line, no `v`). If README.md already links the new version's files, `CHECK_REPO_RELEASE_VERSION` in `.github/workflows/ci.yml` let the gate pass before this step; remove it now (`scripts/check-repo.sh` fails while it equals VERSION).
+1. Choose the version (semantic: `0.3.0`). Write it to `VERSION` (one line, no `v`). The README, `docs/install*.md` links must name this version: `scripts/check-repo.sh` fails until they do.
 2. Add a section to [CHANGELOG.md](../CHANGELOG.md) with what changed for users.
 3. Prepare the release notes (the 0.2.0 text is in [messaging.md](messaging.md#release-notes-020)). They say "early release" and carry the one-line disclosure.
 4. Make sure a clean checkout is green:

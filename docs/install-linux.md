@@ -33,6 +33,10 @@ sudo dnf install ./CalendarDesk-0.3.0-linux-x86_64.rpm
 
 You can also double-click the file and choose your software center. Then open **Calendar Desk** from the applications menu.
 
+## Update
+
+Calendar Desk does not update itself on Linux, and there is no apt or dnf repository. **Check for Updates…** in the tray menu shows the version you have and has **Open Releases Page**. Download the newer .deb or .rpm there and install it the same way as above, over the old one; your settings stay.
+
 ## The welcome window
 
 The first time, a welcome window checks for two free tools and installs them for you when you click **Install**:

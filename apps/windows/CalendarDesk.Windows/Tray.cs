@@ -344,7 +344,7 @@ public sealed class TrayController : IDisposable
             case MenuAction.Refresh: if (!_m.Poll(RefreshGate.Trigger.Manual)) { _m.RefusedRefresh = true; } break;
             case MenuAction.SignIn: OnSignIn?.Invoke(); break;
             case MenuAction.TurnOnLive: LiveSetting.Set(_m.Ctx, true); _m.Poll(RefreshGate.Trigger.Setup); break;
-            case MenuAction.CheckForUpdates: Pwa.OpenExternal(BrandLinks.SettingsWhatsNew); break;   // no automatic updates in the beta: the releases page
+            case MenuAction.CheckForUpdates: UpdateDialog.Show(); break;   // no self-update: says how to update and offers the releases page
             case MenuAction.Settings: OnSettings?.Invoke(); break;
             case MenuAction.Quit: OnQuit?.Invoke(); break;
         }

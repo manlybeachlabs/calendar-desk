@@ -67,7 +67,7 @@ This page describes the Mac app. The Windows and Linux apps (beta) follow the sa
 |---|---|---|
 | Settings folder | `%APPDATA%\CalendarDesk` | `~/.config/calendar-desk` |
 | What the welcome window downloads | firefoxpwa's installer from its GitHub release page (checked against a checksum), and Mozilla's Firefox engine (checked for Mozilla's signature) | firefoxpwa's package, found through GitHub's release list of the firefoxpwa project, and Mozilla's Firefox engine |
-| Update check | none in the background: **Check for Updates…** opens the releases page | none in the background: **Check for Updates…** tells you where new versions come from |
+| Update check | none in the background: **Check for Updates…** opens the releases page | none in the background: **Check for Updates…** opens the releases page |
 
 ## How to check it yourself
 

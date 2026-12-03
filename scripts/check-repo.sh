@@ -303,15 +303,8 @@ if [ -n "$nota" ]; then printf '%s\n' "$nota" | while IFS= read -r l; do printf 
 
 # ---------------------------------------------------------------- the Download link names this version (owner, 3 Dec)
 before=$FAILS
-# One link per system: the Mac disk image, the Windows installer, the Linux .deb and .rpm. While a release is prepared (README
-# already names it, VERSION not yet), CHECK_REPO_RELEASE_VERSION=<x.y.z> checks against that version instead (said in a note).
-dl_v="${CHECK_REPO_RELEASE_VERSION:-$(tr -d '[:space:]' < VERSION)}"
-if [ -n "${CHECK_REPO_RELEASE_VERSION:-}" ]; then
-  # once the release has set VERSION, the setting has done its job: it must go (from .github/workflows/ci.yml too), or it would
-  # hide a README that falls behind the next VERSION
-  if [ "$CHECK_REPO_RELEASE_VERSION" = "$(tr -d '[:space:]' < VERSION)" ]; then fail download "VERSION is $dl_v now: remove CHECK_REPO_RELEASE_VERSION (.github/workflows/ci.yml)"
-  else note "Download links checked against the coming release $dl_v (CHECK_REPO_RELEASE_VERSION), VERSION is $(tr -d '[:space:]' < VERSION)"; fi
-fi
+# One link per system: the Mac disk image, the Windows installer, the Linux .deb and .rpm. They name the version in VERSION.
+dl_v="$(tr -d '[:space:]' < VERSION)"
 if out=$(CHECK_DOWNLOAD_ALSO="windows-x64.msi linux-x86_64.deb linux-x86_64.rpm" scripts/check-download-link.sh VERSION README.md docs/install.md docs/install-windows.md docs/install-linux.md 2>&1); then ok "the README's Download links download the $dl_v files for Mac, Windows and Linux directly"
 else while IFS= read -r l; do fail download "$l"; done <<< "$out"; fi
 

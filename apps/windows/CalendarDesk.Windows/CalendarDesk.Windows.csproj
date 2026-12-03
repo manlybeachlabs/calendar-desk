@@ -11,7 +11,8 @@
     <RootNamespace>CalendarDesk.Windows</RootNamespace>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <ApplicationIcon>Assets\CalendarDesk.ico</ApplicationIcon>
-    <Version>0.2.0</Version>
+    <!-- one version for the app: the VERSION file at the top of the repository (the installer passes the same one) -->
+    <Version Condition="'$(Version)' == ''">$([System.IO.File]::ReadAllText('$(MSBuildThisFileDirectory)../../../VERSION').Trim())</Version>
     <Product>Calendar Desk</Product>
     <Company>Manly Beach Labs</Company>
     <Copyright>MIT, Manly Beach Labs</Copyright>

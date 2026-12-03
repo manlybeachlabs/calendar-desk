@@ -230,12 +230,12 @@ public sealed class CalendarDeskApp
         CalendarSetup.Open(url);
     }
 
-    /// <summary>Calendar Desk for Linux is updated by the system's software updater (it comes from a package); this says so and offers the releases page.</summary>
+    /// <summary>Calendar Desk for Linux does not update itself and has no package repository: this says how to update (download the newer .deb or .rpm) and offers the releases page.</summary>
     void ShowUpdateInfo()
     {
-        var d = Adw.MessageDialog.New(null, "Updates", $"You have Calendar Desk {SettingsWindow.Version}. New versions arrive with your system updates (Software, or apt upgrade, or dnf upgrade) after you install the newer package. The releases page lists the newest version.");
-        d.AddResponse("close", "Close"); d.AddResponse("open", "Open Releases Page"); d.SetResponseAppearance("open", Adw.ResponseAppearance.Suggested); d.SetDefaultResponse("open"); d.SetCloseResponse("close");
-        d.OnResponse += (_, e) => { if (e.Response == "open") OpenUri(CalendarDesk.Core.Brand.Repo + "/releases"); };
+        var d = Adw.MessageDialog.New(null, CalendarDesk.Core.UpdateInfo.Title, CalendarDesk.Core.UpdateInfo.Message(CalendarDesk.Core.UpdateInfo.System.Linux, SettingsWindow.Version));
+        d.AddResponse("close", CalendarDesk.Core.UpdateInfo.CloseButton); d.AddResponse("open", CalendarDesk.Core.UpdateInfo.OpenButton); d.SetResponseAppearance("open", Adw.ResponseAppearance.Suggested); d.SetDefaultResponse("open"); d.SetCloseResponse("close");
+        d.OnResponse += (_, e) => { if (e.Response == "open") OpenUri(CalendarDesk.Core.UpdateInfo.ReleasesPage.AbsoluteString); };
         d.Present();
     }
 

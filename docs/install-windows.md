@@ -29,6 +29,10 @@ Because the installer is not signed yet, Windows SmartScreen does not know it. I
 
 Windows asks this once per downloaded file. Some browsers also say the download "isn't commonly downloaded": choose **Keep** (in Edge, the **...** menu next to the download, then **Keep**, then **Keep anyway**). If you prefer, check the file against its checksum if the release lists one (in PowerShell: `Get-FileHash .\CalendarDesk-0.3.0-windows-x64.msi`).
 
+## Update
+
+Calendar Desk does not update itself on Windows. **Check for Updates…** in the tray menu shows the version you have and has **Open Releases Page**. Download the newer .msi there and open it: it installs over the old version, and your settings stay.
+
 ## The welcome window
 
 One window, one button. **Install** downloads firefoxpwa (the small tool that runs Google Calendar as its own window, about 10 MB, checked against a checksum) and Mozilla's Firefox engine (checked for Mozilla's signature), then the window moves to the sign-in step. Windows may ask for permission once if firefoxpwa cannot be installed for your account only. Nothing else on your PC is changed.

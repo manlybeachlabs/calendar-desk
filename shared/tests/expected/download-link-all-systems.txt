@@ -1,8 +1,8 @@
-all (coming 9.8.7): exit 0
-nowin (coming 9.8.7): exit 1
+all (VERSION 9.8.7): exit 0
+nowin (VERSION 9.8.7): exit 1
 nowin.md: no direct Download link for version 9.8.7 (want https://github.com/manlybeachlabs/calendar-desk/releases/download/v9.8.7/CalendarDesk-9.8.7-windows-x64.msi)
 nowin.md: no direct Download link for version 9.8.7 (want https://github.com/manlybeachlabs/calendar-desk/releases/download/v9.8.7/CalendarDesk-9.8.7-linux-x86_64.rpm)
-oldwin (coming 9.8.7): exit 1
+oldwin (VERSION 9.8.7): exit 1
 oldwin.md: no direct Download link for version 9.8.7 (want https://github.com/manlybeachlabs/calendar-desk/releases/download/v9.8.7/CalendarDesk-9.8.7-windows-x64.msi)
 oldwin.md: no direct Download link for version 9.8.7 (want https://github.com/manlybeachlabs/calendar-desk/releases/download/v9.8.7/CalendarDesk-9.8.7-linux-x86_64.deb)
 oldwin.md: no direct Download link for version 9.8.7 (want https://github.com/manlybeachlabs/calendar-desk/releases/download/v9.8.7/CalendarDesk-9.8.7-linux-x86_64.rpm)

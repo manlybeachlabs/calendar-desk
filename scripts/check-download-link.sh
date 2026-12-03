@@ -8,13 +8,11 @@
 #
 #   scripts/check-download-link.sh [VERSION-file] [README] [other markdown files...]
 #   CHECK_DOWNLOAD_ALSO="windows-x64.msi linux-x86_64.deb"   the README must also link CalendarDesk-<version>-<each>
-#   CHECK_REPO_RELEASE_VERSION=x.y.z                          check against this version instead of the VERSION file: for the
-#                                                            weeks a release is prepared, before the release bumps VERSION
 # Prints one line per problem and exits 1 when there is any; prints nothing and exits 0 otherwise.
 set -uo pipefail
 VERSION_FILE="${1:-VERSION}"; README="${2:-README.md}"; shift 2 2>/dev/null || shift $#
 OTHERS=("$@"); [ $# -gt 0 ] || OTHERS=(docs/install.md)
-v="${CHECK_REPO_RELEASE_VERSION:-$(tr -d '[:space:]' < "$VERSION_FILE")}"
+v="$(tr -d '[:space:]' < "$VERSION_FILE")"
 base="https://github.com/manlybeachlabs/calendar-desk/releases/download/v$v"
 want="$base/CalendarDesk-$v.dmg"
 tag="https://github.com/manlybeachlabs/calendar-desk/releases/tag/v$v"
