@@ -133,4 +133,74 @@ public class LinuxTests
         var hex = ReminderUi.EncodeKey(key);
         Assert.DoesNotContain("'", hex); Assert.Equal(key, ReminderUi.DecodeKey(hex)); Assert.Equal("", ReminderUi.DecodeKey("zz"));
     }
+
+    // ---- the date icon of the Calendar window ----
+    [Fact] public void DateIcon_shows_weekday_in_capitals_and_the_day_for_a_date()
+    {
+        Assert.Equal(("THU", "3"), DateIcon.Parts(new DateTime(2026, 12, 3)));
+        Assert.Equal(("MON", "28"), DateIcon.Parts(new DateTime(2026, 12, 28)));
+        var svg = DateIcon.Svg(new DateTime(2026, 12, 4), false);
+        Assert.Contains(">FRI</text>", svg); Assert.Contains(">4</text>", svg);
+        System.Xml.Linq.XDocument.Parse(svg);   // well-formed
+    }
+
+    [Fact] public void DateIcon_light_and_dark_differ_only_in_colour_and_change_each_day()
+    {
+        var d = new DateTime(2026, 12, 3);
+        Assert.NotEqual(DateIcon.Svg(d, false), DateIcon.Svg(d, true));
+        Assert.NotEqual(DateIcon.Svg(d, false), DateIcon.Svg(d.AddDays(1), false));
+        Assert.Contains("#FFFFFF", DateIcon.Svg(d, false)); Assert.Contains("#302E42", DateIcon.Svg(d, true));
+    }
+
+    [Fact] public void DateIcon_replaces_the_icon_under_its_name_touches_the_desktop_file_and_removes_firefoxpwas_pngs()
+    {
+        var data = Path.Combine(Path.GetTempPath(), "cd-icon-" + Guid.NewGuid());
+        var png = Path.Combine(data, "icons/hicolor/64x64/apps"); Directory.CreateDirectory(png);
+        File.WriteAllText(Path.Combine(png, "FFPWA-ABC.png"), "x");
+        Directory.CreateDirectory(Path.Combine(data, "applications"));
+        var desk = Path.Combine(data, "applications/FFPWA-ABC.desktop"); File.WriteAllText(desk, "[Desktop Entry]\nIcon=FFPWA-ABC\n");
+        File.SetLastWriteTimeUtc(desk, new DateTime(2020, 1, 1));
+        var site = new CalendarSetup.Site("ABC", "P", "Calendar Desk");
+        Assert.True(DateIcon.Apply(site, new DateTime(2026, 12, 3), false, data));
+        var svg = Path.Combine(data, "icons/hicolor/scalable/apps/FFPWA-ABC.svg");
+        Assert.Contains(">THU</text>", File.ReadAllText(svg));
+        Assert.False(File.Exists(Path.Combine(png, "FFPWA-ABC.png")));
+        Assert.True(File.GetLastWriteTimeUtc(desk) > new DateTime(2025, 1, 1));
+        Assert.False(DateIcon.Apply(site, new DateTime(2026, 12, 3), false, data));   // already current: nothing written
+        Assert.True(DateIcon.Apply(site, new DateTime(2026, 12, 4), true, data));     // past midnight, dark
+        Assert.Contains(">FRI</text>", File.ReadAllText(svg));
+        Assert.Empty(Directory.GetFiles(Path.GetDirectoryName(svg)!, ".*tmp"));
+    }
+
+    // ---- the Calendar window title and the no-tray fallback ----
+    [Fact] public void Calendar_window_profile_turns_off_the_firefox_window_title_suffix()
+        => Assert.Contains(("firefoxpwa.dynamicWindowTitle", "false"), CalendarSetup.Prefs);
+
+    [Fact] public void Tray_help_tells_Fedora_GNOME_how_to_get_the_tray_and_other_desktops_what_to_turn_on()
+    {
+        var f = TrayHelp.For("fedora", "GNOME");
+        Assert.Contains("dnf install gnome-shell-extension-appindicator", f.Command);
+        Assert.Contains("gnome-extensions enable", f.Command);
+        Assert.Contains("ubuntu-appindicators", TrayHelp.For("\"ubuntu\"", "ubuntu:GNOME").Command);
+        Assert.Contains("apt install gnome-shell-extension-appindicator", TrayHelp.For("debian", "GNOME").Command);
+        Assert.Null(TrayHelp.For("opensuse-tumbleweed", "GNOME").Command);
+        Assert.Contains("tray", TrayHelp.For("fedora", "XFCE").Steps);
+    }
+
+    [Fact] public void EnsurePrefs_adds_missing_settings_to_an_older_profile_and_keeps_the_rest()
+    {
+        var data = Path.Combine(Path.GetTempPath(), "cd-prefs-" + Guid.NewGuid());
+        var old = Environment.GetEnvironmentVariable("XDG_DATA_HOME");
+        try
+        {
+            Environment.SetEnvironmentVariable("XDG_DATA_HOME", data);
+            var dir = Path.Combine(data, "firefoxpwa/profiles/P1"); Directory.CreateDirectory(dir);
+            File.WriteAllText(Path.Combine(dir, "user.js"), "user_pref(\"my.own\", 1);\nuser_pref(\"firefoxpwa.enableTabsMode\", true);\n");
+            CalendarSetup.EnsurePrefs(new CalendarSetup.Site("S1", "P1", "Calendar Desk"));
+            var text = File.ReadAllText(Path.Combine(dir, "user.js"));
+            Assert.Contains("user_pref(\"firefoxpwa.dynamicWindowTitle\", false);", text);
+            Assert.Contains("user_pref(\"my.own\", 1);", text);
+        }
+        finally { Environment.SetEnvironmentVariable("XDG_DATA_HOME", old); }
+    }
 }

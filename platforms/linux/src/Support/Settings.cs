@@ -7,6 +7,7 @@ public sealed class AppSettings
     public bool LiveUpdates { get; set; } = true;
     public bool UtmTags { get; set; } = true;
     public bool SetupDone { get; set; }
+    public bool HideTrayHelp { get; set; }
 
     static string FilePath => Path.Combine(Env.ConfigDir, "settings.json");
     public static AppSettings Load()

@@ -75,12 +75,29 @@ public sealed class CalendarDeskApp
         _tray.Activated += () => OpenCalendar();
         GLib.Functions.TimeoutAdd(0, 2500, () => { _firstLoadDone = true; Rebuild(); return false; });   // a slow first read must not keep the icon away
         Refresh(true);   // the tray registers after the first read, so the host sees one final menu (a layout change during its first fetch left the GNOME extension without a menu)
-        GLib.Functions.TimeoutAdd(0, 1000, () => { Evaluate(); return true; });
+        GLib.Functions.TimeoutAdd(0, 1000, () => { Evaluate(); UpdateDateIcon(); return true; });   // every second: a midnight, a wake from sleep or a dark/light switch shows within a second
         GLib.Functions.TimeoutAdd(0, 20000, () => { Rebuild(); return true; });
+        GLib.Functions.TimeoutAdd(0, 4000, () => { CheckTrayHost(); return true; });
         GLib.Functions.TimeoutAdd(0, 300000, () => { Refresh(false); return true; });
         _started = true;
         var first = Pick(_args);
         if (first != null) _app.ActivateAction(first, null); else if (!_args.Contains("--background")) Launch();
+    }
+
+    // ---- the date icon of the Calendar window ----
+    CalendarSetup.Site? _iconSite; (DateTime Date, bool Dark)? _iconDone; DateTime _iconSiteLook = DateTime.MinValue;
+    void UpdateDateIcon()
+    {
+        var date = _ctx.Now.Date; var dark = Adw.StyleManager.GetDefault().GetDark();
+        if (_iconDone == (date, dark)) return;
+        if (_iconSite == null)
+        {
+            if ((DateTime.UtcNow - _iconSiteLook).TotalSeconds < 15) return;
+            _iconSiteLook = DateTime.UtcNow; _iconSite = CalendarSetup.FindSite();
+            if (_iconSite == null) return;
+        }
+        DateIcon.Apply(_iconSite, date, dark);
+        _iconDone = (date, dark);
     }
 
     void Launch()
@@ -216,6 +233,25 @@ public sealed class CalendarDeskApp
         _welcome.Show();
     }
 
+    // ---- no tray on this desktop: a small window instead ----
+    TrayHelpWindow? _trayHelp; bool _trayHelpShown;
+    void CheckTrayHost()
+    {
+        if (_tray == null || !_trayStarted) return;
+        if (_tray.Registered) { _trayHelp?.Hide(); return; }
+        if (_settings.HideTrayHelp || (DateTime.UtcNow - _tray.StartedAt).TotalSeconds < 12) return;   // the host may start a moment after us
+        _trayHelp ??= new TrayHelpWindow(_app, _settings, () => OpenCalendar(), ShowSettings, () => _app.Quit());
+        _trayHelp.SetNext(NextMeetingsText());
+        if (!_trayHelpShown) { _trayHelpShown = true; _trayHelp.Show(); }
+    }
+    string NextMeetingsText()
+    {
+        var now = _ctx.Now;
+        var next = _events.Where(e => !e.AllDay && e.End > now).OrderBy(e => e.Start).Take(3).ToList();
+        if (next.Count == 0) return _error ?? "No more meetings today.";
+        return string.Join("\n", next.Select(e => $"{e.Start.ToLocalTime().ToString(Fmt.Use12h ? "h:mm tt" : "HH:mm", System.Globalization.CultureInfo.InvariantCulture)}  {e.Title}"));
+    }
+
     // ---- tray ----
     void Rebuild()
     {
@@ -228,6 +264,7 @@ public sealed class CalendarDeskApp
         var nodes = Adapter.ToNodes(CoreMenu.Build(_ctx, _registry, input), new Adapter.Handlers(Click));
         if (int.TryParse(Environment.GetEnvironmentVariable("CALDESK_MENU_LIMIT"), out var lim)) nodes = nodes.Take(lim).ToList();
         _tray.SetMenu(nodes);
+        _trayHelp?.SetNext(NextMeetingsText());
         if (_firstLoadDone && !_trayStarted)
         {
             _trayStarted = true;

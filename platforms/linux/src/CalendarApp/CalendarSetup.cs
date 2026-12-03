@@ -24,6 +24,8 @@ public static class CalendarSetup
         ("browser.sessionstore.resume_from_crash", "false"), ("toolkit.startup.max_resumed_crashes", "-1"), ("browser.startup.page", "3"),
         ("datareporting.policy.dataSubmissionPolicyBypassNotification", "true"), ("browser.shell.checkDefaultBrowser", "false"),
         ("browser.aboutwelcome.enabled", "false"), ("trailhead.firstrun.didSeeAboutWelcome", "true"),
+        // the window title is "Calendar Desk", not "<page title> — Mozilla Firefox" (firefoxpwa's pref; measured with the real window)
+        ("firefoxpwa.dynamicWindowTitle", "false"),
     };
 
     public sealed record Site(string Id, string ProfileId, string Name);
@@ -70,6 +72,19 @@ public static class CalendarSetup
         return sb.ToString();
     }
 
+    /// <summary>The settings of the Calendar window's profile, written again when they differ (an older install gets new ones). They apply at the window's next start.</summary>
+    public static void EnsurePrefs(Site site)
+    {
+        try
+        {
+            var file = Path.Combine(PwaBase, "profiles", site.ProfileId, "user.js");
+            var have = File.Exists(file) ? File.ReadAllText(file) : "";
+            foreach (var (k, v) in Prefs)
+                if (!have.Contains($"user_pref(\"{k}\", {v});")) SetPref(k, v, file);
+        }
+        catch { }
+    }
+
     public static void SetPref(string key, string value, string file)
     {
         var lines = File.Exists(file) ? File.ReadAllLines(file).Where(l => !l.Contains($"\"{key}\"")).ToList() : new List<string>();
@@ -107,22 +122,8 @@ public static class CalendarSetup
         return site;
     }
 
-    /// <summary>The Calendar window's own icon (the taskbar and the window list show it): Calendar Desk's mark in place of the PNGs firefoxpwa made from Google's page.</summary>
-    public static void InstallWindowIcon(Site site)
-    {
-        try
-        {
-            var src = new[] { "/usr/share/icons/hicolor/scalable/apps/calendar-desk.svg", Path.Combine(AppContext.BaseDirectory, "icons/hicolor/scalable/apps/calendar-desk.svg"),
-                              Path.Combine(AppContext.BaseDirectory, "../../../../data/icons/hicolor/scalable/apps/calendar-desk.svg") }.FirstOrDefault(File.Exists);
-            if (src == null) return;
-            var icons = Path.Combine(Environment.GetEnvironmentVariable("XDG_DATA_HOME") is { Length: > 0 } c ? c : Path.Combine(Env.Home, ".local/share"), "icons/hicolor");
-            if (Directory.Exists(icons))
-                foreach (var png in Directory.EnumerateFiles(icons, $"FFPWA-{site.Id}.*", SearchOption.AllDirectories)) File.Delete(png);
-            Directory.CreateDirectory(Path.Combine(icons, "scalable/apps"));
-            File.Copy(src, Path.Combine(icons, "scalable/apps", $"FFPWA-{site.Id}.svg"), true);
-        }
-        catch { }
-    }
+    /// <summary>The Calendar window's own icon (the taskbar and the window list show it): the date icon in place of the PNGs firefoxpwa made from Google's page. The running app keeps it current (DateIcon).</summary>
+    public static void InstallWindowIcon(Site site) => DateIcon.Apply(site, DateTime.Now, false);
 
     /// <summary>A profile is only complete after its first start: run it once with no window until the cookie database exists, then stop it (as the Mac app does).</summary>
     static void PrepareOnce(string pwa, Site site, string profileDir, Action<string>? log)
@@ -167,6 +168,7 @@ public static class CalendarSetup
     {
         var pwa = FirefoxPwa; var site = FindSite();
         if (pwa == null || site == null) return;
+        EnsurePrefs(site);
         var psi = new ProcessStartInfo(pwa) { UseShellExecute = false };   // no pipes: the browser keeps writing for hours and would block on a full pipe
         foreach (var a in new[] { "site", "launch", site.Id }) psi.ArgumentList.Add(a);
         if (url != null) { psi.ArgumentList.Add("--url"); psi.ArgumentList.Add(url); }

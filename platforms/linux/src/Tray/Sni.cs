@@ -40,6 +40,7 @@ public sealed class StatusNotifier : IDisposable
     public event Action? MenuAboutToShow;     // the menu is about to open: rebuild it (runs on the UI thread)
     public event Action? Activated;           // a primary click (hosts that do not show the menu on click)
     public bool Registered { get; private set; }
+    public DateTime StartedAt { get; private set; } = DateTime.MaxValue;
     /// <summary>Text beside the icon (Ayatana label). Off by default: with the Ubuntu AppIndicator extension a label stops the menu from opening on click (seen on GNOME 46); the text goes to the tooltip instead.</summary>
     public static bool ShowLabel => Environment.GetEnvironmentVariable("CALDESK_TRAY_LABEL") == "1";
 
@@ -53,6 +54,7 @@ public sealed class StatusNotifier : IDisposable
         await _conn.RequestNameAsync(_busName, RequestNameOptions.Default);
         _conn.AddMethodHandler(new ItemHandler(this));
         _conn.AddMethodHandler(new MenuHandler(this));
+        StartedAt = DateTime.UtcNow;
         await RegisterAsync();
         _ = Task.Run(KeepRegistered);
     }
