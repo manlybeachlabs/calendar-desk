@@ -7,6 +7,12 @@ open -b 'com.manlybeachlabs.calendar' && exit 0
 exec '/test/bin/firefoxpwa' site launch --direct-launch 'SITE' "$@" -- --allow-downgrade
 # an apostrophe in the engine's path
 [ "$1" = --calendar-desk-engine ] && shift && exec '/Users/o'\''neil/E/Firefox.app/Contents/MacOS/firefox' "$@"
+# does the starter run this engine? (else Calendar Desk writes it again, or starts Firefox.app)
+our starter, this engine: runs the engine
+our starter, another engine path: does not
+our starter without the engine line: does not
+firefoxpwa's own starter: does not
+the line without our marker: does not
 # open arguments: through the app file when its starter runs the engine, else Firefox.app (0.2.1)
 -n -a /A/Calendar Desk.app --args --calendar-desk-engine --class FFPWA-SITE --name FFPWA-SITE --profile /p/profiles/PROF --pwa SITE
 -n -a /A/Calendar Desk.app --args --calendar-desk-engine --class FFPWA-SITE --name FFPWA-SITE --profile /p/profiles/PROF --pwa SITE --url https://meet.google.com/abc-defg-hij

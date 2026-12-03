@@ -209,6 +209,12 @@ func engineLoaderScript(siteID: String, firefoxpwa: String, bundleID: String, en
     """
 }
 
+/// Pure. True when the app file's starter text runs this engine program on `engineStartFlag` (the line `engineLoaderScript` writes).
+func starterRunsEngine(_ text: String, engine: String) -> Bool {
+    text.contains(engineLoaderMarker)
+        && text.split(separator: "\n").contains { $0 == "[ \"$1\" = \(engineStartFlag) ] && shift && exec \(Requirements.shellQuote(engine)) \"$@\"" }
+}
+
 /// Pure. The arguments of `open` that start the engine: through the app file when its starter runs the engine (the Dock shows the
 /// Calendar app's icon and name), else Firefox.app itself (as in 0.2.1).
 func engineSpawnArguments(appFile: String?, engineApp: String, siteID: String, profile: String, url: URL?) -> [String] {
@@ -245,6 +251,15 @@ enum EngineTables {
         out.append("# an apostrophe in the engine's path")
         out += engineLoaderScript(siteID: "SITE", firefoxpwa: "/test/bin/firefoxpwa", bundleID: "com.manlybeachlabs.calendar",
                                   engine: "/Users/o'neil/E/Firefox.app/Contents/MacOS/firefox").split(separator: "\n").filter { $0.contains("exec '/Users") }.map(String.init)
+        out.append("# does the starter run this engine? (else Calendar Desk writes it again, or starts Firefox.app)")
+        let eng = "/Users/o'neil/E/Firefox.app/Contents/MacOS/firefox"
+        let ours = engineLoaderScript(siteID: "SITE", firefoxpwa: "/test/bin/firefoxpwa", bundleID: "com.manlybeachlabs.calendar", engine: eng)
+        let noEngine = engineLoaderScript(siteID: "SITE", firefoxpwa: "/test/bin/firefoxpwa", bundleID: "com.manlybeachlabs.calendar")
+        for (name, text, e) in [("our starter, this engine", ours, eng), ("our starter, another engine path", ours, "/other/Firefox.app/Contents/MacOS/firefox"),
+                                ("our starter without the engine line", noEngine, eng), ("firefoxpwa's own starter", "#!/bin/sh\nexec firefoxpwa site launch SITE\n", eng),
+                                ("the line without our marker", "[ \"$1\" = --calendar-desk-engine ] && shift && exec '/x' \"$@\"\n", "/x")] {
+            out.append("\(name): \(starterRunsEngine(text, engine: e) ? "runs the engine" : "does not")")
+        }
         out.append("# open arguments: through the app file when its starter runs the engine, else Firefox.app (0.2.1)")
         let u = URL(string: "https://meet.google.com/abc-defg-hij")
         out.append(engineSpawnArguments(appFile: "/A/Calendar Desk.app", engineApp: "/e/Firefox.app", siteID: "SITE", profile: "/p/profiles/PROF", url: nil).joined(separator: " "))
@@ -535,11 +550,11 @@ extension Engine {
     static func appFileStartingEngine(siteName: String) -> URL? {
         guard let app = calendarAppFile(name: siteName),
               let text = try? String(contentsOf: loaderURL(app), encoding: .utf8) else { return nil }
-        return text.contains(engineLoaderMarker) && text.contains(engineStartFlag + " ] && shift && exec " + Requirements.shellQuote(executable) + " ") ? app : nil
+        return starterRunsEngine(text, engine: executable) ? app : nil
     }
 
     /// Starts the engine on the Calendar app's profile. nil when it could not be started.
-    static func spawn(site: (id: String, profile: URL, name: String), url: URL?) -> Bool {
+    static func spawn(site: (id: String, profile: URL, name: String), url: URL?, throughAppFile: Bool = true) -> Bool {
         // Through LaunchServices (`open -n -a`), not as our child: macOS then treats Firefox as its own app, so its passkey
         // permission prompt names Firefox and the permission is Firefox's. Started as a child, macOS asked on behalf of the
         // parent program instead (measured 3 Dec: "Allow <parent> to access your accounts with saved passkeys?").
@@ -548,7 +563,7 @@ extension Engine {
         // -n: a new copy of this bundle even when the person's own Firefox (same bundle id) is running.
         let p = Process()
         p.executableURL = URL(fileURLWithPath: "/usr/bin/open")
-        p.arguments = engineSpawnArguments(appFile: appFileStartingEngine(siteName: site.name)?.path, engineApp: Config.engineApp.path,
+        p.arguments = engineSpawnArguments(appFile: throughAppFile ? appFileStartingEngine(siteName: site.name)?.path : nil, engineApp: Config.engineApp.path,
                                            siteID: site.id, profile: site.profile.path, url: url)
         p.standardOutput = FileHandle.nullDevice; p.standardError = FileHandle.nullDevice
         do { try p.run() } catch { return false }
@@ -585,6 +600,7 @@ extension Engine {
             if appFileStartingEngine(siteName: site.name) == nil { applyStarter() }   // started through the app file: its icon on the Dock
             syncProfileFiles(profile: site.profile, firefoxpwa: bin)
             let page = (url != nil && !calendarURLIsStartPage(url)) ? url : nil   // the start page opens by itself
+            let viaAppFile = appFileStartingEngine(siteName: site.name) != nil
             if spawn(site: site, url: page), watch(siteID: site.id) {
                 if hide, let p = runningPID(siteID: site.id) { NSRunningApplication(processIdentifier: p)?.hide() }
                 return
@@ -592,6 +608,17 @@ extension Engine {
             // it ended with no window: but another start (the app file, a second click) may have brought one up meanwhile
             Thread.sleep(forTimeInterval: 2)
             if runningPID(siteID: site.id) != nil { return }
+            // the app file may be what failed (firefoxpwa rewrote its starter just then): once more as Firefox.app, as in 0.2.1,
+            // before the engine itself is marked failed
+            if viaAppFile {
+                log("the start through the app file showed no window; trying Firefox.app itself")
+                if spawn(site: site, url: page, throughAppFile: false), watch(siteID: site.id) {
+                    if hide, let p = runningPID(siteID: site.id) { NSRunningApplication(processIdentifier: p)?.hide() }
+                    return
+                }
+                Thread.sleep(forTimeInterval: 2)
+                if runningPID(siteID: site.id) != nil { return }
+            }
             markFailed(version: version)
         } else if runningPID(siteID: site.id) != nil { return }
         // the way it was before: the profile may last have been used by the newer engine, hence --allow-downgrade
