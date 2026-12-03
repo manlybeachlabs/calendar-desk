@@ -9,7 +9,7 @@ protocol EventProvider {
 
 /// Where Calendar Desk keeps its files. Tests and scratch copies set NEXTCAL_HOME (settings folder), NEXTCAL_PWA_DIR (the folder
 /// of the Calendar app's engine, default ~/Library/Application Support/firefoxpwa) and NEXTCAL_APPS_DIR (where the Calendar
-/// app bundle lives, default ~/Applications), so they never touch the real ones.
+/// app bundle lives, default ~/Applications) and NEXTCAL_ENGINE_DIR (the Firefox engine copy, see engineDir), so they never touch the real ones.
 enum Config {
     static func envPath(_ key: String) -> URL? {
         guard let p = ProcessInfo.processInfo.environment[key], !p.isEmpty else { return nil }
@@ -37,6 +37,14 @@ enum Config {
     static var appsDir: URL {
         envPath("NEXTCAL_APPS_DIR") ?? homeDir.appendingPathComponent("Applications")
     }
+    /// The folder of Calendar Desk's own Firefox engine: NEXTCAL_ENGINE_DIR, else `engine` in NEXTCAL_HOME, else Application Support.
+    static var engineDir: URL {
+        envPath("NEXTCAL_ENGINE_DIR") ?? envPath("NEXTCAL_HOME")?.appendingPathComponent("engine")
+            ?? homeDir.appendingPathComponent("Library/Application Support/Calendar Desk/Engine")
+    }
+    static var engineApp: URL { engineDir.appendingPathComponent("Firefox.app") }
+    /// Written when the engine started and ended before a window showed; holds the engine version and the time.
+    static var engineFailedMarker: URL { engineDir.appendingPathComponent("engine-failed") }
     static func ensureDir() {
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
     }

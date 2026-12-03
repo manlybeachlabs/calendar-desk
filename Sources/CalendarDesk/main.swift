@@ -25,6 +25,7 @@ import Cocoa
 //   CalendarDesk --reminder-preview DIR   draw the proposed reminder notice, menu bar signal, full-screen reminder and settings (light and dark) into DIR, then exit
 //   CalendarDesk --accounts-discover / --calendar-choices / --calendars-sim "untick Name; tick Name" / --add-account-route   print what the several-accounts code decides (fake accounts, no network), then exit
 //   CalendarDesk --notice-corner-check   build the real notice panel (1 and 2 meetings) and check that it is clear outside its rounded corners, then exit
+//   CalendarDesk --install-engine [--from <dmg or Firefox.app>] / --engine-status / --engine-table / --engine-pure-table / --engine-seal-check <file> / --engine-loader-script <site id>   the passkey engine (Mozilla's Firefox), then exit
 //   CalendarDesk --brand-links     print every link to Manly Beach Labs the app can open (with its utm_ tags), then exit
 //
 // Environment (tests): NEXTCAL_ICS_FILES="path|Calendar|address|#rrggbb[|calendar id];..." loads fake accounts (overrides NEXTCAL_ICS_FILE), NEXTCAL_FAKE_ACCOUNTS="200:a@example.com,200:b@example.org,401" fakes the account discovery,
@@ -35,7 +36,7 @@ import Cocoa
 //                      NEXTCAL_OPEN_LOG=<file> appends the URL of every page the app would open instead of opening it, NEXTCAL_ALLOW_CAPTURE=1 lets screenshots see the reminder panels,
 //                      NEXTCAL_FAKE_DEPS=ready|missing|missing:brew,clt,firefoxpwa,runtime forces the requirements check, NEXTCAL_FAKE_SESSION=<file> fakes a Google sign-in while the file exists,
 //                      NEXTCAL_FAKE_WELCOME=install|installFailed:<reason, e.g. admin-cancelled> opens the Welcome window at that stage (with NEXTCAL_FAKE_DEPS=missing:...; runs no installer), NEXTCAL_FAKE_ADMIN=cancel|sudo answers macOS's password window,
-//                      NEXTCAL_FAKE_HTTP_STATUS=401,401,200 gives each live poll a fake answer (no network), NEXTCAL_NO_LOGIN_ITEM=1 never registers the app as a login item, NEXTCAL_PWA_DIR=<folder> / NEXTCAL_APPS_DIR=<folder> / NEXTCAL_FIREFOXPWA=<path> / NEXTCAL_BREW=<path> point the Calendar app code at scratch folders.
+//                      NEXTCAL_FAKE_HTTP_STATUS=401,401,200 gives each live poll a fake answer (no network), NEXTCAL_NO_LOGIN_ITEM=1 never registers the app as a login item, NEXTCAL_PWA_DIR=<folder> / NEXTCAL_APPS_DIR=<folder> / NEXTCAL_ENGINE_DIR=<folder> (NEXTCAL_ENGINE_FETCH=1 allows the background fetch with NEXTCAL_HOME set) / NEXTCAL_FIREFOXPWA=<path> / NEXTCAL_BREW=<path> point the Calendar app code at scratch folders.
 
 TestEnvironment.apply(info: Bundle.main.infoDictionary, bundleID: Bundle.main.bundleIdentifier)   // test builds only (Updates.swift)
 
@@ -53,6 +54,32 @@ if CommandLine.arguments.contains("--config-dir") {   // for the tests; with --l
     if CommandLine.arguments.contains("--launch") { Config.prepareForLaunch() }
     print(Config.dir.path); exit(0)
 }
+
+// The passkey engine (Mozilla's own Firefox): see PasskeyEngine.swift and docs/spec-passkey-engine.md
+if CommandLine.arguments.contains("--dock-hook-bundle-test") {   // the boot script follows the bundle id (a copy with another id must reach only itself)
+    for id in ["com.manlybeachlabs.calendar", "com.example.test-copy"] {
+        let l = DockIcon.script(bundleID: id).split(separator: "\n").filter { $0.contains("BUNDLE_ID =") }
+        print("\(id): \(l.map { $0.trimmingCharacters(in: .whitespaces) }.joined(separator: " | "))")
+    }
+    exit(0)
+}
+if let i = CommandLine.arguments.firstIndex(of: "--engine-check-app") {   // the signature check on one Firefox.app (program only, resources not judged)
+    let a = URL(fileURLWithPath: CommandLine.arguments.dropFirst(i + 1).first ?? "")
+    print("mozilla requirement: \(Engine.satisfiesMozillaRequirement(a) ? "met" : "NOT met")"); exit(0)
+}
+if CommandLine.arguments.contains("--engine-table") { EngineTables.table().forEach { print($0) }; exit(0) }
+if CommandLine.arguments.contains("--engine-pure-table") { EngineTables.pureTable().forEach { print($0) }; exit(0) }
+if CommandLine.arguments.contains("--engine-status") { EngineCommands.status().forEach { print($0) }; exit(0) }
+if let i = CommandLine.arguments.firstIndex(of: "--engine-seal-check") { EngineCommands.sealFile(args: Array(CommandLine.arguments.dropFirst(i + 1))).forEach { print($0) }; exit(0) }
+if let i = CommandLine.arguments.firstIndex(of: "--engine-loader-script") {
+    print(engineLoaderScript(siteID: CommandLine.arguments.dropFirst(i + 1).first ?? "SITE", firefoxpwa: firefoxPWAPath() ?? "/opt/homebrew/bin/firefoxpwa", bundleID: Requirements.bundleID), terminator: "")
+    exit(0)
+}
+if let i = CommandLine.arguments.firstIndex(of: "--engine-dump-file") {   // the content of one of our three files (tests compare it with firefoxpwa's)
+    let f = CommandLine.arguments.dropFirst(i + 1).first ?? ""
+    FileHandle.standardOutput.write(Data((Engine.ourFiles.first { $0.path == f }?.content ?? "").utf8)); exit(0)
+}
+if CommandLine.arguments.contains("--install-engine") { exit(EngineCommands.install(args: CommandLine.arguments)) }
 
 if CommandLine.arguments.contains("--brand-links") {
     for l in BrandLinks.all { print("\(l.id)  \(l.url.absoluteString)" + (l.followsConvention ? "" : "  [BREAKS THE CONVENTION]")) }

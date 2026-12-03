@@ -89,6 +89,7 @@ Per feature (the first-run window shows these as tiles, without sizes):
 | Live updates and the Calendar Desk window | Apple's **Command Line Tools** (needed by Homebrew; macOS shows its own installer; only if missing) | about 1 GB | Leave them (other tools use them), or follow Apple's steps to remove them |
 | | **Homebrew**, the standard Mac package manager (only if you do not have it) | varies (not measured) | Homebrew's own uninstall script: <https://github.com/Homebrew/install#uninstall-homebrew> |
 | | **Firefox PWA** (`firefoxpwa`), free and open source: runs Google Calendar as its own Mac app | small | `brew uninstall firefoxpwa` |
+| | **Firefox engine for passkeys**, Mozilla's own Firefox, downloaded from Mozilla once (the install reuses the same file); it lets the Calendar window use passkeys. If you had Calendar Desk before, it is fetched once in the background (a one-time download of about 167 MB) | about 530 MB more | delete the folder `~/Library/Application Support/Calendar Desk` |
 | | **Firefox engine**, downloaded from Mozilla by Firefox PWA | about 530 MB | delete the folder `~/Library/Application Support/firefoxpwa` (this also removes the Calendar Desk window's profile, your Google sign-in in it, and its settings) |
 
 Nothing else is installed. Calendar Desk itself never runs these steps in the background and keeps your password nowhere: the steps run in the setup console of the welcome window, which you start with the button.
@@ -271,6 +272,8 @@ engine_from_download() {
     wait_engine_download || return 1
     install_engine_from_file; rc=$?
   fi
+  # the passkey engine: Calendar Desk keeps Mozilla's untouched Firefox from the same file; a failure here never fails the install
+  [ "$rc" = 0 ] && { "/Applications/Calendar Desk.app/Contents/MacOS/CalendarDesk" --install-engine --from "$DMG" >/dev/null 2>&1 || :; }
   [ "$rc" = 0 ] && rm -f "$DMG" "$PARTURL" "$SIZEFILE"
   return $rc
 }
@@ -502,7 +505,7 @@ There is no uninstall button; you remove Calendar Desk by hand. Four steps, in t
 1. **Switch off Open at login** (only if you switched it on): in **Settings & More…** untick **Open at login**. If you skip this, remove the entry yourself in **System Settings > General > Login Items & Extensions** (**Login Items** on macOS 13 and 14).
 2. **Quit** with **Quit Calendar Desk** in the menu bar menu. This also closes the Calendar window.
 3. **Move the app to the Trash:** in Finder, open **Applications** and drag **Calendar Desk** to the Trash. This is not enough on its own: step 4 removes the second "Calendar Desk" that stays behind.
-4. **Remove the Calendar Desk window.** It is a separate small app that Firefox PWA made: its own app in the Applications folder of your home folder, also named **Calendar Desk** (an early build may have named it **Calendar**). Without Terminal: in Finder choose **Go > Home**, open **Applications** and drag **Calendar Desk** to the Trash. The clean way is Firefox PWA's own command, in Terminal:
+4. **Remove the Calendar Desk window.** (Also delete the folder `~/Library/Application Support/Calendar Desk`: it holds the passkey engine, about 530 MB.) It is a separate small app that Firefox PWA made: its own app in the Applications folder of your home folder, also named **Calendar Desk** (an early build may have named it **Calendar**). Without Terminal: in Finder choose **Go > Home**, open **Applications** and drag **Calendar Desk** to the Trash. The clean way is Firefox PWA's own command, in Terminal:
 
    ```bash
    firefoxpwa site list

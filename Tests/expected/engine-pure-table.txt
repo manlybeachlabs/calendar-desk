@@ -1,0 +1,57 @@
+# versions
+150.0 vs 150.0: 0
+150.0 vs 149.0.2: 1
+149.9 vs 150.0: -1
+150.0.1 vs 150.0: 1
+9.0 vs 10.0: -1
+150 vs 150.0.0: 0
+150.0b3 vs 150.0: 0
+# compatibility.ini
+[Compatibility]|LastVersion=149.0.2_20260101123456/20260101123456|LastOSABI=Darwin_aarch64-gcc3| -> 149.0.2
+LastVersion=150.0_x/y| -> 150.0
+[Compatibility]|LastOSABI=x| -> none
+LastVersion=_x| -> none
+# download address
+https://download-installer.cdn.mozilla.net/pub/firefox/releases/150.0.1/mac/en-US/Firefox%20150.0.1.dmg -> 150.0.1
+https://download.mozilla.org/?product=firefox-latest-ssl&os=osx -> none
+(empty) -> none
+# codesign -dv text
+identifier org.mozilla.firefox, team 43AQ936H96
+# background fetch (engine usable, last attempt, last check)
+usable no, attempt never, check never: fetch
+usable no, attempt 600 s ago, check never: wait
+usable no, attempt 3700 s ago, check never: fetch
+usable yes, attempt never, check never: fetch
+usable yes, attempt 4000 s ago, check 4000 s ago: wait
+usable yes, attempt 4000 s ago, check 90000 s ago: fetch
+usable yes, attempt 90000 s ago, check 90000 s ago: fetch
+# background fetch after a failed attempt (engine usable, seconds since it, last check)
+usable no, failed attempt 600 s ago: wait
+usable no, failed attempt 7200 s ago: wait
+usable no, failed attempt 90000 s ago: fetch
+usable yes, failed attempt 7200 s ago: wait
+usable yes, failed attempt 90000 s ago: fetch
+# a version that was refused
+offered 151.0, refused 151.0: do not download
+offered 151.0.1, refused 151.0: download
+offered 151.0, refused none: download
+Mozilla's copy was not accepted: the sig: refused
+Mozilla's signature is not untouched: un: refused
+download failed: not a refusal
+copying the engine failed: not a refusal
+# entitlement (plist)
+true: yes
+false: no
+string true: no
+missing: no
+not a plist: no
+# the running Calendar window
+/tmp/e/Firefox.app/Contents/MacOS/firefox -> engine: open the page with the engine
+/opt/homebrew/Cellar/x/runtime/Firefox.app/Contents/MacOS/firefox -> firefoxpwa: --direct-launch
+(unknown) -> firefoxpwa: --direct-launch
+# profile files
+source newer: true, same: false, profile has none: true, no source: false
+# start arguments
+--class FFPWA-SITE --name FFPWA-SITE --profile /p/profiles/PROF --pwa SITE --url https://docs.google.com/document/d/abc
+--class FFPWA-SITE --name FFPWA-SITE --profile /p/profiles/PROF --pwa SITE
+-n -a /e/Firefox.app --args --class FFPWA-SITE --name FFPWA-SITE --profile /p/profiles/PROF --pwa SITE

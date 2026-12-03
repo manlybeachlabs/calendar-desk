@@ -1,0 +1,51 @@
+--prepared:/Applications/Firefox.app/Contents/MacOS/crashhelper
+--validated:/Applications/Firefox.app/Contents/MacOS/crashhelper
+--prepared:/Applications/Firefox.app/Contents/MacOS/nmhproxy
+--validated:/Applications/Firefox.app/Contents/MacOS/nmhproxy
+--prepared:/Applications/Firefox.app/Contents/MacOS/libEGL.dylib
+--validated:/Applications/Firefox.app/Contents/MacOS/libEGL.dylib
+--prepared:/Applications/Firefox.app/Contents/MacOS/pingsender
+--validated:/Applications/Firefox.app/Contents/MacOS/pingsender
+--prepared:/Applications/Firefox.app/Contents/MacOS/liblgpllibs.dylib
+--prepared:/Applications/Firefox.app/Contents/MacOS/libfreebl3.dylib
+--validated:/Applications/Firefox.app/Contents/MacOS/liblgpllibs.dylib
+--validated:/Applications/Firefox.app/Contents/MacOS/libfreebl3.dylib
+--prepared:/Applications/Firefox.app/Contents/MacOS/plugin-container.app
+--validated:/Applications/Firefox.app/Contents/MacOS/plugin-container.app
+--prepared:/Applications/Firefox.app/Contents/MacOS/libmozinference.dylib
+--validated:/Applications/Firefox.app/Contents/MacOS/libmozinference.dylib
+--prepared:/Applications/Firefox.app/Contents/MacOS/libsoftokn3.dylib
+--validated:/Applications/Firefox.app/Contents/MacOS/libsoftokn3.dylib
+--prepared:/Applications/Firefox.app/Contents/MacOS/XUL
+--validated:/Applications/Firefox.app/Contents/MacOS/XUL
+--prepared:/Applications/Firefox.app/Contents/MacOS/updater.app
+--prepared:/Applications/Firefox.app/Contents/MacOS/libmozavutil.dylib
+--validated:/Applications/Firefox.app/Contents/MacOS/libmozavutil.dylib
+--prepared:/Applications/Firefox.app/Contents/MacOS/gpu-helper.app
+--prepared:/Applications/Firefox.app/Contents/MacOS/libGLESv2.dylib
+--validated:/Applications/Firefox.app/Contents/MacOS/libGLESv2.dylib
+--validated:/Applications/Firefox.app/Contents/MacOS/gpu-helper.app
+--prepared:/Applications/Firefox.app/Contents/MacOS/libmozavcodec.dylib
+--validated:/Applications/Firefox.app/Contents/MacOS/libmozavcodec.dylib
+--prepared:/Applications/Firefox.app/Contents/MacOS/libmozglue.dylib
+--validated:/Applications/Firefox.app/Contents/MacOS/libmozglue.dylib
+--prepared:/Applications/Firefox.app/Contents/MacOS/crashreporter.app
+--prepared:/Applications/Firefox.app/Contents/MacOS/libgkcodecs.dylib
+--validated:/Applications/Firefox.app/Contents/MacOS/libgkcodecs.dylib
+--validated:/Applications/Firefox.app/Contents/MacOS/crashreporter.app
+--prepared:/Applications/Firefox.app/Contents/MacOS/updater.app/Contents/Frameworks/UpdateSettings.framework
+--validated:/Applications/Firefox.app/Contents/MacOS/updater.app/Contents/Frameworks/UpdateSettings.framework
+--validated:/Applications/Firefox.app/Contents/MacOS/updater.app
+--prepared:/Applications/Firefox.app/Contents/MacOS/media-plugin-helper.app
+--validated:/Applications/Firefox.app/Contents/MacOS/media-plugin-helper.app
+--prepared:/Applications/Firefox.app/Contents/MacOS/libonnxruntime.dylib
+--validated:/Applications/Firefox.app/Contents/MacOS/libonnxruntime.dylib
+--prepared:/Applications/Firefox.app/Contents/MacOS/libnss3.dylib
+--validated:/Applications/Firefox.app/Contents/MacOS/libnss3.dylib
+--prepared:/Applications/Firefox.app/Contents/Frameworks/ChannelPrefs.framework
+--validated:/Applications/Firefox.app/Contents/Frameworks/ChannelPrefs.framework
+/Applications/Firefox.app: a sealed resource is missing or invalid
+file added: /Applications/Firefox.app/Contents/Resources/distribution/policies.json
+file added: /Applications/Firefox.app/Contents/Resources/_autoconfig.cfg
+file added: /Applications/Firefox.app/Contents/Resources/defaults/pref/autoconfig.js
+file modified: /Applications/Firefox.app/Contents/MacOS/XUL

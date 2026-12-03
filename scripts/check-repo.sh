@@ -320,7 +320,7 @@ need README.md 'extension mode.*not started, no date' 'the planned extension mod
 if [ -x .build/release/CalendarDesk ] && [ -f docs/install.md ]; then
   mkdir -p "$TMP/h"
   NEXTCAL_HOME="$TMP/h" NEXTCAL_FAKE_DEPS=missing:brew,clt,firefoxpwa,runtime .build/release/CalendarDesk --print-install-script 2>/dev/null \
-    | sed -E -e "s#'[^']*/(CalendarDesk-install\\.[a-z]+|Calendar Desk Setup\\.command)'#'\$HOME/.config/manly-calendar/\\1'#g" -e "s|'[^']*/Library/Application Support/firefoxpwa/runtime/Firefox.app'|\"\$HOME/Library/Application Support/firefoxpwa/runtime/Firefox.app\"|" > "$TMP/script.app" || true
+    | sed -E -e "s#'[^']*/(CalendarDesk-install\\.[a-z]+|Calendar Desk Setup\\.command)'#'\$HOME/.config/manly-calendar/\\1'#g" -e "s#'[^']*/CalendarDesk' --install-engine#\"/Applications/Calendar Desk.app/Contents/MacOS/CalendarDesk\" --install-engine#" -e "s|'[^']*/Library/Application Support/firefoxpwa/runtime/Firefox.app'|\"\$HOME/Library/Application Support/firefoxpwa/runtime/Firefox.app\"|" > "$TMP/script.app" || true
   awk '/^## What the install script does/ {on = 1} on && /^```bash/ {f = 1; next} f && /^```/ {exit} f {print}' docs/install.md > "$TMP/script.doc"
   if [ -s "$TMP/script.app" ] && ! diff -q "$TMP/script.app" "$TMP/script.doc" >/dev/null 2>&1; then
     note "the install script shown in docs/install.md differs from 'CalendarDesk --print-install-script' (rebuild first if the binary is old)"

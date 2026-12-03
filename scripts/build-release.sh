@@ -22,6 +22,7 @@
 # UpdateFeed.releaseURL in Sources/CalendarDesk/Updates.swift) and the public key of the update key (assets/sparkle-public-key.txt).
 # Test builds only (never a release: release/sign-release.sh clears them and checks the result) may change them:
 #   CD_VERSION / CD_BUILD     the version and build number      CD_BUNDLE_ID   another bundle identifier (a throw-away install)
+#   CD_APP_NAME               another app name (with CD_BUNDLE_ID: a test copy hands the passkey engine over only to itself)
 #   CD_UPDATE_FEED            another feed (http://127.0.0.1:<port>/appcast.xml adds the local-network exception)
 #   CD_SPARKLE_PUBLIC_KEY     a test key's public half          CD_TEST_ENV    "NEXTCAL_HOME=/x;NEXTCAL_PWA_DIR=/y": scratch folders
 #                                                               the app sets for itself (only with another bundle identifier)
@@ -43,8 +44,8 @@ command -v swift >/dev/null || { echo "Swift is missing. Install the Xcode comma
 VERSION="${CD_VERSION:-$(tr -d '[:space:]' < VERSION)}"
 BUILD="${CD_BUILD:-$(git rev-list --count HEAD 2>/dev/null || echo 1)}"
 RELEASE_BUNDLE_ID="com.manlybeachlabs.calendar"
-BUNDLE_ID="${CD_BUNDLE_ID:-$RELEASE_BUNDLE_ID}"
-APP_NAME="Calendar Desk"
+BUNDLE_ID="${CD_BUNDLE_ID:-$RELEASE_BUNDLE_ID}"   # CD_BUNDLE_ID / CD_APP_NAME: a test copy that must not reach the installed one
+APP_NAME="${CD_APP_NAME:-Calendar Desk}"
 EXE_NAME="CalendarDesk"        # the program inside the app: no space, so scripts and process lists need no quoting
 SIGN_IDENTITY="${SIGN_IDENTITY:-}"
 NOTARY_PROFILE="${NOTARY_PROFILE:-}"

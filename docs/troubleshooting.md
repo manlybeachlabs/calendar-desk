@@ -48,6 +48,28 @@ Live mode reads the sign-in of the Calendar Desk window. When Google signs you o
 1. Choose **Settings & More…**, then **Set Up Calendar Desk…** and **Sign In to Google…** (or **Open Calendar Desk** in the menu, then sign in).
 2. Choose **Refresh Now** in the Calendar Desk menu.
 
+## The menu bar and Dock name of the Calendar window says "Firefox"
+
+With the passkey engine the Calendar window runs on Mozilla's own, untouched Firefox, and macOS takes the bold app name in the menu bar, the Dock label and Cmd-Tab from that program, which cannot be renamed without breaking Mozilla's signature (and with it passkeys). The window, the Dock icon with today's date, its menu items and Quit still say Calendar Desk.
+
+To see where the engine stands, run in Terminal: `"/Applications/Calendar Desk.app/Contents/MacOS/CalendarDesk" --engine-status`. It prints the engine's place and version, whether its signature checks out, and whether the window starts on it ("route: engine") or the way it did before ("route: firefoxpwa") with the reason. `engine.log` in `~/.config/manly-calendar` has one line per install or failure.
+
+If the engine ended before a window showed, Calendar Desk remembers it (an `engine-failed` file next to the engine), opens the window through firefoxpwa as before and tries the engine again only after a newer Firefox arrives or you run **Set Up Calendar Desk** again. Passkeys then fall back to the way out below.
+
+## Google asks for a passkey and only "Touch your security key" appears
+
+Normally the Calendar window runs on Mozilla's own Firefox (the passkey engine) and Google's passkey request shows macOS's own passkey window: Passwords (iCloud Keychain), your phone (Scan QR Code) or a security key. The first time, macOS asks "Allow Firefox to access your accounts with saved passkeys?"; click **Allow** to use passkeys there.
+
+Only "Touch your security key" means the window opened on Firefox PWA's engine instead: the passkey engine is not there yet (it downloads in the background after an update) or did not start. macOS only lets a browser use passkeys when the browser carries a permission Apple gives to each browser maker; Firefox PWA changes and re-signs its Firefox, so the permission is gone and only a USB security key can answer. Quit the Calendar window and open it again once the engine is there (see the engine status above).
+
+To sign in anyway:
+
+1. Click **Cancel** in the "Touch your security key" box. (The box now says this too.)
+2. On Google's page, click **Try another way**.
+3. Choose your password, or **Tap Yes on your phone or tablet**.
+
+A USB security key still works: touch it when the box asks.
+
 ## Calendar Desk says live mode is paused
 
 Live mode is unofficial. If Google refuses three requests in a row (HTTP 401, 403 or 429), Calendar Desk pauses live mode for an hour so it does not keep knocking, and says so in one line in the menu. Nothing is wrong with your Mac. Try again after the hour, or sign in again in the Calendar Desk window. If it keeps happening, Google may have changed or blocked the endpoint: check the [releases page](https://github.com/manlybeachlabs/calendar-desk/releases) and open an [issue](https://github.com/manlybeachlabs/calendar-desk/issues).

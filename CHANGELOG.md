@@ -1,9 +1,14 @@
 # Changelog
 
-## Unreleased
+## 0.2.1
 
-- **Calendar Desk updates itself, and asks first.** Once a day, in the background, it looks for a newer version; when there is one, a window shows what is new with **Install Update**, **Remind Me Later** and **Skip This Version**. Nothing is installed before you press **Install Update**; then it downloads, checks the signature, replaces itself and opens again, with your settings, Google sign-in and Calendar window as they were. **Check for Updates…** is in the menu bar menu and in Settings & More, next to **Check for updates automatically** (on by default). Built on Sparkle 2, the updater many Mac apps use.
-- **Signed updates only.** Each update and the list of versions are signed with Calendar Desk's own update key; a changed or wrongly signed one is refused and the current version keeps running. The check sends nothing but its download request (user agent `CalendarDesk/<version>`, no system profile); with the daily check off, nothing is sent. See [privacy](docs/privacy.md#what-calendar-desk-sends-and-to-whom).
+Not released yet.
+
+- 🔑 **Passkeys work in the Calendar window.** The window now runs on Mozilla's own, untouched Firefox, so Google's passkey request shows macOS's passkey window: iCloud Keychain, your phone or Touch ID. Same profile and sign-in. If you had Calendar Desk before, this Firefox downloads once in the background (167 MB, about 530 MB on disk); its updates are swapped in only while the window is closed. One loss: the menu bar's bold app name, the Dock label and Cmd-Tab say "Firefox" while the window runs on it. See [troubleshooting](docs/troubleshooting.md). To uninstall, also delete `~/Library/Application Support/Calendar Desk`.
+- 🚪 **A way out when only "Touch your security key" shows.** If the window opened without that Firefox (not downloaded yet, or it did not start), the box now says so and shows the way: click **Cancel**, then **Try another way** on Google's page to use your password or your phone.
+- 🔄 **Calendar Desk updates itself, and asks first.** Once a day it looks for a newer version and shows what is new with **Install Update**, **Remind Me Later** and **Skip This Version**. Nothing installs before you press **Install Update**; then it replaces itself and opens again, with your settings, Google sign-in and Calendar window as they were. **Check for Updates…** is in the menu bar menu and in Settings & More, next to **Check for updates automatically** (on by default). Built on Sparkle 2.
+- 🔏 **Signed updates only.** A changed or wrongly signed update is refused and the current version keeps running. The check sends only its download request (user agent `CalendarDesk/<version>`, no system profile); with the daily check off, nothing is sent. See [privacy](docs/privacy.md#what-calendar-desk-sends-and-to-whom).
+- Developers: a test copy built with another bundle id and name (`CD_BUNDLE_ID=... CD_APP_NAME=... scripts/build-release.sh`) hands the Calendar window over only to itself.
 
 ## 0.2.0
 

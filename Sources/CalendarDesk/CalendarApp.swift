@@ -119,8 +119,9 @@ func calendarAppFile(name: String) -> URL? {
 }
 
 /// The arguments of `firefoxpwa` that talk to the running instance (a new tab) or start the app.
-func calendarLaunchArguments(siteID: String, url: URL?) -> [String] {
-    ["site", "launch", "--direct-launch", siteID] + (url.map { ["--url", $0.absoluteString] } ?? [])
+/// `allowDowngrade` (a start, not a talk to a running window): the profile may last have been used by the newer engine of Calendar Desk.
+func calendarLaunchArguments(siteID: String, url: URL?, allowDowngrade: Bool = false) -> [String] {
+    ["site", "launch", "--direct-launch", siteID] + (url.map { ["--url", $0.absoluteString] } ?? []) + (allowDowngrade ? ["--", "--allow-downgrade"] : [])
 }
 
 /// url == nil: bring the existing Calendar window to the front (or start the app if it is not running).
@@ -139,28 +140,14 @@ func openInCalendarApp(_ url: URL?, completion: (() -> Void)? = nil) {
         func windowUp() -> Bool { runningPID(siteID: site.id).map { calendarWindowState(pid: $0) == .visible } ?? false }
         func launch(cold: Bool = false) {
             if cold { CalendarAppName.ensure() }   // not running: it may be renamed to the product's name first
-            let appName = calendarSite()?.name ?? site.name
-            // the start page is what the app opens by itself: asking for it too would open it twice (two tabs at the first sign-in)
-            let start = calendarColdStart(hasAppFile: calendarAppFile(name: appName) != nil, hasURL: url != nil && !calendarURLIsStartPage(url))
-            if cold, start.viaApp, let app = calendarAppFile(name: appName) {
-                if !DateIconKeeper.iconIsCurrent() { _ = try? DateIcon.updateCalendarAppIcon() }   // it opens showing today's date
-                let o = Process()
-                o.executableURL = URL(fileURLWithPath: "/usr/bin/open")
-                o.arguments = [app.path]
-                try? o.run(); o.waitUntilExit()
-                if start.pageAfterStart, let url = url {
-                    // The page goes to the app that is now starting: wait for its window, then open it as a new tab.
-                    for _ in 0..<80 {
-                        if let p = runningPID(siteID: site.id), calendarWindowState(pid: p) == .visible { break }
-                        Thread.sleep(forTimeInterval: 0.25)
-                    }
-                    Thread.sleep(forTimeInterval: 1)
-                    let proc = Process()
-                    proc.executableURL = URL(fileURLWithPath: bin)
-                    proc.arguments = calendarLaunchArguments(siteID: site.id, url: url)
-                    proc.standardOutput = FileHandle.nullDevice; proc.standardError = FileHandle.nullDevice
-                    try? proc.run()
-                }
+            if cold, let s = calendarSite() {
+                // every cold start of ours goes through one place: the engine when it is usable, else firefoxpwa's own start
+                // (never the app file: its starter may be ours and open Calendar Desk again)
+                Engine.coldStart(site: s, bin: bin, url: url)
+                return
+            }
+            if !cold, let p = runningPID(siteID: site.id), runningIsEngine(executable: executablePath(pid: p), engineExecutable: Engine.executable), let s = calendarSite() {
+                _ = Engine.spawn(site: s, url: url)   // the running window is the engine: it hands the page to the running instance
                 return
             }
             let proc = Process()
