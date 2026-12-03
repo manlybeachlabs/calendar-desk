@@ -69,7 +69,8 @@ public sealed class StatusNotifier : IDisposable
                 string? now = null;
                 try { now = await _conn!.CallMethodAsync(BuildGetNameOwner(), (Message m, object? _) => m.GetBodyReader().ReadString(), null); } catch { }
                 if (now == null) { Registered = false; owner = null; continue; }   // no watcher at the moment
-                if (!Registered || now != owner) { owner = now; await RegisterAsync(); }
+                if (owner == null && Registered) owner = now;   // the first registration worked: only a later change registers again
+                else if (!Registered || now != owner) { owner = now; await RegisterAsync(); }
             }
             catch { }
         }

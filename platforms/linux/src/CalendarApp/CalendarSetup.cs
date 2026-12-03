@@ -146,6 +146,7 @@ public static class CalendarSetup
     static List<int> RunningPids(string profileDir)
     {
         var o = new List<int>();
+        if (profileDir.Length < 20 || !profileDir.Contains("profiles")) return o;   // never match everything
         foreach (var d in Directory.EnumerateDirectories("/proc"))
         {
             if (!int.TryParse(Path.GetFileName(d), out var pid) || pid == Environment.ProcessId) continue;

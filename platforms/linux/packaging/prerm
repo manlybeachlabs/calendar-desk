@@ -8,7 +8,7 @@ if [ "$1" = remove ]; then
     [ -d "$h" ] || continue
     u=$(stat -c %U "$h" 2>/dev/null) || continue
     [ "$u" != root ] || continue
-    runuser -u "$u" -- env HOME="$h" /usr/bin/calendar-desk --uninstall-user-data >/dev/null 2>&1 || true
+    runuser -u "$u" -- env -i HOME="$h" PATH=/usr/bin:/bin /usr/bin/calendar-desk --uninstall-user-data >/dev/null 2>&1 || true
   done
 fi
 exit 0
