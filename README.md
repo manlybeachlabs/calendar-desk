@@ -98,7 +98,7 @@ Calendar Desk is an **early release**, not affiliated with Google. Its live mode
 Install takes about a minute: a welcome window downloads what live mode needs, Mozilla's Firefox engine, and helps you sign in to Google.
 
 - **Mac:** signed and notarized by Apple, so macOS only asks the usual one-time question about an app downloaded from the internet. From then on Calendar Desk updates itself, after asking you. (If macOS ever blocks an older, unsigned build: **Open Anyway** in System Settings > Privacy & Security, then enter your Mac password.)
-- **Windows (beta):** the installer is not signed yet, so Windows SmartScreen warns you the first time: click **More info**, then **Run anyway** ([why and how](docs/install-windows.md#first-time-you-open-it-the-smartscreen-warning)). No administrator account needed.
+- **Windows (beta):** the installer is not signed yet, so Windows SmartScreen warns you the first time: click **More info**, then **Run anyway** ([why and how](docs/install-windows.md#first-time-you-open-it-the-smartscreen-warning)). Usually no administrator account needed.
 - **Linux (beta):** GNOME needs the AppIndicator extension to show the tray icon ([how](docs/install-linux.md#the-tray)).
 
 Checksums for every file: `SHA256SUMS` on the [release page](https://github.com/manlybeachlabs/calendar-desk/releases/tag/v0.3.0).

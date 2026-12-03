@@ -1,6 +1,6 @@
 # Privacy
 
-Short version: Calendar Desk runs on your Mac and talks only to Google, with your own sign-in. There is no Calendar Desk server, no account, no analytics and no tracking. This page lists what it reads, stores and sends, and how you can check that yourself.
+Short version: Calendar Desk runs on your computer and talks only to Google, with your own sign-in. There is no Calendar Desk server, no account, no analytics and no tracking. This page lists what it reads, stores and sends, and how you can check that yourself.
 
 **Read this first.** Calendar Desk's live mode is unofficial: it uses Google's web endpoint with your own sign-in and the Calendar web app's own key, may conflict with Google's API terms, may stop working at any time, and you use it at your own risk. See the [README](../README.md#read-this-first).
 
@@ -59,12 +59,22 @@ https://manlybeachlabs.com/?utm_source=calendar-desk&utm_medium=app&utm_campaign
 
 It only says that the click came from Calendar Desk, from which place (the Settings & More page, the menu bar menu, the welcome window, the README or the release notes) and which link it was. It carries nothing about you. The tag is added by one function in the code, and the full convention and every tagged link are listed in [marketing.md](marketing.md). You can delete the tag from the address before you press Enter.
 
+## On Windows and Linux
+
+This page describes the Mac app. The Windows and Linux apps (beta) follow the same rules: live mode reads the Calendar window's own sign-in the same way, events stay in memory, nothing is sent anywhere but Google, and there are no analytics. The differences:
+
+| | Windows | Linux |
+|---|---|---|
+| Settings folder | `%APPDATA%\CalendarDesk` | `~/.config/calendar-desk` |
+| What the welcome window downloads | firefoxpwa's installer from its GitHub release page (checked against a checksum), and Mozilla's Firefox engine (checked for Mozilla's signature) | firefoxpwa's package, found through GitHub's release list of the firefoxpwa project, and Mozilla's Firefox engine |
+| Update check | none in the background: **Check for Updates…** opens the releases page | none in the background: **Check for Updates…** tells you where new versions come from |
+
 ## How to check it yourself
 
 1. **Read the code.** It is short and has one third-party dependency, [Sparkle](https://sparkle-project.org) (the updater many Mac apps use), for the update check. Its settings are the `SU…` keys of the app's `Info.plist`, written by `apps/macos/scripts/build-release.sh`. Calendar Desk's own network calls are `URLSession` and `URLRequest` uses:
 
    ```bash
-   grep -rn "URLSession\|URLRequest" Sources/
+   grep -rn "URLSession\|URLRequest" apps/macos/Sources/
    ```
 
 2. **List every tagged link the app can open:**
