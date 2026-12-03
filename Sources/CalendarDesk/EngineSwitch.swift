@@ -20,10 +20,12 @@ enum PasskeyState: Equatable {
 
 /// Pure. What the person is told about passkeys.
 /// `routeUsesEngine`/`routeReason`: what `engineRoute` says for the next start; `windowOnEngine`: the running window's program is ours.
+/// `installing`: the new copy is being checked, copied and run once for macOS's first-start check: never "ready" before that ends.
 func passkeyState(setUp: Bool, routeUsesEngine: Bool, routeReason: String, engineInstalled: Bool, windowRunning: Bool, windowOnEngine: Bool,
-                  downloading: Bool, progress: Double?, failure: String?) -> PasskeyState {
+                  downloading: Bool, progress: Double?, failure: String?, installing: Bool = false) -> PasskeyState {
     guard setUp else { return .none }
     if windowRunning, windowOnEngine { return .working }
+    if installing { return .downloading(1) }
     if routeUsesEngine { return windowRunning ? .restartToUse : .none }
     if downloading { return .downloading(progress) }
     if let f = failure { return .failed(f) }
@@ -83,8 +85,13 @@ func engineSwitchStep(_ s: PasskeyState, askedVersion: String?, version: String?
 // MARK: - Looking at the Mac
 
 enum PasskeyStatus {
-    /// The last state computed (read by the menu on the main thread).
-    static var current: PasskeyState = .none
+    /// The last state computed (written off the main thread, read by the menu: behind a lock).
+    private static var stored: PasskeyState = .none
+    private static let storeLock = NSLock()
+    static var current: PasskeyState {
+        get { storeLock.lock(); defer { storeLock.unlock() }; return stored }
+        set { storeLock.lock(); stored = newValue; storeLock.unlock() }
+    }
     private static let lock = NSLock()
     private static var askedFile: URL { Config.dir.appendingPathComponent("engine-switch-asked") }
     /// The profile file the window's script reads for its passkey note (`passkey-note.txt` next to the boot script).
@@ -102,7 +109,7 @@ enum PasskeyStatus {
         let onEngine = pid.map { runningIsEngine(executable: executablePath(pid: $0), engineExecutable: Engine.executable) } ?? false
         let s = passkeyState(setUp: true, routeUsesEngine: route.useEngine, routeReason: route.reason, engineInstalled: f.installed,
                              windowRunning: pid != nil, windowOnEngine: onEngine, downloading: EngineUpdater.isDownloading,
-                             progress: EngineUpdater.progress, failure: EngineUpdater.failureNow())
+                             progress: EngineUpdater.progress, failure: EngineUpdater.failureNow(), installing: EngineUpdater.installing)
         current = s
         writeNote(passkeyHintText(s), profile: site.profile)
         let version = f.nextVersion ?? f.version
@@ -141,7 +148,12 @@ enum PasskeyStatus {
 
 enum EngineRestart {
     /// Set while Calendar Desk restarts the Calendar window: the old window's quit hook asks Calendar Desk to quit too, which is refused then.
-    static var until: Date?
+    private static var untilStored: Date?
+    private static let untilLock = NSLock()
+    static var until: Date? {
+        get { untilLock.lock(); defer { untilLock.unlock() }; return untilStored }
+        set { untilLock.lock(); untilStored = newValue; untilLock.unlock() }
+    }
     static var inProgress: Bool { until.map { $0 > Date() } ?? false }
 
     /// The question, once per engine version. "Later" leaves the menu row.
@@ -155,7 +167,8 @@ enum EngineRestart {
         a.addButton(withTitle: "Later")
         if let icon = NSImage(systemSymbolName: "person.badge.key", accessibilityDescription: nil) { a.icon = icon }
         NSApp.activate(ignoringOtherApps: true)
-        if a.runModal() == .alertFirstButtonReturn { restart() }
+        // answered later, the window may have restarted meanwhile: only while it still runs on the old engine
+        if a.runModal() == .alertFirstButtonReturn, PasskeyStatus.current == .restartToUse { restart() }
     }
 
     /// Restarts the Calendar window on the engine: asks it to quit (as Cmd-Q does, so Firefox saves its tabs; they come back at the
@@ -206,6 +219,7 @@ enum EngineSwitchTables {
             ("downloading, size unknown", true, false, "no engine installed", false, true, false, true, nil, nil),
             ("downloaded, being checked", true, false, "no engine installed", false, true, false, true, 1.0, nil),
             ("failed: no connection", true, false, "no engine installed", false, true, false, false, nil, "no connection to Mozilla"),
+            ("installed, macOS's first-start check still running, window on firefoxpwa", true, true, "ready, version 161.0.1", true, true, false, true, 1.0, nil),
             ("ready, window on firefoxpwa (the owner's case)", true, true, "ready, version 161.0.1", true, true, false, false, nil, nil),
             ("update waiting, window on firefoxpwa", true, true, "the prepared update 161.0.1 is swapped in first; ready", false, true, false, false, nil, nil),
             ("ready, window on the engine", true, true, "ready, version 161.0.1", true, true, true, false, nil, nil),
@@ -214,7 +228,7 @@ enum EngineSwitchTables {
         ]
         for r in rows {
             let s = passkeyState(setUp: r.1, routeUsesEngine: r.2, routeReason: r.3, engineInstalled: r.4, windowRunning: r.5, windowOnEngine: r.6,
-                                 downloading: r.7, progress: r.8, failure: r.9)
+                                 downloading: r.7, progress: r.8, failure: r.9, installing: r.0.hasPrefix("installed, macOS"))
             out.append("\(r.0): \(s)")
             out.append("  menu: " + (passkeyMenuRow(s).map { "\($0.title)\($0.action ? " (clickable)" : "")" } ?? "(no row)") + (passkeyMenuDetail(s).map { " / \($0)" } ?? ""))
             out.append("  note: " + (passkeyHintText(s) ?? "(the script's own note)"))

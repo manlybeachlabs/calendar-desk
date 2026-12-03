@@ -55,6 +55,7 @@ curl 56: the connection broke off
 curl 22: Mozilla's server refused the download
 curl 23: the file could not be saved (is the disk full?)
 curl 60: a secure connection to Mozilla could not be made
+curl 130: the download was stopped before it finished
 curl 99: the download stopped (curl 99)
 # progress (bytes on disk, size Mozilla announced)
 0 of 166986443: 0.00

@@ -17,6 +17,9 @@ downloaded, being checked: downloading(Optional(1.0))
 failed: no connection: failed("no connection to Mozilla")
   menu: Passkeys: Download Firefox from Mozilla Again (clickable) / Last try failed: no connection to Mozilla
   note: Passkeys saved on this Mac or your phone need Firefox from Mozilla, and Calendar Desk could not download it (no connection to Mozilla). It tries again within the hour; to try now, choose “Download Firefox from Mozilla Again” in Calendar Desk's menu in the menu bar. No security key? Click Cancel, then “Try another way” on the sign-in page to use your password or your phone.
+installed, macOS's first-start check still running, window on firefoxpwa: downloading(Optional(1.0))
+  menu: Passkeys: checking Firefox from Mozilla…
+  note: Passkeys saved on this Mac or your phone can't be used in this window yet: Calendar Desk is downloading Firefox from Mozilla for them (checking it now), then asks to restart this window. No security key? Click Cancel, then “Try another way” on the sign-in page to use your password or your phone.
 ready, window on firefoxpwa (the owner's case): restartToUse
   menu: Restart Calendar Window to Turn On Passkeys (clickable)
   note: Passkeys saved on this Mac or your phone are ready: restart this window to use them (Calendar Desk's menu in the menu bar › Restart Calendar Window to Turn On Passkeys). Your tabs and Google sign-in stay. No security key? Click Cancel, then “Try another way” on the sign-in page to use your password or your phone.

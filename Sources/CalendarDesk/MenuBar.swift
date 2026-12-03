@@ -112,9 +112,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     func applicationWillTerminate(_ n: Notification) { gateCleanup(); EngineUpdater.stopDownload() }   // a download never goes on alone
     /// While Calendar Desk restarts the Calendar window on the engine, the old window's quit hook asks Calendar Desk to quit too: refused then.
+    /// Only a plain quit sent by another program (the hook's `--quit` copy) is refused: a logout, restart or shutdown carries a quit
+    /// reason, and a quit from inside (Sparkle's install and relaunch, Quit Calendar Desk) is no Apple event.
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
-        if EngineRestart.inProgress, !quitting { return .terminateCancel }
-        return .terminateNow
+        guard EngineRestart.inProgress, !quitting, let ev = NSAppleEventManager.shared().currentAppleEvent,
+              ev.eventClass == kCoreEventClass, ev.eventID == kAEQuitApplication,
+              ev.attributeDescriptor(forKeyword: kAEQuitReason) == nil else { return .terminateNow }
+        Engine.log("a quit request during the Calendar window's restart (its quit hook) was refused")
+        return .terminateCancel
     }   // the page hashes do not stay on disk after quit
 
     /// Set while this program is quitting or has just started the window app hidden (a "reopen" must not bring a window forward then).

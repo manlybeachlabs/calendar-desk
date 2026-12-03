@@ -233,7 +233,7 @@ check dock-hook-bundle-id   "$BIN" --dock-hook-bundle-test            # the boot
 check engine-table          "$BIN" --engine-table
 check engine-pure-table     "$BIN" --engine-pure-table                    # version compare, compatibility.ini, download address, fetch timing, warm path
 check engine-switch-table   "$BIN" --engine-switch-table                  # passkeys after an update: menu row, popup note, the one restart question, session tabs
-# The owner's Mac on 3 Dec (mission 2026-12-03-passkey-after-update): the state file 0.2.1 left after Calendar Desk quit 17 s into
+# The owner's Mac on 3 Dec (passkeys after an update): the state file 0.2.1 left after Calendar Desk quit 17 s into
 # the download (attempt 18:16:01, marked failed before it began, no engine). 0.2.1 waited a day. Now: 0.2.1's "failed" is tried again
 # at once (it cannot tell a quit from a failure), an attempt whose Calendar Desk is gone (process number recorded, nothing runs under
 # it) too, and a real failure with no engine waits an hour.
