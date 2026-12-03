@@ -34,7 +34,7 @@ public static class Program
             File.WriteAllBytes(args[di + 1], args[di + 1].EndsWith(".ico") ? DateIcon.Ico(d, dk) : DateIcon.Png(DateIcon.Render(d, dk, di + 4 < args.Length ? int.Parse(args[di + 4]) : 256)));
             return 0;
         }
-        if (Array.IndexOf(args, "--icon-spike") is var sp && sp >= 0 && sp + 3 < args.Length) return IconSpike(args[sp + 1], DateTime.Parse(args[sp + 2], System.Globalization.CultureInfo.InvariantCulture), args[sp + 3] == "dark", args.Contains("--hold"));
+        if (Array.IndexOf(args, "--date-icon-debug") is var sp && sp >= 0 && sp + 3 < args.Length) return DateIconDebug(args[sp + 1], DateTime.Parse(args[sp + 2], System.Globalization.CultureInfo.InvariantCulture), args[sp + 3] == "dark", args.Contains("--hold"));
         if (args.Contains("--uninstall-cleanup")) { var m0 = new AppModel(); Pwa.UninstallCleanup(m0.Pwa, m0.Ctx); return 0; }
 
         using var mutex = new Mutex(true, MutexName, out bool first);
@@ -76,6 +76,11 @@ public static class Program
             else if (e.Reason == Microsoft.Win32.SessionSwitchReason.SessionUnlock) { _rc.Situation = _rc.Situation with { DisplayAsleep = false }; _app.Dispatcher.BeginInvoke(_dateIcon.Changed); }
             _app.Dispatcher.BeginInvoke(() => _rc.Evaluate());
         };
+        Microsoft.Win32.SystemEvents.TimeChanged += (_, _) => _app.Dispatcher.BeginInvoke(() =>
+        {
+            if (Env.Get("NEXTCAL_TZ") == null) { TimeZoneInfo.ClearCachedData(); _model.Ctx.Zone = TimeZoneInfo.Local; }   // the person travelled: the date follows the new zone
+            _dateIcon.Changed();
+        });
         Microsoft.Win32.SystemEvents.UserPreferenceChanged += (_, _) => _app.Dispatcher.BeginInvoke(() => { _tray.Refresh(); _dateIcon.Refresh(); });
 
         if (args.Contains("--backdrop")) Capturer.Backdrop(args.Contains("--dark") || Theme.AppsDark);
@@ -91,8 +96,8 @@ public static class Program
         return 0;
     }
 
-    /// <summary>Developer check of the date icon on the Calendar window of the test setup: --icon-spike link|window|overlay|clear|info yyyy-MM-dd light|dark [--hold].</summary>
-    static int IconSpike(string mode, DateTime date, bool dark, bool hold)
+    /// <summary>Developer check of the date icon on the Calendar window of a test setup: --date-icon-debug link|window|overlay|clear|info yyyy-MM-dd light|dark [--hold].</summary>
+    static int DateIconDebug(string mode, DateTime date, bool dark, bool hold)
     {
         var m = new AppModel(); var site = m.Pwa.Site(); if (site == null) { Console.WriteLine("no Calendar window set up"); return 2; }
         var wins = WindowIcon.FindWindows(site.Value.Id); var sw = Stopwatch.StartNew();

@@ -35,10 +35,10 @@ Click **Sign In to Google** to open the Calendar window on Google's sign-in page
 
 ## Remove it
 
-**Settings > Apps > Installed apps > Calendar Desk > Uninstall** (or double-click the .msi again and choose **Remove**). This removes the app, its Start menu folder, the Calendar window and its sign-in, its settings and the "Open at login" entry. If the welcome step installed firefoxpwa and nothing else uses it, that goes too. It leaves your own Firefox and anything else you made untouched.
+**Settings > Apps > Installed apps > Calendar Desk > Uninstall** (or right-click the .msi and choose **Uninstall**). This removes the app, its Start menu folder, the Calendar window and its sign-in, its settings and the "Open at login" entry. If the welcome step installed firefoxpwa and nothing else uses it, that goes too. It leaves your own Firefox and anything else you made untouched.
 
 ## Problems
 
 - **The icon is not in the taskbar:** click the arrow at the right of the taskbar and drag the Calendar Desk icon out.
-- **The taskbar button shows the wrong date:** it refreshes within a minute. If not, quit Calendar Desk from its menu and open it again.
+- **The taskbar button shows the wrong date:** it refreshes within a minute (and right after a time-zone change). If not, quit Calendar Desk from its menu and open it again.
 - Other questions: [Troubleshooting](troubleshooting.md).

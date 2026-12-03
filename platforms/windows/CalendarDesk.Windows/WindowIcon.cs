@@ -158,7 +158,7 @@ public static class WindowIcon
         try
         {
             for (int i = 0; i < 24; i++) Marshal.WriteByte(pv, i, 0);
-            int hrv = ps.GetValue(ref key, pv); if (Environment.GetEnvironmentVariable("NEXTCAL_DEBUG_AUMID") != null) Console.WriteLine($"   aumid hr {hrv:X} vt {Marshal.ReadInt16(pv)}"); if (hrv == 0 && Marshal.ReadInt16(pv) == 31) aumid = Marshal.PtrToStringUni(Marshal.ReadIntPtr(pv, 8));
+            int hrv = ps.GetValue(ref key, pv); if (hrv == 0 && Marshal.ReadInt16(pv) == 31) aumid = Marshal.PtrToStringUni(Marshal.ReadIntPtr(pv, 8));
             PropVariantClear(pv);
         }
         finally { Marshal.FreeCoTaskMem(pv); }

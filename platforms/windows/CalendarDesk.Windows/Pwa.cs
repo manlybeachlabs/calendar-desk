@@ -25,7 +25,7 @@ public sealed class Pwa
     public const string StartUrl = "https://calendar.google.com/calendar/u/0/r";
     /// <summary>The Calendar window's name: its title bar and taskbar button read exactly this (never "Mozilla Firefox").</summary>
     public const string AppName = "Calendar Desk";
-    /// <summary>The name of the first test builds: a web app with this name is still ours.</summary>
+    /// <summary>An earlier name of the Calendar window: a web app with this name is still ours.</summary>
     public const string LegacyAppName = "Calendar Desk Calendar";
     public event Action? SetUpFinished;
 
@@ -349,7 +349,8 @@ public sealed class Pwa
                     }
                 }
             }
-            try { Directory.Delete(pwa.BaseDir(), true); } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
+            // only when Welcome installed firefoxpwa itself is its whole data folder ours; if it was there before, only the engine we downloaded goes
+            try { Directory.Delete(ours ? pwa.BaseDir() : Path.Combine(pwa.BaseDir(), "runtime"), true); } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
         }
         try { Directory.Delete(ctx.ConfigDir, true); } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
     }
