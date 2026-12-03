@@ -1,0 +1,7 @@
+cookie names read: HSID, SAPISID, SID
+sapisid equals the SAPISID value: yes
+live database unchanged: yes
+temporary copy removed: yes
+no SAPISID: notSignedIn
+no cookies.sqlite: loginUnreadable
+temporary copy removed after errors: yes

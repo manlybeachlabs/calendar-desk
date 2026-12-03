@@ -68,6 +68,8 @@ if let i = CommandLine.arguments.firstIndex(of: "--engine-check-app") {   // the
     let a = URL(fileURLWithPath: CommandLine.arguments.dropFirst(i + 1).first ?? "")
     print("mozilla requirement: \(Engine.satisfiesMozillaRequirement(a) ? "met" : "NOT met")"); exit(0)
 }
+if CommandLine.arguments.contains("--update-settings-table") { CoverageTables.updateSettingsTable().forEach { print($0) }; exit(0) }
+if CommandLine.arguments.contains("--session-table") { CoverageTables.sessionTable().forEach { print($0) }; exit(0) }
 if CommandLine.arguments.contains("--engine-table") { EngineTables.table().forEach { print($0) }; exit(0) }
 if CommandLine.arguments.contains("--engine-pure-table") { EngineTables.pureTable().forEach { print($0) }; exit(0) }
 if CommandLine.arguments.contains("--engine-status") { EngineCommands.status().forEach { print($0) }; exit(0) }

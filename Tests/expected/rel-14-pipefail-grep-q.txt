@@ -1,0 +1,1 @@
+scripts/build-release.sh: for _ in $(seq 1 20); do osascript -e "tell application \"Finder\" to exists disk \"$VOL\"" 2>/dev/null | grep -q true && break; sleep 0.5; done
