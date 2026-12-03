@@ -67,7 +67,7 @@ Calendar Desk is a small, free app for people who live in Google Calendar on a M
 - **What happens if Google changes something?** Live mode may stop working. The menu then says so, until an update. There is no auto-update: you download the new version.
 - **How do I remove it?** By hand: quit with Quit Calendar Desk in the menu, drag Calendar Desk from Applications to the Trash and remove the Calendar Desk window app (`firefoxpwa site uninstall`). The install guide has every step and how to remove the tools too.
 
-**What's coming** (plans, never promises; the list for users is [roadmap.md](roadmap.md)): reminders before a meeting, several calendars and accounts, profiles and AI agents with a `cdesk` command line tool, and a Homebrew cask. An extension mode that needs no private API requests is a plan we would like to look at if this early release works out; it is not started and has no date.
+**What's coming** (plans, never promises; the list for users is [roadmap.md](roadmap.md)): profiles and AI agents with a `cdesk` command line tool, and a Homebrew cask. An extension mode that needs no private API requests is a plan we would like to look at if this early release works out; it is not started and has no date.
 
 **Proof points (true today)**
 
@@ -119,11 +119,11 @@ Always include the limit: Google's web endpoint is unofficial and may change.
 
 **Roadmap (plans, never promises; the user-facing list is [roadmap.md](roadmap.md))**
 
-1. Reminders before a meeting: a Mac-style notice (2 minutes by default; 0, 1, 5 or 10, or off), a menu bar item that moves as a meeting starts, and an optional full-screen notice.
-2. Several calendars and Google accounts.
-3. Profiles like Slack workspaces, and AI agents: agent-browser and a `cdesk` command line tool.
-4. Planned: an extension mode that reads the calendar page you already have open, so no private API requests are needed (not started, no date).
-5. A Homebrew cask, notarized releases (in progress, no date; builds so far are not notarized), and a choice of engine instead of Firefox PWA.
+Shipped in 0.2.0: reminders before a meeting and several calendars and Google accounts.
+
+1. Profiles like Slack workspaces, and AI agents: agent-browser and a `cdesk` command line tool.
+2. Planned: an extension mode that reads the calendar page you already have open, so no private API requests are needed (not started, no date).
+3. A Homebrew cask, notarized releases (in progress, no date; builds so far are not notarized), and a choice of engine instead of Firefox PWA.
 
 ## Release notes 0.2.0
 
@@ -143,16 +143,20 @@ Google Calendar on your desk. Calendar Desk gives your Google Calendar its own M
 
 **What is in it**
 - The next meeting and the minutes left in the menu bar (`▸` while one is running).
-- A Join button for Meet, Zoom, Teams, Webex, Whereby and GoTo calls.
+- A Join button for every common call link: Meet, Zoom, Teams, Webex, Whereby, GoTo, Slack huddles, Jitsi, Chime, RingCentral, BlueJeans, Discord, Skype and FaceTime.
+- A reminder before each meeting: a small notice in the corner 2 minutes before (or when it starts, 1, 5 or 10 minutes, or off), with Join and Dismiss; click a meeting in it for its details.
+- A menu bar item that moves at minute 1 and when the meeting starts, until you click it.
+- A full-screen reminder when the meeting starts, with Join, Snooze, Dismiss and Settings. On by default; switch it off in Settings & More.
+- Several calendars and Google accounts: tick the calendars you want; meetings from every account sit in one list, marked with their account.
 - The documents and links of each meeting, one click away.
 - Google Calendar in a window of its own, with a date icon.
 - A beach umbrella (a moon at night) when nothing is left today.
-- One Settings & More page: Open at login (off until you switch it on), a Live updates switch, Set Up Calendar Desk, and links to Manly Beach Labs, X and GitHub. Removing it is by hand, and the install guide shows how.
+- One Settings & More page: Open at login (off until you switch it on), a Live updates switch, Set Up Calendar Desk, Reminders, Calendars and Accounts, and links to Manly Beach Labs, X and GitHub. Removing it is by hand, and the install guide shows how.
 - Live mode asks Google at most every 5 minutes and pauses for an hour after three refusals in a row.
 
 **What is unofficial, and known limits**
 - Live mode is the unofficial part (see above). You can switch it off in Settings & More.
-- It shows today and tomorrow, does not create or edit events, and works with one Google account (the first one in the Calendar Desk window).
+- It shows today and tomorrow, does not create or edit events. Reading a second Google account has not been tried against Google yet; if Google does not answer for it, Calendar Desk shows one account as before.
 - Live mode needs free tools (Homebrew, Apple's developer tools, Firefox PWA, the Firefox engine). The welcome window lists what is missing before you click.
 - Mac only, macOS 13 or later, Apple silicon and Intel. No auto-update: download the next version.
 - Early release: rough edges are likely. Please tell us in an issue.
