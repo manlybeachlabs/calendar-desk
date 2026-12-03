@@ -127,14 +127,14 @@ public static class Program
 
     static int TextMenu()
     {
-        Console.OutputEncoding = new System.Text.UTF8Encoding(false);
+        using var stdout = new StreamWriter(Console.OpenStandardOutput(), new System.Text.UTF8Encoding(false)) { AutoFlush = true };   // a window-less program has no console to set an encoding on
         var model = new AppModel();
         if (Env.Get("NEXTCAL_FAKE_SETUP") is { } fs) model.SetUpOverride = fs == "pending";
         var r = model.Read();
         if (r.Events != null) { var f = typeof(AppModel); }
         var input = new MenuInput { Events = r.Events ?? new(), LastUpdated = r.Events != null ? model.Ctx.Now : null, LastError = r.Problem, Source = r.Source, SetUpPending = model.SetUpPending };
         var look = MenuBuilder.Look(model.Ctx, input);
-        foreach (var l in MenuText.Render(look, MenuBuilder.Build(model.Ctx, model.Registry, input))) Console.Out.WriteLine(l);
+        foreach (var l in MenuText.Render(look, MenuBuilder.Build(model.Ctx, model.Registry, input))) stdout.WriteLine(l);
         return 0;
     }
 

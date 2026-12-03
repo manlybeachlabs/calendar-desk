@@ -25,15 +25,16 @@ msiexec /i "$MSI" /qn /norestart LAUNCH_AFTER_INSTALL=0; say "msiexec /i exit $?
 say "installed: $(ls "$APPDIR" | wc -l) files; Start menu folder: $(ls "$START/Calendar Desk" 2>/dev/null)"
 export NEXTCAL_NO_LOGIN_ITEM=1
 ( "$APPDIR/CalendarDesk.exe" >/dev/null 2>&1 & ); sleep 4
-"$UD" wait "Welcome to Calendar Desk" 15000 && "$UD" window-shot "Welcome to Calendar Desk" "$OUT\t3-1-welcome-install.png"
+"$UD" wait "Welcome to Calendar Desk" 15000
 "$UD" click "Welcome to Calendar Desk" "Install"
 for i in $(seq 1 60); do sleep 4; if "$UD" elements "Welcome to Calendar Desk" 2>/dev/null | grep -q "sign in to Google"; then say "Welcome reached the sign-in step"; break; fi; done
-"$UD" window-shot "Welcome to Calendar Desk" "$OUT\t3-2-welcome-signin.png"
 say "firefoxpwa: $([ -f "$LOCALAPPDATA/Programs/FirefoxPWA/firefoxpwa.exe" ] && echo installed || echo missing); Firefox engine: $(find "$APPDATA/firefoxpwa/runtime" -name firefox.exe 2>/dev/null | wc -l)"
 "$UD" click "Welcome to Calendar Desk" "Sign In to Google…"; sleep 12
 SITE=$(grep -o '"sites":{"[0-9A-Z]*"' "$APPDATA/firefoxpwa/config.json" | grep -o '[0-9A-Z]\{26\}')
 say "Calendar window site: $SITE"
+taskkill /F /IM CalendarDesk.exe >/dev/null 2>&1; sleep 2
 "$UD" pwa-window "$SITE" | tee "$OUTU/3-window-title.txt"
+"$UD" pwa-window "$SITE" "$OUT\3-calendar-window.png"
 "$UD" taskbar-buttons "Calendar Desk" | tee "$OUTU/3-taskbar-button.txt"
 say "Start menu now: $(ls "$START" | grep -i 'calendar desk' | tr '\n' '|')"
 say "restart the app on a made-up clock that reaches midnight in 100 seconds (the Calendar window stays open)"

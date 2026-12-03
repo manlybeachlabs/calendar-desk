@@ -97,7 +97,7 @@ public static class Ui
         "video" => "", "gear" => "", "snooze" => "", "calendar" => "", "refresh" => "", "globe" => "", "power" => "",
         "link" => "", "doc" => "", "folder" => "", "table" => "", "play" => "", "check" => "", "code" => "", "person" => "", "close" => "",
         "arrow.clockwise" => "", "gearshape" => "", "person.badge.plus" => "", "chevron.left.forwardslash.chevron.right" => "",
-        "doc.text" => "", "tablecells" => "", "play.rectangle" => "", "checklist" => "",
+        "arrow.down.circle" => "", "doc.text" => "", "tablecells" => "", "play.rectangle" => "", "checklist" => "",
         _ => "",
     };
 

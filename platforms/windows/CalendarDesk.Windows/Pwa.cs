@@ -296,6 +296,11 @@ public sealed class Pwa
     public void MarkInstalledByUs() { Directory.CreateDirectory(_ctx.ConfigDir); File.WriteAllText(MarkerFile, "installed by the Calendar Desk Welcome step\n"); }
     public bool InstalledByUs => File.Exists(MarkerFile);
 
+    string EngineMarkerFile => Path.Combine(_ctx.ConfigDir, "installed-firefox-engine");
+    /// <summary>Remembers that Welcome downloaded the Firefox engine, so a full uninstall removes it again (also when firefoxpwa was there before).</summary>
+    public void MarkEngineInstalledByUs() { Directory.CreateDirectory(_ctx.ConfigDir); File.WriteAllText(EngineMarkerFile, "downloaded by the Calendar Desk Welcome step\n"); }
+    public bool EngineInstalledByUs => File.Exists(EngineMarkerFile);
+
     /// <summary>True when firefoxpwa's config still lists a web app that is not ours.</summary>
     public bool OtherSitesLeft()
     {
@@ -315,7 +320,7 @@ public sealed class Pwa
     {
         foreach (var p in Process.GetProcessesByName("CalendarDesk"))
             if (p.Id != Environment.ProcessId) { try { p.Kill(); } catch (Exception e) when (e is InvalidOperationException or System.ComponentModel.Win32Exception) { } }
-        bool ours = pwa.InstalledByUs;
+        bool ours = pwa.InstalledByUs, engine = pwa.EngineInstalledByUs;
         try { pwa.QuitWindow(); } catch (Exception e) when (e is InvalidOperationException or System.ComponentModel.Win32Exception) { }
         var own = pwa.OwnSite();
         if (pwa.BinaryPath() is { } bin && own is { } site) Run(bin, new[] { "site", "uninstall", "--quiet", site.Id }, timeoutMs: 60_000);
@@ -324,10 +329,11 @@ public sealed class Pwa
             if (pwa.BinaryPath() is { } bin2) Run(bin2, new[] { "profile", "remove", Path.GetFileName(o2.Profile) }, timeoutMs: 60_000);
             try { if (Directory.Exists(o2.Profile)) Directory.Delete(o2.Profile, true); } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
         }
-        // firefoxpwa and its data go only when Welcome installed it AND no other web app of the person's is left in it
-        if (ours && !pwa.OtherSitesLeft())
+        // firefoxpwa goes only when Welcome installed it, its data (the Firefox engine, profiles) when Welcome installed either one; both only when
+        // no other web app of the person's is left in it
+        if ((ours || engine) && !pwa.OtherSitesLeft())
         {
-            foreach (var hive in new[] { Microsoft.Win32.Registry.CurrentUser, Microsoft.Win32.Registry.LocalMachine })
+            if (ours) foreach (var hive in new[] { Microsoft.Win32.Registry.CurrentUser, Microsoft.Win32.Registry.LocalMachine })
             {
                 using var k = hive.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Uninstall");
                 foreach (var name in k?.GetSubKeyNames() ?? Array.Empty<string>())
@@ -446,10 +452,12 @@ public sealed class Requirements
     public void InstallFirefox(Action<string> log)
     {
         var bin = _pwa.BinaryPath() ?? throw new InvalidOperationException("firefoxpwa is not installed yet.");
+        bool hadEngine = _pwa.RuntimeInstalled();
         log("Downloading Firefox from Mozilla…");
         var (st, o) = Pwa.Run(bin, new[] { "runtime", "install" }, line: log);
         if (st != 0) throw new InvalidOperationException("The Firefox engine did not download.");
         var exe = Directory.EnumerateFiles(Path.Combine(_pwa.BaseDir(), "runtime"), "firefox.exe", SearchOption.AllDirectories).FirstOrDefault();
+        if (exe != null && !hadEngine) _pwa.MarkEngineInstalledByUs();
         if (exe == null) throw new InvalidOperationException("The Firefox engine did not download.");
         if (!SignedByMozilla(exe)) { log("The downloaded Firefox is not signed by Mozilla; it was not kept."); throw new InvalidOperationException("The Firefox download was not signed by Mozilla."); }
         log("Checked: Firefox is signed by Mozilla.");
