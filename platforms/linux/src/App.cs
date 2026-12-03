@@ -225,6 +225,15 @@ public sealed class CalendarDeskApp
         CalendarSetup.Open(url);
     }
 
+    /// <summary>Calendar Desk for Linux is updated by the system's software updater (it comes from a package); this says so and offers the releases page.</summary>
+    void ShowUpdateInfo()
+    {
+        var d = Adw.MessageDialog.New(null, "Updates", $"You have Calendar Desk {SettingsWindow.Version}. New versions arrive with your system updates (Software, or apt upgrade, or dnf upgrade) after you install the newer package. The releases page lists the newest version.");
+        d.AddResponse("close", "Close"); d.AddResponse("open", "Open Releases Page"); d.SetResponseAppearance("open", Adw.ResponseAppearance.Suggested); d.SetDefaultResponse("open"); d.SetCloseResponse("close");
+        d.OnResponse += (_, e) => { if (e.Response == "open") OpenUri(CalendarDesk.Core.Brand.Repo + "/releases"); };
+        d.Present();
+    }
+
     void ShowSettings()
     {
         if (_settingsWin == null)
@@ -302,6 +311,7 @@ public sealed class CalendarDeskApp
             case MenuAction.OpenCalendar: OpenCalendar(); break;
             case MenuAction.Refresh: Refresh(false); break;
             case MenuAction.SignIn: case MenuAction.TurnOnLive: ShowWelcome(); break;
+            case MenuAction.CheckForUpdates: ShowUpdateInfo(); break;
             case MenuAction.Settings: ShowSettings(); break;
             case MenuAction.Quit: _app.Quit(); break;
         }

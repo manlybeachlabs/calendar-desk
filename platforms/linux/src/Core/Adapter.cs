@@ -18,6 +18,7 @@ public static class Adapter
         "doc.text" or "doc" => "text-x-generic-symbolic",
         "link" => "insert-link-symbolic",
         "globe" => "web-browser-symbolic",
+        "arrow.triangle.2.circlepath" => "software-update-available-symbolic",
         _ => null,
     };
 
