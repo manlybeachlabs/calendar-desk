@@ -54,7 +54,7 @@ The Calendar Desk window cannot use passkeys saved in iCloud Keychain or on your
 
 To sign in anyway:
 
-1. Click **Cancel** in the "Touch your security key" box. (The box says the same in one line under it.)
+1. Click **Cancel** in the "Touch your security key" box. (The box now says this too.)
 2. On Google's page, click **Try another way**.
 3. Choose your password, or **Tap Yes on your phone or tablet**.
 

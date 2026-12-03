@@ -19,7 +19,7 @@ enum DockIcon {
     //      both open Calendar Desk's Settings & More;
     //   3. trims the browser menus to what a calendar needs, so the Firefox settings are not mistaken for the app's settings;
     //   4. names the window and the tab "Calendar Desk" (the tab keeps the date range of the week it shows);
-    //   5. adds one line under the "Touch your security key" popup that says how to sign in without a security key.
+    //   5. adds a short note inside the "Touch your security key" popup that says how to sign in without a security key.
     const { setInterval, setTimeout } = ChromeUtils.importESModule("resource://gre/modules/Timer.sys.mjs");
     const APP = "Calendar Desk";
     const SETTINGS = "Settings & More…";
@@ -345,7 +345,7 @@ enum DockIcon {
 
     // When a page asks for a passkey, this window can only offer Firefox's "Touch your security key" popup: passkeys saved in
     // iCloud Keychain or on a phone need an Apple permission that only Mozilla's own signed Firefox carries, and the Firefox inside
-    // this app is re-signed by firefoxpwa (docs/troubleshooting.md). So the popup gets one calm line that says the way out.
+    // this app is re-signed by firefoxpwa (docs/troubleshooting.md). So the popup gets a short, calm note that says the way out.
     const PASSKEY_HINT = "Passkeys saved on this Mac or your phone can't be used in this window yet. No security key? Click Cancel, " +
       "then \u201cTry another way\u201d on the sign-in page to use your password or your phone.";
     function passkeyHint(win) {
@@ -368,6 +368,8 @@ enum DockIcon {
         };
         panel.addEventListener("popupshowing", add);
         panel.addEventListener("popupshown", add);
+        // a prompt that replaces another one while the panel is open fires neither event: its new content is caught here
+        new win.MutationObserver(add).observe(panel, { childList: true });
       } catch (_) {}
     }
 
