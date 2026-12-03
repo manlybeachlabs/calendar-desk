@@ -7,5 +7,7 @@
    reason brew: Homebrew did not install. + note
    reason pwa: Firefox PWA did not install. + note
    reason runtime: The Firefox engine did not download. Try again. + note
+   reason mozilla: Mozilla's download site did not answer. Try again later.
+   reason disk: Your Mac is out of space. Free some space and try again.
    reason stopped: The setup was stopped. Press Install to start again.
    visible words, the most with any failure reason (Apple silicon or Intel): 44 (BUDGET installFailed ≤ 45)

@@ -188,14 +188,16 @@ func profileFilesNeedCopy(source: Date?, profile: Date?) -> Bool {
 
 /// Pure. The starter script of the app file: Calendar Desk opens the window (on the engine); firefoxpwa is the way out when it is not there.
 let engineLoaderMarker = "# Calendar Desk starter"
-func engineLoaderScript(siteID: String, firefoxpwa: String, bundleID: String) -> String {
+/// `env`: what the firefoxpwa inside Calendar Desk needs to find its files (empty for a Homebrew copy).
+func engineLoaderScript(siteID: String, firefoxpwa: String, bundleID: String, env: [String: String] = [:]) -> String {
     let q = Requirements.shellQuote
+    let prefix = env.isEmpty ? "" : "env " + env.sorted { $0.key < $1.key }.map { "\($0.key)=\(q($0.value)) " }.joined()
     return """
     #!/bin/sh
     \(engineLoaderMarker): opens the Calendar window through Calendar Desk, which runs it on its Firefox engine.
     # Written by Calendar Desk. If Calendar Desk is not there, the window starts the way firefoxpwa starts it.
     open -b \(q(bundleID)) && exit 0
-    exec \(q(firefoxpwa)) site launch --direct-launch \(q(siteID)) "$@" -- --allow-downgrade
+    exec \(prefix)\(q(firefoxpwa)) site launch --direct-launch \(q(siteID)) "$@" -- --allow-downgrade
 
     """
 }
@@ -563,12 +565,14 @@ extension Engine {
         ((try? String(contentsOf: loaderURL(appFile), encoding: .utf8)) ?? "").contains(engineLoaderMarker)
     }
 
-    /// With the engine ready, the app file's starter opens Calendar Desk (which starts the engine); otherwise the app file is left alone.
+    /// With the engine ready, or with the firefoxpwa inside Calendar Desk (its own starter would not find its files when started from
+    /// Spotlight or the Dock), the app file's starter opens Calendar Desk (which starts the window); otherwise the app file is left alone.
     static func applyStarter() {
-        guard let site = calendarSite(), let bin = firefoxPWAPath(), let app = calendarAppFile(name: site.name),
-              engineRoute(facts()).useEngine else { return }
+        guard let site = calendarSite(), let bin = firefoxPWAPath(), let app = calendarAppFile(name: site.name) else { return }
+        let env = BundledFirefoxPWA.environment(bin: bin)
+        guard engineRoute(facts()).useEngine || !env.isEmpty else { return }
         let loader = loaderURL(app)
-        let script = engineLoaderScript(siteID: site.id, firefoxpwa: bin, bundleID: Requirements.bundleID)
+        let script = engineLoaderScript(siteID: site.id, firefoxpwa: bin, bundleID: Requirements.bundleID, env: env)
         let current = try? String(contentsOf: loader, encoding: .utf8)
         if current == script { return }
         let fm = FileManager.default

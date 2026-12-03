@@ -6,10 +6,40 @@ import Cocoa
 // It is safe to run again: it only re-applies the settings.
 
 /// firefoxpwa: the small program that runs a web page as its own Mac app.
-/// NEXTCAL_FIREFOXPWA overrides the search (tests): a path, or "none" for "not installed".
+/// Calendar Desk carries its own copy (Contents/Helpers/firefoxpwa, its files in Contents/Resources/firefoxpwa; built by
+/// scripts/build-firefoxpwa.sh) and prefers it. A Homebrew copy (how 0.2.0 installed it) is used only when the app has none
+/// (a developer build). NEXTCAL_FIREFOXPWA overrides the search (tests): a path, or "none" for "not installed".
 func firefoxPWAPath() -> String? {
     if let p = ProcessInfo.processInfo.environment["NEXTCAL_FIREFOXPWA"], !p.isEmpty { return p == "none" ? nil : p }
+    if let b = BundledFirefoxPWA.executable { return b.path }
     return ["/opt/homebrew/bin/firefoxpwa", "/usr/local/bin/firefoxpwa"].first { FileManager.default.isExecutableFile(atPath: $0) }
+}
+
+/// The firefoxpwa inside Calendar Desk.app. It does not know where its own files are, so it needs FFPWA_SYSDATA (its userchrome
+/// files) and FFPWA_EXECUTABLES (its folder, which it writes into the app file it makes). `exportForChildren()` sets both in
+/// Calendar Desk's own environment at launch, so every start of it (setup, window, rename) inherits them.
+enum BundledFirefoxPWA {
+    static var helpers: URL { Bundle.main.bundleURL.appendingPathComponent("Contents/Helpers") }
+    static var dataDir: URL { Bundle.main.bundleURL.appendingPathComponent("Contents/Resources/firefoxpwa") }
+    /// The program, when this copy of the app has it and its userchrome files.
+    static var executable: URL? {
+        let exe = helpers.appendingPathComponent("firefoxpwa")
+        let fm = FileManager.default
+        guard fm.isExecutableFile(atPath: exe.path),
+              fm.fileExists(atPath: dataDir.appendingPathComponent("userchrome/profile/chrome/pwa/chrome.sys.mjs").path) else { return nil }
+        return exe
+    }
+    /// Pure. The variables a start of `bin` needs: none for a Homebrew copy (it knows its folders), two for ours.
+    static func environment(bin: String, helpers: String, dataDir: String) -> [String: String] {
+        URL(fileURLWithPath: bin).deletingLastPathComponent().standardized.path == URL(fileURLWithPath: helpers).standardized.path
+            ? ["FFPWA_SYSDATA": dataDir, "FFPWA_EXECUTABLES": helpers] : [:]
+    }
+    static func environment(bin: String) -> [String: String] { environment(bin: bin, helpers: helpers.path, dataDir: dataDir.path) }
+    /// At launch: when the firefoxpwa in use is ours, its two variables go into this process's environment (children inherit them).
+    static func exportForChildren() {
+        guard let bin = firefoxPWAPath() else { return }
+        for (k, v) in environment(bin: bin) { setenv(k, v, 1) }
+    }
 }
 
 /// NEXTCAL_BREW overrides the search (tests): a path, or "none".
@@ -200,7 +230,7 @@ final class CalendarSetup {
         if dryRun {
             let d = DateIcon.parts(for: now())
             log("  draws \(d.weekday) \(d.day) into \(Config.appsDir.path)/\(name).app/Contents/Resources/app.icns")
-        } else { log("  " + (try DateIcon.updateCalendarAppIcon())) }
+        } else { log("  " + (try DateIcon.updateCalendarAppIcon())); Engine.applyStarter() }   // the new app file opens through Calendar Desk
         log(dryRun ? "Dry run finished: nothing was changed." : "Done. Sign in to Google in the \"\(name)\" window once.")
     }
 }

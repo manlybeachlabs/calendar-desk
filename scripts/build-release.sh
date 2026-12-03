@@ -14,8 +14,11 @@
 #   SIGN_IDENTITY="..." NOTARY_KEY=/path/AuthKey.p8 NOTARY_KEY_ID=... NOTARY_ISSUER=... scripts/build-release.sh
 # or a profile stored with `xcrun notarytool store-credentials` (NOTARY_KEYCHAIN names a keychain other than the login one):
 #   SIGN_IDENTITY="..." NOTARY_PROFILE="my-notary-profile" scripts/build-release.sh
-# The order: sign the app (hardened runtime, secure timestamp, no --deep: the app holds no
-# nested code), notarize and staple the app (so it opens with no network), then the disk image: sign, notarize, staple, spctl.
+# firefoxpwa (MPL-2.0) is built from its pinned source by scripts/build-firefoxpwa.sh (needs Rust's rustup, only to build) and goes
+# into the app: the program in Contents/Helpers, its files, license and source note in Contents/Resources/firefoxpwa.
+# FIREFOXPWA_DIR=<folder> uses a build made before (the output folder of that script) instead.
+# The order: sign the nested firefoxpwa, then the app (inside out; hardened runtime, secure timestamp, never --deep), notarize and
+# staple the app (so it opens with no network), then the disk image: sign, notarize, staple, spctl.
 # The identity's name is never printed. See docs/releasing.md for the whole release routine.
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -61,6 +64,20 @@ echo "==> Assembling $APP"
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp "$BIN" "$APP/Contents/MacOS/$EXE_NAME"
+# firefoxpwa, so a new install needs neither Homebrew nor Apple's command line tools (see scripts/build-firefoxpwa.sh)
+if [ -z "${FIREFOXPWA_DIR:-}" ]; then
+  if [ "$NATIVE" = 1 ]; then FIREFOXPWA_DIR="$(scripts/build-firefoxpwa.sh --native --print)"; else FIREFOXPWA_DIR="$(scripts/build-firefoxpwa.sh --print)"; fi
+fi
+[ -x "$FIREFOXPWA_DIR/firefoxpwa" ] && [ -d "$FIREFOXPWA_DIR/userchrome" ] || { echo "No firefoxpwa build in $FIREFOXPWA_DIR"; exit 1; }
+if [ "$NATIVE" = 0 ]; then
+  for a in arm64 x86_64; do lipo "$FIREFOXPWA_DIR/firefoxpwa" -verify_arch "$a" || { echo "firefoxpwa is not universal (no $a)"; exit 1; }; done
+fi
+mkdir -p "$APP/Contents/Helpers" "$APP/Contents/Resources/firefoxpwa"
+cp "$FIREFOXPWA_DIR/firefoxpwa" "$APP/Contents/Helpers/firefoxpwa"
+cp -R "$FIREFOXPWA_DIR/userchrome" "$APP/Contents/Resources/firefoxpwa/userchrome"
+cp "$FIREFOXPWA_DIR/LICENSE" "$APP/Contents/Resources/firefoxpwa/LICENSE"
+cp "$FIREFOXPWA_DIR/SOURCE.txt" "$APP/Contents/Resources/firefoxpwa/SOURCE.txt"
+chmod 755 "$APP/Contents/Helpers/firefoxpwa"
 cp assets/AppIcon.icns "$APP/Contents/Resources/AppIcon.icns"
 cp THIRD-PARTY-NOTICES.md "$APP/Contents/Resources/THIRD-PARTY-NOTICES.md"   # the BSD-2 notice of the Homebrew lines the setup script uses
 cp assets/AppIcon-dark.icns "$APP/Contents/Resources/AppIcon-dark.icns"   # the dark logo, for windows in dark appearance (see Brand.swift)
@@ -120,14 +137,17 @@ notarize() {
 
 if [ -n "$SIGN_IDENTITY" ] && [ "$SIGN_IDENTITY" != "-" ]; then
   SIGN_KIND="Developer ID"
-  echo "==> Signing the app with the Developer ID identity (found; its name is not printed)"
+  echo "==> Signing firefoxpwa, then the app, with the Developer ID identity (found; its name is not printed)"
+  codesign --force --options runtime --timestamp --identifier "$BUNDLE_ID.firefoxpwa" --sign "$SIGN_IDENTITY" "$APP/Contents/Helpers/firefoxpwa"
   codesign --force --options runtime --timestamp --sign "$SIGN_IDENTITY" "$APP"
 else
   SIGN_KIND="ad-hoc"
-  echo "==> Signing the app ad-hoc (set SIGN_IDENTITY to use a Developer ID)"
+  echo "==> Signing firefoxpwa, then the app, ad-hoc (set SIGN_IDENTITY to use a Developer ID)"
+  codesign --force --options runtime --identifier "$BUNDLE_ID.firefoxpwa" --sign - "$APP/Contents/Helpers/firefoxpwa"
   codesign --force --options runtime --sign - "$APP"
 fi
-codesign --verify --strict --verbose=2 "$APP"
+codesign --verify --strict --verbose=2 "$APP/Contents/Helpers/firefoxpwa"
+codesign --verify --deep --strict --verbose=2 "$APP"   # --deep only to verify: the nested firefoxpwa must be sealed and valid too
 
 NOTARIZED="no"
 rm -f "$DIST/notary-submissions.txt" "$DIST"/notary-log-*.json
@@ -143,7 +163,7 @@ if [ "$APP_ONLY" = 1 ]; then
   echo
   echo "App:       $APP"
   echo "Version:   $VERSION (build $BUILD)"
-  echo "Archs:     $(lipo -archs "$APP/Contents/MacOS/$EXE_NAME")"
+  echo "Archs:     $(lipo -archs "$APP/Contents/MacOS/$EXE_NAME") (firefoxpwa: $(lipo -archs "$APP/Contents/Helpers/firefoxpwa"))"
   echo "Signature: $SIGN_KIND"
   exit 0
 fi
@@ -224,6 +244,6 @@ echo
 echo "Disk image: $DMG ($((SIZE_BYTES / 1024)) KB)"
 echo "SHA-256:    $(cut -d' ' -f1 "$DMG.sha256")"
 echo "Version:    $VERSION (build $BUILD)"
-echo "Archs:      $(lipo -archs "$APP/Contents/MacOS/$EXE_NAME")"
+echo "Archs:      $(lipo -archs "$APP/Contents/MacOS/$EXE_NAME") (firefoxpwa: $(lipo -archs "$APP/Contents/Helpers/firefoxpwa"))"
 echo "Signature:  $SIGN_KIND"
 echo "Notarized:  $NOTARIZED"

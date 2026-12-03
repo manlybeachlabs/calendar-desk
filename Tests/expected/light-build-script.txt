@@ -1,0 +1,7 @@
+builds firefoxpwa: yes
+into Contents/Helpers: yes
+license and source note carried: 2
+firefoxpwa signed before the app: yes
+helper signed with the hardened runtime: yes
+--deep used to sign: no
+source pinned: FFPWA_VERSION="2.20.1", sha256 pinned, rust 1.100.1, --locked: yes

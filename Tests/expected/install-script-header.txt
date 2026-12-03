@@ -5,9 +5,9 @@
 #   - Homebrew: Installs Mac tools
 #   - Firefox PWA: Calendar window
 #   - Firefox engine: From Mozilla
-# Nothing else is installed. In the Welcome window macOS asks for your password in its own window (Calendar Desk never sees it);
-# in Terminal, sudo asks for it.
+# Nothing else is installed. The Firefox engine is Mozilla's own Firefox, downloaded from Mozilla and checked against Mozilla's
+# signature before use; it goes into your user folder, so no password is needed for it. Apple's tools and Homebrew (only when listed
+# above): in the Welcome window macOS asks for your password in its own window (Calendar Desk never sees it); in Terminal, sudo asks.
 # Safe to run again: steps that are already done are skipped.
 # The Apple tools step follows the softwareupdate route of Homebrew's install.sh (BSD 2-Clause, Copyright Homebrew contributors;
-# the notice is in THIRD-PARTY-NOTICES.md).
 open -b com.manlybeachlabs.calendar
