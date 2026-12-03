@@ -1,0 +1,11 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Something is not working? Read the troubleshooting guide first
+    url: https://github.com/manlybeachlabs/calendar-desk/blob/main/docs/troubleshooting.md
+    about: Most setup and menu bar questions are answered there.
+  - name: See what is planned
+    url: https://github.com/manlybeachlabs/calendar-desk/blob/main/docs/roadmap.md
+    about: Reminders, several accounts, profiles and AI agents. Add a 👍 to an existing issue instead of a new one.
+  - name: Report a security problem privately
+    url: https://github.com/manlybeachlabs/calendar-desk/security/policy
+    about: Please do not open a public issue for a security problem.
