@@ -117,4 +117,20 @@ public class LinuxTests
         Set("wayland", "KDE"); Assert.Equal(SessionKind.KdeWayland, Env.Session);
         Set("x11", "ubuntu:GNOME"); Assert.Equal(SessionKind.X11, Env.Session);
     }
+
+    [Fact] public void Only_the_Calendar_app_Calendar_Desk_made_is_ours()
+    {
+        var data = Path.Combine(Path.GetTempPath(), "data-" + Guid.NewGuid()); Directory.CreateDirectory(Path.Combine(data, "firefoxpwa"));
+        File.WriteAllText(Path.Combine(data, "firefoxpwa", "config.json"), """{"sites":{"A":{"profile":"P1","config":{"name":"My own calendar","document_url":"https://calendar.google.com/calendar/u/0/r"}},"B":{"profile":"P2","config":{"name":"Calendar Desk","document_url":"https://calendar.google.com/calendar/u/0/r"}}}}""");
+        Environment.SetEnvironmentVariable("XDG_DATA_HOME", data);
+        var site = CalendarSetup.FindSite();
+        Assert.Equal("B", site!.Id); Assert.Equal("P2", site.ProfileId);
+    }
+
+    [Fact] public void Notification_key_round_trips_and_never_holds_a_quote()
+    {
+        var key = "uid'with\\quote|123";
+        var hex = ReminderUi.EncodeKey(key);
+        Assert.DoesNotContain("'", hex); Assert.Equal(key, ReminderUi.DecodeKey(hex)); Assert.Equal("", ReminderUi.DecodeKey("zz"));
+    }
 }

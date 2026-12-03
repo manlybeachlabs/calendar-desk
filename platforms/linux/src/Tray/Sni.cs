@@ -54,8 +54,32 @@ public sealed class StatusNotifier : IDisposable
         _conn.AddMethodHandler(new ItemHandler(this));
         _conn.AddMethodHandler(new MenuHandler(this));
         await RegisterAsync();
-        // a host that starts later (the shell after a restart) announces itself: register again then
-        await _conn.WatchNameOwnerAsync("org.kde.StatusNotifierWatcher").ContinueWith(_ => { });
+        _ = Task.Run(KeepRegistered);
+    }
+
+    /// <summary>The host (GNOME Shell with the AppIndicator extension, plasmashell) may start after us or restart: every few seconds check who owns the watcher name and register again when it changed or the first try failed.</summary>
+    async Task KeepRegistered()
+    {
+        string? owner = null;
+        while (_conn != null)
+        {
+            await Task.Delay(5000);
+            try
+            {
+                string? now = null;
+                try { now = await _conn!.CallMethodAsync(BuildGetNameOwner(), (Message m, object? _) => m.GetBodyReader().ReadString(), null); } catch { }
+                if (now == null) { Registered = false; owner = null; continue; }   // no watcher at the moment
+                if (!Registered || now != owner) { owner = now; await RegisterAsync(); }
+            }
+            catch { }
+        }
+    }
+    MessageBuffer BuildGetNameOwner()
+    {
+        using var w = _conn!.GetMessageWriter();
+        w.WriteMethodCallHeader("org.freedesktop.DBus", "/org/freedesktop/DBus", "org.freedesktop.DBus", "GetNameOwner", "s");
+        w.WriteString("org.kde.StatusNotifierWatcher");
+        return w.CreateMessage();
     }
 
     async Task RegisterAsync()
@@ -186,7 +210,7 @@ public sealed class StatusNotifier : IDisposable
         w.WriteStructureStart();
         w.WriteInt32(id);
         if (id == 0) w.WriteDictionary(new Dictionary<string, VariantValue> { ["children-display"] = "submenu" });
-        else w.WriteDictionary(NodeProps(by[id]));
+        else w.WriteDictionary(by.TryGetValue(id, out var node) ? NodeProps(node) : new Dictionary<string, VariantValue>());
         var start = w.WriteArrayStart(DBusType.Variant);
         if (id == 0 && depth != 0)
             foreach (var kv in by)

@@ -29,6 +29,7 @@ public sealed class WelcomeWindow
 
     public void Show() { Refresh(); _win.Present(); }
 
+    bool _busy;
     void Refresh()
     {
         _missing = Requirements.Missing();
@@ -45,12 +46,13 @@ public sealed class WelcomeWindow
             }
         }
         else { _line.SetLabel("One last step: sign in to your Google Calendar."); _button.SetLabel("Sign In to Google…"); _note.SetLabel("A window opens. Sign in once."); }
-        _button.SetSensitive(true);
+        _button.SetSensitive(!_busy);
     }
 
     void Act()
     {
-        _button.SetSensitive(false); _spin.SetVisible(true); _spin.Start();
+        if (_busy) return;
+        _busy = true; _button.SetSensitive(false); _spin.SetVisible(true); _spin.Start();
         var missing = _missing.Count > 0;
         System.Threading.Tasks.Task.Run(() =>
         {
@@ -63,7 +65,7 @@ public sealed class WelcomeWindow
             catch (Exception e) { err = e.Message.Split('\n')[0]; }
             GLib.Functions.IdleAdd(0, () =>
             {
-                _spin.Stop(); _spin.SetVisible(false);
+                _busy = false; _spin.Stop(); _spin.SetVisible(false);
                 if (err != null) { _note.SetLabel(err); _button.SetSensitive(true); return false; }
                 if (missing) { Refresh(); return false; }
                 _settings.SetupDone = true; _settings.Save(); _note.SetLabel("Waiting for you to sign in…"); _button.SetSensitive(true);

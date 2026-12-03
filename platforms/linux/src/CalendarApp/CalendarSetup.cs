@@ -40,8 +40,10 @@ public static class CalendarSetup
                 var cfg = s.Value.TryGetProperty("config", out var c) ? c : default;
                 var url = cfg.ValueKind == JsonValueKind.Object && cfg.TryGetProperty("document_url", out var u) ? u.GetString() : null;
                 var start = cfg.ValueKind == JsonValueKind.Object && cfg.TryGetProperty("start_url", out var su) ? su.GetString() : null;
-                if ((url ?? start ?? "").Contains("calendar.google.com"))
-                    return new Site(s.Name, s.Value.GetProperty("profile").GetString() ?? "", cfg.TryGetProperty("name", out var n) ? n.GetString() ?? AppName : AppName);
+                var name = cfg.ValueKind == JsonValueKind.Object && cfg.TryGetProperty("name", out var n) ? n.GetString() ?? "" : "";
+                // only the app Calendar Desk made (its name); a Calendar web app the person made themselves is never touched
+                if ((url ?? start ?? "").Contains("calendar.google.com") && name == AppName)
+                    return new Site(s.Name, s.Value.GetProperty("profile").GetString() ?? "", name);
             }
         }
         catch { }
@@ -164,9 +166,9 @@ public static class CalendarSetup
     {
         var pwa = FirefoxPwa; var site = FindSite();
         if (pwa == null || site == null) return;
-        var psi = new ProcessStartInfo(pwa) { UseShellExecute = false, RedirectStandardOutput = true, RedirectStandardError = true };
+        var psi = new ProcessStartInfo(pwa) { UseShellExecute = false };   // no pipes: the browser keeps writing for hours and would block on a full pipe
         foreach (var a in new[] { "site", "launch", site.Id }) psi.ArgumentList.Add(a);
         if (url != null) { psi.ArgumentList.Add("--url"); psi.ArgumentList.Add(url); }
-        Process.Start(psi);
+        try { Process.Start(psi)?.Dispose(); } catch { }
     }
 }

@@ -66,13 +66,14 @@ public sealed class CalendarDeskApp
     {
         ReminderUi.InstallCss();
         _ui = new ReminderUi(_app, new ReminderActions(Join, Dismiss, Snooze, OpenSettingsFromCard, OpenUri));
-        AddAction("reminder-join", key => Join(key, null), true);
-        AddAction("reminder-dismiss", key => Dismiss(new[] { key }), true);
+        AddAction("reminder-join", key => Join(ReminderUi.DecodeKey(key), null), true);
+        AddAction("reminder-dismiss", key => { var k = ReminderUi.DecodeKey(key); if (k.Length > 0) Dismiss(new[] { k }); }, true);
         AddAction("show-settings", _ => ShowSettings(), false);
         AddAction("show-welcome", _ => ShowWelcome(), false);
         _tray = new StatusNotifier(IconDir(), SynchronizationContext.Current ?? new SynchronizationContext());
         _tray.MenuAboutToShow += () => { _engine.ClickedBar(_ctx.Now); Rebuild(); };   // a click on the tray stops the reminder signal for good
         _tray.Activated += () => OpenCalendar();
+        GLib.Functions.TimeoutAdd(0, 2500, () => { _firstLoadDone = true; Rebuild(); return false; });   // a slow first read must not keep the icon away
         Refresh(true);   // the tray registers after the first read, so the host sees one final menu (a layout change during its first fetch left the GNOME extension without a menu)
         GLib.Functions.TimeoutAdd(0, 1000, () => { Evaluate(); return true; });
         GLib.Functions.TimeoutAdd(0, 20000, () => { Rebuild(); return true; });
@@ -124,6 +125,7 @@ public sealed class CalendarDeskApp
             {
                 _loading = false;
                 if (r.Events != null) { _raw = r.Raw ?? r.Events; _updated = _ctx.Now; _source = r.Source; }
+                else if (providers.Count == 0) { _raw = new List<Event>(); _updated = _ctx.Now; _source = null; r = r with { Problem = Plain.LiveOff }; }   // Live updates off: no meetings in the menu
                 _error = r.Problem;
                 _firstLoadDone = true;
                 ApplyTicks();
@@ -164,7 +166,7 @@ public sealed class CalendarDeskApp
         catch { }
         return false;
     }
-    bool _alert; BarSignal _signal; string? _barTitle; bool _firstLoadDone, _trayStarted;
+    bool _alert; BarSignal _signal; string? _barTitle; bool _firstLoadDone, _trayStarted, _lastLive = true;
 
     void Join(string key, IReadOnlyList<string>? cardKeys)
     {
@@ -203,7 +205,7 @@ public sealed class CalendarDeskApp
         if (_settingsWin == null)
         {
             _settingsWin = SettingsWindow.Build(_app, _ctx, _settings, () => _rem, r => { _rem = r; ReminderSettingsStore.Save(_ctx, r); }, _registry, _ui.Mode,
-                () => { ApplyTicks(); }, OpenUri, () => ShowWelcome());
+                () => { ApplyTicks(); if (_lastLive != _settings.LiveUpdates) { _lastLive = _settings.LiveUpdates; Refresh(true); } }, OpenUri, () => ShowWelcome());
             _settingsWin.OnCloseRequest += (_, _) => { _settingsWin = null; return false; };
         }
         _settingsWin.Present();

@@ -35,7 +35,7 @@ public static class Requirements
                 var rel = http.GetStringAsync("https://api.github.com/repos/filips123/PWAsForFirefox/releases/latest").GetAwaiter().GetResult();
                 using var doc = JsonDocument.Parse(rel);
                 var url = doc.RootElement.GetProperty("assets").EnumerateArray().Select(a => a.GetProperty("browser_download_url").GetString()!)
-                              .First(u => u.EndsWith($"_{Arch}.deb"));
+                              .FirstOrDefault(u => u.EndsWith($"_{Arch}.deb")) ?? throw new InvalidOperationException("No Firefox PWA package for this computer.");
                 File.WriteAllBytes(deb, http.GetByteArrayAsync(url).GetAwaiter().GetResult());
             }
             log("Installing Firefox PWA (your password may be asked)…");

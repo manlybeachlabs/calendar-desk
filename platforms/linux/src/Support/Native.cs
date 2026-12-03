@@ -11,6 +11,10 @@ public static class Native
     [DllImport("libX11.so.6")] static extern int XMoveWindow(IntPtr display, IntPtr window, int x, int y);
     [DllImport("libX11.so.6")] static extern int XFlush(IntPtr display);
 
+    [DllImport("libc", EntryPoint = "setenv")] static extern int setenv([MarshalAs(UnmanagedType.LPUTF8Str)] string name, [MarshalAs(UnmanagedType.LPUTF8Str)] string value, int overwrite);
+    /// <summary>Set an environment variable for native libraries (Environment.SetEnvironmentVariable only changes the managed copy).</summary>
+    public static void SetNativeEnv(string name, string value) { try { setenv(name, value, 1); } catch { } }
+
     /// <summary>Place a mapped toplevel at x,y (X11 only).</summary>
     public static bool MoveOnX11(Gtk.Window w, int x, int y)
     {

@@ -22,6 +22,9 @@ public sealed class ReminderUi
 
     public bool UsesCornerWindow => Env.UsesCornerWindow(Env.Session, Native.LayerShellAvailable);
     public string Mode => UsesCornerWindow ? "corner window" : "desktop notification";
+    /// <summary>A meeting key (it holds the invite's UID, which anybody can write) as hex for an action target, and back.</summary>
+    public static string EncodeKey(string key) => Convert.ToHexString(System.Text.Encoding.UTF8.GetBytes(key));
+    public static string DecodeKey(string hex) { try { return System.Text.Encoding.UTF8.GetString(Convert.FromHexString(hex)); } catch { return ""; } }
     public bool CoverOpen => _cover.Count > 0;
     static string JoinLabel(ReminderRow r) => r.Service != null ? $"Join {r.Service}" : "Open Event";
 
@@ -47,7 +50,7 @@ public sealed class ReminderUi
         var n = Gio.Notification.New(r.Title);
         n.SetBody(r.Detail + (r.Pill.Length > 0 ? " · " + r.Pill : "") );
         n.SetPriority(Gio.NotificationPriority.Urgent);
-        var key = "('" + r.Key + "')";
+        var key = "('" + EncodeKey(r.Key) + "')";   // the meeting key comes from the invite: hex, so it can never break the action's text form
         n.AddButton(JoinLabel(r), "app.reminder-join" + key);
         n.AddButton("Dismiss", "app.reminder-dismiss" + key);
         n.SetDefaultAction("app.reminder-join" + key);

@@ -9,10 +9,20 @@ public static class Env
     public static string DataDir => Path.Combine(Environment.GetEnvironmentVariable("XDG_DATA_HOME") is { Length: > 0 } c ? c : Path.Combine(Home, ".local/share"), "calendar-desk");
     public static string Home => Environment.GetEnvironmentVariable("HOME") ?? "/";
 
+    /// <summary>KDE (and other Wayland desktops that allow it) without libgtk4-layer-shell: the app runs on XWayland so that its notice window can be placed at the top right (GTK 4 cannot place Wayland windows). GNOME keeps Wayland and a desktop notification.</summary>
+    public static bool ForcedX11 { get; private set; }
+    public static void PickBackend(bool layerShell)
+    {
+        var kind = Session;
+        if (kind is SessionKind.KdeWayland or SessionKind.OtherWayland && !layerShell && Environment.GetEnvironmentVariable("GDK_BACKEND") == null && Environment.GetEnvironmentVariable("DISPLAY") is { Length: > 0 })
+        { Native.SetNativeEnv("GDK_BACKEND", "x11"); ForcedX11 = true; }
+    }
+
     public static SessionKind Session
     {
         get
         {
+            if (ForcedX11) return SessionKind.X11;
             var type = (Environment.GetEnvironmentVariable("XDG_SESSION_TYPE") ?? "").ToLowerInvariant();
             var desktop = (Environment.GetEnvironmentVariable("XDG_CURRENT_DESKTOP") ?? "").ToUpperInvariant();
             var wayland = type == "wayland" || (type == "" && Environment.GetEnvironmentVariable("WAYLAND_DISPLAY") != null);

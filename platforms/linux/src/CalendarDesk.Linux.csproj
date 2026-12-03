@@ -7,6 +7,8 @@
     <AssemblyName>calendar-desk</AssemblyName>
     <RootNamespace>CalendarDesk.Linux</RootNamespace>
     <InvariantGlobalization>false</InvariantGlobalization>
+    <!-- the core saves reminder settings with JsonSerializer.Serialize(string): allowed under NativeAOT (a plain string needs no dynamic code) -->
+    <JsonSerializerIsReflectionEnabledByDefault>true</JsonSerializerIsReflectionEnabledByDefault>
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../../dotnet-core/CalendarDesk.Core/CalendarDesk.Core.csproj" />
