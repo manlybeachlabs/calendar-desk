@@ -17,12 +17,13 @@ import Cocoa
 //   CalendarDesk --date-icon-png DIR  draw the date icon (light and dark, 1024 and 64 px) for 2 December 2026 into DIR, then exit
 //   CalendarDesk --date-icon-check  measure the date icon (band hue, distance from Google's colours, readability at 32 px, PNG hashes), then exit
 //   CalendarDesk --live-sim <polls> [seconds] [timer|menu]   play the live-mode safeguards with fake HTTP statuses, then exit
-//   CalendarDesk --week-view-table / --link-routes / --open-table   print what a click opens, where links go, what each window state does, then exit
+//   CalendarDesk --week-view-table / --link-routes / --join-table / --open-table   print what a click opens, where links go, what each window state does, then exit
 //   CalendarDesk --click-all       click every row, Join button and link of the menu (nothing is opened; set NEXTCAL_OPEN_LOG is done by the mode), print what each opens, then exit
 //   CalendarDesk --open-link <url> do what a click on that link does (use with NEXTCAL_OPEN_LOG), then exit
 //   CalendarDesk --quit            quit the running copy and exit (the Calendar window's Quit uses it)
 //   CalendarDesk --minimal-menu / --login-approval-text   print the small menu of Settings and Welcome / the login approval note, then exit
 //   CalendarDesk --reminder-preview DIR   draw the proposed reminder notice, menu bar signal, full-screen reminder and settings (light and dark) into DIR, then exit
+//   CalendarDesk --reminder-glass-preview DIR   draw the two Liquid Glass full-screen directions (A and B) into DIR, then exit
 //   CalendarDesk --accounts-discover / --calendar-choices / --calendars-sim "untick Name; tick Name" / --add-account-route   print what the several-accounts code decides (fake accounts, no network), then exit
 //   CalendarDesk --brand-links     print every link to Manly Beach Labs the app can open (with its utm_ tags), then exit
 //
@@ -143,6 +144,7 @@ if CommandLine.arguments.contains("--window-table") {   // the Calendar-window d
     exit(0)
 }
 if CommandLine.arguments.contains("--week-view-table") { BrowseTables.weekViews().forEach { print($0) }; exit(0) }
+if CommandLine.arguments.contains("--join-table") { BrowseTables.joinTable().forEach { print($0) }; exit(0) }
 if CommandLine.arguments.contains("--link-routes") { BrowseTables.linkRoutes().forEach { print($0) }; exit(0) }
 if CommandLine.arguments.contains("--launch-table") { CalendarWindowFlowTables.launchTable().forEach { print($0) }; exit(0) }
 if CommandLine.arguments.contains("--rename-table") { CalendarWindowFlowTables.renameTable().forEach { print($0) }; exit(0) }
@@ -343,6 +345,9 @@ if CommandLine.arguments.contains("--settings-text") {   // every visible string
 }
 if let i = CommandLine.arguments.firstIndex(of: "--reminder-preview"), i + 1 < CommandLine.arguments.count {   // design pictures of the reminders and accounts (early look), then exit
     ReminderPreview.run(CommandLine.arguments[i + 1]); exit(0)
+}
+if let i = CommandLine.arguments.firstIndex(of: "--reminder-glass-preview"), i + 1 < CommandLine.arguments.count {   // pictures of the two Liquid Glass full-screen directions, then exit
+    ReminderPreview.glassRun(CommandLine.arguments[i + 1]); exit(0)
 }
 if CommandLine.arguments.contains("--reminder-plan") { exit(ReminderPlanMode.run(arguments: CommandLine.arguments)) }   // the reminder rules as text (tests), no window
 if CommandLine.arguments.contains("--reminder-screens") { _ = NSApplication.shared; ReminderPlanMode.screenTable().forEach { print($0) }; exit(0) }   // which screen the notice goes to, on made-up screens

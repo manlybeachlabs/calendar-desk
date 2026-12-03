@@ -1,0 +1,29 @@
+Google Meet: Join Google Meet -> https://meet.google.com/abc-defg-hij
+Zoom: Join Zoom -> https://us02web.zoom.us/j/81234567890?pwd=abc
+Teams: Join Microsoft Teams -> https://teams.microsoft.com/l/meetup-join/19%3ameeting_x%40thread.v2/0
+Teams for government: Join Microsoft Teams -> https://gov.teams.microsoft.us/l/meetup-join/19%3ameeting_y%40thread.v2/0
+Webex: Join Webex -> https://acme.webex.com/meet/room
+Whereby: Join Whereby -> https://whereby.com/room
+GoTo meet.goto.com: Join GoTo Meeting -> https://meet.goto.com/123456789
+GoTo app.goto.com: Join GoTo Meeting -> https://app.goto.com/meeting/123456789
+GoTo global: Join GoTo Meeting -> https://global.gotomeeting.com/join/123456789
+GoTo gotomeet.me: Join GoTo Meeting -> https://gotomeet.me/acme-standup
+Slack huddle: Join Slack Huddle -> https://app.slack.com/huddle/T0123ABCD/C0456EFGH
+Jitsi: Join Jitsi Meet -> https://meet.jit.si/AcmeWeeklyPlanning
+Chime: Join Amazon Chime -> https://chime.aws/1234567890
+RingCentral Meetings: Join RingCentral -> https://meetings.ringcentral.com/j/1234567890
+RingCentral Video: Join RingCentral -> https://v.ringcentral.com/join/123456789
+BlueJeans: Join BlueJeans -> https://bluejeans.com/123456789/4321
+Discord: Join Discord -> https://discord.gg/AbCd1234
+Discord long invite: Join Discord -> https://discord.com/invite/AbCd1234
+Skype: Join Skype -> https://join.skype.com/AbCdEfGhIjKl
+FaceTime: Join FaceTime -> https://facetime.apple.com/join#v=1&p=AbCdEf&k=GhIjKl
+Doc review: no Join button | links: https://docs.google.com/document/d/1AbC/edit
+Figma crit: no Join button | links: https://www.figma.com/file/AbC123/Design
+Notion notes: no Join button | links: https://www.notion.so/acme/Weekly-notes-0123
+Slack channel: no Join button | links: https://app.slack.com/client/T0123ABCD/C0456EFGH
+Zoom recording: no Join button | links: https://zoom.us/rec/share/AbCdEf
+GoTo dashboard: no Join button | links: https://app.goto.com/dashboard
+BlueJeans pricing: no Join button | links: https://www.bluejeans.com/pricing
+Discord channel: no Join button | links: https://discord.com/channels/123/456
+Doc then call: Join Jitsi Meet -> https://meet.jit.si/AcmeRetro | links: https://docs.google.com/document/d/1XyZ/edit

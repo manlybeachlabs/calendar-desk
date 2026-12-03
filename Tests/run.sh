@@ -199,6 +199,14 @@ if { NEXTCAL_TZ=Asia/Ho_Chi_Minh "$BIN" --week-view-table; NEXTCAL_TZ=America/Lo
 
 # Where links go (Google pages in the Calendar app, others in the browser, unsafe or broken ones nowhere) and which links get Join.
 check link-routes           "$BIN" --link-routes
+# Join for every common call link (one meeting per provider in call-providers.ics): what the button says and the address it opens;
+# documents (Docs, Figma, Notion) and other pages on a call provider's host (Slack client, Zoom recording, ...) never get a Join.
+CALLS_ICS="$PWD/Tests/fixtures/call-providers.ics"
+check join-providers        env NEXTCAL_ICS_FILE="$CALLS_ICS" NEXTCAL_NOW=2026-12-01T06:00:00+07:00 "$BIN" --join-table
+join_provider_clicks() { NEXTCAL_ICS_FILE="$CALLS_ICS" NEXTCAL_NOW=2026-12-01T06:00:00+07:00 "$BIN" --click-all | grep '^join '; }
+check join-provider-clicks  join_provider_clicks                              # the real Join handler of each menu row
+if NEXTCAL_ICS_FILE="$CALLS_ICS" NEXTCAL_NOW=2026-12-01T06:00:00+07:00 "$BIN" --join-table | grep -E '^(Doc review|Figma crit|Notion notes|Slack channel|Zoom recording|GoTo dashboard|BlueJeans pricing|Discord channel):' | grep -qv 'no Join button'; then
+  echo "FAILED   documents-never-join"; fail=1; else echo "ok       documents-never-join"; fi
 # the click path itself, through the real handler: what would be opened for each address
 open_link_clicks() {
   local log="$BROWSE_HOME/open.log"

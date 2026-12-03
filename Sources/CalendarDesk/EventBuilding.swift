@@ -10,7 +10,7 @@ func findJoinURL(in text: String) -> URL? {
         while let l = s.last, ".,)>;".contains(l) { s.removeLast() }
         return URL(string: s)
     }
-    return urls.first { isJoinHost(($0.host ?? "").lowercased()) }
+    return urls.first(where: isJoinURL)
 }
 
 /// `origin` carries the calendar and the account the file stands for (fake accounts, NEXTCAL_ICS_FILES). With an account address, the

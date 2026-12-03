@@ -97,15 +97,7 @@ func fullScreenKeyAction(_ key: String, rows: Int, canSnooze: Bool, sinceShown: 
 
 /// "Google Meet", "Zoom"... for the Join button.
 func callServiceName(_ url: URL) -> String {
-    let h = (url.host ?? "").lowercased()
-    func has(_ d: String) -> Bool { h == d || h.hasSuffix("." + d) }
-    if has("meet.google.com") { return "Google Meet" }
-    if has("zoom.us") { return "Zoom" }
-    if has("teams.microsoft.com") || has("teams.live.com") { return "Microsoft Teams" }
-    if has("webex.com") { return "Webex" }
-    if has("whereby.com") { return "Whereby" }
-    if has("gotomeet.me") { return "GoToMeeting" }
-    return h
+    callProvider(for: url)?.name ?? (url.host ?? "").lowercased()
 }
 
 /// The log line of a mark acted on (never the title): the coordinator measures T7 from `late`.
