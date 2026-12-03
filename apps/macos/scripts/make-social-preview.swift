@@ -1,6 +1,6 @@
 // Draws social-preview.png (1280 x 640) for the GitHub repository's social image, the same way every time.
 //   swift scripts/make-social-preview.swift <logo.png> <output.png>
-// <logo.png> is the brand light logo (assets/brand/calendar-desk/png/calendar-desk-light-logo/1024.png).
+// <logo.png> is the brand light logo (shared/brand/calendar-desk/png/calendar-desk-light-logo/1024.png).
 import AppKit
 
 func color(_ hex: UInt32, _ alpha: CGFloat = 1) -> NSColor {

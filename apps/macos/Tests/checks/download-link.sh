@@ -10,7 +10,7 @@ download_link_cases() {
   printf '[Download](%s) [notes](https://github.com/manlybeachlabs/calendar-desk/releases/tag/v9.8.6)\n' "$good" > "$d/oldtag.md"
   : > "$d/empty.md"
   for c in ok old latest none oldtag; do
-    out=$(scripts/check-download-link.sh "$d/VERSION" "$d/$c.md" "$d/empty.md" 2>&1); rc=$?
+    out=$("$ROOT/scripts/check-download-link.sh" "$d/VERSION" "$d/$c.md" "$d/empty.md" 2>&1); rc=$?
     echo "$c: exit $rc"; [ -n "$out" ] && printf '%s\n' "$out" | sed "s#$d/##g"
   done
   rm -rf "$d"

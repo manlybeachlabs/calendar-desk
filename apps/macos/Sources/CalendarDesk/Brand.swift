@@ -1,7 +1,7 @@
 import Cocoa
 
 // MARK: - The Calendar Desk brand: the logo (light and dark) and the accent colour
-// The artwork is the owner's set in assets/brand/calendar-desk/ (copies: assets/AppIcon.icns = light logo, assets/AppIcon-dark.icns = dark logo).
+// The artwork is the owner's set in shared/brand/calendar-desk/ (copies: apps/macos/assets/AppIcon.icns = light logo, apps/macos/assets/AppIcon-dark.icns = dark logo).
 
 // (the enum itself, with the links of Manly Beach Labs, is in Links+Brand.swift)
 extension Brand {

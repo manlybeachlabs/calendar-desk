@@ -2,7 +2,7 @@
 //   swiftc / swift scripts/make-dmg-background.swift <output-folder>
 // Writes <output-folder>/background.png (540 x 360 points) and background-2x.png (1080 x 720 pixels).
 // The window is 540 x 360 points; the app icon sits at (140,170) and Applications at (400,170) (see build-release.sh),
-// so the arrow runs between them and the words sit above. Brand purple: #6450D5 to #34218F (assets/brand/calendar-desk/README.md).
+// so the arrow runs between them and the words sit above. Brand purple: #6450D5 to #34218F (shared/brand/calendar-desk/README.md).
 import AppKit
 
 func color(_ hex: UInt32, _ alpha: CGFloat = 1) -> NSColor {

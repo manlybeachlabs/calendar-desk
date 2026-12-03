@@ -1,5 +1,5 @@
 date: Wed 2 (no month)
-ok   light: band hue 249 degrees, logo purple (assets/brand/calendar-desk/svg/calendar-desk-light-logo.svg) 250 degrees, difference 0.2 (limit 10)
+ok   light: band hue 249 degrees, logo purple (shared/brand/calendar-desk/svg/calendar-desk-light-logo.svg) 250 degrees, difference 0.2 (limit 10)
 ok   light: nearest pixel to Google blue #1A73E8: delta E 18.2 (must be above 5)
 ok   light: nearest pixel to red #FF3B30: delta E 92.5 (must be above 5)
 ok   light: day number height at 1024: 316 of 824 = 38% of the tile (at least 33%)
@@ -10,7 +10,7 @@ info light: day number height at 64: 20 px of 51.5 = 39% of the tile
 info light: day number height at 128: 40 px of 103.0 = 39% of the tile
 png 1024 light Wed 2: 2e270884cac6e743
 png 32 light Wed 2: e2eed7365b15331c
-ok   dark: band hue 251 degrees, logo purple (assets/brand/calendar-desk/svg/calendar-desk-dark-logo.svg) 251 degrees, difference 0.2 (limit 10)
+ok   dark: band hue 251 degrees, logo purple (shared/brand/calendar-desk/svg/calendar-desk-dark-logo.svg) 251 degrees, difference 0.2 (limit 10)
 ok   dark: nearest pixel to Google blue #1A73E8: delta E 19.2 (must be above 5)
 ok   dark: nearest pixel to red #FF3B30: delta E 90.2 (must be above 5)
 ok   dark: day number height at 1024: 316 of 824 = 38% of the tile (at least 33%)

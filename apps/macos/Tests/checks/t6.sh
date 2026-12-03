@@ -16,7 +16,7 @@ t6_budget() {
   NEXTCAL_FAKE_FREE_SPACE=ok NEXTCAL_FAKE_DEPS=missing "$BIN" --first-run-text | grep -E 'BUDGET install ≤ 45'
 }
 check t6-budget-and-order t6_budget
-if grep -q 'ORDER: icon title line primary note tiles small made' Tests/expected/first-run-text.txt && grep -q 'BUDGET signIn ≤ 32' Tests/expected/first-run-text.txt; then echo "ok       t6-golden-has-order-and-budget"; else echo "FAILED   t6-golden-has-order-and-budget"; fail=1; fi
+if grep -q 'ORDER: icon title line primary note tiles small made' "$EXPECTED/first-run-text.txt" && grep -q 'BUDGET signIn ≤ 32' "$EXPECTED/first-run-text.txt"; then echo "ok       t6-golden-has-order-and-budget"; else echo "FAILED   t6-golden-has-order-and-budget"; fail=1; fi
 
 # the button: 260 wide, above the tiles, accent bezel, focus ring on
 check welcome-frames "$BIN" --welcome-frames

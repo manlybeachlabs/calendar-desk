@@ -30,7 +30,8 @@
 #   CD_SPARKLE_PUBLIC_KEY     a test key's public half          CD_TEST_ENV    "NEXTCAL_HOME=/x;NEXTCAL_PWA_DIR=/y": scratch folders
 #                                                               the app sets for itself (only with another bundle identifier)
 set -euo pipefail
-cd "$(dirname "$0")/.."
+cd "$(dirname "$0")/.."   # apps/macos, the Swift package root
+ROOT="$(cd ../.. && pwd)"   # the repo root: VERSION, THIRD-PARTY-NOTICES.md
 
 APP_ONLY=0; NATIVE=0
 for arg in "$@"; do
@@ -44,7 +45,7 @@ done
 
 command -v swift >/dev/null || { echo "Swift is missing. Install the Xcode command line tools:  xcode-select --install"; exit 1; }
 
-VERSION="${CD_VERSION:-$(tr -d '[:space:]' < VERSION)}"
+VERSION="${CD_VERSION:-$(tr -d '[:space:]' < "$ROOT/VERSION")}"
 BUILD="${CD_BUILD:-$(git rev-list --count HEAD 2>/dev/null || echo 1)}"
 RELEASE_BUNDLE_ID="com.manlybeachlabs.calendar"
 BUNDLE_ID="${CD_BUNDLE_ID:-$RELEASE_BUNDLE_ID}"   # CD_BUNDLE_ID / CD_APP_NAME: a test copy that must not reach the installed one
@@ -116,7 +117,7 @@ mkdir -p "$APP/Contents/Frameworks"
 ditto "$SPARKLE_SRC" "$APP/Contents/Frameworks/Sparkle.framework"
 rm -rf "$APP/Contents/Frameworks/Sparkle.framework/Versions/B/XPCServices" "$APP/Contents/Frameworks/Sparkle.framework/XPCServices"
 cp assets/AppIcon.icns "$APP/Contents/Resources/AppIcon.icns"
-cp THIRD-PARTY-NOTICES.md "$APP/Contents/Resources/THIRD-PARTY-NOTICES.md"   # the BSD-2 notice of the Homebrew lines the setup script uses
+cp "$ROOT/THIRD-PARTY-NOTICES.md" "$APP/Contents/Resources/THIRD-PARTY-NOTICES.md"   # the BSD-2 notice of the Homebrew lines the setup script uses
 cp .build/artifacts/sparkle/Sparkle/LICENSE "$APP/Contents/Resources/Sparkle-LICENSE.txt"   # Sparkle's licence, unchanged (THIRD-PARTY-NOTICES.md)
 cp assets/AppIcon-dark.icns "$APP/Contents/Resources/AppIcon-dark.icns"   # the dark logo, for windows in dark appearance (see Brand.swift)
 cat > "$APP/Contents/Info.plist" <<PLIST_EOF

@@ -34,13 +34,13 @@ check i1-script-shape i1_script_shape
 
 # the setup in a real pseudo-terminal, without a window: the password prompt is seen (typing hidden), the machine lines stay out of the pane, the bar follows
 i1_pty_run() {
-  "$BIN" --setup-pty-test "$PWD/Tests/fixtures/fake-setup.sh" | grep -v '^$'
+  "$BIN" --setup-pty-test "$FIXTURES/fake-setup.sh" | grep -v '^$'
 }
 check i1-pty-run i1_pty_run
 
 # Cancel: Ctrl-C ends the script ("cancelled"), nothing is left running
 i1_pty_cancel() {
-  PTY_TEST_CANCEL_AFTER=2.5 "$BIN" --setup-pty-test "$PWD/Tests/fixtures/fake-setup.sh" | sed -n '1,4p'
+  PTY_TEST_CANCEL_AFTER=2.5 "$BIN" --setup-pty-test "$FIXTURES/fake-setup.sh" | sed -n '1,4p'
   sleep 1; echo "fake setup still running: $(pgrep -f fake-setup.sh | wc -l | tr -d ' ')"
 }
 check i1-pty-cancel i1_pty_cancel

@@ -4,9 +4,9 @@ vocab_exception_cases() {
   local d="$SCRATCH/vocabrepo" w out
   w="mis""sion"   # the forbidden word, in pieces so this file passes the gate itself
   rm -rf "$d"
-  git clone -q --shared --no-checkout . "$d" 2>/dev/null
+  git clone -q --shared --no-checkout "$ROOT" "$d" 2>/dev/null
   ( cd "$d" && git checkout -q --detach dcc858d3af55e75627372eca4b2b1c4cc7635fa9 && git config user.name t && git config "user.email" "t""@""t.invalid" )
-  cp scripts/check-repo.sh "$d/scripts/check-repo.sh"
+  cp "$ROOT/scripts/check-repo.sh" "$d/scripts/check-repo.sh"
   vocab_fails() { (cd "$d" && CHECK_REPO_ALLOW_STALE_IMAGES=1 scripts/check-repo.sh 2>&1 || true) | grep -c 'FAIL  \[vocabulary\] git log (messages'; }
   echo "history up to the public commit dcc858d (its message has the word) passes: fails=$(vocab_fails)"
   ( cd "$d" && git commit -q --allow-empty -m "A later commit with the word $w in it" )

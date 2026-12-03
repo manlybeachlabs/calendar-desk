@@ -5,6 +5,7 @@
 # Usage: Tests/i1-resume-proof.sh [skip-real]      Writes to stdout; the temp folder is deleted at the end.
 set -u
 cd "$(dirname "$0")/.."
+FIXTURES=$(cd ../.. && pwd)/shared/tests/fixtures
 BIN=.build/release/CalendarDesk
 T=$(mktemp -d); trap 'pkill -f "$T/" 2>/dev/null; rm -rf "$T"' EXIT
 mkdir -p "$T/home"
@@ -29,7 +30,7 @@ head -c 8388608 /dev/urandom > "$T/source.dmg"
 PORT=$((20000 + RANDOM % 20000)); SLOG="$T/server.log"; : > "$SLOG"
 # the local server speaks http, not https: only for this test, the copy of the functions accepts http addresses
 sed "s#^MOZ_URL=.*#MOZ_URL='http://127.0.0.1:$PORT/?product=firefox-latest-ssl\&os=osx'#; s#https://\*) ;;#http://*|https://*) ;;#" "$T/dl.sh" > "$T/dl-local.sh"
-python3 Tests/fixtures/range-server.py $PORT "$T/source.dmg" "$SLOG" 2000000 & SPID=$!
+python3 "$FIXTURES/range-server.py" $PORT "$T/source.dmg" "$SLOG" 2000000 & SPID=$!
 sleep 1
 runner "$T/dl-local.sh"; bash "$T/run-dl.sh" > "$T/run.out" 2>&1 & RPID=$!
 t0=$(date +%s); killed=0; restarted=0; stopsize=0
@@ -38,7 +39,7 @@ while kill -0 $RPID 2>/dev/null; do
   echo "t=${now}s .part=$sz"
   if [ $killed = 0 ] && [ "$sz" -gt 2500000 ]; then kill -9 $SPID; wait $SPID 2>/dev/null; killed=1; stopsize=$sz; echo "-- server stopped at .part=$sz (the connection drops)"; t_kill=$now; fi
   if [ $killed = 1 ] && [ $restarted = 0 ] && [ $((now - t_kill)) -ge 4 ]; then
-    python3 Tests/fixtures/range-server.py $PORT "$T/source.dmg" "$SLOG" 2000000 & SPID=$!; restarted=1; echo "-- server started again"; fi
+    python3 "$FIXTURES/range-server.py" $PORT "$T/source.dmg" "$SLOG" 2000000 & SPID=$!; restarted=1; echo "-- server started again"; fi
   [ $now -gt 90 ] && { echo "timeout"; break; }
   sleep 1
 done

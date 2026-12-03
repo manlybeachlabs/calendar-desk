@@ -22,7 +22,7 @@ import Foundation
 //   settings lead=off|0|1|2|5|10 animate=on|off cover=on|off mic=on|off sound=none|Glass|Ping|Tink     saved to reminders.json
 //   settings-file damaged|delete the file is damaged or gone: defaults
 //   label calendar=Work account=me@example.com   put that calendar and account on every meeting (as the accounts work does)
-//   reload <file>                read another ICS file (a calendar change between two reads); relative names are in Tests/fixtures
+//   reload <file>                read another ICS file (a calendar change between two reads); relative names are in shared/tests/fixtures
 //   relaunch                     a new run of the app: settings and acted-on list come from the files, as launch rules apply
 //   Any action can end with @HH:MM:SS to set the clock first (click-bar@09:59:10).
 // With --log (or NEXTCAL_REMINDER_PLAN_LOG=1) each reminder that appears also prints the line the app writes to its log.
@@ -89,7 +89,7 @@ enum ReminderPlanMode {
         }
         func open(_ e: Event, join: Bool) { reminderOpen(e, join: join) }
         func fixture(_ name: String) -> String {
-            name.contains("/") ? name : "Tests/fixtures/\(name)"
+            name.contains("/") ? name : "../../shared/tests/fixtures/\(name)"
         }
 
         load()

@@ -13,5 +13,5 @@ pipefail_grep_q() {
   done
 }
 check rel-14-pipefail-grep-q pipefail_grep_q
-if diff <(pipefail_grep_q) Tests/expected/rel-14-pipefail-grep-q.txt >/dev/null 2>&1; then echo "ok       rel-14-pipefail-grep-q-only-known"
+if diff <(pipefail_grep_q) "$EXPECTED/rel-14-pipefail-grep-q.txt" >/dev/null 2>&1; then echo "ok       rel-14-pipefail-grep-q-only-known"
 else echo "FAILED   rel-14-pipefail-grep-q-only-known"; fail=1; fi

@@ -2,7 +2,7 @@ import Cocoa
 import CryptoKit
 
 // MARK: - The date icon of the Calendar app
-// Draws today's date as the icon of the Calendar app, in the Calendar Desk brand (assets/brand/calendar-desk): the calendar fills the
+// Draws today's date as the icon of the Calendar app, in the Calendar Desk brand (shared/brand/calendar-desk): the calendar fills the
 // whole macOS icon tile (no white frame around it), a purple header band with the weekday in large capitals ("WED"), and the day
 // ("2") as large as fits below it. No month: the owner asked for weekday and day only, big enough to read at a glance in the Dock.
 // Light and dark art differ only in colour. No qlmanage, no Python, no developer tools.
@@ -238,18 +238,20 @@ extension DateIcon {
         h *= 60; if h < 0 { h += 360 }
         return h
     }
-    /// The two stops of the purple gradient of the light or dark logo (read from the owner's SVG in assets/brand/calendar-desk/svg when
+    /// The two stops of the purple gradient of the light or dark logo (read from the owner's SVG in shared/brand/calendar-desk/svg when
     /// it is found, else the built-in colours of that appearance).
     private static func logoPurpleStops(dark: Bool) -> (UInt32, UInt32, String) {
         let fallback: (UInt32, UInt32, String) = dark ? (0x7961E3, 0x4D36B6, "built-in dark colours") : (0x6450D5, 0x34218F, "built-in colours")
-        let file = "/assets/brand/calendar-desk/svg/calendar-desk-\(dark ? "dark" : "light")-logo.svg"
-        let dirs = [FileManager.default.currentDirectoryPath, URL(fileURLWithPath: CommandLine.arguments[0]).deletingLastPathComponent().path + "/../.."]
+        let file = "/shared/brand/calendar-desk/svg/calendar-desk-\(dark ? "dark" : "light")-logo.svg"
+        let cwd = FileManager.default.currentDirectoryPath
+        // the repo root: the working folder (the repo root, or apps/macos where the tests run), or above the executable (apps/macos/.build/release/CalendarDesk)
+        let dirs = [cwd, cwd + "/../..", URL(fileURLWithPath: CommandLine.arguments[0]).deletingLastPathComponent().path + "/../../../.."]
         for d in dirs {
             guard let svg = try? String(contentsOfFile: d + file, encoding: .utf8),
                   let r = svg.range(of: "id=\"purple\"") else { continue }
             let rest = String(svg[r.upperBound...].prefix(200))
             let stops = rest.components(separatedBy: "stop-color=\"#").dropFirst().prefix(2).compactMap { UInt32($0.prefix(6), radix: 16) }
-            if stops.count == 2 { return (stops[0], stops[1], "assets/brand/calendar-desk/svg/calendar-desk-\(dark ? "dark" : "light")-logo.svg") }
+            if stops.count == 2 { return (stops[0], stops[1], "shared/brand/calendar-desk/svg/calendar-desk-\(dark ? "dark" : "light")-logo.svg") }
         }
         return fallback
     }

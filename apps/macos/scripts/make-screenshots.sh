@@ -1,5 +1,5 @@
 #!/bin/bash
-# Makes the screenshots in docs/images/ from demo data only (Tests/fixtures/sample.ics and a fake clock).
+# Makes the screenshots in docs/images/ from demo data only (shared/tests/fixtures/sample.ics and a fake clock).
 #
 #   scripts/make-screenshots.sh              all images
 #   scripts/make-screenshots.sh idle         idle-beach.png and idle-moon.png
@@ -27,10 +27,11 @@
 # Close other windows first: the DMG, Welcome and Settings pictures are single window captures (screencapture -l),
 # but the menu is captured by its own window id as well, so the desktop behind never shows.
 set -euo pipefail
-cd "$(dirname "$0")/.."
+cd "$(dirname "$0")/.."   # apps/macos, the Swift package root
+ROOT="$(cd ../.. && pwd)"   # the repo root: VERSION, docs/images, shared/
 
-OUT="${OUT:-docs/images}"
-VERSION="$(tr -d '[:space:]' < VERSION)"
+OUT="${OUT:-$ROOT/docs/images}"
+VERSION="$(tr -d '[:space:]' < "$ROOT/VERSION")"
 APP="${APP:-}"
 [ -n "$APP" ] || APP="$PWD/dist/Calendar Desk.app"   # never the installed app: it may be signed in to a real Google account
 [ -x "$APP/Contents/MacOS/CalendarDesk" ] || { echo "Calendar Desk.app not found. Build it with scripts/build-release.sh or set APP=\"/path/Calendar Desk.app\""; exit 1; }
@@ -39,7 +40,7 @@ MAX_KB=600
 
 WORK="$(mktemp -d)"
 HOME_DIR="$WORK/home"; mkdir -p "$HOME_DIR" "$WORK/pwa" "$WORK/apps" "$OUT"
-cp Tests/fixtures/sample.ics "$WORK/sample.ics"
+cp "$ROOT/shared/tests/fixtures/sample.ics" "$WORK/sample.ics"
 # A copy with its own bundle id: it never hands over to (or takes over from) a Calendar Desk already running on this Mac, and
 # every step below targets this copy by its process id (APP_PID), never by the name "Calendar Desk".
 SHOT_APP="$WORK/Calendar Desk.app"
@@ -410,7 +411,7 @@ make_dmg() {
 
 make_social() {
   echo "social-preview.png"
-  local logo="assets/brand/calendar-desk/png/calendar-desk-light-logo/1024.png"
+  local logo="$ROOT/shared/brand/calendar-desk/png/calendar-desk-light-logo/1024.png"
   [ -f "$logo" ] || { echo "No $logo (the brand light logo)."; return 1; }
   swiftc -O scripts/make-social-preview.swift -o "$WORK/make-social-preview"
   "$WORK/make-social-preview" "$logo" "$OUT/social-preview.png"; shrink "$OUT/social-preview.png"

@@ -1,11 +1,11 @@
 # T12: docs names, disk image and screenshot scripts, the two new repo gates. Sourced by Tests/run.sh; only calls check.
 # The gates are shown red on a broken state in a scratch git repo (never in this tree), then green.
 t12_scratch() {   # t12_scratch <dir>: a scratch repo holding a copy of the gate, one old picture and a newer source change
-  local d=$1; rm -rf "$d"; mkdir -p "$d/scripts" "$d/docs/images" "$d/Sources/CalendarDesk"
-  cp scripts/check-repo.sh "$d/scripts/"
+  local d=$1; rm -rf "$d"; mkdir -p "$d/scripts" "$d/docs/images" "$d/apps/macos/Sources/CalendarDesk"
+  cp "$ROOT/scripts/check-repo.sh" "$d/scripts/"
   ( cd "$d" && git init -q . && git config user.name t && git config "user.email" "t""@""t.invalid"
     printf x > docs/images/a.png; GIT_AUTHOR_DATE="2026-01-01T00:00:00" GIT_COMMITTER_DATE="2026-01-01T00:00:00" git add -A >/dev/null; GIT_AUTHOR_DATE="2026-01-01T00:00:00" GIT_COMMITTER_DATE="2026-01-01T00:00:00" git commit -q -m picture
-    echo "// window" > Sources/CalendarDesk/FirstRunWindow.swift; git add -A >/dev/null; GIT_AUTHOR_DATE="2026-02-01T00:00:00" GIT_COMMITTER_DATE="2026-02-01T00:00:00" git commit -q -m window )
+    echo "// window" > apps/macos/Sources/CalendarDesk/FirstRunWindow.swift; git add -A >/dev/null; GIT_AUTHOR_DATE="2026-02-01T00:00:00" GIT_COMMITTER_DATE="2026-02-01T00:00:00" git commit -q -m window )
 }
 t12_gates() {
   local d="$SCRATCH/t12repo"; t12_scratch "$d"
@@ -35,14 +35,14 @@ t12_files() {
     && echo "background.png: $(sips -g pixelWidth -g pixelHeight "$o/out/background.png" | awk '/pixel/ {printf "%s ", $2}')" \
     && echo "background-2x.png: $(sips -g pixelWidth -g pixelHeight "$o/out/background-2x.png" | awk '/pixel/ {printf "%s ", $2}')" \
     && "$o/mk" "$o/again" && echo "drawn the same way twice: $(cmp -s "$o/out/background-2x.png" "$o/again/background-2x.png" && echo yes || echo NO)"
-  swiftc -O scripts/make-social-preview.swift -o "$o/mks" 2>/dev/null && "$o/mks" assets/brand/calendar-desk/png/calendar-desk-light-logo/1024.png "$o/social.png" \
+  swiftc -O scripts/make-social-preview.swift -o "$o/mks" 2>/dev/null && "$o/mks" "$ROOT/shared/brand/calendar-desk/png/calendar-desk-light-logo/1024.png" "$o/social.png" \
     && echo "social-preview: $(sips -g pixelWidth -g pixelHeight "$o/social.png" | awk '/pixel/ {printf "%s ", $2}')"
   for w in "Calendar Desk" "Manly Beach Labs" "Google Calendar on your desk."; do
     grep -qF "$w" scripts/make-social-preview.swift && echo "social text has $w: yes" || echo "social text has $w: NO"
   done
-  for f in README.md docs/messaging.md; do
-    grep -qF "Google Calendar on your desk." "$f" && echo "$f leads with the line: yes" || echo "$f leads with the line: NO"
-    grep -q "Dock icon" "$f" && echo "$f names both halves (Dock icon): yes" || echo "$f names both halves: NO"
+  for f in "$ROOT/README.md" "$ROOT/docs/messaging.md"; do
+    grep -qF "Google Calendar on your desk." "$f" && echo "${f#"$ROOT"/} leads with the line: yes" || echo "${f#"$ROOT"/} leads with the line: NO"
+    grep -q "Dock icon" "$f" && echo "${f#"$ROOT"/} names both halves (Dock icon): yes" || echo "${f#"$ROOT"/} names both halves: NO"
   done
 }
 check t12-files t12_files

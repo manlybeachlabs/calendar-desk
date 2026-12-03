@@ -125,12 +125,12 @@ cp LICENSE "$OUT/LICENSE"
 cat > "$OUT/SOURCE.txt" <<EOF
 firefoxpwa $FFPWA_VERSION (PWAsForFirefox), by filips and its contributors, under the Mozilla Public License 2.0 (LICENSE here).
 Built from its source with the version number written in (as its Homebrew package does) and one change for Calendar Desk:
-${PATCHES[*]:-no patch}. The patch is in Calendar Desk's source, scripts/firefoxpwa-patches/ (MPL-2.0, like the file it changes):
-https://github.com/manlybeachlabs/calendar-desk/tree/main/scripts/firefoxpwa-patches
+${PATCHES[*]:-no patch}. The patch is in Calendar Desk's source, apps/macos/scripts/firefoxpwa-patches/ (MPL-2.0, like the file it changes):
+https://github.com/manlybeachlabs/calendar-desk/tree/main/apps/macos/scripts/firefoxpwa-patches
 Source: $FFPWA_URL
 SHA-256: $FFPWA_SHA256
 Project: https://github.com/filips123/PWAsForFirefox
-Built by Calendar Desk's scripts/build-firefoxpwa.sh with Rust $RUST_TOOLCHAIN for macOS $DEPLOYMENT_TARGET and later (${TARGETS[*]}),
+Built by Calendar Desk's apps/macos/scripts/build-firefoxpwa.sh with Rust $RUST_TOOLCHAIN for macOS $DEPLOYMENT_TARGET and later (${TARGETS[*]}),
 with its default folders set to "$DEFAULT_APP" (Calendar Desk gives the real ones when it starts it).
 EOF
 "$OUT/firefoxpwa" --version >/dev/null 2>&1 || { echo "The built firefoxpwa does not run here" >&2; exit 1; }

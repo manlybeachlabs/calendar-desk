@@ -14,12 +14,12 @@ signed_out() {
   done
 }
 check menu-signed-out       signed_out
-if [ "$(grep -c 'Sign In Again…' Tests/expected/menu-signed-out.txt)" = 2 ]; then echo "ok       signed-out-has-sign-in-item"; else echo "FAILED   signed-out-has-sign-in-item"; fail=1; fi
+if [ "$(grep -c 'Sign In Again…' "$EXPECTED/menu-signed-out.txt")" = 2 ]; then echo "ok       signed-out-has-sign-in-item"; else echo "FAILED   signed-out-has-sign-in-item"; fail=1; fi
 
 # CJK and Hebrew titles: the bar text is cut by width (140 pt), the title is isolated, the spoken label has the whole title
 long_titles() {
   for t in 09:00 10:20; do
-    echo "== $t"; NEXTCAL_ICS_FILE="$PWD/Tests/fixtures/long-titles.ics" at "2026-12-01T$t:00+07:00" "$BIN" --menu
+    echo "== $t"; NEXTCAL_ICS_FILE="$FIXTURES/long-titles.ics" at "2026-12-01T$t:00+07:00" "$BIN" --menu
   done
 }
 check menu-long-titles      long_titles

@@ -1,12 +1,15 @@
 #!/bin/bash
 # Golden-file tests for the calendar parsing and the menu text. No network, no Google account needed.
-#   Tests/run.sh            build (if needed) and compare against Tests/expected/*
-#   UPDATE=<name> Tests/run.sh   rewrite ONE golden (Tests/expected/<name>.txt) from the current output (review the diff!)
-#   UPDATE=1 Tests/run.sh   rewrite ALL goldens (prints a warning; prefer UPDATE=<name>)
+#   apps/macos/Tests/run.sh   build (if needed) and compare against shared/tests/expected/* (works from any folder)
+#   UPDATE=<name> apps/macos/Tests/run.sh   rewrite ONE golden (shared/tests/expected/<name>.txt) from the current output (review the diff!)
+#   UPDATE=1 apps/macos/Tests/run.sh   rewrite ALL goldens (prints a warning; prefer UPDATE=<name>)
 # The suite never touches the real home folder: HOME and NEXTCAL_HOME are scratch folders for the whole run (the last check fails
 # when anything appears in the scratch HOME).
 set -euo pipefail
-cd "$(dirname "$0")/.."
+cd "$(dirname "$0")/.."   # apps/macos, the Swift package root: every path below is relative to it (or to $ROOT, the repo root)
+export ROOT=$(cd ../.. && pwd)
+EXPECTED=$ROOT/shared/tests/expected   # the goldens: the Mac writes them, the C# core tests reproduce a subset
+FIXTURES=$ROOT/shared/tests/fixtures
 swift build -c release >/dev/null
 BIN=.build/release/CalendarDesk
 # From here on HOME and NEXTCAL_HOME are scratch folders (after the build, which needs the real HOME for its caches).
@@ -14,7 +17,7 @@ SCRATCH=$(mktemp -d); trap 'rm -rf "$SCRATCH"' EXIT
 REAL_HOME_BEFORE_SCRATCH=$HOME
 export HOME="$SCRATCH/home" NEXTCAL_HOME="$SCRATCH/settings"; mkdir -p "$HOME" "$NEXTCAL_HOME"
 [ "${UPDATE:-0}" = 1 ] && echo "WARNING: UPDATE=1 rewrites ALL goldens; use UPDATE=<name> to rewrite one" >&2
-export NEXTCAL_ICS_FILE="$PWD/Tests/fixtures/sample.ics" NEXTCAL_TZ=Asia/Ho_Chi_Minh NEXTCAL_LOCALE=en_GB   # en_GB: 24-hour times whatever the Mac is set to
+export NEXTCAL_ICS_FILE="$FIXTURES/sample.ics" NEXTCAL_TZ=Asia/Ho_Chi_Minh NEXTCAL_LOCALE=en_GB   # en_GB: 24-hour times whatever the Mac is set to
 fail=0
 
 check() {   # name, command...
@@ -23,9 +26,9 @@ check() {   # name, command...
   # whole run quietly, so the checks after it were never run and nothing said FAILED
   local actual rc=0; actual=$("$@") || rc=$?
   [ "$rc" = 0 ] || actual="$actual"$'\n'"(exit status $rc)"
-  if [ "${UPDATE:-0}" = 1 ] || [ "${UPDATE:-0}" = "$name" ]; then printf '%s\n' "$actual" > "Tests/expected/$name.txt"; echo "updated  $name"; return; fi
-  if diff <(printf '%s\n' "$actual") "Tests/expected/$name.txt" >/dev/null; then echo "ok       $name"
-  else echo "FAILED   $name"; diff <(printf '%s\n' "$actual") "Tests/expected/$name.txt" | head -20 || true; fail=1; fi
+  if [ "${UPDATE:-0}" = 1 ] || [ "${UPDATE:-0}" = "$name" ]; then printf '%s\n' "$actual" > "$EXPECTED/$name.txt"; echo "updated  $name"; return; fi
+  if diff <(printf '%s\n' "$actual") "$EXPECTED/$name.txt" >/dev/null; then echo "ok       $name"
+  else echo "FAILED   $name"; diff <(printf '%s\n' "$actual") "$EXPECTED/$name.txt" | head -20 || true; fail=1; fi
 }
 
 at() { NEXTCAL_NOW="$1" "${@:2}"; }
@@ -125,7 +128,7 @@ check install-script-run    install_script_run
 # Live-mode safeguards (no network: NEXTCAL_FAKE_HTTP_STATUS answers each live poll). A fresh settings folder per scenario.
 live_sim() {   # statuses, polls, step seconds, trigger, with-address(0/1), live updates switched off (0/1)
   local t; t=$(mktemp -d)
-  [ "$5" = 1 ] && printf '%s' "$PWD/Tests/fixtures/sample.ics" > "$t/ics-url.txt"
+  [ "$5" = 1 ] && printf '%s' "$FIXTURES/sample.ics" > "$t/ics-url.txt"
   [ "${6:-0}" = 1 ] && printf 'off\n' > "$t/live-updates"
   NEXTCAL_ICS_FILE= NEXTCAL_HOME="$t" NEXTCAL_NOW=2026-12-01T09:00:00+07:00 NEXTCAL_FAKE_HTTP_STATUS="$1" env -u NEXTCAL_ICS_FILE "$BIN" --live-sim "$2" "$3" "$4"
   rm -rf "$t"
@@ -187,7 +190,7 @@ check no-cache-file         no_cache_file
 # Nothing is opened: NEXTCAL_OPEN_LOG records the page instead, and every run uses a scratch settings folder.
 BROWSE_HOME="$SCRATCH/browse"; mkdir -p "$BROWSE_HOME"
 export NEXTCAL_HOME="$BROWSE_HOME"
-BROWSE_ICS="$PWD/Tests/fixtures/browse.ics"
+BROWSE_ICS="$FIXTURES/browse.ics"
 browse() { NEXTCAL_ICS_FILE="$BROWSE_ICS" at "$1" "$BIN" "${@:2}"; }
 
 # Week view of the event's day, with the event selected (eid), in two time zones: the day follows the viewer's zone.
@@ -201,7 +204,7 @@ if { NEXTCAL_TZ=Asia/Ho_Chi_Minh "$BIN" --week-view-table; NEXTCAL_TZ=America/Lo
 check link-routes           "$BIN" --link-routes
 # Join for every common call link (one meeting per provider in call-providers.ics): what the button says and the address it opens;
 # documents (Docs, Figma, Notion) and other pages on a call provider's host (Slack client, Zoom recording, ...) never get a Join.
-CALLS_ICS="$PWD/Tests/fixtures/call-providers.ics"
+CALLS_ICS="$FIXTURES/call-providers.ics"
 check join-providers        env NEXTCAL_ICS_FILE="$CALLS_ICS" NEXTCAL_NOW=2026-12-01T06:00:00+07:00 "$BIN" --join-table
 join_provider_clicks() { NEXTCAL_ICS_FILE="$CALLS_ICS" NEXTCAL_NOW=2026-12-01T06:00:00+07:00 "$BIN" --click-all | grep '^join '; }
 check join-provider-clicks  join_provider_clicks                              # the real Join handler of each menu row
@@ -248,8 +251,8 @@ engine_fetch_after_quit() {
   rm -rf "$h"
 }
 check engine-fetch-after-quit engine_fetch_after_quit
-engine_seal_cases() {   # recorded codesign output (Tests/fixtures/engine-seal-*.txt)
-  for n in pass valid two-only fourth modified missing unsigned other-app; do echo "$n: $("$BIN" --engine-seal-check "Tests/fixtures/engine-seal-$n.txt")"; done
+engine_seal_cases() {   # recorded codesign output (shared/tests/fixtures/engine-seal-*.txt)
+  for n in pass valid two-only fourth modified missing unsigned other-app; do echo "$n: $("$BIN" --engine-seal-check "$FIXTURES/engine-seal-$n.txt")"; done
 }
 check engine-seal-check     engine_seal_cases
 engine_loader() { NEXTCAL_FIREFOXPWA=/test/bin/firefoxpwa "$BIN" --engine-loader-script SITE123; echo "--- an apostrophe in the path"; NEXTCAL_FIREFOXPWA="/test/it's/firefoxpwa" "$BIN" --engine-loader-script SITE123 | tail -n 1; }
@@ -292,7 +295,7 @@ if browse 2026-12-01T08:00:00+07:00 --click-all | grep 'meet.google.com' | grep 
 # Menu browsing: sections, running meeting that began before midnight, all-day (several days), long and non-ASCII titles, empty calendar.
 check menu-browse-0800      browse 2026-12-01T08:00:00+07:00 --menu
 check menu-browse-after-midnight browse 2026-12-02T00:10:00+07:00 --menu      # the 23:00 meeting is still running: listed under Today with ▸
-check menu-empty            env NEXTCAL_ICS_FILE="$PWD/Tests/fixtures/empty.ics" NEXTCAL_NOW=2026-12-01T08:00:00+07:00 "$BIN" --menu
+check menu-empty            env NEXTCAL_ICS_FILE="$FIXTURES/empty.ics" NEXTCAL_NOW=2026-12-01T08:00:00+07:00 "$BIN" --menu
 # upcoming only: at each fake time, today's section of the sample calendar (a meeting is hidden from the minute it ends)
 sections_by_time() {
   for t in 00:00 09:44 09:45 10:14 10:15 10:30 14:59 15:00 16:59 17:00 23:59; do
@@ -451,7 +454,7 @@ for f in Tests/checks/*.sh; do [ -f "$f" ] && . "$f"; done
 
 # --- Calendars and accounts (spec-reminders-accounts) ---
 # Fake accounts: NEXTCAL_ICS_FILES="path|Calendar|address|#rrggbb[|calendar id];..." (REQ-ACC-12), a fake clock, a scratch settings folder each.
-FX="$PWD/Tests/fixtures"
+FX="$FIXTURES"
 ACC_A="$FX/account-a.ics|Work|work@example.com|#4285f4"
 ACC_B="$FX/account-b.ics|Personal|me@example.com|#0b8043"
 ACC_HOL="$FX/holidays-vn.ics|Holidays in Vietnam|me@example.com|#33b679|en.vietnamese#holiday@group.v.calendar.google.com"
@@ -544,9 +547,9 @@ check acc-05-live-degrades-to-one acc_degrade
 # --- Reminders (spec-reminders-accounts) ---
 # `--reminder-plan` runs the reminder rules with a fake clock and prints what the notice, the menu bar and the full-screen card show at
 # each step (step language: Sources/CalendarDesk/ReminderPlanMode.swift). Each run has its own scratch settings folder.
-rem() {   # rem <fixture in Tests/fixtures> "<steps>" [extra option]
+rem() {   # rem <fixture in shared/tests/fixtures> "<steps>" [extra option]
   local h; h=$(mktemp -d "$SCRATCH/rem.XXXXXX")
-  NEXTCAL_HOME=$h NEXTCAL_ICS_FILE="$PWD/Tests/fixtures/$1" NEXTCAL_NOW="${REM_NOW:-2026-12-01T09:00:00+07:00}" "$BIN" --reminder-plan --steps "$2" ${3:+"$3"}
+  NEXTCAL_HOME=$h NEXTCAL_ICS_FILE="$FIXTURES/$1" NEXTCAL_NOW="${REM_NOW:-2026-12-01T09:00:00+07:00}" "$BIN" --reminder-plan --steps "$2" ${3:+"$3"}
   rm -rf "$h"
 }
 SOLO=reminders-solo.ics ALL=reminders.ics
@@ -600,12 +603,12 @@ rem_snooze() {   # CASE-REM-13: Snooze once, 60 s later, without Snooze
 }
 rem_settings() {   # CASE-REM-14: a change applies to the next mark at once, survives a relaunch; a damaged file means defaults
   local h; h=$(mktemp -d "$SCRATCH/rem.XXXXXX")
-  NEXTCAL_HOME=$h NEXTCAL_ICS_FILE="$PWD/Tests/fixtures/$SOLO" NEXTCAL_NOW=2026-12-01T09:00:00+07:00 "$BIN" --reminder-plan --steps "09:55:00; settings lead=5; 09:55:01; settings lead=5 animate=off cover=on mic=off sound=Tink; relaunch; settings-file damaged; relaunch; settings lead=1; settings-file delete"
+  NEXTCAL_HOME=$h NEXTCAL_ICS_FILE="$FIXTURES/$SOLO" NEXTCAL_NOW=2026-12-01T09:00:00+07:00 "$BIN" --reminder-plan --steps "09:55:00; settings lead=5; 09:55:01; settings lead=5 animate=off cover=on mic=off sound=Tink; relaunch; settings-file damaged; relaunch; settings lead=1; settings-file delete"
   echo "== reminders.json after the last change"; cat "$h/reminders.json" 2>/dev/null || echo "(no file)"
-  NEXTCAL_HOME=$h NEXTCAL_ICS_FILE="$PWD/Tests/fixtures/$SOLO" NEXTCAL_NOW=2026-12-01T09:00:00+07:00 "$BIN" --reminder-plan --steps "settings lead=10 cover=on" >/dev/null
+  NEXTCAL_HOME=$h NEXTCAL_ICS_FILE="$FIXTURES/$SOLO" NEXTCAL_NOW=2026-12-01T09:00:00+07:00 "$BIN" --reminder-plan --steps "settings lead=10 cover=on" >/dev/null
   echo "== the file"; cat "$h/reminders.json"
   echo '{"remindMinutes": 7, "sound": "Bell", "coverScreen": "yes", "animateMenuBar": false}' > "$h/reminders.json"
-  echo "== nonsense values keep the default, good ones stay"; NEXTCAL_HOME=$h NEXTCAL_ICS_FILE="$PWD/Tests/fixtures/$SOLO" NEXTCAL_NOW=2026-12-01T09:00:00+07:00 "$BIN" --reminder-plan --steps "" | head -1
+  echo "== nonsense values keep the default, good ones stay"; NEXTCAL_HOME=$h NEXTCAL_ICS_FILE="$FIXTURES/$SOLO" NEXTCAL_NOW=2026-12-01T09:00:00+07:00 "$BIN" --reminder-plan --steps "" | head -1
   rm -rf "$h"
 }
 rem_sleep() {   # CASE-REM-15 and 16: a clock jump (sleep) shows one notice, no full screen after 2 minutes; a whole meeting slept through shows nothing
@@ -698,11 +701,11 @@ check rem-04b-notice-details rem_notice_details
 rem_cover_default() {
   local h; h=$(mktemp -d "$SCRATCH/rem.XXXXXX")
   export NEXTCAL_NOW=2026-12-01T09:00:00+07:00   # a fixed day, so the event count does not depend on today
-  echo "== no file"; NEXTCAL_HOME=$h NEXTCAL_ICS_FILE="$PWD/Tests/fixtures/$SOLO" "$BIN" --reminder-plan --steps "" | head -1
+  echo "== no file"; NEXTCAL_HOME=$h NEXTCAL_ICS_FILE="$FIXTURES/$SOLO" "$BIN" --reminder-plan --steps "" | head -1
   echo '{"remindMinutes": 5, "coverScreen": false}' > "$h/reminders.json"
-  echo "== older file, coverScreen false but never chosen"; NEXTCAL_HOME=$h NEXTCAL_ICS_FILE="$PWD/Tests/fixtures/$SOLO" "$BIN" --reminder-plan --steps "" | head -1
+  echo "== older file, coverScreen false but never chosen"; NEXTCAL_HOME=$h NEXTCAL_ICS_FILE="$FIXTURES/$SOLO" "$BIN" --reminder-plan --steps "" | head -1
   echo '{"remindMinutes": 5, "coverScreen": false, "coverScreenChosen": true}' > "$h/reminders.json"
-  echo "== chosen off"; NEXTCAL_HOME=$h NEXTCAL_ICS_FILE="$PWD/Tests/fixtures/$SOLO" "$BIN" --reminder-plan --steps "" | head -1
+  echo "== chosen off"; NEXTCAL_HOME=$h NEXTCAL_ICS_FILE="$FIXTURES/$SOLO" "$BIN" --reminder-plan --steps "" | head -1
   rm -rf "$h"; unset NEXTCAL_NOW
 }
 check rem-14b-cover-default rem_cover_default
