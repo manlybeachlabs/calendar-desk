@@ -25,7 +25,7 @@ H2=$(mktemp -d); HW2=$(cygpath -w "$H2"); cp "$H/installed-firefoxpwa" "$H2/" 2>
 "$UD" pwa-window "$SITE" "$OUT\t2-meet-in-calendar-window.png"
 taskkill /F /IM CalendarDesk.exe >/dev/null 2>&1; sleep 1
 say "clean up what this test installed"
-"$UD" kill-pwa >/dev/null; sleep 2
+"$UD" kill-pwa "$SITE" >/dev/null; sleep 2
 NEXTCAL_HOME="$HW" "$EXE" --uninstall-cleanup; sleep 15
 rm -rf "$H2"
 say "left: firefoxpwa folder $([ -d "$LOCALAPPDATA/Programs/FirefoxPWA" ] && echo YES || echo no); data $([ -d "$APPDATA/firefoxpwa" ] && echo YES || echo no); settings $([ -d "$H" ] && echo YES || echo no)"

@@ -26,6 +26,14 @@ public static class Theme
     public static bool TaskbarDark => Env.Get("NEXTCAL_TASKBAR_THEME") is { } t ? t == "dark" : Personalize("SystemUsesLightTheme", 0) == 0;
 
     public static Color C(string hex) => (Color)ColorConverter.ConvertFromString(hex);
+
+    /// <summary>A calendar colour from outside ("#rrggbb", also without the #, or odd text): never throws, falls back to <paramref name="fallback"/>.</summary>
+    public static Color Safe(string? hex, string fallback = "#4285F4")
+    {
+        var h = (hex ?? "").Trim(); if (!h.StartsWith('#')) h = "#" + h;
+        try { if (h.Length == 7) return (Color)ColorConverter.ConvertFromString(h); } catch (FormatException) { }
+        return (Color)ColorConverter.ConvertFromString(fallback);
+    }
     public static SolidColorBrush B(string hex) { var b = new SolidColorBrush(C(hex)); b.Freeze(); return b; }
 
     // the Calendar Desk accent: purple #6450D5 in light, #7961E3 in dark; as link text on dark the lighter #A898F0

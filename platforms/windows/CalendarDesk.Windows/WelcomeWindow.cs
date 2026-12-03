@@ -50,12 +50,13 @@ public sealed class WelcomeWindow : Window
         Icon = new BitmapImage(new Uri("pack://application:,,,/Assets/CalendarDesk.ico"));
         SourceInitialized += (_, _) => Ui.DarkTitleBar(this, Theme.Current(_dark).Dark);
         _stage = forced ?? StartStage();
+        if (_stage == Stage.Done) _m.MarkSetUpDone();   // already connected: the set-up is finished (as on the Mac)
         _watch.Tick += (_, _) => CheckSignedIn();
         Closed += (_, _) => _watch.Stop();
         Render();
     }
 
-    bool Connected() { try { var d = _m.Pwa.ProfileDir(); return d != null && BrowserSessionProvider.ReadSessionCookies(d).Sapisid.Length > 0; } catch (Exception e) when (e is LiveException or IOException) { return false; } }
+    bool Connected() { try { var d = _m.Pwa.ProfileDir(); return d != null && BrowserSessionProvider.ReadSessionCookies(d).Sapisid.Length > 0; } catch (Exception e) when (e is LiveException or IOException or UnauthorizedAccessException or Microsoft.Data.Sqlite.SqliteException) { return false; } }
 
     Stage StartStage()
     {
@@ -174,7 +175,7 @@ public sealed class WelcomeWindow : Window
 
     static string? Fingerprint(string? profile)
     {
-        try { return profile == null ? null : BrowserSessionProvider.ReadSessionCookies(profile).Sapisid; } catch (Exception e) when (e is LiveException or IOException) { return null; }
+        try { return profile == null ? null : BrowserSessionProvider.ReadSessionCookies(profile).Sapisid; } catch (Exception e) when (e is LiveException or IOException or UnauthorizedAccessException or Microsoft.Data.Sqlite.SqliteException) { return null; }
     }
 
     void StartSignIn()
@@ -193,9 +194,18 @@ public sealed class WelcomeWindow : Window
         });
     }
 
+    bool _checking;
+
     void CheckSignedIn()
     {
-        var fp = Fingerprint(_m.Pwa.ProfileDir());
+        if (_checking) return;
+        _checking = true;
+        var profile = _m.Pwa.ProfileDir();
+        Task.Run(() => Fingerprint(profile)).ContinueWith(t => { Dispatcher.Invoke(() => { _checking = false; AfterCheck(t.Result); }); });
+    }
+
+    void AfterCheck(string? fp)
+    {
         bool signedIn = fp != null && (_staleCookie == null || fp != _staleCookie);
         if (signedIn)
         {

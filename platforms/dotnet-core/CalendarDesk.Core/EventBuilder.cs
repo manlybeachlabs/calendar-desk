@@ -22,8 +22,17 @@ public static class EventBuilder
         var outList = new List<Event>();
         foreach (var r in rawList)
         {
-            if (r.First("STATUS")?.Value.ToUpperInvariant() == "CANCELLED") continue;
-            if (r.First("DTSTART") is not { } sp || Ics.ParseDate(sp, ctx) is not { } s) continue;
+            try { BuildOne(ctx, r, rawList, overridden, baseOrigin, from, to, source, outList); }
+            catch (ArgumentOutOfRangeException) { }   // one odd event (a date outside the calendar, a huge interval) is skipped, the rest still show
+        }
+        return outList;
+    }
+
+    static void BuildOne(CoreContext ctx, RawEvent r, List<RawEvent> rawList, Dictionary<string, HashSet<long>> overridden, EventOrigin baseOrigin, DateTimeOffset from, DateTimeOffset to, string source, List<Event> outList)
+    {
+        {
+            if (r.First("STATUS")?.Value.ToUpperInvariant() == "CANCELLED") return;
+            if (r.First("DTSTART") is not { } sp || Ics.ParseDate(sp, ctx) is not { } s) return;
             var uid = r.First("UID")?.Value ?? Guid.NewGuid().ToString();
             var title = Ics.Unescape(r.First("SUMMARY")?.Value ?? "(No title)");
             var loc = Ics.Unescape(Prop(r, "LOCATION"));
@@ -78,7 +87,6 @@ public static class EventBuilder
             }
             else if (s.Date < to && end > from) outList.Add(Make(s.Date));
         }
-        return outList;
     }
 
     /// <summary>Merges lists in priority order: the earlier list wins on duplicates; sorted by start.</summary>

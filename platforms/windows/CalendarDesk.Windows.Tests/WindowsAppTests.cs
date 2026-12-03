@@ -214,3 +214,38 @@ public class AppModelTests
         throw new DirectoryNotFoundException("Tests/fixtures of the Mac repo not found");
     }
 }
+
+[Collection("env")]
+public class ReviewFixTests
+{
+    [Fact] public void OddCalendarColoursNeverThrow()
+    {
+        foreach (var h in new[] { "abcdef", " #abcdef ", "#zzzzzz", "", null, "#12" }) Assert.NotNull(CalendarDesk.Windows.Theme.Safe(h));
+        Assert.Equal(System.Windows.Media.Color.FromRgb(0xAB, 0xCD, 0xEF), CalendarDesk.Windows.Theme.Safe("abcdef"));
+    }
+
+    [Fact] public void MicrophoneCanBeFaked()
+    {
+        Environment.SetEnvironmentVariable("NEXTCAL_FAKE_MIC", "on");
+        try { Assert.True(CalendarDesk.Windows.Microphone.InUse()); Environment.SetEnvironmentVariable("NEXTCAL_FAKE_MIC", "off"); Assert.False(CalendarDesk.Windows.Microphone.InUse()); }
+        finally { Environment.SetEnvironmentVariable("NEXTCAL_FAKE_MIC", null); }
+    }
+
+    [Fact] public void OnlyTheWebAppWeMadeIsOurs()
+    {
+        var dir = Path.Combine(Path.GetTempPath(), "cdesk-own-" + Guid.NewGuid().ToString("N")); Directory.CreateDirectory(dir);
+        File.WriteAllText(Path.Combine(dir, "config.json"),
+            "{\"sites\":{\"MINE\":{\"profile\":\"P1\",\"config\":{\"document_url\":\"https://calendar.google.com/\"}},\"THEIRS\":{\"profile\":\"P2\",\"config\":{\"document_url\":\"https://calendar.google.com/\"}}}}");
+        Environment.SetEnvironmentVariable("NEXTCAL_PWA_DIR", dir);
+        try
+        {
+            var pwa = new CalendarDesk.Windows.Pwa(new CalendarDesk.Core.CoreContext { ConfigDir = dir });
+            Assert.Null(pwa.OwnSite());                       // nothing recorded: nothing is ours, even though a calendar web app exists
+            Assert.True(pwa.OtherSitesLeft());
+            File.WriteAllText(Path.Combine(dir, "calendar-site-id"), "MINE\n");
+            Assert.Equal("MINE", pwa.OwnSite()!.Value.Id);
+            Assert.True(pwa.OtherSitesLeft());                // THEIRS is somebody's: firefoxpwa must stay
+        }
+        finally { Environment.SetEnvironmentVariable("NEXTCAL_PWA_DIR", null); Directory.Delete(dir, true); }
+    }
+}

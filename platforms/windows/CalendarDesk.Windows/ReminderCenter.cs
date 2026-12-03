@@ -55,10 +55,11 @@ public sealed class ReminderCenter : IReminderActions
     public void Evaluate()
     {
         var now = _m.Ctx.Now;
+        Situation = Situation with { MicInUse = _settings.CoverScreen && _settings.NotWhileMicInUse && Microphone.InUse() };
         var o = _engine.Evaluate(now, _events, _settings, Situation);
         Save();
         if (o.Sound is { } s) PlaySound(s);
-        foreach (var w in o.Why) Core.Log(w);
+        foreach (var e in o.Shown) CalendarDesk.Windows.Env.Log(ReminderLog.Line(e.Kind, e.Key, e.Scheduled, now));   // a hash of the meeting, never its title
         ShowNotice(o);
         ShowFull(o);
         // the extra reads (60 s before a lead mark, 45 s before a start): through the refresh gate

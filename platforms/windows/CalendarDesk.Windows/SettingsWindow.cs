@@ -165,7 +165,7 @@ public sealed class SettingsWindow : Window
                 System.Windows.Automation.AutomationProperties.SetName(box, c.Name);
                 string addr = a.Address, id = c.Id;
                 box.Click += (_, _) => { bool on = box.IsChecked == true; _m.Registry.Choices.SetTicked(addr, id, on); _m.CalendarTicked(on); };
-                var dot = new System.Windows.Shapes.Ellipse { Width = 9, Height = 9, Margin = new Thickness(0, 0, 8, 0), Fill = Ui.Br(Theme.C(AccountLabels.ColorFromHex(c.Color) != null ? c.Color! : "#8E8E93")), VerticalAlignment = VerticalAlignment.Center };
+                var dot = new System.Windows.Shapes.Ellipse { Width = 9, Height = 9, Margin = new Thickness(0, 0, 8, 0), Fill = Ui.Br(Theme.Safe(c.Color, "#8E8E93")), VerticalAlignment = VerticalAlignment.Center };
                 row.Children.Add(box); row.Children.Add(dot); row.Children.Add(Ui.Text(c.Name, 13, p.Text, null, null, TextTrimming.CharacterEllipsis));
                 host.Children.Add(row);
             }

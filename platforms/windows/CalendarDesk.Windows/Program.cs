@@ -59,7 +59,7 @@ public static class Program
         _rc.Start();
         Listen(MutexName + ".Open", () => _model.Pwa.OpenInCalendarApp(null));
         Listen(MutexName + ".Settings", ShowSettings);
-        Microsoft.Win32.SystemEvents.PowerModeChanged += (_, e) => { if (e.Mode == Microsoft.Win32.PowerModes.Resume) _app.Dispatcher.BeginInvoke(() => { _rc.Evaluate(); _ = new DispatcherTimer(TimeSpan.FromSeconds(5), DispatcherPriority.Background, (_, _) => _model.Poll(RefreshGate.Trigger.Setup), _app.Dispatcher); }); };
+        Microsoft.Win32.SystemEvents.PowerModeChanged += (_, e) => { if (e.Mode == Microsoft.Win32.PowerModes.Resume) _app.Dispatcher.BeginInvoke(() => { _rc.Evaluate(); var once = new DispatcherTimer(DispatcherPriority.Background, _app.Dispatcher) { Interval = TimeSpan.FromSeconds(5) }; once.Tick += (_, _) => { once.Stop(); _model.Poll(RefreshGate.Trigger.Setup); }; once.Start(); }); };
         Microsoft.Win32.SystemEvents.SessionSwitch += (_, e) =>
         {
             if (e.Reason == Microsoft.Win32.SessionSwitchReason.SessionLock) _rc.Situation = _rc.Situation with { DisplayAsleep = true };

@@ -32,7 +32,13 @@ public static class Program
             case "tray-click": _shellClicks = true; return TrayClick(args.Length > 1 && args[1] == "right");
             case "click": return ClickElement(args[1], args[2]);
             case "elements": return Elements(args[1]);
-            case "key": foreach (var k in args.Skip(1)) { Key(k); Thread.Sleep(120); } return 0;
+            case "key":
+                foreach (var k in args.Skip(1))
+                {
+                    if (!ForegroundIsOurs()) { Console.WriteLine("REFUSED: the window in front is not Calendar Desk, not sending keys"); return 3; }
+                    Key(k); Thread.Sleep(120);
+                }
+                return 0;
             case "shot": return Shot(args);
             case "wait": return Wait(args[1], args.Length > 2 ? int.Parse(args[2]) : 5000) ? 0 : 1;
             case "menu-shot": return MenuShot(args[1]);
@@ -48,69 +54,13 @@ public static class Program
                 }
             case "pwa-window": return PwaWindow(args[1], args.Length > 2 ? args[2] : null);
             case "taskbar-buttons": return TaskbarButtons(args.Length > 1 ? args[1] : "Calendar");
-            case "kill-pwa":   // ends only the Firefox processes that run from firefoxpwa's own runtime folder (the Calendar window this test set up)
+            case "kill-pwa":   // kill-pwa <site id>: ends only the Firefox processes of that one web app (FFPWA-<id> on their command line)
                 {
-                    var root = System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "firefoxpwa", "runtime");
-                    using var s = new System.Management.ManagementObjectSearcher("SELECT ProcessId, ExecutablePath FROM Win32_Process WHERE Name = 'firefox.exe'");
+                    using var s = new System.Management.ManagementObjectSearcher("SELECT ProcessId, CommandLine FROM Win32_Process WHERE Name = 'firefox.exe'");
                     foreach (var o in s.Get())
-                        if ((o["ExecutablePath"]?.ToString() ?? "").StartsWith(root, StringComparison.OrdinalIgnoreCase))
+                        if (args.Length > 1 && (o["CommandLine"]?.ToString() ?? "").Contains("FFPWA-" + args[1]))
                         { try { System.Diagnostics.Process.GetProcessById(Convert.ToInt32(o["ProcessId"])).Kill(); Console.WriteLine("ended " + o["ProcessId"]); } catch (Exception e) when (e is ArgumentException or InvalidOperationException) { } }
                     return 0;
-                }
-            case "window-shot":   // a picture of one of our windows, only when it is in front (nothing else can be in the rectangle then)
-                {
-                    var w = OurWindow(args[1]); if (w == null) { Console.WriteLine("no window: " + args[1]); return 1; }
-                    var r = w.Current.BoundingRectangle;
-                    // the exact visible frame (the rectangle UI Automation gives includes the invisible resize border, where other windows can show)
-                    var hw = new IntPtr(w.Current.NativeWindowHandle);
-                    if (DwmGetWindowAttribute(hw, 9, out var fr, Marshal.SizeOf<RECT>()) == 0) r = new System.Windows.Rect(fr.Left + 2, fr.Top + 2, fr.Right - fr.Left - 4, fr.Bottom - fr.Top - 4);
-                    foreach (var pt in new[] { new System.Windows.Point(r.X + 12, r.Y + 12), new System.Windows.Point(r.Right - 12, r.Y + 12), new System.Windows.Point(r.X + 12, r.Bottom - 12), new System.Windows.Point(r.Right - 12, r.Bottom - 12), new System.Windows.Point(r.X + r.Width / 2, r.Y + r.Height / 2) })
-                        if (!Ours((int)pt.X, (int)pt.Y, null)) { Console.WriteLine("REFUSED: another window covers part of " + args[1]); return 3; }
-                    return Shot(new[] { "shot", args[2], ((int)r.X).ToString(), ((int)r.Y).ToString(), ((int)r.Width).ToString(), ((int)r.Height).ToString() });
-                }
-            case "tray-icon-shot":   // our own tray icon only (its rectangle), enlarged; opens the hidden-icons flyout first when needed
-                {
-                    _shellClicks = true;
-                    var icon = OurTrayIcons().FirstOrDefault(i => !i.Current.IsOffscreen && !i.Current.BoundingRectangle.IsEmpty);
-                    if (icon == null)
-                    {
-                        var ch = Chevron(); if (ch == null) { Console.WriteLine("no icon"); return 1; }
-                        ClickCenter(ch.Current.BoundingRectangle, false, ch); Thread.Sleep(900);
-                        icon = OurTrayIcons().FirstOrDefault(i => !i.Current.IsOffscreen);
-                        if (icon == null) { Console.WriteLine("our icon is not in the flyout"); return 1; }
-                    }
-                    var r = icon.Current.BoundingRectangle; int scale = args.Length > 2 ? int.Parse(args[2]) : 6;
-                    int side = (int)Math.Min(r.Width, r.Height); int ix = (int)(r.X + (r.Width - side) / 2), iy = (int)(r.Y + (r.Height - side) / 2);
-                    using var bmp = new Bitmap(side, side);
-                    using (var g = Graphics.FromImage(bmp)) g.CopyFromScreen(new Point(ix, iy), Point.Empty, new Size(side, side));
-                    using var big = new Bitmap(side * scale, side * scale);
-                    using (var g = Graphics.FromImage(big)) { g.InterpolationMode = System.Drawing.Drawing2D.InterpolationMode.NearestNeighbor; g.PixelOffsetMode = System.Drawing.Drawing2D.PixelOffsetMode.Half; g.DrawImage(bmp, 0, 0, side * scale, side * scale); }
-                    big.Save(args[1], ImageFormat.Png);
-                    Console.WriteLine("tooltip: " + SafeName(icon));
-                    return 0;
-                }
-            case "tray-name":   // the tooltip of our tray icon, as Windows reads it
-                {
-                    var icon = OurTrayIcons().FirstOrDefault(); if (icon == null) { Console.WriteLine("(no icon in the taskbar tray; hidden-icons flyout is closed)"); return 1; }
-                    Console.WriteLine(SafeName(icon)); return 0;
-                }
-            case "compose":   // compose <out.png> <label left> <left.png> <label right> <right.png> [height]: two pictures side by side at one height, each with its caption
-                {
-                    int h = args.Length > 6 ? int.Parse(args[6]) : 720;
-                    using var a = new Bitmap(args[3]); using var b = new Bitmap(args[5]);
-                    int wa = (int)Math.Round(a.Width * (double)h / a.Height), wb = (int)Math.Round(b.Width * (double)h / b.Height), cap = 44, gap = 24;
-                    using var o = new Bitmap(wa + wb + gap * 3, h + cap + gap * 2);
-                    using var g = Graphics.FromImage(o);
-                    g.Clear(Color.FromArgb(246, 246, 248)); g.InterpolationMode = System.Drawing.Drawing2D.InterpolationMode.HighQualityBicubic; g.TextRenderingHint = System.Drawing.Text.TextRenderingHint.ClearTypeGridFit;
-                    using var f = new Font("Segoe UI Semibold", 15f, FontStyle.Regular, GraphicsUnit.Pixel); using var br = new SolidBrush(Color.FromArgb(40, 40, 46));
-                    g.DrawString(args[2], f, br, gap, gap + 8); g.DrawString(args[4], f, br, gap * 2 + wa, gap + 8);
-                    g.DrawImage(a, gap, gap + cap, wa, h); g.DrawImage(b, gap * 2 + wa, gap + cap, wb, h);
-                    o.Save(args[1], ImageFormat.Png); return 0;
-                }
-            case "crop":   // crop <in.png> <out.png> x y w h
-                {
-                    using var src = new Bitmap(args[1]); var r = new Rectangle(int.Parse(args[3]), int.Parse(args[4]), int.Parse(args[5]), int.Parse(args[6]));
-                    using var dst = src.Clone(r, src.PixelFormat); dst.Save(args[2], ImageFormat.Png); return 0;
                 }
             case "move": Move(int.Parse(args[1]), int.Parse(args[2])); return 0;
             default: Console.WriteLine("unknown command"); return 2;
@@ -274,6 +224,18 @@ public static class Program
         ["ENTER"] = 0x0D, ["ESC"] = 0x1B, ["TAB"] = 0x09, ["SPACE"] = 0x20, ["COMMA"] = 0xBC, ["S"] = 0x53, ["2"] = 0x32, ["3"] = 0x33, ["R"] = 0x52, ["Q"] = 0x51, ["J"] = 0x4A, ["O"] = 0x4F,
         ["DOWN"] = 0x28, ["UP"] = 0x26, ["CTRL"] = 0x11, ["SHIFT"] = 0x10, ["ALT"] = 0x12,
     };
+
+    [DllImport("user32.dll")] static extern IntPtr GetForegroundWindow();
+    [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr hwnd, out uint pid);
+
+    /// <summary>Keys go only to a Calendar Desk window (the reminder card, Settings, Welcome, its menu): never to whatever else is in front.</summary>
+    static bool ForegroundIsOurs()
+    {
+        var h = GetForegroundWindow(); if (h == IntPtr.Zero) return false;
+        GetWindowThreadProcessId(h, out var pid);
+        try { using var p = System.Diagnostics.Process.GetProcessById((int)pid); return p.ProcessName.Equals("CalendarDesk", StringComparison.OrdinalIgnoreCase); }
+        catch (ArgumentException) { return false; }
+    }
 
     static void Key(string spec)
     {

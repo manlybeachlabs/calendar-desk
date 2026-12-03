@@ -74,7 +74,9 @@ public static class Recurrence
 
         for (int k = 0; k < 10000; k++)
         {
-            int step = k * rule.Interval;
+            long step64 = (long)k * rule.Interval;
+            if (step64 > 200_000) return outList;   // beyond year 9999 whatever the unit: nothing more to find
+            int step = (int)step64;
             switch (rule.Freq)
             {
                 case "DAILY":

@@ -57,7 +57,13 @@ public sealed class Pwa
     public bool RuntimeInstalled() => Directory.Exists(Path.Combine(BaseDir(), "runtime")) && Directory.EnumerateFiles(Path.Combine(BaseDir(), "runtime"), "firefox.exe", SearchOption.AllDirectories).Any();
 
     /// <summary>The Calendar window's web app in firefoxpwa's config: site id, profile folder, name.</summary>
-    public (string Id, string Profile, string Name)? Site()
+    string OwnSiteFile => Path.Combine(_ctx.ConfigDir, "calendar-site-id");
+
+    /// <summary>The web app this program made (its id is kept in the settings folder). Setup and uninstall touch only this one, never a web app the person made.</summary>
+    public (string Id, string Profile, string Name)? OwnSite() =>
+        Site(File.Exists(OwnSiteFile) ? File.ReadAllText(OwnSiteFile).Trim() : "none");
+
+    public (string Id, string Profile, string Name)? Site(string? onlyId = null)
     {
         try
         {
@@ -65,6 +71,7 @@ public sealed class Pwa
             if (!File.Exists(cfg) || JsonNode.Parse(File.ReadAllText(cfg)) is not JsonObject j || j["sites"] is not JsonObject sites) return null;
             foreach (var (id, v) in sites)
             {
+                if (onlyId != null && id != onlyId) continue;
                 if (v is not JsonObject s || s["profile"] is not JsonValue pv || !pv.TryGetValue<string>(out var prof)) continue;
                 var doc = (s["config"] as JsonObject)?["document_url"]?.ToString() ?? "";
                 var start = (s["manifest"] as JsonObject)?["start_url"]?.ToString() ?? "";
@@ -219,7 +226,7 @@ public sealed class Pwa
         var bin = BinaryPath() ?? throw new InvalidOperationException("firefoxpwa is not installed yet.");
         log("Step 1: creating the Calendar window (once)");
         string siteId, profileId;
-        if (Site() is { } existing) { siteId = existing.Id; profileId = Path.GetFileName(existing.Profile); log("  it already exists; only its settings are re-applied"); }
+        if (OwnSite() is { } existing) { siteId = existing.Id; profileId = Path.GetFileName(existing.Profile); log("  it already exists; only its settings are re-applied"); }
         else
         {
             var (st, o) = Run(bin, new[] { "profile", "create", "--name", AppName }, line: s => log("  " + s));
@@ -228,6 +235,7 @@ public sealed class Pwa
             var (st2, o2) = Run(bin, new[] { "site", "install", ManifestDataUrl(AppName), "--document-url", StartUrl, "--name", AppName, "--profile", profileId }.Concat(IconArgs()).ToArray(), line: s => log("  " + s));
             siteId = o2.Split("Web app installed: ").Last().Split('\n', StringSplitOptions.RemoveEmptyEntries).FirstOrDefault()?.Trim() ?? "";
             if (st2 != 0 || !o2.Contains("Web app installed: ") || siteId.Length == 0) throw new InvalidOperationException("Could not install the Calendar window.");
+            Directory.CreateDirectory(_ctx.ConfigDir); File.WriteAllText(OwnSiteFile, siteId + "\n");
         }
         log("Step 2: applying the settings (tabs on, links in new tabs)");
         var profileDir = Path.Combine(BaseDir(), "profiles", profileId);
@@ -268,6 +276,19 @@ public sealed class Pwa
     public void MarkInstalledByUs() { Directory.CreateDirectory(_ctx.ConfigDir); File.WriteAllText(MarkerFile, "installed by the Calendar Desk Welcome step\n"); }
     public bool InstalledByUs => File.Exists(MarkerFile);
 
+    /// <summary>True when firefoxpwa's config still lists a web app that is not ours.</summary>
+    public bool OtherSitesLeft()
+    {
+        try
+        {
+            var cfg = Path.Combine(BaseDir(), "config.json");
+            if (!File.Exists(cfg) || JsonNode.Parse(File.ReadAllText(cfg)) is not JsonObject j || j["sites"] is not JsonObject sites) return false;
+            var own = OwnSite()?.Id;
+            return sites.Any(x => x.Key != own);
+        }
+        catch (Exception e) when (e is IOException or System.Text.Json.JsonException or InvalidOperationException) { return true; }
+    }
+
     /// <summary>The clean uninstall: ends the Calendar window and removes its web app; when Welcome had installed firefoxpwa, removes it and its
     /// data too (the Firefox engine and the Google sign-in of the Calendar window live there); then the settings folder. Best effort, never hangs.</summary>
     public static void UninstallCleanup(Pwa pwa, CoreContext ctx)
@@ -276,8 +297,11 @@ public sealed class Pwa
             if (p.Id != Environment.ProcessId) { try { p.Kill(); } catch (Exception e) when (e is InvalidOperationException or System.ComponentModel.Win32Exception) { } }
         bool ours = pwa.InstalledByUs;
         try { pwa.QuitWindow(); } catch (Exception e) when (e is InvalidOperationException or System.ComponentModel.Win32Exception) { }
-        if (pwa.BinaryPath() is { } bin && pwa.Site() is { } site) Run(bin, new[] { "site", "uninstall", "--quiet", site.Id }, timeoutMs: 60_000);
-        if (ours)
+        var own = pwa.OwnSite();
+        if (pwa.BinaryPath() is { } bin && own is { } site) Run(bin, new[] { "site", "uninstall", "--quiet", site.Id }, timeoutMs: 60_000);
+        if (own is { } o2) { try { if (Directory.Exists(o2.Profile)) Directory.Delete(o2.Profile, true); } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { } }
+        // firefoxpwa and its data go only when Welcome installed it AND no other web app of the person's is left in it
+        if (ours && !pwa.OtherSitesLeft())
         {
             foreach (var hive in new[] { Microsoft.Win32.Registry.CurrentUser, Microsoft.Win32.Registry.LocalMachine })
             {
@@ -375,7 +399,8 @@ public sealed class Requirements
                 var buf = new byte[81920]; int n;
                 while ((n = src.Read(buf, 0, buf.Length)) > 0) { dst.Write(buf, 0, n); done += n; if (total > 0) progress?.Invoke(done / (double)total); }
             }
-            var hash = Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(msi))).ToLowerInvariant();
+            using var lockFile = new FileStream(msi, FileMode.Open, FileAccess.Read, FileShare.Read);   // held (nobody can write to it) until the install is done
+            var hash = Convert.ToHexString(SHA256.HashData(lockFile)).ToLowerInvariant();
             if (hash != Pwa.PinnedMsiSha256) throw new InvalidOperationException("The firefoxpwa download did not match its checksum, so it was not installed.");
             log("Checked: the download matches its published checksum.");
             log("Installing firefoxpwa…");
@@ -401,7 +426,8 @@ public sealed class Requirements
         var (st, o) = Pwa.Run(bin, new[] { "runtime", "install" }, line: log);
         if (st != 0) throw new InvalidOperationException("The Firefox engine did not download.");
         var exe = Directory.EnumerateFiles(Path.Combine(_pwa.BaseDir(), "runtime"), "firefox.exe", SearchOption.AllDirectories).FirstOrDefault();
-        if (exe != null && !SignedByMozilla(exe)) { log("The downloaded Firefox is not signed by Mozilla; it was not kept."); throw new InvalidOperationException("The Firefox download was not signed by Mozilla."); }
+        if (exe == null) throw new InvalidOperationException("The Firefox engine did not download.");
+        if (!SignedByMozilla(exe)) { log("The downloaded Firefox is not signed by Mozilla; it was not kept."); throw new InvalidOperationException("The Firefox download was not signed by Mozilla."); }
         log("Checked: Firefox is signed by Mozilla.");
     }
 

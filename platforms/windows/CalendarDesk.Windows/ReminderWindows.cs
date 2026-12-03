@@ -105,7 +105,7 @@ public sealed class NoticeWindow : Window
             DockPanel.SetDock(dismiss, Dock.Right); line.Children.Add(dismiss);
             buttons.Margin = new Thickness(0); line.Children.Add(buttons);
             body.Children.Add(line);
-            var bar = new Border { Width = 4, CornerRadius = new CornerRadius(2), Background = Ui.Br(Theme.C(r.ColorHex is { } hx && hx.StartsWith('#') && hx.Length == 7 ? hx : "#4285F4")), Margin = new Thickness(0, 0, 11, 0) };
+            var bar = new Border { Width = 4, CornerRadius = new CornerRadius(2), Background = Ui.Br(Theme.Safe(r.ColorHex)), Margin = new Thickness(0, 0, 11, 0) };
             var rowGrid = new Grid { Margin = new Thickness(0, i == 0 ? 0 : 10, 0, 0), Cursor = Cursors.Arrow };
             rowGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
             rowGrid.ColumnDefinitions.Add(new ColumnDefinition());
@@ -213,7 +213,7 @@ public sealed class FullScreenWindow : Window
             title.HorizontalAlignment = HorizontalAlignment.Center; title.TextAlignment = TextAlignment.Center;
             block.Children.Add(title);
             var when = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 10, 0, 0) };
-            when.Children.Add(new Border { Width = 4, Height = 20, CornerRadius = new CornerRadius(2), Margin = new Thickness(0, 0, 9, 0), Background = Ui.Br(Theme.C(r.ColorHex is { } hx && hx.StartsWith('#') && hx.Length == 7 ? hx : "#4285F4")) });
+            when.Children.Add(new Border { Width = 4, Height = 20, CornerRadius = new CornerRadius(2), Margin = new Thickness(0, 0, 9, 0), Background = Ui.Br(Theme.Safe(r.ColorHex)) });
             when.Children.Add(Ui.Text(r.Detail, 18, p.Secondary));
             block.Children.Add(when);
             var hint = i == 0 ? "Enter" : (i + 1).ToString();
