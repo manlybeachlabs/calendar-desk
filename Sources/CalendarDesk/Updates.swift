@@ -40,15 +40,6 @@ struct UpdateSettings: Equatable {
     static func userAgent(version: String) -> String { "CalendarDesk/\(version)" }
 }
 
-/// Words of the updates part of Settings & More and of the menu (the toggle and the button are not counted in the page's budget,
-/// like the page's other toggles and buttons).
-enum UpdateText {
-    static let menuItem = "Check for Updates…"
-    static let toggle = "Check for updates automatically"
-    static let button = "Check for Updates…"
-    static let cannotUpdate = "This copy cannot update itself: download the newest version from GitHub."
-}
-
 final class AppUpdater: NSObject, SPUUpdaterDelegate, SPUStandardUserDriverDelegate {
     static let shared = AppUpdater()
 

@@ -10,7 +10,7 @@ Thank you for helping. Issues and pull requests are welcome, and small ones are 
 4. Make your change, with a test if it changes what the app shows (see "How to work on it").
 5. Open a pull request. The template asks what changes for the user and what you tested.
 
-Never used Swift? The code is plain AppKit with no dependencies, and [docs/how-it-works.md](docs/how-it-works.md) says which file does what.
+Never used Swift? The code is plain AppKit with one dependency (Sparkle, for updates), and [docs/how-it-works.md](docs/how-it-works.md) says which file does what.
 
 ## Report a problem or suggest something
 
@@ -18,7 +18,7 @@ Use the [issue templates](https://github.com/manlybeachlabs/calendar-desk/issues
 
 ## Build and test
 
-You need macOS 13 or later and the Xcode command line tools (`xcode-select --install`). There are no other dependencies.
+You need macOS 13 or later and the Xcode command line tools (`xcode-select --install`). The one package dependency, Sparkle, is fetched by `swift build`.
 
 ```bash
 swift build -c release     # build
@@ -47,7 +47,7 @@ Honest limits: the Google endpoint is unofficial, may conflict with Google's API
 - Scripts are plain bash; `bash -n scripts/*.sh` must pass.
 - Test the welcome window without installing anything: `NEXTCAL_FAKE_DEPS=missing:brew,clt,firefoxpwa,runtime` (or `ready`) fakes the requirements check, `NEXTCAL_FAKE_SESSION` fakes a sign-in, and `NEXTCAL_OPEN_LOG` records the install script instead of opening Terminal. Do not run the real install in tests.
 - Keep live mode gentle: no shorter polling interval and no retries on HTTP 401, 403 or 429 (it pauses instead). It is unofficial, so every change to it is read with the [data flow in docs/how-it-works.md](docs/how-it-works.md) in mind. Keep the "Read this first" block of the README true.
-- Keep the app free of analytics, tracking and background network calls other than the calendar requests. A change that adds any needs a clear discussion first.
+- Keep the app free of analytics, tracking and background network calls other than the calendar requests and the daily update check (Sparkle's download of the feed, no profile). A change that adds any needs a clear discussion first.
 
 ## Writing docs
 

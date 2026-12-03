@@ -89,7 +89,7 @@ Calendar Desk is an **early release**, not affiliated with Google. Its live mode
 
 ## For developers
 
-A small Swift package with no third-party dependencies: `swift build -c release`, then `Tests/run.sh` (no network, no Google account). Start with [CONTRIBUTING.md](CONTRIBUTING.md) and [how it works](docs/how-it-works.md).
+A small Swift package with one dependency, [Sparkle](https://sparkle-project.org) for updates: `swift build -c release`, then `Tests/run.sh` (no network, no Google account). Start with [CONTRIBUTING.md](CONTRIBUTING.md) and [how it works](docs/how-it-works.md).
 
 ## Made by Manly Beach Labs
 
