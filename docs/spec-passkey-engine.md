@@ -69,7 +69,9 @@ arguments above>`; the app file's starter (written by Calendar Desk) sees the fi
 LaunchServices started the app file, so the Dock tile and Cmd-Tab are the app file's (its icon is today's date); the process is
 still Mozilla's signed program with its passkey entitlement, so the passkey prompt is unchanged ("Allow Firefox ..."). When the
 app file's starter is not ours (firefoxpwa rewrote it, or the app file is gone) Calendar Desk writes it again before the start, or
-falls back to starting Firefox.app as in 0.2.1. The menu bar name comes from the program's Info.plist, which cannot change
+falls back to starting Firefox.app as in 0.2.1. Without a usable engine (an update from 0.2.0, before Mozilla's copy is
+downloaded) the same starter has a second line: `--calendar-desk-firefoxpwa` runs firefoxpwa's own start, so that window too
+shows the app file's icon and name (started as Calendar Desk's child, it showed the Firefox logo). The menu bar name comes from the program's Info.plist, which cannot change
 without breaking Mozilla's signature; the boot script renames the running app instead.
 
 ### Firefox updates

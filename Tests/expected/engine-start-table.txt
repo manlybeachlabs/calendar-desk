@@ -3,6 +3,7 @@
 # Calendar Desk starter: opens the Calendar window through Calendar Desk, which runs it on its Firefox engine.
 # Written by Calendar Desk. If Calendar Desk is not there, the window starts the way firefoxpwa starts it.
 [ "$1" = --calendar-desk-engine ] && shift && exec '/e/Firefox.app/Contents/MacOS/firefox' "$@"
+[ "$1" = --calendar-desk-firefoxpwa ] && shift && exec '/test/bin/firefoxpwa' site launch --direct-launch 'SITE' "$@" -- --allow-downgrade
 open -b 'com.manlybeachlabs.calendar' && exit 0
 exec '/test/bin/firefoxpwa' site launch --direct-launch 'SITE' "$@" -- --allow-downgrade
 # an apostrophe in the engine's path
@@ -13,6 +14,12 @@ our starter, another engine path: does not
 our starter without the engine line: does not
 firefoxpwa's own starter: does not
 the line without our marker: does not
+# does the starter also start firefoxpwa's engine? (no engine of ours yet)
+our starter with the engine line: starts firefoxpwa
+our starter without it: does not
+firefoxpwa's own starter: does not
+-n -a /A/Calendar Desk.app --args --calendar-desk-firefoxpwa
+-n -a /A/Calendar Desk.app --args --calendar-desk-firefoxpwa --url https://meet.google.com/abc-defg-hij
 # open arguments: through the app file when its starter runs the engine, else Firefox.app (0.2.1)
 -n -a /A/Calendar Desk.app --args --calendar-desk-engine --class FFPWA-SITE --name FFPWA-SITE --profile /p/profiles/PROF --pwa SITE
 -n -a /A/Calendar Desk.app --args --calendar-desk-engine --class FFPWA-SITE --name FFPWA-SITE --profile /p/profiles/PROF --pwa SITE --url https://meet.google.com/abc-defg-hij
