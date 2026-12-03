@@ -10,10 +10,10 @@
 # Prints one line per offender and exits 1 when there is any; prints nothing and exits 0 otherwise.
 cd "$(dirname "$0")/.." || exit 2
 DOCS=(README.md docs/install.md docs/troubleshooting.md docs/how-it-works.md docs/privacy.md docs/messaging.md docs/marketing.md CHANGELOG.md)
-SRC=(Sources/CalendarDesk/Strings.swift Sources/CalendarDesk/MenuBar.swift Tests/expected/hook-menus.txt Sources/CalendarDesk/FirstRunWindow.swift Sources/CalendarDesk/SettingsWindow.swift Sources/CalendarDesk/Requirements.swift)
+SRC=(Sources/CalendarDesk/Strings.swift Sources/CalendarDesk/MenuBar.swift Tests/expected/hook-menus.txt Sources/CalendarDesk/FirstRunWindow.swift Sources/CalendarDesk/SettingsWindow.swift Sources/CalendarDesk/Requirements.swift Sources/CalendarDesk/CalendarsSection.swift)
 norm() { sed "s/[’‘]/'/g"; }
 # Swift comments do not count (a trailing "// ..." is cut off): only what the app really shows.
-corpus=$( { sed -E 's#[[:space:]]+//.*$##; /^[[:space:]]*\/\//d' "${SRC[0]}" "${SRC[1]}" "${SRC[3]}" "${SRC[4]}" "${SRC[5]}"; cat "${SRC[2]}"; } | norm)
+corpus=$( { sed -E 's#[[:space:]]+//.*$##; /^[[:space:]]*\/\//d' "${SRC[0]}" "${SRC[1]}" "${SRC[3]}" "${SRC[4]}" "${SRC[5]}" "${SRC[6]}"; cat "${SRC[2]}"; } | norm)
 allow=$(grep -v '^#' scripts/doc-strings-allow.txt 2>/dev/null | norm)
 bad=0
 check_one() {   # file, kind, text

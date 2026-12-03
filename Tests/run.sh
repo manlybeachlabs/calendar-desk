@@ -199,6 +199,14 @@ if { NEXTCAL_TZ=Asia/Ho_Chi_Minh "$BIN" --week-view-table; NEXTCAL_TZ=America/Lo
 
 # Where links go (Google pages in the Calendar app, others in the browser, unsafe or broken ones nowhere) and which links get Join.
 check link-routes           "$BIN" --link-routes
+# Join for every common call link (one meeting per provider in call-providers.ics): what the button says and the address it opens;
+# documents (Docs, Figma, Notion) and other pages on a call provider's host (Slack client, Zoom recording, ...) never get a Join.
+CALLS_ICS="$PWD/Tests/fixtures/call-providers.ics"
+check join-providers        env NEXTCAL_ICS_FILE="$CALLS_ICS" NEXTCAL_NOW=2026-12-01T06:00:00+07:00 "$BIN" --join-table
+join_provider_clicks() { NEXTCAL_ICS_FILE="$CALLS_ICS" NEXTCAL_NOW=2026-12-01T06:00:00+07:00 "$BIN" --click-all | grep '^join '; }
+check join-provider-clicks  join_provider_clicks                              # the real Join handler of each menu row
+if NEXTCAL_ICS_FILE="$CALLS_ICS" NEXTCAL_NOW=2026-12-01T06:00:00+07:00 "$BIN" --join-table | grep -E '^(Doc review|Figma crit|Notion notes|Slack channel|Zoom recording|GoTo dashboard|BlueJeans pricing|Discord channel|Teams file \(not a call\)|Webex help \(not a call\)|Teams new client chat \(not a call\)|Zoom Docs \(not a call\)):' | grep -qv 'no Join button'; then
+  echo "FAILED   documents-never-join"; fail=1; else echo "ok       documents-never-join"; fi
 # the click path itself, through the real handler: what would be opened for each address
 open_link_clicks() {
   local log="$BROWSE_HOME/open.log"
@@ -404,6 +412,288 @@ check launch-path-call      launch_call
 
 # One file per fix task in Tests/checks/: each only calls `check` (loaded here so tasks never edit this file at the same time).
 for f in Tests/checks/*.sh; do [ -f "$f" ] && . "$f"; done
+
+# --- Calendars and accounts (spec-reminders-accounts) ---
+# Fake accounts: NEXTCAL_ICS_FILES="path|Calendar|address|#rrggbb[|calendar id];..." (REQ-ACC-12), a fake clock, a scratch settings folder each.
+FX="$PWD/Tests/fixtures"
+ACC_A="$FX/account-a.ics|Work|work@example.com|#4285f4"
+ACC_B="$FX/account-b.ics|Personal|me@example.com|#0b8043"
+ACC_HOL="$FX/holidays-vn.ics|Holidays in Vietnam|me@example.com|#33b679|en.vietnamese#holiday@group.v.calendar.google.com"
+ACC_BDAY="$FX/birthdays.ics|Birthdays|me@example.com|#8e24aa|addressbook#contacts@group.v.calendar.google.com"
+ACC_C="$FX/account-c.ics|Family|me@example.org|#f4511e"
+acc() {   # files, then the command: a fresh settings folder unless ACC_HOME is set
+  local files=$1; shift
+  local h=${ACC_HOME:-$(mktemp -d "$SCRATCH/acc.XXXXXX")}
+  NEXTCAL_HOME="$h" NEXTCAL_ICS_FILES="$files" NEXTCAL_NOW=${ACC_NOW:-2026-12-01T09:00:00+07:00} "$@"
+}
+check acc-01-merged-list      acc "$ACC_A;$ACC_B;$ACC_HOL" "$BIN" --menu       # two accounts: colour dot and short name in each row; declined hidden; focus time and out of office listed
+check acc-01-merged-dump      acc "$ACC_A;$ACC_B;$ACC_HOL" "$BIN" --dump       # calendar, account, answer and event type of each meeting
+acc_settings_text() { acc "$ACC_A;$ACC_B;$ACC_HOL" env NEXTCAL_NO_LOGIN_ITEM=1 "$BIN" --settings-text || true; }
+check acc-01-settings-text    acc_settings_text                                # the section's own text, 25-word budget without names and addresses
+if acc_settings_text | grep -qE "OVER BUDGET|PATH IN TEXT"; then echo "FAILED   acc-01-settings-budget"; fail=1; else echo "ok       acc-01-settings-budget"; fi
+acc_clipping() { acc "$ACC_A;$ACC_B;$ACC_HOL" env NEXTCAL_NO_LOGIN_ITEM=1 NEXTCAL_FAKE_DEPS=ready "$BIN" --clipping | grep -c CLIPPED || true; }
+check acc-01-settings-not-clipped acc_clipping
+acc_off() {   # REQ-ACC-05: an unticked calendar is not read; Settings order and ticks live in calendars.json
+  local h; h=$(mktemp -d "$SCRATCH/acc.XXXXXX")
+  ACC_HOME=$h acc "$ACC_A;$ACC_B" "$BIN" --calendars-sim "untick Personal; tick Personal"
+  echo "-- Personal unticked in calendars.json, then a new start reads only Work:"
+  ACC_HOME=$h acc "$ACC_A;$ACC_B" "$BIN" --calendars-sim "untick Personal" >/dev/null
+  ACC_HOME=$h acc "$ACC_A;$ACC_B" "$BIN" --dump
+}
+check acc-02-untick           acc_off                                        # meetings leave at once from the loaded data; a tick asks a read (reads asked: 1)
+acc_first_seen() {
+  local h; h=$(mktemp -d "$SCRATCH/acc.XXXXXX")
+  echo "-- first time: holidays and birthdays off, the rest on"
+  ACC_HOME=$h acc "$ACC_A;$ACC_B;$ACC_HOL;$ACC_BDAY" "$BIN" --calendar-choices
+  echo "-- the person ticks the holidays; a later read does not undo it"
+  ACC_HOME=$h acc "$ACC_A;$ACC_B;$ACC_HOL;$ACC_BDAY" "$BIN" --calendars-sim "tick Holidays in Vietnam" >/dev/null
+  ACC_HOME=$h acc "$ACC_A;$ACC_B;$ACC_HOL;$ACC_BDAY" "$BIN" --calendar-choices
+}
+check acc-03-first-seen-ticks acc_first_seen
+check acc-04-same-meeting-once acc "$ACC_B;$ACC_A" "$BIN" --dump              # "Shared planning" is on both accounts: once
+acc_discovery() {
+  for answers in "200:a@example.com,200:b@example.org,401" "200:a@example.com,200:b@example.org,200:B@EXAMPLE.org,200:c@example.net" "200:a@example.com,401" "200:a@example.com,403" \
+                 "200:a@example.com,200:b@example.org,200:c@example.net,200:d@example.com,200:e@example.com,200:f@example.com,200:g@example.com" "200"; do
+    echo "== $answers"; NEXTCAL_FAKE_ACCOUNTS="$answers" "$BIN" --accounts-discover
+  done
+}
+check acc-05-discovery        acc_discovery                                   # no network: fake answers; stops at the first 401/403 or a repeated address; at most six
+acc_links() { acc "$ACC_A;$ACC_B" "$BIN" --click-all; }
+check acc-06-links-by-address acc_links                                       # event page and Meet join carry authuser=<address>
+if acc_links | grep -q "/u/[0-9]"; then echo "FAILED   acc-06-no-index-in-links"; fail=1; else echo "ok       acc-06-no-index-in-links"; fi
+acc_one_account() {   # REQ-ACC-07: with one account the menu is the one of today (only the "Updated" line names the source)
+  local a b
+  a=$(NEXTCAL_NOW=2026-12-01T09:00:00+07:00 NEXTCAL_HOME="$SCRATCH/acc-one" NEXTCAL_ICS_FILES="$FX/sample.ics|Calendar|me@example.com|#4285f4" "$BIN" --menu | grep -v '^  Updated')
+  b=$(NEXTCAL_NOW=2026-12-01T09:00:00+07:00 "$BIN" --menu | grep -v '^  Updated')
+  [ "$a" = "$b" ] && echo "one account: same menu as without accounts" || { echo "one account: DIFFERENT"; diff <(echo "$a") <(echo "$b") | head; }
+  NEXTCAL_NOW=2026-12-01T09:00:00+07:00 NEXTCAL_HOME="$SCRATCH/acc-one" NEXTCAL_ICS_FILES="$FX/sample.ics|Calendar|me@example.com|#4285f4" "$BIN" --click-all | diff - <(NEXTCAL_NOW=2026-12-01T09:00:00+07:00 "$BIN" --click-all) >/dev/null \
+    && echo "one account: same links as without accounts" || echo "one account: links DIFFER"
+}
+check acc-07-one-account-unchanged acc_one_account
+check acc-08-accepted-account acc "$ACC_A;$ACC_B" "$BIN" --dump              # accepted on B, not answered on A: shown as B (see its join in acc-06)
+acc_tie() {   # same meeting, nobody accepted: the organizer's account, then Settings order
+  local t="$SCRATCH/acc-tie"; mkdir -p "$t"
+  sed 's/ATTENDEE;PARTSTAT=ACCEPTED:mailto:me@example.com/ATTENDEE;PARTSTAT=NEEDS-ACTION:mailto:me@example.com/' "$FX/account-b.ics" > "$t/b.ics"
+  echo "-- both not answered, Settings order A, B:"; acc "$ACC_A;$t/b.ics|Personal|me@example.com|#0b8043" "$BIN" --dump | grep "Shared planning"
+  echo "-- both not answered, Settings order B, A:"; acc "$t/b.ics|Personal|me@example.com|#0b8043;$ACC_A" "$BIN" --dump | grep "Shared planning"
+  sed 's/ORGANIZER:mailto:boss@example.com/ORGANIZER:mailto:me@example.com/' "$t/b.ics" > "$t/c.ics"
+  echo "-- both not answered, B is the organizer, Settings order A, B:"; acc "$ACC_A;$t/c.ics|Personal|me@example.com|#0b8043" "$BIN" --dump | grep "Shared planning"
+  sed 's/PARTSTAT=ACCEPTED:mailto:me@example.com/PARTSTAT=DECLINED:mailto:me@example.com/' "$FX/account-b.ics" > "$t/d.ics"
+  echo "-- declined on B, not answered on A:"; acc "$ACC_A;$t/d.ics|Personal|me@example.com|#0b8043" "$BIN" --dump | grep "Shared planning"
+}
+check acc-08-account-choice-ties acc_tie
+acc_signed_out() {   # REQ-ACC-11: an account that is gone leaves the menu; its ticks stay for 30 days
+  local h; h=$(mktemp -d "$SCRATCH/acc.XXXXXX")
+  cat > "$h/calendars.json" <<'JSON'
+{"version":1,"accounts":{
+ "gone@example.net":{"lastSeen":1795917600,"calendars":{"Old":true,"Other":false}},
+ "ancient@example.net":{"lastSeen":1792634400,"calendars":{"Old":true}}}}
+JSON
+  ACC_HOME=$h acc "$ACC_A" "$BIN" --menu | grep -E "^  [●0-9▸]"
+  ACC_HOME=$h acc "$ACC_A" "$BIN" --calendar-choices
+  echo "calendars.json keeps gone@example.net: $(grep -c 'gone@example.net' "$h/calendars.json"); drops ancient@example.net (40 days): $(grep -c 'ancient@example.net' "$h/calendars.json")"
+}
+check acc-09-signed-out-keeps-ticks acc_signed_out
+check acc-10-add-account-route "$BIN" --add-account-route                    # AddSession page in the Calendar window, nothing else
+check acc-11-same-short-name  acc "$ACC_B;$ACC_C" "$BIN" --menu              # me@example.com and me@example.org: full addresses in the rows
+# REQ-ACC-06: Calendar Desk never writes to Google. No request in the code uses a method other than GET.
+acc_no_writes() {
+  grep -nE 'httpMethod *= *"(POST|PUT|PATCH|DELETE)"|"(POST|PUT|PATCH|DELETE)" *,? *forHTTPHeaderField|httpBody|uploadTask|\.upload\(' Sources/CalendarDesk/*.swift | grep -v "^Sources/CalendarDesk/ReminderPreview" || true
+  echo "writes to Google found above: none expected"
+}
+check acc-06-no-google-writes acc_no_writes
+# live discovery degrades safely: the pure rule on the fake answers of the real code path (index 1 not 200 = one account, as today)
+acc_degrade() { NEXTCAL_FAKE_ACCOUNTS="200:me@example.com,429" "$BIN" --accounts-discover; NEXTCAL_FAKE_ACCOUNTS="200:me@example.com,0" "$BIN" --accounts-discover; }
+check acc-05-live-degrades-to-one acc_degrade
+# --- Reminders (spec-reminders-accounts) ---
+# `--reminder-plan` runs the reminder rules with a fake clock and prints what the notice, the menu bar and the full-screen card show at
+# each step (step language: Sources/CalendarDesk/ReminderPlanMode.swift). Each run has its own scratch settings folder.
+rem() {   # rem <fixture in Tests/fixtures> "<steps>" [extra option]
+  local h; h=$(mktemp -d "$SCRATCH/rem.XXXXXX")
+  NEXTCAL_HOME=$h NEXTCAL_ICS_FILE="$PWD/Tests/fixtures/$1" NEXTCAL_NOW="${REM_NOW:-2026-12-01T09:00:00+07:00}" "$BIN" --reminder-plan --steps "$2" ${3:+"$3"}
+  rm -rf "$h"
+}
+SOLO=reminders-solo.ics ALL=reminders.ics
+# the notice rows of a run: "HH:MM:SS notice-line"
+rem_first_notice() {   # the first moment of 09:45 to 10:00 at which a notice shows, per lead time (CASE-REM-02)
+  for lead in off 0 1 2 5 10; do
+    local first; first=$(rem $SOLO "settings cover=off lead=$lead; 09:45:00..10:00:00/30s" | awk '/^[0-9][0-9]:/ { t=$1 } /^    notice: [^-]/ { print t; exit }')
+    echo "lead=$lead: first notice at ${first:-never}"
+  done
+}
+rem_text() {   # CASE-REM-03: with a call link and without
+  rem $ALL "09:58:00; 10:28:00"
+}
+rem_two_at_once() {   # CASE-REM-05: two at 10:00, sorted, a pill each, Dismiss All; Join row 1 leaves row 2
+  rem $ALL "09:58:00; notice join 1; 09:59:00; notice dismiss-all; 10:00:00"
+}
+rem_routes() {   # CASE-REM-06: Meet goes to the Calendar app, Zoom to the browser, Open Event to the event page; each counts as acted on
+  rem $ALL "09:58:00; notice join 1; notice join 1; 10:28:00; notice open 1; 10:28:30"
+}
+rem_dismiss() {   # CASE-REM-07: Dismiss ends every reminder for that meeting, also after a relaunch
+  rem $SOLO "settings cover=on; 09:58:00; notice dismiss 1; 09:59:00; 10:00:00; relaunch; 10:00:30; 10:01:00"
+}
+rem_never() {   # CASE-REM-08: cancelled, declined, focus time and all-day never remind (lead 10 so the notice would be early)
+  rem $ALL "settings lead=10 cover=on; 10:49:00; 10:50:00; 10:58:00; 10:59:00; 11:00:00; 11:20:00; 11:29:00; 11:30:00; 11:50:00; 11:59:00; 12:00:00; 12:01:00"
+}
+rem_moved() {   # CASE-REM-09: moved between two reads: the old mark goes, the new one is added; a moved instance of a weekly meeting
+  rem $SOLO "settings cover=off; 09:58:00; reload reminders-solo-moved.ics; 09:58:30; 10:00:00; 10:17:00; 10:18:00; 10:19:00; 10:20:00"
+  echo "== a moved instance of a weekly meeting (13:00 became 14:30)"
+  rem $ALL "settings cover=off lead=2; 12:58:00; 13:00:00; 14:27:00; 14:28:00"
+}
+rem_bar_no_notice() {   # CASE-REM-10: glow at 09:59:00 and red "now" at 10:00:00 with the notice Off
+  rem $SOLO "settings cover=off lead=off; 09:58:59; 09:59:00; 09:59:59; 10:00:00; 10:00:59; 10:01:00"
+}
+rem_click() {   # CASE-REM-11: a click stops the signal for good
+  echo "== click at minute 1: no red at minute 0"; rem $SOLO "settings cover=off; 09:59:00; click-bar@09:59:10; 10:00:00; 10:01:00"
+  echo "== click at minute 0"; rem $SOLO "settings cover=off; 10:00:00; click-bar@10:00:30; 10:01:00"
+  echo "== no click: breathes 60 s, steady, stops at +5 min"; rem $SOLO "settings cover=off lead=off; 10:00:00; 10:00:59; 10:01:00; 10:04:59; 10:05:00"
+  echo "== a click does not close the notice"; rem $SOLO "settings cover=off; 09:59:00; click-bar@09:59:10"
+  echo "== animate off: no signal"; rem $SOLO "settings cover=off animate=off; 09:59:00; 10:00:00"
+}
+rem_full_keys() {   # CASE-REM-12: full-screen at 10:00 only, closes the notice; keys; 0.6 s guard; two at once = one card with two Joins
+  echo "== one meeting"; rem $SOLO "settings cover=on; 09:58:00; 09:59:59; 10:00:00; key return@0.3; key esc@0.5; key return@0.7"
+  echo "== two at once: 2 is the second Join, the first meeting falls back to the notice"; rem $ALL "settings cover=on; 10:00:00; key 3@0.9; key 2@0.9; 10:00:01"
+  echo "== Join on the card button"; rem $ALL "settings cover=on; 10:00:00; full join 1; 10:00:01; notice dismiss 1; 10:00:02"
+  echo "== Esc is Dismiss All"; rem $ALL "settings cover=on; 10:00:00; key esc@0.9; 10:00:01; 10:01:00"
+  echo "== no call link: Open Event"; rem $ALL "settings cover=on; 10:30:00; key return@0.9"
+  echo "== more than three: three on the card, the rest in the notice"; rem reminders-many.ics "settings cover=on; 13:58:00; 14:00:00; key esc@0.9; 14:00:01"
+}
+rem_snooze() {   # CASE-REM-13: Snooze once, 60 s later, without Snooze
+  rem $SOLO "settings cover=on; 10:00:00; key s@0.9; 10:00:30; 10:01:00; key s@0.9; key esc@1.0; 10:01:30"
+}
+rem_settings() {   # CASE-REM-14: a change applies to the next mark at once, survives a relaunch; a damaged file means defaults
+  local h; h=$(mktemp -d "$SCRATCH/rem.XXXXXX")
+  NEXTCAL_HOME=$h NEXTCAL_ICS_FILE="$PWD/Tests/fixtures/$SOLO" NEXTCAL_NOW=2026-12-01T09:00:00+07:00 "$BIN" --reminder-plan --steps "09:55:00; settings lead=5; 09:55:01; settings lead=5 animate=off cover=on mic=off sound=Tink; relaunch; settings-file damaged; relaunch; settings lead=1; settings-file delete"
+  echo "== reminders.json after the last change"; cat "$h/reminders.json" 2>/dev/null || echo "(no file)"
+  NEXTCAL_HOME=$h NEXTCAL_ICS_FILE="$PWD/Tests/fixtures/$SOLO" NEXTCAL_NOW=2026-12-01T09:00:00+07:00 "$BIN" --reminder-plan --steps "settings lead=10 cover=on" >/dev/null
+  echo "== the file"; cat "$h/reminders.json"
+  echo '{"remindMinutes": 7, "sound": "Bell", "coverScreen": "yes", "animateMenuBar": false}' > "$h/reminders.json"
+  echo "== nonsense values keep the default, good ones stay"; NEXTCAL_HOME=$h NEXTCAL_ICS_FILE="$PWD/Tests/fixtures/$SOLO" NEXTCAL_NOW=2026-12-01T09:00:00+07:00 "$BIN" --reminder-plan --steps "" | head -1
+  rm -rf "$h"
+}
+rem_sleep() {   # CASE-REM-15 and 16: a clock jump (sleep) shows one notice, no full screen after 2 minutes; a whole meeting slept through shows nothing
+  echo "== 09:50 to 10:03"; rem $SOLO "settings cover=on; 09:50:00; 10:03:00"
+  echo "== 09:50 to 10:01: the card still shows (under 2 minutes)"; rem $SOLO "settings cover=on; 09:50:00; 10:01:00"
+  echo "== 09:50 to 10:45 and 11:05: every meeting over or started over 10 minutes ago"; rem $ALL "09:50:00; 10:45:00; 11:05:00"
+  echo "== 09:50 to 10:15: started over 10 minutes ago, not over: no notice (past the 10 minutes)"; rem $SOLO "09:50:00; 10:15:00"
+}
+rem_sound() {   # CASE-REM-21: played once with the notice, never on a countdown update, none by default
+  echo "== Glass"; rem $SOLO "settings cover=off sound=Glass; 09:57:00; 09:58:00; 09:59:00; 10:00:00; 10:01:00"
+  echo "== default"; rem $SOLO "09:58:00"
+  echo "== a meeting added by a later read joins the open notice: its own sound"; rem $SOLO "settings cover=off sound=Ping lead=5; 09:55:00; reload reminders.ics; 09:56:00; 09:57:00"
+}
+rem_back_to_back() {   # CASE-REM-22: the 10:30 meeting is reminded at 10:28 while the 10:00 one runs
+  rem $ALL "settings cover=off lead=2; 10:27:00; 10:28:00; 10:29:00; 10:30:00"
+}
+rem_full_rules() {   # CASE-REM-23
+  echo "== closes by itself 10 minutes after the start"; rem $SOLO "settings cover=on; 10:00:00; 10:09:59; 10:10:00"
+  echo "== microphone in use at 10:00: the notice instead"; rem $SOLO "settings cover=on lead=off; mic-on; 09:59:59; 10:00:00; 10:01:00"
+  echo "== Dismiss on the early notice: no full screen"; rem $SOLO "settings cover=on; 09:58:00; notice dismiss 1; 10:00:00"
+}
+rem_cancel_after_lead() {   # CASE-REM-29: cancelled after the lead mark, the read at 09:59:15 removes it: no red, no full screen
+  rem $SOLO "settings cover=on; 09:58:00; 09:59:00; reload reminders-solo-cancelled.ics; 09:59:15; 10:00:00; 10:00:30"
+}
+rem_lead_edges() {   # CASE-REM-30
+  echo "== 2 to 10 minutes with a meeting 6 minutes away: the notice at once"; rem $SOLO "settings cover=off; 09:54:00; settings lead=10"
+  echo "== Off while a notice is open: it closes"; rem $SOLO "settings cover=off; 09:58:00; settings lead=off"
+  echo "== lead made shorter while open: stays"; rem $SOLO "settings cover=off lead=10; 09:55:00; settings lead=2; 09:56:00"
+  echo "== lead time 10, a meeting created 3 minutes before it starts (a read brings it in): the notice at once"; rem $SOLO "settings cover=off lead=10; 10:16:00; reload reminders-solo-moved.ics; 10:17:00"
+  echo "== full screen turned on after the start: none"; rem $SOLO "settings cover=off; 10:00:30; settings cover=on; 10:00:40"
+}
+rem_account_change() {   # CASE-REM-31: Dismiss, then the meeting's account changes: never again
+  rem $SOLO "label calendar=Work account=work@example.com; 09:58:00; notice dismiss 1; label calendar=Personal account=me@example.com; 09:59:00; 10:00:00"
+}
+rem_launch() {   # CASE-REM-32: launch at 10:01 and at 10:03 (the first look of a new run is a launch)
+  echo "== launch at 10:01, full screen on"; rem $SOLO "settings cover=on; 10:01:00"
+  echo "== launch at 10:01, full screen off"; rem $SOLO "settings cover=off; 10:01:00"
+  echo "== launch at 10:03, full screen on"; rem $SOLO "settings cover=on; 10:03:00"
+  echo "== launch at 10:12"; rem $SOLO "settings cover=on; 10:12:00"
+}
+rem_bar_title() {   # CASE-REM-33
+  echo "== 10:29 while the 10:00 meetings run: the signal names the 10:30 one"; rem $ALL "settings cover=off; 10:27:00; 10:29:00; 10:30:00"
+  echo "== two at 10:00: Title +1 · now; one click stops both"; rem $ALL "settings cover=off; 09:59:00; 10:00:00; click-bar@10:00:05; 10:00:10"
+}
+rem_mic() {   # CASE-REM-34
+  echo "== sub-checkbox on: notice, reason logged"; rem $SOLO "settings cover=on lead=off; mic-on; 10:00:00"
+  echo "== sub-checkbox off: full screen even with the microphone in use"; rem $SOLO "settings cover=on mic=off lead=off; mic-on; 10:00:00"
+}
+rem_display_sleep() {   # CASE-REM-27 (auto part): marks are held while the display sleeps or the screen is locked
+  rem $SOLO "settings cover=on sound=Glass; 09:57:00; display-sleep; 09:58:00; 10:00:00; 10:00:30; display-wake; 10:00:40"
+  echo "== woken at 10:03: notice only, no card"; rem $SOLO "settings cover=on sound=Glass; 09:57:00; lock; 10:00:00; unlock@10:03:00"
+}
+rem_many() {   # REQ-REM-09 and 36: more than three
+  rem reminders-many.ics "settings cover=off; 13:58:00; 14:00:00"
+}
+rem_log_line() {   # the log line of each mark acted on: kind, a hash of the meeting key (no title), mark and shown times, delay
+  rem $SOLO "settings cover=on; 09:57:30; 09:58:00; 09:59:00; 10:00:00" --log | grep -E "^[0-9]|log:"
+}
+rem_labels() {   # REQ-REM-03: calendar and account in the row
+  rem $SOLO "label calendar=Work account=work@example.com; 09:58:00"
+}
+rem_key_table() {   # REQ-REM-32 key table, as the planner decides it (the panel only passes the key and the time since it appeared)
+  "$BIN" --reminder-keys
+}
+rem_settings_text() { "$BIN" --settings-text reminders; }
+rem_settings_clipping() { "$BIN" --clipping reminders; }
+rem_preview() {   # the real views drawn offscreen: every picture and its size (1512x982 and 1920x1080 full screens, light and dark)
+  local d="$SCRATCH/rem-pictures"; rm -rf "$d"
+  "$BIN" --reminder-preview "$d"; local n; n=$(ls "$d"/*.png | wc -l | tr -d ' '); echo "$n pictures"; rm -rf "$d"
+}
+check rem-01-default-lead           rem $SOLO "09:57:00; 09:58:00; 10:00:00"
+check rem-02-lead-times             rem_first_notice
+check rem-03-notice-text            rem_text
+check rem-04-countdown              rem $SOLO "settings cover=off; 09:58:00; 09:58:40; 09:59:00; 09:59:59; 10:00:00; 10:00:59; 10:01:00; 10:02:00; 10:09:00; 10:09:59; 10:10:00"
+check rem-05-two-at-once            rem_two_at_once
+check rem-06-join-routes            rem_routes
+check rem-07-dismiss-persists       rem_dismiss
+check rem-08-never-remind           rem_never
+check rem-09-moved                  rem_moved
+check rem-10-bar-notice-off         rem_bar_no_notice
+check rem-11-click-stops-signal     rem_click
+check rem-12-full-screen-keys       rem_full_keys
+check rem-12-key-table              rem_key_table
+check rem-13-snooze-once            rem_snooze
+check rem-14-settings-file          rem_settings
+# CASE-REM-04b: a click on a notice row (not on a button) opens the event's details through the same route as a menu row; the notice stays
+rem_notice_details() { REM_NOW=2026-12-01T09:00:00+07:00 rem $ALL "settings cover=off; 09:58:00; notice details 1; 09:58:30"; }
+check rem-04b-notice-details rem_notice_details
+# CASE-REM-14b: the full screen is ON for someone whose older reminders.json says coverScreen false without a choice; a real choice is kept
+rem_cover_default() {
+  local h; h=$(mktemp -d "$SCRATCH/rem.XXXXXX")
+  export NEXTCAL_NOW=2026-12-01T09:00:00+07:00   # a fixed day, so the event count does not depend on today
+  echo "== no file"; NEXTCAL_HOME=$h NEXTCAL_ICS_FILE="$PWD/Tests/fixtures/$SOLO" "$BIN" --reminder-plan --steps "" | head -1
+  echo '{"remindMinutes": 5, "coverScreen": false}' > "$h/reminders.json"
+  echo "== older file, coverScreen false but never chosen"; NEXTCAL_HOME=$h NEXTCAL_ICS_FILE="$PWD/Tests/fixtures/$SOLO" "$BIN" --reminder-plan --steps "" | head -1
+  echo '{"remindMinutes": 5, "coverScreen": false, "coverScreenChosen": true}' > "$h/reminders.json"
+  echo "== chosen off"; NEXTCAL_HOME=$h NEXTCAL_ICS_FILE="$PWD/Tests/fixtures/$SOLO" "$BIN" --reminder-plan --steps "" | head -1
+  rm -rf "$h"; unset NEXTCAL_NOW
+}
+check rem-14b-cover-default rem_cover_default
+# CASE-REM-30b: Settings or a link on the card moves its meetings to the notice (not dismissed)
+rem_full_to_notice() { rem $SOLO "10:00:00; key ,@0.9; 10:00:05"; }
+check rem-30b-full-settings rem_full_to_notice
+check rem-15-16-sleep-jump          rem_sleep
+check rem-21-sound-once             rem_sound
+check rem-22-back-to-back           rem_back_to_back
+check rem-23-full-screen-rules      rem_full_rules
+check rem-27-display-sleep-held     rem_display_sleep
+check rem-29-cancel-after-lead      rem_cancel_after_lead
+check rem-30-lead-edges             rem_lead_edges
+check rem-31-account-change         rem_account_change
+check rem-32-launch-rules           rem_launch
+check rem-33-bar-title              rem_bar_title
+check rem-34-mic-rule               rem_mic
+check rem-09-36-more-than-three     rem_many
+check rem-03-labels                 rem_labels
+check rem-50-log-line               rem_log_line
+check rem-02-notice-corners-clear  "$BIN" --notice-corner-check           # REQ-REM-02: the window behind the rounded card is clear (owner, 3 Dec)
+check rem-42-screen-choice          "$BIN" --reminder-screens
+check rem-14-settings-text          rem_settings_text
+if rem_settings_text | grep -qE "OVER BUDGET"; then echo "FAILED   rem-14-settings-text-budget"; fail=1; else echo "ok       rem-14-settings-text-budget"; fi
+check rem-14-settings-clipping      rem_settings_clipping
+if rem_settings_clipping | grep -q CLIPPED; then echo "FAILED   rem-14-settings-clipping-none-cut-off"; fail=1; else echo "ok       rem-14-settings-clipping-none-cut-off"; fi
+check rem-19-preview-pictures       rem_preview
 
 # Nothing in the suite touched the scratch HOME (every command ran with NEXTCAL_HOME set or its own home)
 if [ -z "$(find "$HOME" -mindepth 1 2>/dev/null | head -1)" ]; then echo "ok       suite-leaves-home-empty"; else echo "FAILED   suite-leaves-home-empty"; find "$HOME" | head; fail=1; fi

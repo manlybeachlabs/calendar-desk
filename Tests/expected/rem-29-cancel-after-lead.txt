@@ -1,0 +1,34 @@
+plan: 1 events, settings lead=2 animate=on cover=on mic=on sound=No sound
+09:00:00 settings cover=on
+    settings saved and read back: lead=2 animate=on cover=on mic=on sound=No sound
+    notice: -
+    bar: none (usual title)   full: -
+    sound: -   next: 09:57:00 read
+09:58:00
+    notice: Design review (10:00 – 10:30) "in 2 min" [Join Google Meet]   [Dismiss]
+    bar: none (usual title)   full: -
+    sound: -   next: 09:59:00 countdown
+    why: notice shown: Design review (lead mark)
+09:59:00
+    notice: Design review (10:00 – 10:30) "in 1 min" [Join Google Meet]   [Dismiss]
+    bar: glow "Design review in 1m"   full: -
+    sound: -   next: 09:59:15 read
+    why: glow shown: Design review (minute 1)
+09:59:00 reload reminders-solo-cancelled.ics
+    read reminders-solo-cancelled.ics: 0 events
+    notice: -
+    bar: none (usual title)   full: -
+    sound: -   next: -
+    why: notice row closed: Design review (gone from the calendar: cancelled, moved, declined or unticked)
+09:59:15
+    notice: -
+    bar: none (usual title)   full: -
+    sound: -   next: -
+10:00:00
+    notice: -
+    bar: none (usual title)   full: -
+    sound: -   next: -
+10:00:30
+    notice: -
+    bar: none (usual title)   full: -
+    sound: -   next: -

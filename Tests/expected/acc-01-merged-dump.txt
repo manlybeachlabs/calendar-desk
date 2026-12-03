@@ -1,0 +1,7 @@
+source: ics-files, events: 6
+Tue 2026-12-01 10:00-10:30  Design review: reminders  [join: meet.google.com]  {Work · work@example.com · accepted}
+Tue 2026-12-01 10:00-10:45  Weekly sync with Acme  [join: meet.google.com]  {Personal · me@example.com}
+Tue 2026-12-01 11:00-11:30  Shared planning  [join: meet.google.com]  {Personal · me@example.com · accepted}
+Tue 2026-12-01 13:30-15:00  Focus time  {Work · work@example.com · focusTime}
+Tue 2026-12-01 15:00-15:30  Coffee with Lan  {Personal · me@example.com}
+Tue 2026-12-01 15:30-16:00  Out of office  {Work · work@example.com · outOfOffice}

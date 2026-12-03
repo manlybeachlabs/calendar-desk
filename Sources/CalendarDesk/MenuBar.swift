@@ -95,7 +95,8 @@ func barLook(loaded: Bool, failed: Bool, current: Event?, next: Event?, at t: Da
 final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
     let menu = NSMenu()
-    var events: [Event] = []
+    var events: [Event] = []      // what the menu shows: ticked calendars, each meeting once, declined ones gone
+    var loadedRaw: [Event] = []   // what the last read brought (every ticked calendar, declined copies): a tick change filters this again at once
     var lastUpdated: Date?
     var lastError: String?
     var lastLiveRead: Date?   // the last time a live read worked (the Welcome window asks, after "Sign In Again…")
@@ -165,6 +166,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         item.isVisible = true
         poll(.start)
         updateTitle()
+        let reminders = ReminderCenter.shared   // meeting reminders: events go in through update(events:), the bar signal comes back through updateTitle
+        reminders.requestRead = { [weak self] in self?.poll(.reminder) }
+        reminders.reread = { [weak self] in self?.poll(.setup) }
+        reminders.refreshBar = { [weak self] in self?.updateTitle() }
+        reminders.openMenu = { [weak self] in self?.item.button?.performClick(nil) }
+        reminders.start()
         dateIcon.start()
         let welcome = FirstRunWindow()
         welcome.onChanged = { [weak self] in self?.poll(.setup) }
@@ -173,6 +180,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         welcome.readWorked = { [weak self] since in (self?.lastLiveRead ?? .distantPast) > since }
         FirstRunWindow.shared = welcome
         SettingsWindow.shared.onChanged = { [weak self] in self?.poll(.setup) }
+        CalendarsSection.shared.onTick = { [weak self] on in self?.calendarTicked(on) }
+        CalendarsSection.shared.onListWanted = { [weak self] in self?.poll(.setup) }   // through the refresh gate and the live guard like every read
         if !FirstRun.isDone { FirstRunWindow.show() }   // until the set-up is finished (a sign-in marks it done); the menu's "Set Up Calendar Desk…" opens it again
         else if FirstRun.installRequested, !ConnectFlow.isConnected() { FirstRunWindow.show() }   // the Terminal install ended and started Calendar Desk again
         let reason = launchReason(arguments: CommandLine.arguments, launchedAsLoginItem: launchedAsLoginItem())
@@ -231,14 +240,31 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         DispatchQueue.global(qos: .utility).async {
             let r = loadEvents(from: from, to: to)
             DispatchQueue.main.async {
-                if let ev = r.events { self.events = ev; self.lastUpdated = Date(); self.source = r.source; if r.problem == nil, r.source == "calendar-app" { self.lastLiveRead = Date() } }
+                if let ev = r.events { self.events = ev; self.loadedRaw = r.raw ?? ev; self.lastUpdated = Date(); self.source = r.source; if r.problem == nil, r.source == "calendar-app" { self.lastLiveRead = Date() } }
                 self.lastError = r.problem
                 self.refusedRefresh = false
-                self.updateTitle()
-                if self.menuOpen { self.rebuild() }   // the open menu shows the new data
+                self.eventsChanged()
+                SettingsWindow.shared.calendarsChanged()   // the list of accounts and calendars may be new
             }
         }
         return true
+    }
+
+    /// The one place that hands the shown events on: after a read and after a tick change (the reminders hook in here).
+    func eventsChanged() {
+        ReminderCenter.shared.update(events: events)   // only ticked calendars remind (REQ-ACC-05)
+        updateTitle()
+        if menuOpen { rebuild() }   // the open menu shows the new data
+    }
+
+    /// A calendar was ticked or unticked in Settings (REQ-ACC-05): the meetings of an unticked calendar leave at once, from the data
+    /// already loaded; a tick asks for a read at once (through the refresh gate and the live guard, like every read).
+    var readRequests = 0   // tests (`--calendars-sim`) count the reads that were asked
+    var simulating = false
+    func calendarTicked(_ on: Bool) {
+        events = applyCalendarChoices(loadedRaw)
+        eventsChanged()
+        if on { readRequests += 1; if !simulating { poll(.setup) } }
     }
 
     var timed: [Event] { events.filter { !$0.allDay } }
@@ -262,9 +288,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         b.title = look.text.isEmpty ? "" : " " + look.text
         b.toolTip = look.tooltip
         b.setAccessibilityLabel(look.spoken)
+        ReminderCenter.shared.decorate(b, usualTitle: look.text)   // the reminder signal, while it runs
     }
 
-    func menuWillOpen(_ menu: NSMenu) { menuOpen = true }
+    func menuWillOpen(_ menu: NSMenu) { menuOpen = true; ReminderCenter.shared.barClicked() }   // a click stops the reminder signal for good (REQ-REM-23)
     func menuDidClose(_ menu: NSMenu) { menuOpen = false }
 
     func menuNeedsUpdate(_ menu: NSMenu) {
@@ -337,6 +364,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 .filter { seen.insert("\($0.uid)|\($0.start)").inserted })
         }
         let shown = MenuFit.plan(lists, budget: menuHeightBudget() - footHeight())
+        // two or more accounts ticked: each row shows its calendar's colour dot and the account's short name (REQ-ACC-07)
+        let ticked = CalendarRegistry.shared.tickedAccounts.map { $0.address }
+        let labels: [String: String] = ticked.count >= 2 ? accountLabels(ticked) : [:]
         for (i, day) in days.enumerated() {
             menu.addItem(headerItem((i == 0 ? "Today" : "Tomorrow") + " · " + dayFmt.string(from: day)))
             let list = lists[i]
@@ -345,19 +375,23 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 let live = !e.allDay && e.start <= now() && e.end > now()
                 let when = e.allDay ? "All day" : rangeFmt.string(from: e.start, to: e.end)
                 let spokenWhen = e.allDay ? "All day" : "\(timeFmt.string(from: e.start)) to \(timeFmt.string(from: e.end))"
-                let text = (live ? "▸ " : "") + "\(when)  \(short(e.title, 44))"
+                let who = labels[e.account]
+                let text = (live ? "▸ " : "") + (who == nil ? "" : "● ") + "\(when)  \(short(e.title, who == nil ? 44 : 34))" + (who.map { "  · \($0)" } ?? "")
                 let m = NSMenuItem(title: text, action: #selector(openEvent(_:)), keyEquivalent: "")   // action = keyboard fallback
                 m.target = self
-                let page = e.pageURL ?? weekViewURL(eid: nil, start: e.start)   // no event id (ICS): just show that day's week
-                m.representedObject = EventLinks(join: e.joinURL, page: page)
+                let page = accountPageURL(e) ?? weekViewURL(eid: nil, start: e.start)   // no event id (ICS): just show that day's week
+                let joinURL = accountJoinURL(e)   // Google Meet carries the meeting's account (REQ-ACC-08)
+                m.representedObject = EventLinks(join: joinURL, page: page)
                 if !e.location.isEmpty && e.joinURL == nil { m.toolTip = e.location }
                 // Row click opens the event in the Calendar app; the Join button (if any) starts the call.
                 m.view = EventRowView(text: text, live: live, hasJoin: e.joinURL != nil, title: e.title,
-                                      spoken: (live ? "Now: " : "") + "\(spokenWhen), \(e.title)" + (e.joinURL != nil ? ", has a call" : ""),
+                                      spoken: (live ? "Now: " : "") + "\(spokenWhen), \(e.title)" + (who.map { ", \(e.calendarName), \($0)" } ?? "") + (e.joinURL != nil ? ", has a call" : ""),
                                       onOpen: { openInCalendarApp(page) },
-                                      onJoin: { if let j = e.joinURL { openJoinURL(j) } })
+                                      onJoin: { if let j = joinURL { openJoinURL(j) } },
+                                      dot: who == nil ? nil : colorFromHex(e.origin.calendarColor).map { NSColor(srgbRed: $0.r, green: $0.g, blue: $0.b, alpha: 1) } ?? .secondaryLabelColor,
+                                      who: who.map { "  · \($0)" })
                 menu.addItem(m)
-                if let url = e.joinURL {   // holding ⌥ turns the row into its Join action (keyboard and VoiceOver users reach Join without the pill)
+                if let url = joinURL {   // holding ⌥ turns the row into its Join action (keyboard and VoiceOver users reach Join without the pill)
                     let alt = NSMenuItem(title: "Join “\(short(e.title, 36))”", action: #selector(joinEvent(_:)), keyEquivalent: "")
                     alt.target = self; alt.representedObject = EventLinks(join: url, page: nil)
                     alt.isAlternate = true; alt.keyEquivalentModifierMask = .option
@@ -383,7 +417,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             }
             menu.addItem(.separator())
         }
-        if let e = current ?? next, let url = e.joinURL {
+        if let e = current ?? next, let url = accountJoinURL(e) {
             let j = NSMenuItem(title: "Join “\(short(e.title, 28))”", action: #selector(joinEvent(_:)), keyEquivalent: "j")
             j.target = self; j.representedObject = EventLinks(join: url, page: nil)
             j.image = symbol("video")

@@ -111,7 +111,7 @@ before=$FAILS
 scan personal-data "$TMP/text.txt" '/Users/[A-Za-z0-9._-]+/|/home/[a-z][A-Za-z0-9._-]+/|C:\\Users\\'
 # emails (examples and noreply addresses are fine)
 tr '\n' '\0' < "$TMP/text.txt" | xargs -0 -r grep -HnIE -e '[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}' 2>/dev/null \
-  | grep -vE '@(example\.(com|org|net)|users\.noreply\.github\.com)|noreply@' > "$TMP/emails.txt" || true
+  | grep -vE '@(example\.(com|org|net)|group\.v\.calendar\.google\.com|users\.noreply\.github\.com)|noreply@' > "$TMP/emails.txt" || true
 if [ -s "$TMP/emails.txt" ]; then
   while IFS= read -r line; do fail personal-data "email address: $(printf '%s' "$line" | cut -c1-140)"; done < "$TMP/emails.txt"
 fi
@@ -251,7 +251,7 @@ while IFS= read -r line; do [ -n "$line" ] && fail docs "$line (docs may quote o
 
 # ---------------------------------------------------------------- utm links (convention: docs/marketing.md)
 before=$FAILS
-UTM_RE='^https?://(manlybeachlabs\.com|x\.com/manlybeachlabs|github\.com/manlybeachlabs/calendar-desk)[^?#]*\?utm_source=calendar-desk&utm_medium=(app|github|release|social|community|newsletter)&utm_campaign=(settings|first_run|menu|readme|release_notes|launch)&utm_content=(website|x|github|whats_new|apps|download)(#[^ ]*)?$'
+UTM_RE='^https?://(manlybeachlabs\.com|x\.com/manlybeachlabs|github\.com/manlybeachlabs/calendar-desk)[^?#]*\?utm_source=calendar-desk&utm_medium=(app|github|release|social|community|newsletter)&utm_campaign=(settings|first_run|menu|readme|release_notes|reminder|launch)&utm_content=(website|x|github|whats_new|apps|download)(#[^ ]*)?$'
 tr '\n' '\0' < "$TMP/text.txt" | xargs -0 -r grep -HoIE -e "https?://[^][:space:])\"'<>\`\\\\]*utm_[^][:space:])\"'<>\`\\\\]*" 2>/dev/null > "$TMP/utm.txt" || true
 while IFS= read -r line; do
   url=${line#*:}; url=${url#*:}; url=$(printf '%s' "$line" | sed -E 's/^[^:]*:(https?:)/\1/')

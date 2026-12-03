@@ -1,0 +1,25 @@
+join 06:30 – 06:55  Bracketed Meet link -> calendar-app https://meet.google.com/xyz-abcd-efg
+join 07:00 – 07:25  Google Meet -> calendar-app https://meet.google.com/abc-defg-hij
+join 07:30 – 07:55  Zoom -> https://us02web.zoom.us/j/81234567890?pwd=abc
+join 08:00 – 08:25  Teams -> https://teams.microsoft.com/l/meetup-join/19%3ameeting_x%40thread.v2/0
+join 08:30 – 08:55  Teams for government -> https://gov.teams.microsoft.us/l/meetup-join/19%3ameeting_y%40thread.v2/0
+join 09:00 – 09:25  Webex -> https://acme.webex.com/meet/room
+join 09:30 – 09:55  Whereby -> https://whereby.com/room
+join 10:00 – 10:25  GoTo meet.goto.com -> https://meet.goto.com/123456789
+join 10:30 – 10:55  GoTo app.goto.com -> https://app.goto.com/meeting/123456789
+join 11:00 – 11:25  GoTo global -> https://global.gotomeeting.com/join/123456789
+join 11:30 – 11:55  GoTo gotomeet.me -> https://gotomeet.me/acme-standup
+join 12:00 – 12:25  Slack huddle -> https://app.slack.com/huddle/T0123ABCD/C0456EFGH
+join 12:30 – 12:55  Jitsi -> https://meet.jit.si/AcmeWeeklyPlanning
+join 13:00 – 13:25  Chime -> https://chime.aws/1234567890
+join 13:30 – 13:55  RingCentral Meetings -> https://meetings.ringcentral.com/j/1234567890
+join 14:00 – 14:25  RingCentral Video -> https://v.ringcentral.com/join/123456789
+join 14:30 – 14:55  BlueJeans -> https://bluejeans.com/123456789/4321
+join 15:00 – 15:25  Discord -> https://discord.gg/AbCd1234
+join 15:30 – 15:55  Discord long invite -> https://discord.com/invite/AbCd1234
+join 16:00 – 16:25  Skype -> https://join.skype.com/AbCdEfGhIjKl
+join 16:30 – 16:55  FaceTime -> https://facetime.apple.com/join#v=1&p=AbCdEf&k=GhIjKl
+join 21:00 – 21:25  Doc then call -> https://meet.jit.si/AcmeRetro
+join 21:30 – 21:55  Zoom with dial-in page first -> https://us02web.zoom.us/j/81234567890
+join 22:00 – 22:25  Zoom webinar registration -> https://zoom.us/webinar/register/WN_AbCdEf
+join 22:30 – 22:55  Teams new domain -> https://teams.cloud.microsoft/meet/1234567890?p=AbCd

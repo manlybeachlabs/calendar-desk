@@ -1,0 +1,27 @@
+TITLE: ⁨Weekly sync …⁩ in 60m
+ICON:calendar-desk
+  Today · Tue, Dec 1
+  ● 10:00 – 10:45  Weekly sync with Acme  · me@example.com   [Join button]
+  ALT: Join “Weekly sync with Acme”   [⌥]
+  ● 11:00 – 11:30  Shared planning  · me@example.com   [Join button]
+  ALT: Join “Shared planning”   [⌥]
+  ● 15:00 – 15:30  Coffee with Lan  · me@example.com
+  ● 16:00 – 16:30  Family call  · me@example.org   [Join button]
+  ALT: Join “Family call”   [⌥]
+  ------
+  Tomorrow · Wed, Dec 2
+    No meetings
+  ------
+  Join “Weekly sync with Acme”   [⌘j]
+  Refresh Now   [⌘r]
+  Open Calendar Desk   [⌘o]
+  Updated 09:00
+  ------
+  Settings & More…   [⌘,]
+  ------
+  Visit Manly Beach Labs
+  Follow Manly Beach Labs on X
+  View Calendar Desk on GitHub
+  ------
+  Quit Calendar Desk   [⌘q]
+SPOKEN:Calendar Desk. Next: Weekly sync with Acme, in 60 minutes

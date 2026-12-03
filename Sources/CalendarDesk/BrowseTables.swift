@@ -58,12 +58,23 @@ enum BrowseTables {
         ]
         for c in calls {
             let u = URL(string: c)!
-            let host = (u.host ?? "").lowercased()
-            out.append("\(c) -> " + (isJoinHost(host) ? "Join button, opens: \(linkRoute(u).rawValue)" : "no Join button"))
+            out.append("\(c) -> " + (isJoinURL(u) ? "Join button, opens: \(linkRoute(u).rawValue)" : "no Join button"))
         }
         out.append("# a Join link is found in this text: " + (findJoinURL(in: "Agenda\nJoin: https://zoom.us/j/55. Notes https://example.com/x") ?? URL(string: "none")!).absoluteString)
         out.append("# first call link wins: " + (findJoinURL(in: "https://example.com https://teams.microsoft.com/l/a https://meet.google.com/b") ?? URL(string: "none")!).absoluteString)
         return out
+    }
+
+    /// `CalendarDesk --join-table`: for each event of the day of NEXTCAL_NOW (from the test calendar), what the Join button says and the
+    /// address it opens, and the document links the event keeps (a document link must never become a Join button).
+    static func joinTable() -> [String] {
+        let day = Calendar.current.startOfDay(for: now())
+        let events = (loadEvents(from: day, to: day.addingTimeInterval(86400)).events ?? []).sorted { $0.start < $1.start }
+        return events.map { e in
+            let join = e.joinURL.map { "Join \(callServiceName($0)) -> \($0.absoluteString)" } ?? "no Join button"
+            let docs = e.links.isEmpty ? "" : " | links: " + e.links.map { $0.url.absoluteString }.joined(separator: ", ")
+            return "\(e.title): \(join)\(docs)"
+        }
     }
 
     /// `CalendarDesk --open-table`: what "open in the Calendar app" does for every state of the machine.

@@ -90,8 +90,12 @@ final class EventRowView: NSView {
     private let onOpen: () -> Void
     private let onJoin: () -> Void
     private var hoveringEvent = false { didSet { needsDisplay = true } }
+    private let text: String, dot: NSColor?, who: String?
 
-    init(text: String, live: Bool, hasJoin: Bool, title: String, spoken: String, onOpen: @escaping () -> Void, onJoin: @escaping () -> Void) {
+    /// `dot` and `who` (two or more accounts ticked, REQ-ACC-07): the calendar's colour dot (the "● " in `text`) and the account's short name (the end of `text`).
+    init(text: String, live: Bool, hasJoin: Bool, title: String, spoken: String, onOpen: @escaping () -> Void, onJoin: @escaping () -> Void,
+         dot: NSColor? = nil, who: String? = nil) {
+        self.text = text; self.dot = dot; self.who = who
         label = PassthroughLabel(labelWithString: text)
         label.font = live ? NSFont.boldSystemFont(ofSize: 13) : NSFont.menuFont(ofSize: 0)
         label.lineBreakMode = .byTruncatingTail
@@ -127,7 +131,7 @@ final class EventRowView: NSView {
     override func draw(_ dirtyRect: NSRect) {
         let on = selected
         let ink: NSColor = on ? .selectedMenuItemTextColor : .labelColor
-        if label.textColor != ink { label.textColor = ink }
+        if dot == nil { if label.textColor != ink { label.textColor = ink } } else { paintLabel(ink) }
         guard on else { return }
         let shape = NSBezierPath(roundedRect: NSRect(x: 5, y: 1, width: max(0, eventAreaMaxX - 5), height: bounds.height - 2), xRadius: 5, yRadius: 5)
         NSColor.selectedContentBackgroundColor.setFill()
@@ -135,6 +139,15 @@ final class EventRowView: NSView {
         if NSWorkspace.shared.accessibilityDisplayShouldIncreaseContrast {
             NSColor.labelColor.withAlphaComponent(0.6).setStroke(); shape.lineWidth = 1; shape.stroke()
         }
+    }
+    /// The text with its calendar dot in the calendar's colour and the account name quieter than the title.
+    private func paintLabel(_ ink: NSColor) {
+        let a = NSMutableAttributedString(string: text, attributes: [.font: label.font as Any, .foregroundColor: ink])
+        let ns = text as NSString
+        let dotRange = ns.range(of: "● ")
+        if let d = dot, dotRange.location != NSNotFound { a.addAttribute(.foregroundColor, value: d, range: NSRange(location: dotRange.location, length: 1)) }
+        if let w = who, text.hasSuffix(w) { a.addAttribute(.foregroundColor, value: ink.withAlphaComponent(0.6), range: NSRange(location: ns.length - (w as NSString).length, length: (w as NSString).length)) }
+        if label.attributedStringValue != a { label.attributedStringValue = a }
     }
     private func track(_ e: NSEvent) { hoveringEvent = convert(e.locationInWindow, from: nil).x < eventAreaMaxX }
     override func mouseEntered(with event: NSEvent) { track(event) }

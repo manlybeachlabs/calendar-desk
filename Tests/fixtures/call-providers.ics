@@ -1,0 +1,291 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//test//EN
+BEGIN:VEVENT
+UID:call-0@test
+DTSTART;TZID=Asia/Ho_Chi_Minh:20261201T070000
+DTEND;TZID=Asia/Ho_Chi_Minh:20261201T072500
+SUMMARY:Google Meet
+DESCRIPTION:https://meet.google.com/abc-defg-hij
+END:VEVENT
+BEGIN:VEVENT
+UID:call-1@test
+DTSTART;TZID=Asia/Ho_Chi_Minh:20261201T073000
+DTEND;TZID=Asia/Ho_Chi_Minh:20261201T075500
+SUMMARY:Zoom
+LOCATION:https://us02web.zoom.us/j/81234567890?pwd=abc
+END:VEVENT
+BEGIN:VEVENT
+UID:call-2@test
+DTSTART;TZID=Asia/Ho_Chi_Minh:20261201T080000
+DTEND;TZID=Asia/Ho_Chi_Minh:20261201T082500
+SUMMARY:Teams
+DESCRIPTION:https://teams.microsoft.com/l/meetup-join/19%3ameeting_x%40thread.v2/0
+END:VEVENT
+BEGIN:VEVENT
+UID:call-3@test
+DTSTART;TZID=Asia/Ho_Chi_Minh:20261201T083000
+DTEND;TZID=Asia/Ho_Chi_Minh:20261201T085500
+SUMMARY:Teams for government
+DESCRIPTION:https://gov.teams.microsoft.us/l/meetup-join/19%3ameeting_y%40thread.v2/0
+END:VEVENT
+BEGIN:VEVENT
+UID:call-4@test
+DTSTART;TZID=Asia/Ho_Chi_Minh:20261201T090000
+DTEND;TZID=Asia/Ho_Chi_Minh:20261201T092500
+SUMMARY:Webex
+LOCATION:https://acme.webex.com/meet/room
+END:VEVENT
+BEGIN:VEVENT
+UID:call-5@test
+DTSTART;TZID=Asia/Ho_Chi_Minh:20261201T093000
+DTEND;TZID=Asia/Ho_Chi_Minh:20261201T095500
+SUMMARY:Whereby
+LOCATION:https://whereby.com/room
+END:VEVENT
+BEGIN:VEVENT
+UID:call-6@test
+DTSTART;TZID=Asia/Ho_Chi_Minh:20261201T100000
+DTEND;TZID=Asia/Ho_Chi_Minh:20261201T102500
+SUMMARY:GoTo meet.goto.com
+DESCRIPTION:https://meet.goto.com/123456789
+END:VEVENT
+BEGIN:VEVENT
+UID:call-7@test
+DTSTART;TZID=Asia/Ho_Chi_Minh:20261201T103000
+DTEND;TZID=Asia/Ho_Chi_Minh:20261201T105500
+SUMMARY:GoTo app.goto.com
+DESCRIPTION:https://app.goto.com/meeting/123456789
+END:VEVENT
+BEGIN:VEVENT
+UID:call-8@test
+DTSTART;TZID=Asia/Ho_Chi_Minh:20261201T110000
+DTEND;TZID=Asia/Ho_Chi_Minh:20261201T112500
+SUMMARY:GoTo global
+DESCRIPTION:https://global.gotomeeting.com/join/123456789
+END:VEVENT
+BEGIN:VEVENT
+UID:call-9@test
+DTSTART;TZID=Asia/Ho_Chi_Minh:20261201T113000
+DTEND;TZID=Asia/Ho_Chi_Minh:20261201T115500
+SUMMARY:GoTo gotomeet.me
+DESCRIPTION:https://gotomeet.me/acme-standup
+END:VEVENT
+BEGIN:VEVENT
+UID:call-10@test
+DTSTART;TZID=Asia/Ho_Chi_Minh:20261201T120000
+DTEND;TZID=Asia/Ho_Chi_Minh:20261201T122500
+SUMMARY:Slack huddle
+DESCRIPTION:https://app.slack.com/huddle/T0123ABCD/C0456EFGH
+END:VEVENT
+BEGIN:VEVENT
+UID:call-11@test
+DTSTART;TZID=Asia/Ho_Chi_Minh:20261201T123000
+DTEND;TZID=Asia/Ho_Chi_Minh:20261201T125500
+SUMMARY:Jitsi
+LOCATION:https://meet.jit.si/AcmeWeeklyPlanning
+END:VEVENT
+BEGIN:VEVENT
+UID:call-12@test
+DTSTART;TZID=Asia/Ho_Chi_Minh:20261201T130000
+DTEND;TZID=Asia/Ho_Chi_Minh:20261201T132500
+SUMMARY:Chime
+DESCRIPTION:https://chime.aws/1234567890
+END:VEVENT
+BEGIN:VEVENT
+UID:call-13@test
+DTSTART;TZID=Asia/Ho_Chi_Minh:20261201T133000
+DTEND;TZID=Asia/Ho_Chi_Minh:20261201T135500
+SUMMARY:RingCentral Meetings
+DESCRIPTION:https://meetings.ringcentral.com/j/1234567890
+END:VEVENT
+BEGIN:VEVENT
+UID:call-14@test
+DTSTART;TZID=Asia/Ho_Chi_Minh:20261201T140000
+DTEND;TZID=Asia/Ho_Chi_Minh:20261201T142500
+SUMMARY:RingCentral Video
+DESCRIPTION:https://v.ringcentral.com/join/123456789
+END:VEVENT
+BEGIN:VEVENT
+UID:call-15@test
+DTSTART;TZID=Asia/Ho_Chi_Minh:20261201T143000
+DTEND;TZID=Asia/Ho_Chi_Minh:20261201T145500
+SUMMARY:BlueJeans
+DESCRIPTION:https://bluejeans.com/123456789/4321
+END:VEVENT
+BEGIN:VEVENT
+UID:call-16@test
+DTSTART;TZID=Asia/Ho_Chi_Minh:20261201T150000
+DTEND;TZID=Asia/Ho_Chi_Minh:20261201T152500
+SUMMARY:Discord
+DESCRIPTION:https://discord.gg/AbCd1234
+END:VEVENT
+BEGIN:VEVENT
+UID:call-17@test
+DTSTART;TZID=Asia/Ho_Chi_Minh:20261201T153000
+DTEND;TZID=Asia/Ho_Chi_Minh:20261201T155500
+SUMMARY:Discord long invite
+DESCRIPTION:https://discord.com/invite/AbCd1234
+END:VEVENT
+BEGIN:VEVENT
+UID:call-18@test
+DTSTART;TZID=Asia/Ho_Chi_Minh:20261201T160000
+DTEND;TZID=Asia/Ho_Chi_Minh:20261201T162500
+SUMMARY:Skype
+DESCRIPTION:https://join.skype.com/AbCdEfGhIjKl
+END:VEVENT
+BEGIN:VEVENT
+UID:call-19@test
+DTSTART;TZID=Asia/Ho_Chi_Minh:20261201T163000
+DTEND;TZID=Asia/Ho_Chi_Minh:20261201T165500
+SUMMARY:FaceTime
+DESCRIPTION:https://facetime.apple.com/join#v=1&p=AbCdEf&k=GhIjKl
+END:VEVENT
+BEGIN:VEVENT
+UID:call-20@test
+DTSTART;TZID=Asia/Ho_Chi_Minh:20261201T170000
+DTEND;TZID=Asia/Ho_Chi_Minh:20261201T172500
+SUMMARY:Doc review
+DESCRIPTION:https://docs.google.com/document/d/1AbC/edit
+END:VEVENT
+BEGIN:VEVENT
+UID:call-21@test
+DTSTART;TZID=Asia/Ho_Chi_Minh:20261201T173000
+DTEND;TZID=Asia/Ho_Chi_Minh:20261201T175500
+SUMMARY:Figma crit
+DESCRIPTION:https://www.figma.com/file/AbC123/Design
+END:VEVENT
+BEGIN:VEVENT
+UID:call-22@test
+DTSTART;TZID=Asia/Ho_Chi_Minh:20261201T180000
+DTEND;TZID=Asia/Ho_Chi_Minh:20261201T182500
+SUMMARY:Notion notes
+DESCRIPTION:https://www.notion.so/acme/Weekly-notes-0123
+END:VEVENT
+BEGIN:VEVENT
+UID:call-23@test
+DTSTART;TZID=Asia/Ho_Chi_Minh:20261201T183000
+DTEND;TZID=Asia/Ho_Chi_Minh:20261201T185500
+SUMMARY:Slack channel
+DESCRIPTION:https://app.slack.com/client/T0123ABCD/C0456EFGH
+END:VEVENT
+BEGIN:VEVENT
+UID:call-24@test
+DTSTART;TZID=Asia/Ho_Chi_Minh:20261201T190000
+DTEND;TZID=Asia/Ho_Chi_Minh:20261201T192500
+SUMMARY:Zoom recording
+DESCRIPTION:https://zoom.us/rec/share/AbCdEf
+END:VEVENT
+BEGIN:VEVENT
+UID:call-25@test
+DTSTART;TZID=Asia/Ho_Chi_Minh:20261201T193000
+DTEND;TZID=Asia/Ho_Chi_Minh:20261201T195500
+SUMMARY:GoTo dashboard
+DESCRIPTION:https://app.goto.com/dashboard
+END:VEVENT
+BEGIN:VEVENT
+UID:call-26@test
+DTSTART;TZID=Asia/Ho_Chi_Minh:20261201T200000
+DTEND;TZID=Asia/Ho_Chi_Minh:20261201T202500
+SUMMARY:BlueJeans pricing
+DESCRIPTION:https://www.bluejeans.com/pricing
+END:VEVENT
+BEGIN:VEVENT
+UID:call-27@test
+DTSTART;TZID=Asia/Ho_Chi_Minh:20261201T203000
+DTEND;TZID=Asia/Ho_Chi_Minh:20261201T205500
+SUMMARY:Discord channel
+DESCRIPTION:https://discord.com/channels/123/456
+END:VEVENT
+BEGIN:VEVENT
+UID:call-28@test
+DTSTART;TZID=Asia/Ho_Chi_Minh:20261201T210000
+DTEND;TZID=Asia/Ho_Chi_Minh:20261201T212500
+SUMMARY:Doc then call
+DESCRIPTION:Notes https://docs.google.com/document/d/1XyZ/edit then join https://meet.jit.si/AcmeRetro
+END:VEVENT
+BEGIN:VEVENT
+UID:call-29@test
+DTSTART;TZID=Asia/Ho_Chi_Minh:20261201T213000
+DTEND;TZID=Asia/Ho_Chi_Minh:20261201T215500
+SUMMARY:Zoom with dial-in page first
+DESCRIPTION:Find your local number: https://us02web.zoom.us/u/kAbCdE\nJoin: https://us02web.zoom.us/j/81234567890
+END:VEVENT
+BEGIN:VEVENT
+UID:call-30@test
+DTSTART;TZID=Asia/Ho_Chi_Minh:20261201T220000
+DTEND;TZID=Asia/Ho_Chi_Minh:20261201T222500
+SUMMARY:Zoom webinar registration
+DESCRIPTION:https://zoom.us/webinar/register/WN_AbCdEf
+END:VEVENT
+BEGIN:VEVENT
+UID:call-31@test
+DTSTART;TZID=Asia/Ho_Chi_Minh:20261201T223000
+DTEND;TZID=Asia/Ho_Chi_Minh:20261201T225500
+SUMMARY:Teams new domain
+DESCRIPTION:https://teams.cloud.microsoft/meet/1234567890?p=AbCd
+END:VEVENT
+BEGIN:VEVENT
+UID:call-32@test
+DTSTART;TZID=Asia/Ho_Chi_Minh:20261201T230000
+DTEND;TZID=Asia/Ho_Chi_Minh:20261201T232500
+SUMMARY:Teams file (not a call)
+DESCRIPTION:https://teams.microsoft.com/l/file/ABC123?tenantId=x
+END:VEVENT
+BEGIN:VEVENT
+UID:call-33@test
+DTSTART;TZID=Asia/Ho_Chi_Minh:20261201T233000
+DTEND;TZID=Asia/Ho_Chi_Minh:20261201T235500
+SUMMARY:Webex help (not a call)
+DESCRIPTION:https://help.webex.com/en-us/article/abc
+END:VEVENT
+BEGIN:VEVENT
+UID:call-34@test
+DTSTART;TZID=Asia/Ho_Chi_Minh:20261201T063000
+DTEND;TZID=Asia/Ho_Chi_Minh:20261201T065500
+SUMMARY:Bracketed Meet link
+DESCRIPTION:Call: [https://meet.google.com/xyz-abcd-efg]
+END:VEVENT
+BEGIN:VEVENT
+UID:call-35@test
+DTSTART;TZID=Asia/Ho_Chi_Minh:20261201T050000
+DTEND;TZID=Asia/Ho_Chi_Minh:20261201T050400
+SUMMARY:Teams from the address bar
+DESCRIPTION:https://teams.microsoft.com/_#/l/meetup-join/19:meeting_x@thread.v2/0
+END:VEVENT
+BEGIN:VEVENT
+UID:call-36@test
+DTSTART;TZID=Asia/Ho_Chi_Minh:20261201T050500
+DTEND;TZID=Asia/Ho_Chi_Minh:20261201T050900
+SUMMARY:Teams launcher
+DESCRIPTION:https://teams.microsoft.com/dl/launcher/launcher.html?url=%2F_%23%2Fl%2Fmeetup-join%2F19%3Ameeting_x&type=meetup-join
+END:VEVENT
+BEGIN:VEVENT
+UID:call-37@test
+DTSTART;TZID=Asia/Ho_Chi_Minh:20261201T051000
+DTEND;TZID=Asia/Ho_Chi_Minh:20261201T051400
+SUMMARY:Teams new client meeting
+DESCRIPTION:https://teams.microsoft.com/v2/?meetingjoin=true#/l/meetup-join/19:meeting_x@thread.v2/0
+END:VEVENT
+BEGIN:VEVENT
+UID:call-38@test
+DTSTART;TZID=Asia/Ho_Chi_Minh:20261201T051500
+DTEND;TZID=Asia/Ho_Chi_Minh:20261201T051900
+SUMMARY:Teams new client chat (not a call)
+DESCRIPTION:https://teams.microsoft.com/v2/#/conversations/19:abc
+END:VEVENT
+BEGIN:VEVENT
+UID:call-39@test
+DTSTART;TZID=Asia/Ho_Chi_Minh:20261201T052000
+DTEND;TZID=Asia/Ho_Chi_Minh:20261201T052400
+SUMMARY:GoTo www join
+DESCRIPTION:https://www.gotomeeting.com/join/123456789
+END:VEVENT
+BEGIN:VEVENT
+UID:call-40@test
+DTSTART;TZID=Asia/Ho_Chi_Minh:20261201T052500
+DTEND;TZID=Asia/Ho_Chi_Minh:20261201T052900
+SUMMARY:Zoom Docs (not a call)
+DESCRIPTION:https://docs.zoom.us/doc/AbCdEf
+END:VEVENT
+END:VCALENDAR

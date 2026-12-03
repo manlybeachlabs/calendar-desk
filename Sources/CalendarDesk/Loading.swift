@@ -7,6 +7,7 @@ func makeProviders() -> [EventProvider] {
     var p: [EventProvider] = []
     let env = ProcessInfo.processInfo.environment
     let fakeLive = !(env["NEXTCAL_FAKE_HTTP_STATUS"] ?? "").isEmpty
+    if let fake = FakeAccounts.calendars { return [FakeICSFilesProvider(calendars: fake)] }   // NEXTCAL_ICS_FILES: fake accounts only (REQ-ACC-12)
     // Live updates switched off in Settings: Google is never called, whatever else is set up
     if env["NEXTCAL_ICS_FILE"] == nil, LiveSetting.isOn, calendarProfileDir() != nil || fakeLive { p.append(BrowserSessionProvider()) }
     if let s = Config.icsSource() { p.append(ICSProvider(source: s)) }
@@ -14,7 +15,8 @@ func makeProviders() -> [EventProvider] {
 }
 
 /// `errors` and `problem` are plain sentences (see `Plain`); technical detail has gone to manly-calendar.log.
-struct LoadResult { var events: [Event]?; var source: String?; var errors: [String]; var problem: String? = nil }
+/// `raw`: what was read (declined copies and every ticked calendar), so a tick change can filter again without a read (REQ-ACC-05).
+struct LoadResult { var events: [Event]?; var source: String?; var errors: [String]; var problem: String? = nil; var raw: [Event]? = nil }
 
 func loadEvents(from: Date, to: Date) -> LoadResult {
     let providers = makeProviders()
@@ -30,9 +32,10 @@ func loadEvents(from: Date, to: Date) -> LoadResult {
             continue
         }
         do {
-            let events = mergeEvents([try p.fetch(from: from, to: to)])
+            let raw = try p.fetch(from: from, to: to)
+            let events = applyCalendarChoices(raw)
             if live { guardState.recordSuccess(); LiveGuardStore.save(guardState) }
-            return LoadResult(events: events, source: p.name, errors: errors, problem: liveNote)
+            return LoadResult(events: events, source: p.name, errors: errors, problem: liveNote, raw: raw)
         } catch {
             var detail = "\(p.name): \(safeErrorText(error, hiding: (p as? ICSProvider)?.source))"
             if let ics = p as? ICSProvider, !ics.source.lowercased().hasPrefix("http"), !ics.source.lowercased().hasPrefix("webcal") { detail += " [\(ics.source)]" }   // a local file may be named; the private web address never is

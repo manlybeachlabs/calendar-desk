@@ -141,13 +141,41 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
     private var loginBox = NSButton(checkboxWithTitle: SettingsText.openAtLoginToggle, target: nil, action: nil)
     private var liveBox = NSButton(checkboxWithTitle: SettingsText.liveToggle, target: nil, action: nil)
     private var result = NSTextField(wrappingLabelWithString: "")
+    private var reminderPane = ReminderSettingsPane()   // the Reminders section (ReminderSettings.swift)
+    private var reminderSection: NSView?
     private var approvalRow = NSStackView()   // "macOS needs your OK…" and the Open Login Items button; shown only while approval is needed
 
     static func show() { shared.show() }
 
+    enum Section { case reminders }
+    /// Opens Settings & More at a section (the Settings button of the full-screen reminder): the window comes to the front, the section
+    /// is tinted for a moment (held 0.5 s, then fading over 1 s; with Reduce Motion a steady tint for 1.5 s), and the "Cover the screen" checkbox has the focus.
+    static func show(section: Section) { shared.show(); shared.highlight(section) }
+
+    private func highlight(_ section: Section) {
+        guard let w = window, let target = reminderSection else { return }
+        w.contentView?.layoutSubtreeIfNeeded()
+        // Inside the section (not a sibling of the page's stack, which `say` finds as the content view's first subview), sized with it.
+        let tint = NSView(frame: target.bounds.insetBy(dx: -10, dy: -8))
+        tint.autoresizingMask = [.width, .height]
+        tint.wantsLayer = true
+        tint.layer?.cornerRadius = 10
+        tint.layer?.backgroundColor = NSColor.controlAccentColor.withAlphaComponent(0.16).cgColor
+        target.addSubview(tint, positioned: .below, relativeTo: nil)
+        _ = w.makeFirstResponder(reminderPane.coverCheckbox)   // takes the focus when the Mac allows keyboard focus on checkboxes (Keyboard navigation on)
+        if NSWorkspace.shared.accessibilityDisplayShouldReduceMotion {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { tint.removeFromSuperview() }
+        } else {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {   // seen first, then fades
+                NSAnimationContext.runAnimationGroup({ c in c.duration = 1.0; tint.animator().alphaValue = 0 }, completionHandler: { tint.removeFromSuperview() })
+            }
+        }
+    }
+
     /// Tests (`--clipping`): builds the page and measures every text with each possible result line.
     func clippingReport() -> [String] {
         let w = build(); var out: [String] = []
+        reminderSection?.isHidden = true   // the page's own text is measured here; the Reminders section is measured by `--clipping reminders`
         for (i, text) in ([""] + SettingsText.resultStrings()).enumerated() {
             result.stringValue = text; result.isHidden = text.isEmpty
             guard let stack = w.contentView?.subviews.first else { continue }
@@ -162,8 +190,12 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
         loginBox.state = LoginItem.isEnabled ? .on : .off   // off unless the user switched it on; never "mixed"
         approvalRow.isHidden = !LoginItem.needsApproval
         liveBox.state = LiveSetting.isOn ? .on : .off
+        reminderPane.show(ReminderSettingsStore.load())
         result.stringValue = ""; result.isHidden = true
         say("")   // the window fits what is shown (the approval note may be there)
+        CalendarsSection.shared.reload()
+        calendarsChanged(reloadList: false)
+        CalendarsSection.shared.askListRead()   // the lists are read again when Settings opens (REQ-ACC-02)
         window?.center()
         (window as? AppWindow)?.presentInFront()
         window?.makeFirstResponder(nil)   // nothing highlighted on opening
@@ -230,6 +262,8 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
         settings.orientation = .vertical; settings.alignment = .leading; settings.spacing = 8
         settings.setCustomSpacing(2, after: liveBox); settings.setCustomSpacing(12, after: helpRow)
 
+        reminderSection = reminderPane.view()   // its own words and budget: `--settings-text reminders`, `--clipping reminders`
+
         // Made by Manly Beach Labs
         let more = label(SettingsText.moreTools, size: 12, color: .secondaryLabelColor); more.alignment = .left
         let urls = [BrandLinks.settingsWebsite, BrandLinks.settingsX, BrandLinks.settingsGitHub]
@@ -240,11 +274,14 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
 
         // No footer: the owner removed the "Not affiliated with Google." line and the Uninstall link from this page
         // (uninstalling: quit, then drag Calendar Desk to the Trash; docs/install.md).
-        let stack = NSStackView(views: [header, rule(), settings, rule(), made])
+        let cal = CalendarsSection.shared   // hidden until an account is known (REQ-ACC-03)
+        if cal.block.superview != nil { cal.block.removeFromSuperview(); cal.rule.removeFromSuperview() }
+        let stack = NSStackView(views: [header, rule(), settings, rule(), reminderSection ?? NSView(), rule(), cal.block, cal.rule, made])
         stack.orientation = .vertical; stack.alignment = .leading; stack.spacing = 14
         stack.edgeInsets = NSEdgeInsets(top: 24, left: 28, bottom: 24, right: 28)
         stack.translatesAutoresizingMaskIntoConstraints = false
-        for v in stack.arrangedSubviews where v is NSBox { v.widthAnchor.constraint(equalTo: stack.widthAnchor, constant: -56).isActive = true }
+        for v in stack.arrangedSubviews where v is NSBox && v !== cal.rule { v.widthAnchor.constraint(equalTo: stack.widthAnchor, constant: -56).isActive = true }
+        cal.rule.widthAnchor.constraint(equalToConstant: 404).isActive = true
 
         let w = AppWindow(contentRect: NSRect(x: 0, y: 0, width: 460, height: 400), styleMask: [.titled, .closable, .miniaturizable], backing: .buffered, defer: false)
         w.title = "Settings & More"
@@ -261,6 +298,16 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
         w.setContentSize(NSSize(width: 460, height: stack.fittingSize.height))
         return w
     }
+
+    /// The accounts or calendars changed (a read ended, a section was folded): build the section again and fit the window to it.
+    func calendarsChanged(reloadList: Bool = true) {
+        if reloadList { CalendarsSection.shared.reload() }
+        guard window != nil else { return }
+        say(result.stringValue)
+    }
+
+    /// The window came back to the front: read the lists again (at most once a minute).
+    func windowDidBecomeKey(_ notification: Notification) { CalendarsSection.shared.askListRead() }
 
     private func say(_ text: String) {
         result.stringValue = text; result.isHidden = text.isEmpty

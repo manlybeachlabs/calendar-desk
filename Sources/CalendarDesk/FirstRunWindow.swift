@@ -91,6 +91,8 @@ final class FirstRunWindow: NSObject, NSWindowDelegate {
     private var primary: NSButton = AccentButton(title: "", target: nil, action: nil)
     private var note = NSTextField(wrappingLabelWithString: "")
     private var noteRow = NSStackView()
+    private var noteArea = NSStackView()   // the quiet lines under the button: the note (with its spinner) and the password explanation
+    private var whyLabel = NSTextField(wrappingLabelWithString: "")
     private var madeLink: LinkButton?
     private var spinner = NSProgressIndicator()
     private var mainStack = NSStackView()
@@ -199,6 +201,11 @@ final class FirstRunWindow: NSObject, NSWindowDelegate {
         if missing, SetupRunner.shared.running { stage = .installing; installItems = SetupRunner.shared.state.items }
         else if missing, let reason = pendingFailure, stage == .install { stage = .installFailed; failureReason = reason }
         pendingFailure = nil
+        // Developer only (evidence pictures): NEXTCAL_FAKE_WELCOME=install | installFailed:<reason> opens the window at that stage with no installer run.
+        if missing, stage == .install, let f = ProcessInfo.processInfo.environment["NEXTCAL_FAKE_WELCOME"] {   // only over the install stage (never over moveFirst or a running setup)
+            let parts = f.split(separator: ":", maxSplits: 1).map(String.init)
+            if let st = WelcomeStage(rawValue: parts[0]), st == .install || st == .installFailed { stage = st; failureReason = parts.count > 1 ? parts[1] : nil }
+        }
         if stage == .done { FirstRun.markDone() }
         if stage == .waiting { sawInstaller = true; installItems = Requirements.missing() } else { sawInstaller = false }
         render()
@@ -248,17 +255,22 @@ final class FirstRunWindow: NSObject, NSWindowDelegate {
         note.preferredMaxLayoutWidth = 380; note.isSelectable = false
         note.setAccessibilityIdentifier("note-text")
         noteRow = NSStackView(views: [spinner, note]); noteRow.orientation = .horizontal; noteRow.spacing = 6; noteRow.alignment = .centerY
-        noteRow.setAccessibilityIdentifier("note")
+        noteRow.setAccessibilityIdentifier("note-row")
+
+        whyLabel.alignment = .center; whyLabel.preferredMaxLayoutWidth = 380; whyLabel.isSelectable = false
+        whyLabel.font = .systemFont(ofSize: 11); whyLabel.textColor = .secondaryLabelColor; whyLabel.setAccessibilityIdentifier("why")
+        noteArea = NSStackView(views: [noteRow, whyLabel]); noteArea.orientation = .vertical; noteArea.alignment = .centerX; noteArea.spacing = 6
+        noteArea.setAccessibilityIdentifier("note")
 
         let made = LinkButton(title: "Made by \(Brand.name)", url: BrandLinks.firstRunWebsite, id: "made", size: 11, quiet: true)
         madeLink = made
 
         buildInstallingView()
-        let stack = NSStackView(views: [iconView, titleLabel, lineLabel, primary, noteRow, tileRow, smallLabel, installingView, made])
+        let stack = NSStackView(views: [iconView, titleLabel, lineLabel, primary, noteArea, tileRow, smallLabel, installingView, made])
         mainStack = stack
         stack.orientation = .vertical; stack.alignment = .centerX; stack.spacing = 10
         stack.setCustomSpacing(12, after: iconView); stack.setCustomSpacing(4, after: titleLabel); stack.setCustomSpacing(20, after: lineLabel)
-        stack.setCustomSpacing(6, after: primary); stack.setCustomSpacing(20, after: noteRow)
+        stack.setCustomSpacing(6, after: primary); stack.setCustomSpacing(20, after: noteArea)
         stack.setCustomSpacing(12, after: tileRow); stack.setCustomSpacing(16, after: smallLabel)
         stack.edgeInsets = NSEdgeInsets(top: 24, left: 28, bottom: 20, right: 28)
         stack.translatesAutoresizingMaskIntoConstraints = false
@@ -293,7 +305,7 @@ final class FirstRunWindow: NSObject, NSWindowDelegate {
 
     /// One tile: a 32 pt coloured rounded square with a symbol drawn by us (never a real logo), the tool's name and a one-line caption.
     /// `installed`: a green tick at its top-right corner. `dim`: not reached yet (half transparent).
-    private func tileView(_ r: Requirement, installed: Bool, dim: Bool) -> NSView {
+    private func tileView(_ r: Requirement, installed: Bool, dim: Bool, caption: Bool = true) -> NSView {
         let square = NSView(); square.wantsLayer = true
         square.layer?.backgroundColor = r.tileColor.cgColor; square.layer?.cornerRadius = 8
         square.translatesAutoresizingMaskIntoConstraints = false
@@ -317,6 +329,7 @@ final class FirstRunWindow: NSObject, NSWindowDelegate {
         name.heightAnchor.constraint(equalToConstant: 28).isActive = true   // room for two lines in every tile, so the row lines up
         cap.setContentCompressionResistancePriority(.required, for: .vertical)
         name.setContentCompressionResistancePriority(.required, for: .vertical)
+        cap.isHidden = !caption
         let v = NSStackView(views: [square, name, cap]); v.orientation = .vertical; v.alignment = .centerX; v.spacing = 2
         v.setCustomSpacing(6, after: square)
         v.widthAnchor.constraint(equalToConstant: 112).isActive = true
@@ -341,7 +354,7 @@ final class FirstRunWindow: NSObject, NSWindowDelegate {
             let installed = stage == .waiting && !missing.contains(r)
             let reached = i <= (current ?? 0)
             let dim = stage == .waiting && !installed && !reached
-            tileRow.addArrangedSubview(tileView(r, installed: installed, dim: dim))
+            tileRow.addArrangedSubview(tileView(r, installed: installed, dim: dim, caption: look.tileCaptions))
         }
         tileRow.isHidden = look.tiles.isEmpty
         smallLabel.stringValue = look.smallPrint ?? ""; smallLabel.isHidden = look.smallPrint == nil
@@ -353,7 +366,9 @@ final class FirstRunWindow: NSObject, NSWindowDelegate {
         lineLabel.textColor = stage == .done ? .labelColor : .secondaryLabelColor
         if look.busy && errorText == nil { spinner.startAnimation(nil) } else { spinner.stopAnimation(nil) }
         noteRow.isHidden = note.stringValue.isEmpty
-        mainStack.setCustomSpacing(noteRow.isHidden ? 12 : 6, after: primary)
+        whyLabel.stringValue = look.why ?? ""; whyLabel.isHidden = look.why == nil
+        noteArea.isHidden = noteRow.isHidden && whyLabel.isHidden
+        mainStack.setCustomSpacing(noteArea.isHidden ? 12 : 6, after: primary)
         if stage == .installing {
             renderInstalling(force: true)
             if paneTimer == nil { paneTimer = Timer.scheduledTimer(withTimeInterval: 0.25, repeats: true) { [weak self] _ in self?.renderInstalling() } }

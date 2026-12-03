@@ -1,0 +1,66 @@
+plan: 1 events, settings lead=2 animate=on cover=on mic=on sound=No sound
+09:00:00 settings cover=on sound=Glass
+    settings saved and read back: lead=2 animate=on cover=on mic=on sound=Glass
+    notice: -
+    bar: none (usual title)   full: -
+    sound: -   next: 09:57:00 read
+09:57:00
+    notice: -
+    bar: none (usual title)   full: -
+    sound: -   next: 09:58:00 lead
+09:57:00 display-sleep
+    notice: -
+    bar: none (usual title)   full: -
+    sound: -   next: 09:58:00 lead
+09:58:00
+    notice: -
+    bar: none (usual title)   full: -
+    sound: -   next: 09:59:00 countdown
+10:00:00
+    notice: -
+    bar: nowBreathing "Design review · now"   full: -
+    sound: -   next: 10:01:00 started 1 min
+    why: red shown: Design review (minute 0)
+10:00:30
+    notice: -
+    bar: nowBreathing "Design review · now"   full: -
+    sound: -   next: 10:01:00 started 1 min
+10:00:30 display-wake
+    notice: -
+    bar: nowBreathing "Design review · now"   full: STARTING NOW: return=Join Google Meet Design review; esc=Dismiss, s=Snooze 1 minute
+    sound: -   next: 10:01:00 started 1 min
+    why: full shown: Design review (after wake or launch, started 30 s ago)
+10:00:40
+    notice: -
+    bar: nowBreathing "Design review · now"   full: STARTING NOW: return=Join Google Meet Design review; esc=Dismiss, s=Snooze 1 minute
+    sound: -   next: 10:01:00 started 1 min
+== woken at 10:03: notice only, no card
+plan: 1 events, settings lead=2 animate=on cover=on mic=on sound=No sound
+09:00:00 settings cover=on sound=Glass
+    settings saved and read back: lead=2 animate=on cover=on mic=on sound=Glass
+    notice: -
+    bar: none (usual title)   full: -
+    sound: -   next: 09:57:00 read
+09:57:00
+    notice: -
+    bar: none (usual title)   full: -
+    sound: -   next: 09:58:00 lead
+09:57:00 lock
+    notice: -
+    bar: none (usual title)   full: -
+    sound: -   next: 09:58:00 lead
+10:00:00
+    notice: -
+    bar: nowBreathing "Design review · now"   full: -
+    sound: -   next: 10:01:00 started 1 min
+    why: red shown: Design review (minute 0)
+10:03:00
+    notice: -
+    bar: nowSteady "Design review · now"   full: -
+    sound: -   next: 10:04:00 countdown
+10:03:00 unlock@10:03:00
+    notice: Design review (10:00 – 10:30) "started 3 min ago" [Join Google Meet]   [Dismiss]
+    bar: nowSteady "Design review · now"   full: -
+    sound: Glass   next: 10:04:00 countdown
+    why: no full screen for Design review: started 3 min ago (over 2)
+    why: notice shown: Design review (after wake or launch, started 3 min ago)

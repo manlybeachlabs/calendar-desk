@@ -1,0 +1,55 @@
+== 10:29 while the 10:00 meetings run: the signal names the 10:30 one
+plan: 7 events, settings lead=2 animate=on cover=on mic=on sound=No sound
+09:00:00 settings cover=off
+    settings saved and read back: lead=2 animate=on cover=off mic=on sound=No sound
+    notice: -
+    bar: none (usual title)   full: -
+    sound: -   next: 09:57:00 read
+10:27:00
+    notice: -
+    bar: none (usual title)   full: -
+    sound: -   next: 10:28:00 lead
+10:29:00
+    notice: Coffee with Lan (10:30 – 11:00) "in 1 min" [Open Event, No call link]   [Dismiss]
+    bar: glow "Coffee with Lan in 1m"   full: -
+    sound: -   next: 10:29:15 read
+    why: notice shown: Coffee with Lan (after wake or launch, lead mark passed)
+    why: glow shown: Coffee with Lan (minute 1)
+10:30:00
+    notice: Coffee with Lan (10:30 – 11:00) "now" [Open Event, No call link]   [Dismiss]
+    bar: nowBreathing "Coffee with Lan · now"   full: -
+    sound: -   next: 10:31:00 started 1 min
+    why: red shown: Coffee with Lan (minute 0)
+== two at 10:00: Title +1 · now; one click stops both
+plan: 7 events, settings lead=2 animate=on cover=on mic=on sound=No sound
+09:00:00 settings cover=off
+    settings saved and read back: lead=2 animate=on cover=off mic=on sound=No sound
+    notice: -
+    bar: none (usual title)   full: -
+    sound: -   next: 09:57:00 read
+09:59:00
+    notice: Design review (10:00 – 10:30) "in 1 min" [Join Google Meet] | Weekly sync with Acme (10:00 – 11:00) "in 1 min" [Join Zoom]   [Dismiss All]
+    bar: glow "Design review +1 in 1m"   full: -
+    sound: -   next: 09:59:15 read
+    why: notice shown: Design review (after wake or launch, lead mark passed)
+    why: notice shown: Weekly sync with Acme (after wake or launch, lead mark passed)
+    why: glow shown: Design review (minute 1)
+    why: glow shown: Weekly sync with Acme (minute 1)
+10:00:00
+    notice: Design review (10:00 – 10:30) "now" [Join Google Meet] | Weekly sync with Acme (10:00 – 11:00) "now" [Join Zoom]   [Dismiss All]
+    bar: nowBreathing "Design review +1 · now"   full: -
+    sound: -   next: 10:01:00 started 1 min
+    why: red shown: Design review (minute 0)
+    why: red shown: Weekly sync with Acme (minute 0)
+10:00:05
+    notice: Design review (10:00 – 10:30) "now" [Join Google Meet] | Weekly sync with Acme (10:00 – 11:00) "now" [Join Zoom]   [Dismiss All]
+    bar: nowBreathing "Design review +1 · now"   full: -
+    sound: -   next: 10:01:00 started 1 min
+10:00:05 click-bar@10:00:05
+    notice: Design review (10:00 – 10:30) "now" [Join Google Meet] | Weekly sync with Acme (10:00 – 11:00) "now" [Join Zoom]   [Dismiss All]
+    bar: none (usual title)   full: -
+    sound: -   next: 10:01:00 started 1 min
+10:00:10
+    notice: Design review (10:00 – 10:30) "now" [Join Google Meet] | Weekly sync with Acme (10:00 – 11:00) "now" [Join Zoom]   [Dismiss All]
+    bar: none (usual title)   full: -
+    sound: -   next: 10:01:00 started 1 min

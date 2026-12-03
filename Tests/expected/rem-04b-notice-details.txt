@@ -1,0 +1,22 @@
+plan: 7 events, settings lead=2 animate=on cover=on mic=on sound=No sound
+09:00:00 settings cover=off
+    settings saved and read back: lead=2 animate=on cover=off mic=on sound=No sound
+    notice: -
+    bar: none (usual title)   full: -
+    sound: -   next: 09:57:00 read
+09:58:00
+    notice: Design review (10:00 – 10:30) "in 2 min" [Join Google Meet] | Weekly sync with Acme (10:00 – 11:00) "in 2 min" [Join Zoom]   [Dismiss All]
+    bar: none (usual title)   full: -
+    sound: -   next: 09:59:00 countdown
+    why: notice shown: Design review (lead mark)
+    why: notice shown: Weekly sync with Acme (lead mark)
+09:58:00 notice details 1
+    opens: calendar-app https://calendar.google.com/calendar/u/0/r/week/2026/12/1
+    the notice stays (details are not acted on)
+    notice: Design review (10:00 – 10:30) "in 2 min" [Join Google Meet] | Weekly sync with Acme (10:00 – 11:00) "in 2 min" [Join Zoom]   [Dismiss All]
+    bar: none (usual title)   full: -
+    sound: -   next: 09:59:00 countdown
+09:58:30
+    notice: Design review (10:00 – 10:30) "in 2 min" [Join Google Meet] | Weekly sync with Acme (10:00 – 11:00) "in 2 min" [Join Zoom]   [Dismiss All]
+    bar: none (usual title)   full: -
+    sound: -   next: 09:59:00 countdown

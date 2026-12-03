@@ -1,0 +1,9 @@
+09:00:00 settings cover=on
+09:57:30
+09:58:00
+    log: reminder notice c2b54f98 mark=2026-12-01T02:58:00.000Z shown=2026-12-01T02:58:00.000Z late=0.0s
+09:59:00
+    log: reminder glow c2b54f98 mark=2026-12-01T02:59:00.000Z shown=2026-12-01T02:59:00.000Z late=0.0s
+10:00:00
+    log: reminder full c2b54f98 mark=2026-12-01T03:00:00.000Z shown=2026-12-01T03:00:00.000Z late=0.0s
+    log: reminder red c2b54f98 mark=2026-12-01T03:00:00.000Z shown=2026-12-01T03:00:00.000Z late=0.0s

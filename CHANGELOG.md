@@ -1,5 +1,17 @@
 # Changelog
 
+## Unreleased
+
+- **Several calendars and accounts.** Settings & More has a **Calendars and Accounts** section: each Google account signed in to the Calendar window (its address and "Signed in"), and under it every calendar with a tick, its colour dot and its name. A ticked calendar shows in the menu bar and reminds; an unticked one is not read, and its meetings leave the menu at once. Holidays and birthdays start unticked, the rest follow Google's own tick the first time; later changes in Google do not override your choice. The ticks are kept in `calendars.json` (an account that signs out keeps its ticks for 30 days). Calendar Desk never writes to Google.
+- **One list for all accounts.** With two or more accounts ticked, each menu row shows the calendar's colour dot and the account's short name after the time (the full address when two accounts share it); with one account the menu is as before. A meeting that is on two accounts shows once, with the account that accepted it (then tentative, then not answered; the organizer's on a tie; declined never).
+- **Links carry the account.** The event page and a Google Meet Join add `authuser=<address>` (never an account number), so a call opens in the account it belongs to. **Add Google Account…** opens Google's own sign-in in the Calendar window.
+- **Reading other accounts is unverified.** The live read of a second account follows the plan but was not tried against Google (it needs a sign-in); if Google does not answer for it, the app shows one account as before. Developers: `NEXTCAL_ICS_FILES="path|Calendar|address|#rrggbb[|id];..."` loads fake accounts, and `--accounts-discover`, `--calendar-choices`, `--calendars-sim` and `--add-account-route` print what the app decides.
+- **Meeting reminders.** A small notice appears in the top-right corner before each meeting (2 minutes by default; off, when it starts, 1, 5 or 10 minutes in **Settings & More > Reminders**). Rows have **Join** (with the call service) or **Open Event**, and **Dismiss** / **Dismiss All**; Dismiss ends every reminder for that meeting, also after a relaunch. It is Calendar Desk's own window, so it shows during Focus and Do Not Disturb and needs no notification permission.
+- **Menu bar signal.** One minute before a meeting the menu bar item glows softly; at the start it turns red and says "Title · now". A click on the menu bar item stops it for good. It works with the notice off, and respects Reduce Motion.
+- **Cover the screen (optional).** At the start of a meeting a full-screen reminder blurs and dims every screen and shows a large card with Join (Return), Dismiss (Esc) and Snooze 1 minute (S). Not while your microphone is in use, unless you untick that.
+- **On time, also after sleep.** Reminders fire within seconds of their mark; after a wake or unlock, or at launch, a meeting that started under 10 minutes ago still gets its notice (full screen only within 2 minutes of the start). Cancelled, moved, declined and focus-time meetings do not remind.
+- Developers: `CalendarDesk --reminder-plan --steps "..."` prints what the reminders show at each step with a fake clock; `--reminder-preview DIR` draws the real notice and full-screen views.
+
 ## 0.2.0
 
 The first public release, marked as an early release: expect rough edges. Calendar Desk is now a free Mac app you can download.

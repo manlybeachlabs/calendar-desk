@@ -1,0 +1,8 @@
+-- both not answered, Settings order A, B:
+Tue 2026-12-01 11:00-11:30  Shared planning  [join: meet.google.com]  {Work · work@example.com · needsAction}
+-- both not answered, Settings order B, A:
+Tue 2026-12-01 11:00-11:30  Shared planning  [join: meet.google.com]  {Personal · me@example.com · needsAction}
+-- both not answered, B is the organizer, Settings order A, B:
+Tue 2026-12-01 11:00-11:30  Shared planning  [join: meet.google.com]  {Personal · me@example.com · needsAction}
+-- declined on B, not answered on A:
+Tue 2026-12-01 11:00-11:30  Shared planning  [join: meet.google.com]  {Work · work@example.com · needsAction}

@@ -50,7 +50,7 @@ ORDER: icon title line primary note tiles small made
    title: Welcome to Calendar Desk!
    line: First, a few free tools.
    button: Install
-   note: macOS asks for your password to install Apple's tools and Homebrew. Calendar Desk never sees it.
+   why: macOS asks for your Mac password to install into system folders. Calendar Desk never sees it.
    tile: Apple Developer Tools | From Apple | icon hammer.fill
    tile: Homebrew | Installs Mac tools | icon shippingbox.fill
    tile: Firefox PWA | Calendar window | icon macwindow
@@ -62,20 +62,22 @@ ORDER: icon title line primary note tiles small made
    line: That did not finish. Try again.
    button: Install
    note: The setup log in the settings folder shows what went wrong.
-   tile: Apple Developer Tools | From Apple | icon hammer.fill
-   tile: Homebrew | Installs Mac tools | icon shippingbox.fill
-   tile: Firefox PWA | Calendar window | icon macwindow
-   tile: Firefox engine | From Mozilla | icon globe
+   why: macOS asks for your Mac password to install into system folders. Calendar Desk never sees it.
+   tile: Apple Developer Tools | (no caption) | icon hammer.fill
+   tile: Homebrew | (no caption) | icon shippingbox.fill
+   tile: Firefox PWA | (no caption) | icon macwindow
+   tile: Firefox engine | (no caption) | icon globe
    reason admin: This needs a Mac administrator account.
    reason admin-cancelled: macOS's password window was cancelled. Press Install to try again.
    reason network: No internet connection. Connect and try again.
    reason clt-cancelled: Apple's installer was closed. Try again and click Install.
-   reason clt-timeout: Apple's installer did not finish. Try again. + note
+   reason clt-timeout: Apple's installer stopped. Try again. + note
    reason brew: Homebrew did not install. + note
    reason pwa: Firefox PWA did not install. + note
    reason runtime: The Firefox engine did not download. Try again. + note
    reason stopped: The setup was stopped. Press Install to start again.
-   visible words: 38 (BUDGET installFailed ≤ 45)
+   visible words, the most with any failure reason (Apple silicon or Intel): 44 (BUDGET installFailed ≤ 45)
+   visible words: 45 (BUDGET installFailed ≤ 45)
 -- lowSpace
    title: Welcome to Calendar Desk!
    line: Your Mac is almost out of space.
@@ -117,18 +119,19 @@ ORDER: icon title line primary note tiles small made
    line: That did not finish. Try again.
    button: Install
    note: The setup log in the settings folder shows what went wrong.
-   tile: Firefox PWA | Calendar window | icon macwindow
-   tile: Firefox engine | From Mozilla | icon globe
+   tile: Firefox PWA | (no caption) | icon macwindow
+   tile: Firefox engine | (no caption) | icon globe
    reason admin: This needs a Mac administrator account.
    reason admin-cancelled: macOS's password window was cancelled. Press Install to try again.
    reason network: No internet connection. Connect and try again.
    reason clt-cancelled: Apple's installer was closed. Try again and click Install.
-   reason clt-timeout: Apple's installer did not finish. Try again. + note
+   reason clt-timeout: Apple's installer stopped. Try again. + note
    reason brew: Homebrew did not install. + note
    reason pwa: Firefox PWA did not install. + note
    reason runtime: The Firefox engine did not download. Try again. + note
    reason stopped: The setup was stopped. Press Install to start again.
-   visible words: 29 (BUDGET installFailed ≤ 45)
+   visible words, the most with any failure reason (Apple silicon or Intel): 27 (BUDGET installFailed ≤ 45)
+   visible words: 25 (BUDGET installFailed ≤ 45)
 -- lowSpace
    title: Welcome to Calendar Desk!
    line: Your Mac is almost out of space.
@@ -167,17 +170,18 @@ ORDER: icon title line primary note tiles small made
    line: That did not finish. Try again.
    button: Install
    note: The setup log in the settings folder shows what went wrong.
-   tile: Firefox engine | From Mozilla | icon globe
+   tile: Firefox engine | (no caption) | icon globe
    reason admin: This needs a Mac administrator account.
    reason admin-cancelled: macOS's password window was cancelled. Press Install to try again.
    reason network: No internet connection. Connect and try again.
    reason clt-cancelled: Apple's installer was closed. Try again and click Install.
-   reason clt-timeout: Apple's installer did not finish. Try again. + note
+   reason clt-timeout: Apple's installer stopped. Try again. + note
    reason brew: Homebrew did not install. + note
    reason pwa: Firefox PWA did not install. + note
    reason runtime: The Firefox engine did not download. Try again. + note
    reason stopped: The setup was stopped. Press Install to start again.
-   visible words: 25 (BUDGET installFailed ≤ 45)
+   visible words, the most with any failure reason (Apple silicon or Intel): 25 (BUDGET installFailed ≤ 45)
+   visible words: 23 (BUDGET installFailed ≤ 45)
 -- lowSpace
    title: Welcome to Calendar Desk!
    line: Your Mac is almost out of space.
@@ -206,7 +210,7 @@ ORDER: icon title line primary note tiles small made
    title: Welcome to Calendar Desk!
    line: First, a few free tools.
    button: Install
-   note: macOS asks for your password to install Apple's tools and Homebrew. Calendar Desk never sees it.
+   why: macOS asks for your Mac password to install into system folders. Calendar Desk never sees it.
    tile: Apple Developer Tools | From Apple | icon hammer.fill
    tile: Homebrew | Installs Mac tools | icon shippingbox.fill
    tile: Firefox PWA | Calendar window | icon macwindow
@@ -218,20 +222,22 @@ ORDER: icon title line primary note tiles small made
    line: That did not finish. Try again.
    button: Install
    note: The setup log in the settings folder shows what went wrong.
-   tile: Apple Developer Tools | From Apple | icon hammer.fill
-   tile: Homebrew | Installs Mac tools | icon shippingbox.fill
-   tile: Firefox PWA | Calendar window | icon macwindow
-   tile: Firefox engine | From Mozilla | icon globe
+   why: macOS asks for your Mac password to install into system folders. Calendar Desk never sees it.
+   tile: Apple Developer Tools | (no caption) | icon hammer.fill
+   tile: Homebrew | (no caption) | icon shippingbox.fill
+   tile: Firefox PWA | (no caption) | icon macwindow
+   tile: Firefox engine | (no caption) | icon globe
    reason admin: This needs a Mac administrator account.
    reason admin-cancelled: macOS's password window was cancelled. Press Install to try again.
    reason network: No internet connection. Connect and try again.
    reason clt-cancelled: Apple's installer was closed. Try again and click Install.
-   reason clt-timeout: Apple's installer did not finish. Try again. + note
+   reason clt-timeout: Apple's installer stopped. Try again. + note
    reason brew: Homebrew did not install. + note
    reason pwa: Firefox PWA did not install. + note
    reason runtime: The Firefox engine did not download. Try again. + note
    reason stopped: The setup was stopped. Press Install to start again.
-   visible words: 38 (BUDGET installFailed ≤ 45)
+   visible words, the most with any failure reason (Apple silicon or Intel): 44 (BUDGET installFailed ≤ 45)
+   visible words: 45 (BUDGET installFailed ≤ 45)
 -- lowSpace
    title: Welcome to Calendar Desk!
    line: Your Mac is almost out of space.

@@ -1,0 +1,29 @@
+TITLE: ⁨Design review…⁩ in 60m
+ICON:calendar-desk
+  Today · Tue, Dec 1
+  ● 10:00 – 10:30  Design review: reminders  · work   [Join button]
+  ALT: Join “Design review: reminders”   [⌥]
+  ● 10:00 – 10:45  Weekly sync with Acme  · me   [Join button]
+  ALT: Join “Weekly sync with Acme”   [⌥]
+  ● 11:00 – 11:30  Shared planning  · me   [Join button]
+  ALT: Join “Shared planning”   [⌥]
+  ● 13:30 – 15:00  Focus time  · work
+  ● 15:00 – 15:30  Coffee with Lan  · me
+  ● 15:30 – 16:00  Out of office  · work
+  ------
+  Tomorrow · Wed, Dec 2
+    No meetings
+  ------
+  Join “Design review: reminders”   [⌘j]
+  Refresh Now   [⌘r]
+  Open Calendar Desk   [⌘o]
+  Updated 09:00
+  ------
+  Settings & More…   [⌘,]
+  ------
+  Visit Manly Beach Labs
+  Follow Manly Beach Labs on X
+  View Calendar Desk on GitHub
+  ------
+  Quit Calendar Desk   [⌘q]
+SPOKEN:Calendar Desk. Next: Design review: reminders, in 60 minutes

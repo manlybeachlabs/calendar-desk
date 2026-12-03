@@ -1,0 +1,10 @@
+a key under 0.6 s after the card appeared: ignored (every key, every card)
+  at 0.59 s: ignored, ignored, ignored, ignored, ignored, ignored, ignored
+from 0.6 s:  key | 1 meeting | 2 meetings | 3 meetings | 1 meeting, no Snooze left
+  return | Join 1 | Join 1 | Join 1 | Join 1
+  2 | ignored | Join 2 | Join 2 | ignored
+  3 | ignored | ignored | Join 3 | ignored
+  esc | Dismiss | Dismiss | Dismiss | Dismiss
+  s | Snooze | Snooze | Snooze | ignored
+  , | Settings | Settings | Settings | Settings
+  x | ignored | ignored | ignored | ignored
