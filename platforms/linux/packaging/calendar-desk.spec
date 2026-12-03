@@ -16,6 +16,7 @@ Requires:       libicu
 Requires:       sqlite-libs
 Requires:       libX11
 Requires:       hicolor-icon-theme
+Requires:       util-linux
 Requires:       glibc
 Requires:       libstdc++
 Requires:       libz.so.1()(64bit)
