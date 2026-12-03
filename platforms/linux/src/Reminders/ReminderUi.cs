@@ -1,134 +1,152 @@
+using CalendarDesk.Core;
 namespace CalendarDesk.Linux;
 
+/// <summary>What the reminder UI asks of the app (the core's planner owns the rules).</summary>
+public sealed record ReminderActions(Action<string, IReadOnlyList<string>?> Join, Action<IReadOnlyList<string>> Dismiss, Action<IReadOnlyList<string>> Snooze,
+                                     Action<IReadOnlyList<string>> OpenSettings, Action<string> OpenUri);
+
 /// <summary>
-/// Shows reminders. Corner notice: X11 and KDE (layer-shell) get a small window at the top right; GNOME on Wayland lets apps
+/// Shows what the core's planner decides. Corner notice: X11 and KDE (layer-shell) get a small window at the top right; GNOME on Wayland lets apps
 /// place no window, so it gets a desktop notification (org.freedesktop.Notifications) with Join and Dismiss. Full screen: one window per monitor.
 /// </summary>
 public sealed class ReminderUi
 {
-    readonly Adw.Application _app; readonly ReminderEngine _engine; readonly Action<Meeting> _join; readonly Action _settings;
+    readonly Adw.Application _app; readonly ReminderActions _a;
     readonly Dictionary<string, Gtk.Window> _notices = new();
+    readonly HashSet<string> _notified = new();
     readonly List<Gtk.Window> _cover = new();
-    public ReminderUi(Adw.Application app, ReminderEngine engine, Action<Meeting> join, Action openSettings)
-    { _app = app; _engine = engine; _join = join; _settings = openSettings; engine.Withdraw += Withdraw; }
+    string _coverSig = "";
+    DateTime _coverShownAt;
 
-    public static string Service(Meeting m) => m.JoinUrl is null ? "" : m.JoinUrl.Contains("zoom") ? "Zoom" : m.JoinUrl.Contains("teams") ? "Teams" : m.JoinUrl.Contains("meet.google") ? "Google Meet" : "call";
-    static string Range(Meeting m) => $"{MenuBuilder.T(m.Start)} – {MenuBuilder.T(m.End)}";
+    public ReminderUi(Adw.Application app, ReminderActions actions) { _app = app; _a = actions; }
 
     public bool UsesCornerWindow => Env.Session == SessionKind.X11 || (Env.Session is SessionKind.KdeWayland or SessionKind.OtherWayland && Native.LayerShellAvailable);
     public string Mode => UsesCornerWindow ? "corner window" : "desktop notification";
+    public bool CoverOpen => _cover.Count > 0;
+    static string JoinLabel(ReminderRow r) => r.Service != null ? $"Join {r.Service}" : "Open Event";
 
-    public void Notice(Meeting m, bool canSnooze)
+    /// <summary>Reconcile the screen with the planner's output.</summary>
+    public void Apply(ReminderOutput o)
     {
-        if (UsesCornerWindow) CornerWindow(m); else Notification(m);
+        // notice rows: show new ones, withdraw the ones the planner dropped
+        var want = o.Notice.ToDictionary(r => r.Key);
+        foreach (var k in _notified.Concat(_notices.Keys).Distinct().ToList())
+            if (!want.ContainsKey(k)) Withdraw(k);
+        foreach (var r in o.Notice)
+            if (!_notified.Contains(r.Key) && !_notices.ContainsKey(r.Key)) { if (UsesCornerWindow) Corner(r, o.NoticeKeys); else Notify(r, o.NoticeKeys); }
+        // full screen card
+        if (o.Full == null) { CloseCover(); return; }
+        var sig = string.Join(",", o.Full.Rows.Select(r => r.Key)) + (o.Full.CanSnooze ? "s" : "");
+        if (sig != _coverSig || !CoverOpen) { Cover(o.Full); _coverSig = sig; }
     }
 
     // ---- desktop notification (GNOME Wayland) ----
-    void Notification(Meeting m)
+    void Notify(ReminderRow r, IReadOnlyList<string> allKeys)
     {
-        var n = Gio.Notification.New(m.Title);
-        var mins = (int)Math.Ceiling((m.Start - DateTime.Now).TotalMinutes);
-        n.SetBody($"{Range(m)}" + (m.JoinUrl != null ? $" · {Service(m)}" : ""));
+        _notified.Add(r.Key);
+        var n = Gio.Notification.New(r.Title);
+        n.SetBody(r.Detail + (r.Pill.Length > 0 ? " · " + r.Pill : "") );
         n.SetPriority(Gio.NotificationPriority.Urgent);
-        var key = "('" + ReminderEngine.Key(m) + "')";
-        n.AddButton(m.JoinUrl != null ? "Join" : "Open Event", "app.reminder-join" + key);
+        var key = "('" + r.Key + "')";
+        n.AddButton(JoinLabel(r), "app.reminder-join" + key);
         n.AddButton("Dismiss", "app.reminder-dismiss" + key);
         n.SetDefaultAction("app.reminder-join" + key);
-        _app.SendNotification("reminder-" + ReminderEngine.Key(m), n);
+        _app.SendNotification("reminder-" + r.Key, n);
     }
     void Withdraw(string key)
     {
-        _app.WithdrawNotification("reminder-" + key);
+        if (_notified.Remove(key)) _app.WithdrawNotification("reminder-" + key);
         if (_notices.Remove(key, out var w)) w.Close();
     }
 
     // ---- corner window (X11, KDE layer-shell) ----
-    void CornerWindow(Meeting m)
+    void Corner(ReminderRow r, IReadOnlyList<string> allKeys)
     {
-        var key = ReminderEngine.Key(m);
         var win = Gtk.Window.New();
         win.SetApplication(_app); win.SetDecorated(false); win.SetResizable(false); win.SetDefaultSize(360, -1); win.SetTitle("Meeting reminder");
         win.AddCssClass("cd-notice");
         var box = Gtk.Box.New(Gtk.Orientation.Vertical, 6);
         box.SetMarginTop(14); box.SetMarginBottom(14); box.SetMarginStart(16); box.SetMarginEnd(16);
-        var title = Gtk.Label.New(m.Title); title.AddCssClass("title-4"); title.SetXalign(0); title.SetWrap(true); title.SetEllipsize(Pango.EllipsizeMode.End);
-        var mins = Math.Max(0, (int)Math.Ceiling((m.Start - DateTime.Now).TotalMinutes));
-        var detail = Gtk.Label.New($"{Range(m)} · {(mins == 0 ? "starting now" : mins == 1 ? "in 1 minute" : $"in {mins} minutes")}"); detail.AddCssClass("dim-label"); detail.SetXalign(0);
+        var title = Gtk.Label.New(r.Title); title.AddCssClass("title-4"); title.SetXalign(0); title.SetWrap(true); title.SetEllipsize(Pango.EllipsizeMode.End);
+        var detail = Gtk.Label.New(r.Detail + (r.Pill.Length > 0 ? " · " + r.Pill : "")); detail.AddCssClass("dim-label"); detail.SetXalign(0); detail.SetWrap(true);
         var row = Gtk.Box.New(Gtk.Orientation.Horizontal, 8); row.SetMarginTop(6);
-        var join = Gtk.Button.NewWithLabel(m.JoinUrl != null ? $"Join {Service(m)}" : "Open Event"); join.AddCssClass("suggested-action"); join.AddCssClass("pill");
-        join.OnClicked += (_, _) => { _join(m); _engine.Dismiss(key); };
+        var join = Gtk.Button.NewWithLabel(JoinLabel(r)); join.AddCssClass("suggested-action"); join.AddCssClass("pill");
+        join.OnClicked += (_, _) => _a.Join(r.Key, null);
         var dismiss = Gtk.Button.NewWithLabel("Dismiss"); dismiss.AddCssClass("pill");
-        dismiss.OnClicked += (_, _) => _engine.Dismiss(key);
+        dismiss.OnClicked += (_, _) => _a.Dismiss(new[] { r.Key });
         row.Append(join); row.Append(dismiss);
-        if (m.JoinUrl == null) { var nc = Gtk.Label.New("No call link"); nc.AddCssClass("dim-label"); row.Append(nc); }
+        if (r.Service == null) { var nc = Gtk.Label.New("No call link"); nc.AddCssClass("dim-label"); row.Append(nc); }
         box.Append(title); box.Append(detail); box.Append(row);
         win.SetChild(box);
-        _notices[key] = win;
+        _notices[r.Key] = win;
         if (Env.Session != SessionKind.X11) Native.PinTopRight(win, 16);
         win.Present();
         if (Env.Session == SessionKind.X11)
             GLib.Functions.TimeoutAdd(0, 150, () =>
             {
-                var d = Gdk.Display.GetDefault(); var mon = d?.GetMonitors().GetObject(0) as Gdk.Monitor;
-                var w = 1280; if (mon != null) { mon.GetGeometry(out var g); w = g.Width; } Native.MoveOnX11(win, w - 360 - 20, 40); return false;
+                var d = Gdk.Display.GetDefault(); var w = 1280;
+                if (d?.GetMonitors().GetObject(0) is Gdk.Monitor mon) { mon.GetGeometry(out var g); w = g.Width; }
+                Native.MoveOnX11(win, w - 360 - 20, 40); return false;
             });
     }
 
     // ---- full screen: one window per monitor ----
-    public void Cover(IReadOnlyList<Meeting> ms, bool canSnooze)
+    void Cover(FullCard card)
     {
         CloseCover();
+        _coverShownAt = DateTime.Now;
+        var keys = card.Rows.Select(r => r.Key).ToList();
         var display = Gdk.Display.GetDefault(); var mons = display!.GetMonitors();
         for (uint i = 0; i < mons.GetNItems(); i++)
         {
             var mon = (Gdk.Monitor)mons.GetObject(i)!;
             var win = Gtk.Window.New(); win.SetApplication(_app); win.SetDecorated(false); win.SetTitle("Meeting starting");
             win.AddCssClass("cd-cover");
-            var outer = Gtk.Box.New(Gtk.Orientation.Vertical, 0); outer.SetHexpand(true); outer.SetVexpand(true);
-            outer.SetHalign(Gtk.Align.Fill); outer.SetValign(Gtk.Align.Fill);
-            var card = Gtk.Box.New(Gtk.Orientation.Vertical, 14); card.AddCssClass("cd-card"); card.SetHalign(Gtk.Align.Center); card.SetValign(Gtk.Align.Center); card.SetVexpand(true);
-            var now = Gtk.Label.New("● STARTING NOW"); now.AddCssClass("cd-now");
-            card.Append(now);
-            foreach (var m in ms.Take(3))
+            var outer = Gtk.Box.New(Gtk.Orientation.Vertical, 0);
+            var cardBox = Gtk.Box.New(Gtk.Orientation.Vertical, 14); cardBox.AddCssClass("cd-card"); cardBox.SetHalign(Gtk.Align.Center); cardBox.SetValign(Gtk.Align.Center); cardBox.SetVexpand(true);
+            var now = Gtk.Label.New("● STARTING NOW"); now.AddCssClass("cd-now"); cardBox.Append(now);
+            foreach (var r in card.Rows)
             {
-                var t = Gtk.Label.New(m.Title); t.AddCssClass("cd-title"); t.SetWrap(true); t.SetJustify(Gtk.Justification.Center); card.Append(t);
-                var d = Gtk.Label.New($"{Range(m)} · {m.CalendarName} · {m.Account}"); d.AddCssClass("dim-label"); card.Append(d);
-                var j = Gtk.Button.NewWithLabel(m.JoinUrl != null ? $"Join {Service(m)}" : "Open Event"); j.AddCssClass("suggested-action"); j.AddCssClass("pill"); j.AddCssClass("cd-join"); j.SetHalign(Gtk.Align.Center);
-                var mm = m; j.OnClicked += (_, _) => { _join(mm); _engine.Dismiss(ReminderEngine.Key(mm)); CloseCover(); };
-                card.Append(j);
+                var t = Gtk.Label.New(r.Title); t.AddCssClass("cd-title"); t.SetWrap(true); t.SetJustify(Gtk.Justification.Center); cardBox.Append(t);
+                var d = Gtk.Label.New(r.Detail); d.AddCssClass("dim-label"); cardBox.Append(d);
+                var j = Gtk.Button.NewWithLabel(JoinLabel(r)); j.AddCssClass("suggested-action"); j.AddCssClass("pill"); j.AddCssClass("cd-join"); j.SetHalign(Gtk.Align.Center);
+                var key = r.Key; j.OnClicked += (_, _) => _a.Join(key, keys);
+                cardBox.Append(j);
             }
+            if (card.More > 0) { var more = Gtk.Label.New($"+{card.More} more"); more.AddCssClass("dim-label"); cardBox.Append(more); }
             var actions = Gtk.Box.New(Gtk.Orientation.Horizontal, 10); actions.SetHalign(Gtk.Align.Center);
-            if (canSnooze) { var sn = Gtk.Button.NewWithLabel("Snooze"); sn.AddCssClass("pill"); sn.OnClicked += (_, _) => DoSnooze(ms); actions.Append(sn); }
-            var dm = Gtk.Button.NewWithLabel(ms.Count > 1 ? "Dismiss All" : "Dismiss"); dm.AddCssClass("pill"); dm.OnClicked += (_, _) => DoDismiss(ms); actions.Append(dm);
-            var st = Gtk.Button.NewWithLabel("Settings"); st.AddCssClass("pill"); st.OnClicked += (_, _) => { DoDismiss(ms); _settings(); }; actions.Append(st);
-            card.Append(actions);
-            var foot = Gtk.Label.New($"Powered by {Brand.Name}"); foot.AddCssClass("cd-foot"); foot.SetMarginBottom(14);
-            outer.Append(card); outer.Append(foot);
+            if (card.CanSnooze) { var sn = Gtk.Button.NewWithLabel("Snooze"); sn.AddCssClass("pill"); sn.OnClicked += (_, _) => _a.Snooze(keys); actions.Append(sn); }
+            var dm = Gtk.Button.NewWithLabel(card.Rows.Count > 1 ? "Dismiss All" : "Dismiss"); dm.AddCssClass("pill"); dm.OnClicked += (_, _) => _a.Dismiss(keys); actions.Append(dm);
+            var st = Gtk.Button.NewWithLabel("Settings"); st.AddCssClass("pill"); st.OnClicked += (_, _) => _a.OpenSettings(keys); actions.Append(st);
+            cardBox.Append(actions);
+            var foot = Gtk.Box.New(Gtk.Orientation.Horizontal, 10); foot.SetHalign(Gtk.Align.Center); foot.SetMarginBottom(14);
+            foot.Append(MakeFoot($"Powered by {Brand.Name}"));
+            foreach (var (t, u) in new[] { ("Website", BrandLinks.ReminderWebsite), ("X", BrandLinks.ReminderX), ("GitHub", BrandLinks.ReminderGitHub) })
+            { var b = Gtk.Button.NewWithLabel(t); b.AddCssClass("flat"); b.AddCssClass("cd-foot"); var uu = u.AbsoluteString; b.OnClicked += (_, _) => _a.OpenUri(uu); foot.Append(b); }
+            outer.Append(cardBox); outer.Append(foot);
             win.SetChild(outer);
-            var keys = Gtk.EventControllerKey.New();
-            var born = DateTime.Now;
-            keys.OnKeyPressed += (_, e) =>
+            var kc = Gtk.EventControllerKey.New();
+            kc.OnKeyPressed += (_, e) =>
             {
-                if ((DateTime.Now - born).TotalMilliseconds < 600) return false;   // keys are ignored for the first 0.6 s
-                switch (e.Keyval)
+                var name = e.Keyval switch { 0xff0d or 0xff8d => "return", 0xff1b => "esc", 's' or 'S' => "s", ',' => ",", '2' => "2", '3' => "3", _ => "" };
+                var act = ReminderKeys.Action(name, card.Rows.Count, card.CanSnooze, (DateTime.Now - _coverShownAt).TotalSeconds);
+                switch (act.Kind)
                 {
-                    case 0xff0d: { var m = ms[0]; _join(m); _engine.Dismiss(ReminderEngine.Key(m)); CloseCover(); return true; }
-                    case 0xff1b: DoDismiss(ms); return true;
-                    case 's' when canSnooze: DoSnooze(ms); return true;
-                    case ',': DoDismiss(ms); _settings(); return true;
+                    case FullScreenActionKind.Join: _a.Join(keys[act.Index], keys); return true;
+                    case FullScreenActionKind.Dismiss: _a.Dismiss(keys); return true;
+                    case FullScreenActionKind.Snooze: _a.Snooze(keys); return true;
+                    case FullScreenActionKind.Settings: _a.OpenSettings(keys); return true;
                 }
                 return false;
             };
-            ((Gtk.Widget)win).AddController(keys);
+            ((Gtk.Widget)win).AddController(kc);
             _cover.Add(win);
             win.FullscreenOnMonitor(mon);
             win.Present();
         }
     }
-    void DoDismiss(IReadOnlyList<Meeting> ms) { foreach (var m in ms) _engine.Dismiss(ReminderEngine.Key(m)); CloseCover(); }
-    void DoSnooze(IReadOnlyList<Meeting> ms) { foreach (var m in ms) _engine.Snooze(ReminderEngine.Key(m)); CloseCover(); }
-    public void CloseCover() { foreach (var w in _cover) w.Close(); _cover.Clear(); }
-    public bool CoverOpen => _cover.Count > 0;
+    static Gtk.Label MakeFoot(string text) { var l = Gtk.Label.New(text); l.AddCssClass("cd-foot"); return l; }
+    public void CloseCover() { foreach (var w in _cover) w.Close(); _cover.Clear(); _coverSig = ""; }
 
     public static void InstallCss()
     {

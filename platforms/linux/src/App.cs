@@ -1,27 +1,44 @@
 using System.Diagnostics;
+using CalendarDesk.Core;
 using CalendarDesk.Linux.Tray;
+using CoreMenu = CalendarDesk.Core.MenuBuilder;
 
 namespace CalendarDesk.Linux;
 
 public sealed class CalendarDeskApp
 {
     readonly Adw.Application _app = Adw.Application.New(Env.AppId, Gio.ApplicationFlags.DefaultFlags);
-    readonly IAgenda _agenda = new FakeAgenda();
+    readonly CoreContext _ctx;
+    readonly CalendarRegistry _registry;
     readonly AppSettings _settings = AppSettings.Load();
+    readonly ReminderEngine _engine;
+    ReminderSettings _rem;
     StatusNotifier? _tray;
-    ReminderEngine _engine = null!; ReminderUi _ui = null!;
-    IReadOnlyList<Meeting> _all = new List<Meeting>(), _events = new List<Meeting>();
-    DateTime? _updated; string? _error; int? _signalMinute;
+    ReminderUi _ui = null!;
+    List<Event> _raw = new(), _events = new();
+    DateTimeOffset? _updated; string? _error, _source;
     Adw.PreferencesWindow? _settingsWin; WelcomeWindow? _welcome;
-    DateTime _lastRefresh = DateTime.MinValue;
+    DateTime _lastRefresh = DateTime.MinValue; bool _refusedRefresh, _loading;
+    ReminderOutput _out = new();
+    string[] _args = Array.Empty<string>();
     bool _started;
 
-    string[] _args = Array.Empty<string>();
+    public CalendarDeskApp()
+    {
+        _ctx = new CoreContext { ConfigDir = Env.ConfigDir, Use24Hour = !Fmt.Use12h };
+        if (double.TryParse(Environment.GetEnvironmentVariable("CALDESK_NOW_OFFSET_MIN"), out var off)) _ctx.Clock = () => DateTimeOffset.Now.AddMinutes(off);
+        Directory.CreateDirectory(Env.ConfigDir);
+        _registry = new CalendarRegistry(_ctx);
+        if (Environment.GetEnvironmentVariable("NEXTCAL_ICS_FILES") is { Length: > 0 } fake) _registry.Fake = FakeAccounts.Parse(fake);
+        _rem = ReminderSettingsStore.Load(_ctx);
+        _engine = new ReminderEngine(_ctx, _registry, ReminderStateStore.Load(_ctx));
+    }
+
     public int Run(string[] args)
     {
         _args = args;
         _app.OnStartup += (_, _) => { _app.Hold(); GLib.Functions.IdleAdd(0, () => { Init(); return false; }); };
-        _app.OnActivate += (_, _) => { if (_started) Launch(false); };
+        _app.OnActivate += (_, _) => { if (_started) Launch(); };
         _app.Register(null);
         if (_app.GetIsRemote())
         {   // another copy runs: hand over and leave (single instance)
@@ -32,7 +49,7 @@ public sealed class CalendarDeskApp
         }
         return _app.RunWithSynchronizationContext(null);
     }
-    static string? Pick(string[] args) => args.Contains("--settings") ? "show-settings" : args.Contains("--welcome") ? "show-welcome" : args.Contains("--fire-cover") ? "fire-cover" : args.Contains("--fire-notice") ? "fire-notice" : null;
+    static string? Pick(string[] args) => args.Contains("--settings") ? "show-settings" : args.Contains("--welcome") ? "show-welcome" : null;
 
     static string IconDir()
     {
@@ -45,32 +62,24 @@ public sealed class CalendarDeskApp
     void Init()
     {
         ReminderUi.InstallCss();
-        Adw.StyleManager.GetDefault();
-        _engine = new ReminderEngine(() => _agenda.Now, () => _settings);
-        _ui = new ReminderUi(_app, _engine, Join, () => ShowSettings());
-        _engine.ShowNotice += (m, snooze) => _ui.Notice(m, snooze);
-        _engine.ShowCover += (ms, snooze) => _ui.Cover(ms, snooze);
-        _engine.Signal += min => { if (_signalMinute != min) { _signalMinute = min; Rebuild(); } };
-        AddAction("reminder-join", (key) => { var m = Find(key); if (m != null) { Join(m); _engine.Dismiss(key); } }, true);
-        AddAction("reminder-dismiss", (key) => _engine.Dismiss(key), true);
+        _ui = new ReminderUi(_app, new ReminderActions(Join, Dismiss, Snooze, OpenSettingsFromCard, OpenUri));
+        AddAction("reminder-join", key => Join(key, null), true);
+        AddAction("reminder-dismiss", key => Dismiss(new[] { key }), true);
         AddAction("show-settings", _ => ShowSettings(), false);
         AddAction("show-welcome", _ => ShowWelcome(), false);
-        AddAction("fire-cover", _ => { var m = _events.FirstOrDefault(e => !e.AllDay); if (m != null) _ui.Cover(new[] { m }, true); }, false);
-        AddAction("fire-notice", _ => { var m = _events.FirstOrDefault(e => !e.AllDay && e.End > _agenda.Now); if (m != null) _ui.Notice(m, true); }, false);
         _tray = new StatusNotifier(IconDir(), SynchronizationContext.Current ?? new SynchronizationContext());
-        _tray.MenuAboutToShow += () => { _engine.TrayClicked(); Rebuild(); };
+        _tray.MenuAboutToShow += () => { _engine.ClickedBar(_ctx.Now); Rebuild(); };   // a click on the tray stops the reminder signal for good
         _tray.Activated += () => OpenCalendar();
-        _ = _tray.StartAsync().ContinueWith(t => { if (t.IsFaulted) Console.Error.WriteLine("tray: " + t.Exception?.GetBaseException().Message); });
-        Refresh();
-        GLib.Functions.TimeoutAdd(0, 1000, () => { _engine.Tick(); return true; });
+        Refresh(true);   // the tray registers after the first read, so the host sees one final menu (a layout change during its first fetch left the GNOME extension without a menu)
+        GLib.Functions.TimeoutAdd(0, 1000, () => { Evaluate(); return true; });
         GLib.Functions.TimeoutAdd(0, 20000, () => { Rebuild(); return true; });
-        GLib.Functions.TimeoutAdd(0, 300000, () => { Refresh(); return true; });
+        GLib.Functions.TimeoutAdd(0, 300000, () => { Refresh(false); return true; });
         _started = true;
         var first = Pick(_args);
-        if (first != null) _app.ActivateAction(first, null); else if (!_args.Contains("--background")) Launch(true);
+        if (first != null) _app.ActivateAction(first, null); else if (!_args.Contains("--background")) Launch();
     }
 
-    void Launch(bool first)
+    void Launch()
     {
         if (!_settings.SetupDone && CalendarSetup.FindSite() == null) ShowWelcome(); else OpenCalendar();
     }
@@ -82,30 +91,85 @@ public sealed class CalendarDeskApp
         _app.AddAction(act);
     }
 
-    Meeting? Find(string key) => _all.FirstOrDefault(m => ReminderEngine.Key(m) == key);
-
-    void Refresh()
+    // ---- reading events ----
+    List<IEventProvider> Providers()
     {
-        _lastRefresh = DateTime.Now;
-        var now = _agenda.Now;
-        var r = _agenda.Load(now.Date, now.Date.AddDays(2));
-        if (r.Meetings != null) { _all = r.Meetings; _updated = DateTime.Now; }
-        _error = r.Problem;
-        ApplyTicks();
-        Rebuild();
+        var p = new List<IEventProvider>();
+        if (_registry.Fake != null) p.Add(new FakeIcsFilesProvider(_registry));
+        else
+        {
+            if (_settings.LiveUpdates) p.Add(new LiveProvider(_registry));
+            if (Environment.GetEnvironmentVariable("NEXTCAL_ICS") is { Length: > 0 } addr) p.Add(new IcsProvider(addr));
+        }
+        return p;
+    }
+
+    void Refresh(bool force)
+    {
+        if (_loading) return;
+        if (!force && (DateTime.Now - _lastRefresh).TotalSeconds < 60) { _refusedRefresh = true; Rebuild(); return; }
+        _lastRefresh = DateTime.Now; _loading = true; _refusedRefresh = false;
+        var (from, to) = Loader.Window(_ctx);
+        var providers = Providers();
+        var live = _settings.LiveUpdates;
+        Task.Run(() =>
+        {
+            LoadResult r;
+            try { r = Loader.Load(_ctx, _registry, providers, from, to, live); }
+            catch (Exception e) { r = new LoadResult(null, null, new List<string>(), Plain.Live(e)); }
+            GLib.Functions.IdleAdd(0, () =>
+            {
+                _loading = false;
+                if (r.Events != null) { _raw = r.Raw ?? r.Events; _updated = _ctx.Now; _source = r.Source; }
+                _error = r.Problem;
+                _firstLoadDone = true;
+                ApplyTicks();
+                return false;
+            });
+        });
     }
 
     void ApplyTicks()
     {
-        _events = _all.Where(m => !_settings.CalendarTicks.TryGetValue(m.Account + "|" + m.CalendarName, out var on) || on).ToList();
-        _engine.Update(_events);
+        _events = _registry.ApplyCalendarChoices(_raw);
+        Evaluate(); Rebuild();
     }
 
-    void Join(Meeting m)
+    // ---- reminders: the core decides, this shows ----
+    void Evaluate()
     {
-        if (m.JoinUrl == null) { OpenCalendar(m.PageUrl); return; }
-        if (m.JoinUrl.Contains("meet.google.com") && CalendarSetup.FindSite() != null) CalendarSetup.Open(m.JoinUrl);   // Meet opens in the Calendar window
-        else OpenUri(m.JoinUrl);                                                                                         // Zoom, Teams: the default browser
+        _out = _engine.Evaluate(_ctx.Now, _events, _rem, new ReminderEnv());
+        _ui.Apply(_out);
+        if (_engine.TakeStateChanged()) ReminderStateStore.Save(_ctx, _engine.State);
+        var alert = _out.Signal != BarSignal.None;
+        if (alert != _alert || _out.BarTitle != _barTitle) { _alert = alert; _barTitle = _out.BarTitle; Rebuild(); }
+    }
+    bool _alert; string? _barTitle; bool _firstLoadDone, _trayStarted;
+
+    void Join(string key, IReadOnlyList<string>? cardKeys)
+    {
+        var e = _engine.Event(key);
+        if (cardKeys != null) _engine.JoinedFromCard(key, cardKeys, _ctx.Now); else _engine.Acted(new[] { key }, _ctx.Now);
+        SaveState();
+        if (e == null) return;
+        var join = _registry.AccountJoinUrl(e);
+        if (join != null) OpenLinkUrl(join); else OpenCalendar((_registry.AccountPageUrl(e) ?? e.PageUrl)?.AbsoluteString);
+        Evaluate();
+    }
+    void Dismiss(IReadOnlyList<string> keys) { _engine.Acted(keys, _ctx.Now); SaveState(); Evaluate(); }
+    void Snooze(IReadOnlyList<string> keys) { _engine.Snooze(keys, _ctx.Now); SaveState(); Evaluate(); }
+    void OpenSettingsFromCard(IReadOnlyList<string> keys) { _engine.FullToNotice(keys); SaveState(); Evaluate(); ShowSettings(); }
+    void SaveState() { if (_engine.TakeStateChanged()) ReminderStateStore.Save(_ctx, _engine.State); }
+
+    // ---- opening things ----
+    /// <summary>Where a link opens: Google Meet in the Calendar window, Zoom and Teams in the default browser (the core's routing rule).</summary>
+    void OpenLinkUrl(Url u)
+    {
+        switch (Links.Route(u))
+        {
+            case LinkRoute.CalendarApp: OpenCalendar(u.AbsoluteString); break;
+            case LinkRoute.Browser: OpenUri(u.AbsoluteString); break;
+        }
     }
     static void OpenUri(string u) { try { Gtk.Functions.ShowUri(null, u, 0); } catch { Process.Start(new ProcessStartInfo("xdg-open", u) { UseShellExecute = false }); } }
     void OpenCalendar(string? url = null)
@@ -118,7 +182,8 @@ public sealed class CalendarDeskApp
     {
         if (_settingsWin == null)
         {
-            _settingsWin = SettingsWindow.Build(_app, _settings, _all, _ui.Mode, () => { ApplyTicks(); Rebuild(); }, OpenUri, () => ShowWelcome());
+            _settingsWin = SettingsWindow.Build(_app, _ctx, _settings, () => _rem, r => { _rem = r; ReminderSettingsStore.Save(_ctx, r); }, _registry, _ui.Mode,
+                () => { ApplyTicks(); }, OpenUri, () => ShowWelcome());
             _settingsWin.OnCloseRequest += (_, _) => { _settingsWin = null; return false; };
         }
         _settingsWin.Present();
@@ -129,23 +194,49 @@ public sealed class CalendarDeskApp
         _welcome.Show();
     }
 
+    // ---- tray ----
     void Rebuild()
     {
         if (_tray == null) return;
-        var now = _agenda.Now;
-        var timed = _events.Where(e => !e.AllDay).ToList();
-        var current = timed.Where(e => e.Start <= now && e.End > now).OrderBy(e => e.Start).FirstOrDefault();
-        var next = timed.Where(e => e.Start > now && e.Start.Date == now.Date).OrderBy(e => e.Start).FirstOrDefault();
-        var look = MenuBuilder.BarLook(_updated != null, _error, current, next, now);
-        var alert = _signalMinute != null;
-        _tray.SetLook(new TrayLook(alert ? "calendar-desk-alert-symbolic" : look.icon, look.title, look.tooltip.Length > 0 ? look.tooltip : look.title, alert));
-        _tray.SetMenu(MenuBuilder.Build(_events, _error, _updated, now, new MenuBuilder.Actions(
-            OpenJoin: u => { var m = _events.FirstOrDefault(e => e.JoinUrl == u); if (m != null) Join(m); else OpenUri(u); },
-            OpenLink: OpenUri,
-            OpenEvent: m => OpenCalendar(m.PageUrl),
-            Refresh: () => { if ((DateTime.Now - _lastRefresh).TotalSeconds >= 60) Refresh(); },
-            OpenCalendar: () => OpenCalendar(),
-            Settings: () => ShowSettings(),
-            Quit: () => _app.Quit())));
+        var input = new MenuInput { Events = _events, LastUpdated = _updated, LastError = _error, Source = _source, SetUpPending = !_settings.SetupDone && CalendarSetup.FindSite() == null, RefusedRefresh = _refusedRefresh, HeightBudget = MenuBudget() };
+        var look = CoreMenu.Look(_ctx, input);
+        var alert = _out.Signal != BarSignal.None;
+        var title = _out.BarTitle ?? look.Text;
+        _tray.SetLook(new TrayLook(alert ? "calendar-desk-alert-symbolic" : Adapter.BarIcon(look.Symbol), title, look.Tooltip ?? title, alert));
+        var nodes = Adapter.ToNodes(CoreMenu.Build(_ctx, _registry, input), new Adapter.Handlers(Click));
+        if (int.TryParse(Environment.GetEnvironmentVariable("CALDESK_MENU_LIMIT"), out var lim)) nodes = nodes.Take(lim).ToList();
+        _tray.SetMenu(nodes);
+        if (_firstLoadDone && !_trayStarted)
+        {
+            _trayStarted = true;
+            _ = _tray.StartAsync().ContinueWith(t => { if (t.IsFaulted) Console.Error.WriteLine("tray: " + t.Exception?.GetBaseException().Message); });
+        }
+    }
+
+    /// <summary>The core plans the menu in its own units (a 22-point row); a GNOME menu row is about 36 px and the panel and a margin take the rest of the screen.</summary>
+    double? MenuBudget()
+    {
+        try
+        {
+            var d = Gdk.Display.GetDefault(); if (d?.GetMonitors().GetObject(0) is not Gdk.Monitor m) return null;
+            m.GetGeometry(out var g);
+            return Math.Max(200, (g.Height - 32 - 60) * 22.0 / 36.0);
+        }
+        catch { return null; }
+    }
+
+    void Click(MenuEntry e)
+    {
+        switch (e.Action)
+        {
+            case MenuAction.Join: if (e.JoinUrl != null) OpenLinkUrl(e.JoinUrl); break;
+            case MenuAction.OpenLink: if (e.Target != null) OpenLinkUrl(e.Target); break;
+            case MenuAction.OpenEvent: OpenCalendar(e.Target?.AbsoluteString); break;
+            case MenuAction.OpenCalendar: OpenCalendar(); break;
+            case MenuAction.Refresh: Refresh(false); break;
+            case MenuAction.SignIn: case MenuAction.TurnOnLive: ShowWelcome(); break;
+            case MenuAction.Settings: ShowSettings(); break;
+            case MenuAction.Quit: _app.Quit(); break;
+        }
     }
 }

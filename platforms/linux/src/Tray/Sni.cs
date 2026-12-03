@@ -40,6 +40,8 @@ public sealed class StatusNotifier : IDisposable
     public event Action? MenuAboutToShow;     // the menu is about to open: rebuild it (runs on the UI thread)
     public event Action? Activated;           // a primary click (hosts that do not show the menu on click)
     public bool Registered { get; private set; }
+    /// <summary>Text beside the icon (Ayatana label). Off by default: with the Ubuntu AppIndicator extension a label stops the menu from opening on click (seen on GNOME 46); the text goes to the tooltip instead.</summary>
+    public static bool ShowLabel => Environment.GetEnvironmentVariable("CALDESK_TRAY_LABEL") == "1";
 
     public StatusNotifier(string iconThemePath, SynchronizationContext ui) { _iconThemePath = iconThemePath; _ui = ui; }
 
@@ -79,7 +81,7 @@ public sealed class StatusNotifier : IDisposable
         var old = _look; _look = look;
         if (_conn == null) return;
         if (old.IconName != look.IconName || old.Attention != look.Attention) { Signal(ItemIface, "NewIcon"); Signal(ItemIface, "NewAttentionIcon"); Signal(ItemIface, "NewStatus", "s", (ref MessageWriter w) => w.WriteString(look.Attention ? "NeedsAttention" : "Active")); }
-        if (old.Label != look.Label) Signal(ItemIface, "XAyatanaNewLabel", "ss", (ref MessageWriter w) => { w.WriteString(look.Label); w.WriteString(look.Label); });
+        if (old.Label != look.Label && ShowLabel) Signal(ItemIface, "XAyatanaNewLabel", "ss", (ref MessageWriter w) => { w.WriteString(look.Label); w.WriteString(look.Label); });
         if (old.Tooltip != look.Tooltip) Signal(ItemIface, "NewToolTip");
     }
 
@@ -121,7 +123,7 @@ public sealed class StatusNotifier : IDisposable
         "AttentionMovieName" => "",
         "ItemIsMenu" => false,
         "Menu" => new ObjectPath(MenuPath),
-        "XAyatanaLabel" => _look.Label,
+        "XAyatanaLabel" => ShowLabel ? _look.Label : "",
         "XAyatanaLabelGuide" => "",
         "XAyatanaOrderingIndex" => 0u,
         _ => default,
@@ -146,7 +148,9 @@ public sealed class StatusNotifier : IDisposable
                 }
                 else if (member == "Get")
                 {
-                    var v = _s.ItemProp(r.ReadString());
+                    var pname = r.ReadString();
+                    if (!ItemProps.Contains(pname)) { ctx.ReplyError("org.freedesktop.DBus.Error.UnknownProperty", "No property " + pname); return default; }
+                    var v = _s.ItemProp(pname);
                     using var w = ctx.CreateReplyWriter("v"); w.WriteVariant(v); ctx.Reply(w.CreateMessage());
                 }
                 else ctx.ReplyUnknownMethodError();
@@ -210,7 +214,12 @@ public sealed class StatusNotifier : IDisposable
                     w.WriteDictionary(new Dictionary<string, VariantValue> { ["Version"] = 3u, ["TextDirection"] = "ltr", ["Status"] = "normal" });
                     ctx.Reply(w.CreateMessage());
                 }
-                else if (member == "Get") { using var w = ctx.CreateReplyWriter("v"); w.WriteVariant(Prop(r0.ReadString())); ctx.Reply(w.CreateMessage()); }
+                else if (member == "Get")
+                {
+                    var pn = r0.ReadString();
+                    if (pn is not ("Version" or "TextDirection" or "Status")) { ctx.ReplyError("org.freedesktop.DBus.Error.UnknownProperty", "No property " + pn); return default; }
+                    using var w = ctx.CreateReplyWriter("v"); w.WriteVariant(Prop(pn)); ctx.Reply(w.CreateMessage());
+                }
                 else ctx.ReplyUnknownMethodError();
                 return default;
             }

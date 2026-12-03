@@ -22,7 +22,7 @@ public sealed class WelcomeWindow
         _spin = Gtk.Spinner.New(); _spin.SetVisible(false); _note = Gtk.Label.New(""); _note.AddCssClass("dim-label"); _note.SetWrap(true);
         noteRow.Append(_spin); noteRow.Append(_note); box.Append(noteRow);
         _tiles = Gtk.Box.New(Gtk.Orientation.Horizontal, 12); _tiles.SetHalign(Gtk.Align.Center); box.Append(_tiles);
-        var made = Gtk.Label.New($"Made by {Brand.Name}"); made.AddCssClass("caption"); made.AddCssClass("dim-label"); made.SetMarginTop(10); box.Append(made);
+        var made = Gtk.Label.New($"Made by {CalendarDesk.Core.Brand.Name}"); made.AddCssClass("caption"); made.AddCssClass("dim-label"); made.SetMarginTop(10); box.Append(made);
         root.SetContent(box); _win.SetContent(root);
         Refresh();
     }
