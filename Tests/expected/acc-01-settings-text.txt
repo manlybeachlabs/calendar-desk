@@ -6,8 +6,8 @@ header and text:
   Your next meetings in the menu bar. Off: no meetings in the menu.
   Made by Manly Beach Labs
   More free apps for your Mac.
-toggles (not counted): Open at login: off; Live updates: on
-buttons (not counted): Set Up Calendar Desk… | Website | Follow on X | GitHub
+toggles (not counted): Open at login: off; Live updates: on; Check for updates automatically: on by default in a release (Info.plist)
+buttons (not counted): Set Up Calendar Desk… | Check for Updates… | Website | Follow on X | GitHub
 result line, one at a time:
 visible words: 37 at rest, 37 with the longest result line (limit 70)
 calendars and accounts:

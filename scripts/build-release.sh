@@ -179,7 +179,10 @@ if [ -n "$SIGN_IDENTITY" ] && [ "$SIGN_IDENTITY" != "-" ]; then
 else
   SIGN_KIND="ad-hoc"
   echo "==> Signing the app ad-hoc (set SIGN_IDENTITY to use a Developer ID)"
-  SIGN=(codesign --force --options runtime --sign -)
+  # No hardened runtime here: its library validation accepts only frameworks of the app's own team, and an ad-hoc signature
+  # has no team, so the app would refuse its own Sparkle.framework at launch. The Developer ID build above keeps the hardened
+  # runtime (one team for the app and the framework, as notarization requires).
+  SIGN=(codesign --force --sign -)
 fi
 # Inside out, never --deep: Sparkle's installer and its updater app, then the framework, then the app.
 SPK="$APP/Contents/Frameworks/Sparkle.framework"

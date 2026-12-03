@@ -30,7 +30,9 @@ settings[result 0] "Settings": needs 16 pt, box 16 pt
 settings[result 0] "Open at login": needs 16 pt, box 16 pt
 settings[result 0] "Live updates": needs 16 pt, box 16 pt
 settings[result 0] "Your next meetings in the m…": needs 28 pt, box 28 pt
+settings[result 0] "Check for updates automatic…": needs 16 pt, box 16 pt
 settings[result 0] "Set Up Calendar Desk…": needs 16 pt, box 16 pt
+settings[result 0] "Check for Updates…": needs 16 pt, box 16 pt
 settings[result 0] "Made by Manly Beach Labs": needs 16 pt, box 16 pt
 settings[result 0] "More free apps for your Mac.": needs 15 pt, box 15 pt
 settings[result 0] "Website": needs 16 pt, box 16 pt
