@@ -333,7 +333,7 @@ public sealed class Requirements
                 log("Windows needs your permission to install it for everyone on this PC.");
                 var psi = new ProcessStartInfo("msiexec.exe") { UseShellExecute = true, Verb = "runas", Arguments = $"/i \"{msi}\" /qn /norestart" };
                 using var p = Process.Start(psi) ?? throw new InvalidOperationException("The installer could not start.");
-                p.WaitForExit();
+                if (!p.WaitForExit(180_000)) throw new InvalidOperationException("Windows was waiting for permission to install it. Press Install to try again.");
                 if (p.ExitCode != 0 && p.ExitCode != 3010) throw new InvalidOperationException("firefoxpwa did not install.");
             }
         }

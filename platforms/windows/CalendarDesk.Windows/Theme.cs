@@ -130,6 +130,25 @@ internal static class NativeMethods
     [System.Runtime.InteropServices.DllImport("user32.dll")] internal static extern bool SetForegroundWindow(IntPtr hwnd);
     [System.Runtime.InteropServices.DllImport("user32.dll")] internal static extern bool GetCursorPos(out System.Drawing.Point p);
 
+    [System.Runtime.InteropServices.DllImport("user32.dll")] static extern IntPtr GetForegroundWindow();
+    [System.Runtime.InteropServices.DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr hwnd, out uint pid);
+    [System.Runtime.InteropServices.DllImport("user32.dll")] static extern bool AttachThreadInput(uint from, uint to, bool attach);
+    [System.Runtime.InteropServices.DllImport("user32.dll")] static extern bool BringWindowToTop(IntPtr hwnd);
+    [System.Runtime.InteropServices.DllImport("kernel32.dll")] static extern uint GetCurrentThreadId();
+
+    /// <summary>Takes the keyboard focus for a window that has to be answered at once (the full-screen reminder): Windows only lets the
+    /// foreground app do that, so this joins the foreground thread's input for a moment.</summary>
+    internal static void ForceForeground(Window w)
+    {
+        var hwnd = new System.Windows.Interop.WindowInteropHelper(w).EnsureHandle();
+        var fg = GetForegroundWindow();
+        uint fgThread = fg == IntPtr.Zero ? 0 : GetWindowThreadProcessId(fg, out _), me = GetCurrentThreadId();
+        if (fgThread != 0 && fgThread != me) AttachThreadInput(fgThread, me, true);
+        BringWindowToTop(hwnd); SetForegroundWindow(hwnd);
+        if (fgThread != 0 && fgThread != me) AttachThreadInput(fgThread, me, false);
+        w.Activate(); w.Focus();
+    }
+
     internal const int GWL_EXSTYLE = -20, WS_EX_TOOLWINDOW = 0x80, WS_EX_NOACTIVATE = 0x08000000;
 
     internal static void NoActivateToolWindow(Window w)

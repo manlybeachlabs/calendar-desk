@@ -104,7 +104,7 @@ public sealed class ReminderCenter : IReminderActions
             foreach (var s in screens) _full.Add(new FullScreenWindow(this, s));
             foreach (var w in _full) { w.Render(card, Theme.AppsDark); w.Cover(); }
             var primary = _full.FirstOrDefault(w => w.IsVisible);
-            _full.FirstOrDefault()?.Activate();
+            if (_full.Count > 0) NativeMethods.ForceForeground(_full.FirstOrDefault(w => w.IsVisible) ?? _full[0]);
         }
         else foreach (var w in _full) w.Render(card, Theme.AppsDark);
     }

@@ -118,17 +118,18 @@ public static class TrayIcons
 sealed class EventRowItem : ToolStripMenuItem
 {
     public Url? JoinUrl { get; }
-    public bool JoinHit { get; private set; }
     public Color PillBack, PillText;
     public EventRowItem(string text, Url? join) : base(text) { JoinUrl = join; Padding = new Padding(2, 3, join != null ? 62 : 2, 3); }
 
     Rectangle PillRect => new(Bounds.Width - 62, (Bounds.Height - 20) / 2, 52, 20);
 
-    protected override void OnMouseUp(MouseEventArgs e)
-    {
-        JoinHit = JoinUrl != null && PillRect.Contains(e.Location);
-        base.OnMouseUp(e);
-    }
+    Point _last;
+    protected override void OnMouseMove(MouseEventArgs e) { _last = e.Location; base.OnMouseMove(e); }
+    protected override void OnMouseDown(MouseEventArgs e) { _last = e.Location; base.OnMouseDown(e); }
+
+    /// <summary>True when the last mouse position over this row (hover or press) was on the Join pill. The click event comes after the menu
+    /// has started to close, so the position is remembered from the mouse events before it.</summary>
+    public bool MouseOnJoin() => JoinUrl != null && PillRect.Contains(_last);
 
     protected override void OnPaint(PaintEventArgs e)
     {
@@ -307,7 +308,7 @@ public sealed class TrayController : IDisposable
                 item.Click += (_, _) =>
                 {
                     bool joinKey = (Control.ModifierKeys & (Keys.Alt | Keys.Shift)) != 0;
-                    if (e.JoinUrl != null && (row.JoinHit || joinKey)) _m.Pwa.OpenLink(e.JoinUrl);
+                    if (e.JoinUrl != null && (row.MouseOnJoin() || joinKey)) _m.Pwa.OpenLink(e.JoinUrl);
                     else _m.Pwa.OpenInCalendarApp(e.Target);
                 };
             }
