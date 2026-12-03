@@ -292,6 +292,11 @@ nota=$(grep -iE 'notariz' "$TMP/claims.txt" | grep -ivE '\b(not|whether|if|only|
 if [ -n "$nota" ]; then printf '%s\n' "$nota" | while IFS= read -r l; do printf 'FAIL  [claims:notarized] %s\n' "$(printf '%s' "$l" | cut -c1-170)"; done; FAILS=$((FAILS + $(printf '%s\n' "$nota" | wc -l))); fi
 [ "$FAILS" = "$before" ] && ok "no forbidden marketing claims"
 
+# ---------------------------------------------------------------- the Download link names this version (owner, 3 Dec)
+before=$FAILS
+if out=$(scripts/check-download-link.sh VERSION README.md docs/install.md 2>&1); then ok "the README's Download link downloads CalendarDesk-$(tr -d '[:space:]' < VERSION).dmg directly"
+else while IFS= read -r l; do fail download "$l"; done <<< "$out"; fi
+
 # ---------------------------------------------------------------- disclosure and early release
 before=$FAILS
 need() { # file, regex, what

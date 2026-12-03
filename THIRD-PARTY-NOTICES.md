@@ -42,3 +42,12 @@ They are firefoxpwa 2.20.1's `userchrome/runtime` files, copied unchanged (firef
 
 The pseudo-terminal runner (`SetupConsole.swift`) is our own code. Its handling of signals and close-on-exec follows the approach of SwiftTerm's `Pty.swift` (MIT)
 and its line handling the approach of Applite's shell reader (MIT); nothing was copied.
+
+## Sparkle (MIT, with the licences of the code inside it)
+
+The updater framework embedded in the app (`Contents/Frameworks/Sparkle.framework`, Sparkle 2.10.1,
+<https://github.com/sparkle-project/Sparkle>), used by Check for Updates… and the daily update check. Copyright (c) 2006-2013
+Andy Matuschak, (c) 2009-2013 Elgato Systems GmbH, (c) 2011-2014 Kornel Lesiński, (c) 2015-2017 Mayur Pawashe, (c) 2014 C.W.
+Betts, (c) 2014 Petroules Corporation, (c) 2014 Big Nerd Ranch, and the authors of the code it includes. Its complete LICENSE
+file (the MIT License and the notices of the code inside Sparkle) ships unchanged in the app as
+`Contents/Resources/Sparkle-LICENSE.txt`, copied from the pinned package by `scripts/build-release.sh`.

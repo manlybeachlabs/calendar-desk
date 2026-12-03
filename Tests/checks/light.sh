@@ -81,10 +81,10 @@ light_build_script() {
   echo "builds firefoxpwa: $(grep -c 'scripts/build-firefoxpwa.sh' "$f" | sed 's/^0$/NO/;s/^[1-9].*$/yes/')"
   echo "into Contents/Helpers: $(grep -c 'Contents/Helpers/firefoxpwa"$' "$f" | sed 's/^0$/NO/;s/^[1-9].*$/yes/')"
   echo "license and source note carried: $(grep -cE 'cp "\$FIREFOXPWA_DIR/(LICENSE|SOURCE.txt)"' "$f")"
-  local helper app; helper=$(grep -n 'codesign --force.*Helpers/firefoxpwa"$' "$f" | head -1 | cut -d: -f1); app=$(grep -n 'codesign --force.* "\$APP"$' "$f" | head -1 | cut -d: -f1)
+  local helper app; helper=$(grep -n '^"\${SIGN\[@\]}" .*Helpers/firefoxpwa"$' "$f" | head -1 | cut -d: -f1); app=$(grep -n '^"\${SIGN\[@\]}" "\$APP"$' "$f" | head -1 | cut -d: -f1)
   [ -n "$helper" ] && [ -n "$app" ] && [ "$helper" -lt "$app" ] && echo "firefoxpwa signed before the app: yes" || echo "firefoxpwa signed before the app: NO"
-  echo "helper signed with the hardened runtime: $(grep 'codesign --force.*Helpers/firefoxpwa"$' "$f" | grep -vc -e '--options runtime' | sed 's/^0$/yes/;s/^[1-9].*$/NO/')"
-  echo "--deep used to sign: $(grep -E '^\s*codesign --force' "$f" | grep -c -e '--deep' | sed 's/^0$/no/;s/^[1-9].*$/YES/')"
+  echo "Developer ID signing uses the hardened runtime and a timestamp: $(grep -c '^  SIGN=(codesign --force --options runtime --timestamp --sign "\$SIGN_IDENTITY")' "$f" | sed 's/^1$/yes/;s/^0$/NO/')"
+  echo "--deep used to sign: $(grep -E '(^\s*codesign --force|SIGN=\()' "$f" | grep -c -e '--deep' | sed 's/^0$/no/;s/^[1-9].*$/YES/')"
   local b=scripts/build-firefoxpwa.sh
   echo "source pinned: $(grep -oE '^FFPWA_VERSION="[^"]+"' "$b"), sha256 $(grep -cE '^FFPWA_SHA256="[0-9a-f]{64}"' "$b" | sed 's/^1$/pinned/;s/^0$/NOT PINNED/'), rust $(grep -oE '^RUST_TOOLCHAIN="[^"]+"' "$b" | cut -d'"' -f2), --locked: $(grep -c 'build --release --locked' "$b" | sed 's/^1$/yes/;s/^0$/NO/')"
 }

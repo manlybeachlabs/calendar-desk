@@ -8,7 +8,7 @@ Needs macOS 13 (Ventura) or later. Works on Apple silicon and Intel Macs.
 
 ## Install
 
-1. Go to the [newest release](https://github.com/manlybeachlabs/calendar-desk/releases) and download `CalendarDesk-<version>.dmg` from "Assets".
+1. Download [CalendarDesk-0.2.0.dmg](https://github.com/manlybeachlabs/calendar-desk/releases/download/v0.2.0/CalendarDesk-0.2.0.dmg) (the newest version; other versions and the checksums are on the [releases page](https://github.com/manlybeachlabs/calendar-desk/releases)).
 2. Open the downloaded file. A window shows **Calendar Desk** and an **Applications** folder.
 
    ![The Calendar Desk disk image window](images/dmg.png)
@@ -25,9 +25,11 @@ Next: the first-open warning, then the welcome window.
 
 ## First time you open it (macOS warnings)
 
-macOS checks apps that came from the internet before it opens them. A build that Apple has notarized opens after one "Are you sure?" click. Until a release is notarized, macOS asks you to approve Calendar Desk in System Settings, which takes a few more clicks and needs an administrator password. Each release's notes say whether that build is notarized. It does not mean the file is damaged.
+macOS checks apps that came from the internet before it opens them. Calendar Desk 0.2.0 is signed and notarized by Apple (each release's notes say whether that build is): the first time you open it, macOS only asks whether you want to open an app downloaded from the internet. Click **Open**, and that's it.
 
-**macOS 15 (Sequoia) and later**
+Older builds that were not notarized (before 0.2.0) need a few more clicks and an administrator password. It does not mean the file is damaged:
+
+**macOS 15 (Sequoia) and later, a build that is not notarized**
 
 1. Double-click **Calendar Desk**. macOS says "Apple could not verify Calendar Desk is free of malware" and offers **Move to Trash** (the default button) and **Done**. Click **Done**.
 2. Open **System Settings > Privacy & Security** and scroll down to the **Security** section.
@@ -36,7 +38,7 @@ macOS checks apps that came from the internet before it opens them. A build that
 
 Right-clicking the app and choosing Open no longer works on macOS 15 and later.
 
-**macOS 13 and 14**
+**macOS 13 and 14, a build that is not notarized**
 
 Control-click **Calendar Desk** in **Applications**, choose **Open**, then click **Open** in the dialog. macOS remembers your choice, and next time a double-click works. (We have tested the macOS 15 and later steps; this older route we have not.)
 
@@ -47,6 +49,8 @@ xattr -dr com.apple.quarantine "/Applications/Calendar Desk.app"
 ```
 
 ## The welcome window
+
+![The welcome window: a welcome line, a row of tiles for the tools that will be installed, and one Install button](images/first-run.png)
 
 One window, one button. The button changes by itself:
 
@@ -475,11 +479,12 @@ It should print `CalendarDesk-<version>.dmg: OK`. This proves the file is the on
 Choose **Settings & More…** in the Calendar Desk menu (`⌘,`). One page, no tabs:
 
 - **Open at login** (off by default) and **Live updates** (on by default; help line: "Your next meetings in the menu bar. Off: no meetings in the menu.").
-- **Set Up Calendar Desk…**.
+- **Check for updates automatically** (on by default): once a day Calendar Desk looks for a newer version (see [Update](#update)).
+- **Set Up Calendar Desk…** and **Check for Updates…**.
 - **Made by Manly Beach Labs** ("More free apps for your Mac."): Website, Follow on X and GitHub.
 - At the top: the icon, the name, the version and a **What's new** link.
 
-The menu itself has **Refresh Now**, **Open Calendar Desk**, **Settings & More…**, then **Visit Manly Beach Labs**, **Follow Manly Beach Labs on X** and **View Calendar Desk on GitHub**, and **Quit Calendar Desk**.
+The menu itself has **Refresh Now**, **Open Calendar Desk**, **Check for Updates…**, **Settings & More…**, then **Visit Manly Beach Labs**, **Follow Manly Beach Labs on X** and **View Calendar Desk on GitHub**, and **Quit Calendar Desk**.
 
 ## Start at login
 
@@ -487,7 +492,11 @@ Calendar Desk does not start at login by default, and nothing switches it on for
 
 ## Update
 
-Download the new DMG and drag **Calendar Desk** onto **Applications** again (choose **Replace**). Your settings stay. Calendar Desk does not check for updates by itself, so watch the [releases page](https://github.com/manlybeachlabs/calendar-desk/releases).
+From 0.2.1 on, Calendar Desk updates itself, and only when you say so. Once a day, in the background, it looks for a newer version (with [Sparkle](https://sparkle-project.org), the updater many Mac apps use). When there is one, a window shows the new version and what is new in it, with **Install Update**, **Remind Me Later** and **Skip This Version**. Nothing is downloaded or installed before you press **Install Update**; then Calendar Desk downloads the new version, checks its signature, replaces itself and opens again. Your settings, your Google sign-in and the Calendar window stay as they are. **Check for Updates…** in the menu bar menu or in Settings & More looks at once.
+
+Every update is signed with Calendar Desk's own update key, and so is the list of versions it reads: an update or a list that was changed or signed with another key is refused, and the version you have keeps running. Switch **Check for updates automatically** off in Settings & More to stop the daily check; nothing is sent then (what the check sends: [privacy](privacy.md#what-calendar-desk-sends-and-to-whom)).
+
+Version 0.2.0 and earlier cannot update themselves: download the new DMG from the [releases page](https://github.com/manlybeachlabs/calendar-desk/releases) and drag **Calendar Desk** onto **Applications** again (choose **Replace**). Your settings stay.
 
 ## Uninstall
 

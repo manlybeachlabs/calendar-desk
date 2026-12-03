@@ -38,6 +38,8 @@ import Cocoa
 //                      NEXTCAL_FAKE_WELCOME=install|installFailed:<reason, e.g. admin-cancelled> opens the Welcome window at that stage (with NEXTCAL_FAKE_DEPS=missing:...; runs no installer), NEXTCAL_FAKE_ADMIN=cancel|sudo answers macOS's password window,
 //                      NEXTCAL_FAKE_HTTP_STATUS=401,401,200 gives each live poll a fake answer (no network), NEXTCAL_NO_LOGIN_ITEM=1 never registers the app as a login item, NEXTCAL_PWA_DIR=<folder> / NEXTCAL_APPS_DIR=<folder> / NEXTCAL_ENGINE_DIR=<folder> (NEXTCAL_ENGINE_FETCH=1 allows the background fetch with NEXTCAL_HOME set) / NEXTCAL_FIREFOXPWA=<path> / NEXTCAL_BREW=<path> point the Calendar app code at scratch folders.
 
+TestEnvironment.apply(info: Bundle.main.infoDictionary, bundleID: Bundle.main.bundleIdentifier)   // test builds only (Updates.swift)
+
 if let tz = ProcessInfo.processInfo.environment["NEXTCAL_TZ"], let zone = TimeZone(identifier: tz) { NSTimeZone.default = zone }   // tests: fixed time zone
 BundledFirefoxPWA.exportForChildren()   // our own firefoxpwa (Contents/Helpers) needs to be told where its files are
 
@@ -393,13 +395,13 @@ if CommandLine.arguments.contains("--settings-text") {   // every visible string
     let results = SettingsText.resultStrings()
     var bad = false
     print("header and text:"); for t in shown { print("  " + t) }
-    print("toggles (not counted): \(SettingsText.openAtLoginToggle): \(LoginItem.isEnabled ? "on" : "off"); \(SettingsText.liveToggle): \(LiveSetting.isOn ? "on" : "off")")
-    print("buttons (not counted): \(SettingsText.setupButton) | \(SettingsText.buttons.joined(separator: " | "))")
+    print("toggles (not counted): \(SettingsText.openAtLoginToggle): \(LoginItem.isEnabled ? "on" : "off"); \(SettingsText.liveToggle): \(LiveSetting.isOn ? "on" : "off"); \(UpdateText.toggle): on by default in a release (Info.plist)")
+    print("buttons (not counted): \(SettingsText.setupButton) | \(UpdateText.button) | \(SettingsText.buttons.joined(separator: " | "))")
     print("result line, one at a time:"); for t in results { print("  " + t) }
     let words = shown.reduce(0) { $0 + wordCount($1) }
     let worst = words + (results.map { wordCount($0) }.max() ?? 0)
     print("visible words: \(words) at rest, \(worst) with the longest result line (limit \(SettingsText.budget))" + (worst > SettingsText.budget ? "  OVER BUDGET" : ""))
-    let everything = shown + results + [SettingsText.liveToggle, SettingsText.openAtLoginToggle, SettingsText.setupButton] + SettingsText.buttons
+    let everything = shown + results + [SettingsText.liveToggle, SettingsText.openAtLoginToggle, SettingsText.setupButton, UpdateText.toggle, UpdateText.button] + SettingsText.buttons
     for t in everything where t.contains("/") || t.contains("\\") { print("PATH IN TEXT: \(t)"); bad = true }
     // Calendars and Accounts (only when accounts are known): its own budget, apart from the page's (names and addresses are not counted)
     var calOver = false

@@ -6,7 +6,8 @@
 
 | Piece | What it is | Where |
 |---|---|---|
-| Calendar Desk app (Dock icon, windows and menu bar item) | Swift, AppKit, no third-party dependencies | `Sources/CalendarDesk/` |
+| Calendar Desk app (Dock icon, windows and menu bar item) | Swift, AppKit; one third-party dependency, Sparkle 2 (MIT), for updates | `Sources/CalendarDesk/` |
+| Updates | Sparkle's standard updater: a daily background check of the feed (`appcast.xml` in the release `channels` of this repository; the address is the one constant `UpdateFeed.releaseURL`), Sparkle's own update window, nothing installed before **Install Update**. The feed and every disk image are signed with an Ed25519 key (the public half is `assets/sparkle-public-key.txt`, written into `Info.plist` as `SUPublicEDKey`); `SURequireSignedFeed` refuses an unsigned or changed feed and `SUVerifyUpdateBeforeExtraction` checks the disk image before it is opened. No system profile, user agent `CalendarDesk/<version>`. **Check for updates automatically** is Sparkle's own setting. The framework is embedded in `Contents/Frameworks` and signed inside out by `scripts/build-release.sh` (its XPC services are left out: the app is not sandboxed) | `Updates.swift`, `scripts/build-release.sh` |
 | Calendar app | calendar.google.com as a Mac app, made with [Firefox PWA](https://pwasforfirefox.filips.si/). Needed for live mode, the only route in the app | made by Calendar Desk itself (`CalendarSetup.swift`) |
 | Requirements check and install script | Looks for Command Line Tools, Homebrew, `firefoxpwa` and the Firefox engine; writes a script that installs what is missing and runs it inside the Welcome window (Terminal is the fallback) | `Requirements.swift` |
 | One app: Calendar Desk | To the person Calendar Desk is Google Calendar as a Mac app: a Dock icon with today's date, its own window and menus, and a menu bar item. Two programs make it. The **Calendar app** (a web app run by firefoxpwa, a real Firefox engine, so Google sign-in just works) owns the window and the Dock icon and is named **Calendar Desk** (an earlier build named it "Google Calendar"; it is renamed once, when it is not running). **Calendar Desk's own program** (`/Applications/Calendar Desk.app`, no Dock icon) owns the menu bar item, the settings and the date icon. They start each other: opening Calendar Desk opens the Calendar window (not at login, not for the settings); starting the Calendar app starts the menu bar program in the background; opening Calendar Desk again while it runs brings the Calendar window to the front. Both show up as "Calendar Desk" in Spotlight; either opens the same app | `CalendarWindowFlow.swift`, `MenuBar.swift`, `CalendarApp.swift` |
@@ -84,6 +85,8 @@ An extension mode that reads the calendar page you already have open, so no priv
 
 ## The menu bar item
 
+![Part of the menu: Planning review with its Join button and its documents](images/menu-docs.png)
+
 - The item shows a one-colour outline of the Calendar Desk logo (a calendar with a lightning bolt), drawn in code as a template image so it follows light, dark and tinted menu bars.
 - A running meeting shows `▸ title · minutes left`; the next meeting shows `title · minutes`.
 - "Set up" (until the Welcome window's set-up is finished), "Not connected" and "Loading…" are shown as text.
@@ -151,6 +154,9 @@ Event links use `calendar.google.com/calendar/u/0/r/week/<year>/<month>/<day>?ei
 | `NEXTCAL_NOW` | fake the current time (ISO 8601) |
 | `NEXTCAL_TZ` | fix the time zone (for example `Europe/Berlin`) |
 | `NEXTCAL_ICS_FILE` | use only this ICS file or address as the source |
+| `NEXTCAL_ICS_FILES` | made-up accounts: `path\|Calendar\|address\|#rrggbb[\|calendar id];...`, one file per calendar of the account with that address (overrides `NEXTCAL_ICS_FILE`) |
+| `NEXTCAL_APPEARANCE` | `light` or `dark`: the app's own appearance, for pictures (the Mac's setting is untouched) |
+| `NEXTCAL_ALLOW_CAPTURE` | `1` lets screenshots see the reminder windows (they are hidden from screen sharing otherwise) |
 | `NEXTCAL_ALLOW_ANY_ICS` | accept any address as the iCal source (tests) |
 | `NEXTCAL_HOME` | use this folder instead of `~/.config/manly-calendar` |
 | `NEXTCAL_OPEN_LOG` | write the URLs and files the app would open to this file instead of opening them |

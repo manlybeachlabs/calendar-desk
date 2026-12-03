@@ -20,6 +20,15 @@
 # The order: sign the nested firefoxpwa, then the app (inside out; hardened runtime, secure timestamp, never --deep), notarize and
 # staple the app (so it opens with no network), then the disk image: sign, notarize, staple, spctl.
 # The identity's name is never printed. See docs/releasing.md for the whole release routine.
+#
+# Updates (Sparkle 2, embedded in Contents/Frameworks and signed inside out): Info.plist gets the feed address (the constant
+# UpdateFeed.releaseURL in Sources/CalendarDesk/Updates.swift) and the public key of the update key (assets/sparkle-public-key.txt).
+# Test builds only (never a release: release/sign-release.sh clears them and checks the result) may change them:
+#   CD_VERSION / CD_BUILD     the version and build number      CD_BUNDLE_ID   another bundle identifier (a throw-away install)
+#   CD_APP_NAME               another app name (with CD_BUNDLE_ID: a test copy hands the passkey engine over only to itself)
+#   CD_UPDATE_FEED            another feed (http://127.0.0.1:<port>/appcast.xml adds the local-network exception)
+#   CD_SPARKLE_PUBLIC_KEY     a test key's public half          CD_TEST_ENV    "NEXTCAL_HOME=/x;NEXTCAL_PWA_DIR=/y": scratch folders
+#                                                               the app sets for itself (only with another bundle identifier)
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -35,10 +44,11 @@ done
 
 command -v swift >/dev/null || { echo "Swift is missing. Install the Xcode command line tools:  xcode-select --install"; exit 1; }
 
-VERSION="$(tr -d '[:space:]' < VERSION)"
-BUILD="$(git rev-list --count HEAD 2>/dev/null || echo 1)"
-BUNDLE_ID="${BUNDLE_ID:-com.manlybeachlabs.calendar}"   # BUNDLE_ID / APP_NAME: for a test copy that must not reach the installed one
-APP_NAME="${APP_NAME:-Calendar Desk}"
+VERSION="${CD_VERSION:-$(tr -d '[:space:]' < VERSION)}"
+BUILD="${CD_BUILD:-$(git rev-list --count HEAD 2>/dev/null || echo 1)}"
+RELEASE_BUNDLE_ID="com.manlybeachlabs.calendar"
+BUNDLE_ID="${CD_BUNDLE_ID:-$RELEASE_BUNDLE_ID}"   # CD_BUNDLE_ID / CD_APP_NAME: a test copy that must not reach the installed one
+APP_NAME="${CD_APP_NAME:-Calendar Desk}"
 EXE_NAME="CalendarDesk"        # the program inside the app: no space, so scripts and process lists need no quoting
 SIGN_IDENTITY="${SIGN_IDENTITY:-}"
 NOTARY_PROFILE="${NOTARY_PROFILE:-}"
@@ -50,6 +60,19 @@ DMG="$DIST/CalendarDesk-$VERSION.dmg"   # no spaces: easy download URLs
 
 [ -f assets/AppIcon.icns ] || scripts/make-icon.sh
 
+# --- updates: the feed and the key (see the header) ---------------------------------------------------------------------------------------
+SPARKLE_PLACEHOLDER_KEY="AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="   # 32 zero bytes: no signature matches it (Updates.swift)
+FEED_URL="${CD_UPDATE_FEED:-$(sed -n 's/^ *static let releaseURL = "\(.*\)"$/\1/p' Sources/CalendarDesk/Updates.swift)}"
+[ -n "$FEED_URL" ] || { echo "No feed address: UpdateFeed.releaseURL is not found in Sources/CalendarDesk/Updates.swift"; exit 1; }
+ED_KEY="${CD_SPARKLE_PUBLIC_KEY:-$(grep -v '^#' assets/sparkle-public-key.txt | tr -d '[:space:]')}"
+[ -n "$ED_KEY" ] || { echo "assets/sparkle-public-key.txt holds no key"; exit 1; }
+if [ "$ED_KEY" = "$SPARKLE_PLACEHOLDER_KEY" ]; then
+  echo "==> Note: the update key is the placeholder: this build never updates itself (assets/sparkle-public-key.txt)"
+fi
+if [ -n "${CD_TEST_ENV:-}" ] && [ "$BUNDLE_ID" = "$RELEASE_BUNDLE_ID" ]; then
+  echo "CD_TEST_ENV needs CD_BUNDLE_ID (a test build never carries scratch folders under the release identifier)"; exit 1
+fi
+
 echo "==> Building $APP_NAME $VERSION (build $BUILD)"
 if [ "$NATIVE" = 1 ]; then
   ARCH_FLAGS=()
@@ -57,6 +80,7 @@ else
   ARCH_FLAGS=(--arch arm64 --arch x86_64)
 fi
 swift build -c release ${ARCH_FLAGS[@]+"${ARCH_FLAGS[@]}"}
+BIN_DIR="$(swift build -c release ${ARCH_FLAGS[@]+"${ARCH_FLAGS[@]}"} --show-bin-path)"
 BIN="$(swift build -c release ${ARCH_FLAGS[@]+"${ARCH_FLAGS[@]}"} --show-bin-path)/$EXE_NAME"
 [ -x "$BIN" ] || { echo "Build output not found: $BIN"; exit 1; }
 
@@ -78,8 +102,17 @@ cp -R "$FIREFOXPWA_DIR/userchrome" "$APP/Contents/Resources/firefoxpwa/userchrom
 cp "$FIREFOXPWA_DIR/LICENSE" "$APP/Contents/Resources/firefoxpwa/LICENSE"
 cp "$FIREFOXPWA_DIR/SOURCE.txt" "$APP/Contents/Resources/firefoxpwa/SOURCE.txt"
 chmod 755 "$APP/Contents/Helpers/firefoxpwa"
+# Sparkle 2 (MIT): the updater framework, from the pinned package. The app is not sandboxed, so Sparkle's XPC services (for
+# sandboxed apps) are left out: nested code that would never run.
+SPARKLE_SRC="$BIN_DIR/Sparkle.framework"
+[ -d "$SPARKLE_SRC" ] || SPARKLE_SRC="$(find -L .build/artifacts -type d -name Sparkle.framework -path '*macos-arm64_x86_64*' 2>/dev/null | head -1)"
+[ -d "$SPARKLE_SRC" ] || { echo "Sparkle.framework is not found: swift build fetches it with the package (Package.swift)"; exit 1; }
+mkdir -p "$APP/Contents/Frameworks"
+ditto "$SPARKLE_SRC" "$APP/Contents/Frameworks/Sparkle.framework"
+rm -rf "$APP/Contents/Frameworks/Sparkle.framework/Versions/B/XPCServices" "$APP/Contents/Frameworks/Sparkle.framework/XPCServices"
 cp assets/AppIcon.icns "$APP/Contents/Resources/AppIcon.icns"
 cp THIRD-PARTY-NOTICES.md "$APP/Contents/Resources/THIRD-PARTY-NOTICES.md"   # the BSD-2 notice of the Homebrew lines the setup script uses
+cp .build/artifacts/sparkle/Sparkle/LICENSE "$APP/Contents/Resources/Sparkle-LICENSE.txt"   # Sparkle's licence, unchanged (THIRD-PARTY-NOTICES.md)
 cp assets/AppIcon-dark.icns "$APP/Contents/Resources/AppIcon-dark.icns"   # the dark logo, for windows in dark appearance (see Brand.swift)
 cat > "$APP/Contents/Info.plist" <<PLIST_EOF
 <?xml version="1.0" encoding="UTF-8"?>
@@ -102,6 +135,28 @@ cat > "$APP/Contents/Info.plist" <<PLIST_EOF
   <key>NSHumanReadableCopyright</key><string>© 2026 Manly Beach Labs</string>
 </dict></plist>
 PLIST_EOF
+PB=/usr/libexec/PlistBuddy
+# Updates: checked once a day (on by default, the person can switch it off), never installed without the person's Install
+# Update, no system profile, a signed feed required, the update's signature checked before it is opened.
+"$PB" -c "Add :SUFeedURL string $FEED_URL" -c "Add :SUPublicEDKey string $ED_KEY" \
+  -c "Add :SUEnableAutomaticChecks bool true" -c "Add :SUScheduledCheckInterval integer 86400" \
+  -c "Add :SUAutomaticallyUpdate bool false" -c "Add :SUAllowsAutomaticUpdates bool false" \
+  -c "Add :SUEnableSystemProfiling bool false" -c "Add :SURequireSignedFeed bool true" \
+  -c "Add :SUVerifyUpdateBeforeExtraction bool true" "$APP/Contents/Info.plist"
+case "$FEED_URL" in
+  http://127.0.0.1[:/]*|http://localhost[:/]*) "$PB" -c "Add :NSAppTransportSecurity dict" -c "Add :NSAppTransportSecurity:NSAllowsLocalNetworking bool true" "$APP/Contents/Info.plist" ;;
+  https://*) ;;
+  *) echo "The feed must be https (or http://127.0.0.1 for a test build): $FEED_URL"; exit 1 ;;
+esac
+if [ -n "${CD_TEST_ENV:-}" ]; then
+  "$PB" -c "Add :CDTestEnvironment dict" "$APP/Contents/Info.plist"
+  IFS=';' read -r -a TEST_PAIRS <<< "$CD_TEST_ENV"
+  for pair in "${TEST_PAIRS[@]}"; do
+    case "$pair" in NEXTCAL_*=*) "$PB" -c "Add :CDTestEnvironment:${pair%%=*} string ${pair#*=}" "$APP/Contents/Info.plist" ;;
+                    *) echo "CD_TEST_ENV: \"$pair\" is not NEXTCAL_<name>=<value>"; exit 1 ;; esac
+  done
+fi
+echo "==> Updates: feed $FEED_URL"
 plutil -lint "$APP/Contents/Info.plist" >/dev/null
 chmod +x "$APP/Contents/MacOS/$EXE_NAME"
 
@@ -137,17 +192,25 @@ notarize() {
 
 if [ -n "$SIGN_IDENTITY" ] && [ "$SIGN_IDENTITY" != "-" ]; then
   SIGN_KIND="Developer ID"
-  echo "==> Signing firefoxpwa, then the app, with the Developer ID identity (found; its name is not printed)"
-  codesign --force --options runtime --timestamp --identifier "$BUNDLE_ID.firefoxpwa" --sign "$SIGN_IDENTITY" "$APP/Contents/Helpers/firefoxpwa"
-  codesign --force --options runtime --timestamp --sign "$SIGN_IDENTITY" "$APP"
+  echo "==> Signing firefoxpwa, Sparkle and the app with the Developer ID identity (found; its name is not printed)"
+  SIGN=(codesign --force --options runtime --timestamp --sign "$SIGN_IDENTITY")
 else
   SIGN_KIND="ad-hoc"
-  echo "==> Signing firefoxpwa, then the app, ad-hoc (set SIGN_IDENTITY to use a Developer ID)"
-  codesign --force --options runtime --identifier "$BUNDLE_ID.firefoxpwa" --sign - "$APP/Contents/Helpers/firefoxpwa"
-  codesign --force --options runtime --sign - "$APP"
+  echo "==> Signing firefoxpwa, Sparkle and the app ad-hoc (set SIGN_IDENTITY to use a Developer ID)"
+  # No hardened runtime here: its library validation accepts only frameworks of the app's own team, and an ad-hoc signature
+  # has no team, so the app would refuse its own Sparkle.framework at launch. The Developer ID build above keeps the hardened
+  # runtime (one team for the app and the framework, as notarization requires).
+  SIGN=(codesign --force --sign -)
 fi
+# Inside out, never --deep: firefoxpwa, Sparkle's installer and its updater app, then the framework, then the app.
+"${SIGN[@]}" --identifier "$BUNDLE_ID.firefoxpwa" "$APP/Contents/Helpers/firefoxpwa"
+SPK="$APP/Contents/Frameworks/Sparkle.framework"
+"${SIGN[@]}" "$SPK/Versions/B/Autoupdate"
+"${SIGN[@]}" "$SPK/Versions/B/Updater.app"
+"${SIGN[@]}" "$SPK"
+"${SIGN[@]}" "$APP"
 codesign --verify --strict --verbose=2 "$APP/Contents/Helpers/firefoxpwa"
-codesign --verify --deep --strict --verbose=2 "$APP"   # --deep only to verify: the nested firefoxpwa must be sealed and valid too
+codesign --verify --deep --strict --verbose=2 "$APP"   # --deep only to verify: everything nested must be sealed and valid too
 
 NOTARIZED="no"
 rm -f "$DIST/notary-submissions.txt" "$DIST"/notary-log-*.json
