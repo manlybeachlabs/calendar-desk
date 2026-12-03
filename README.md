@@ -40,7 +40,11 @@ Built for the person with back-to-back calls who keeps a Google Calendar tab ope
 
 **⏱ Get to every call on time.** Your next meeting and the minutes left sit in the menu bar (`Design review in 45m`). Each call has a **Join** button, and with the menu open `⌘J` joins the current or next one.
 
-**👀 See your day at a glance.** One click shows today and tomorrow: times, titles and Join buttons. Meet, Zoom, Teams, Webex, Whereby and GoTo links are found for you.
+**🔔 A reminder before every meeting.** A small Mac-style notice in the corner 2 minutes before (or when it starts, 1, 5 or 10 minutes, or off), with Join and Dismiss; click a meeting in it for its details. The menu bar item moves at minute 1 and at the start until you click it. When the meeting starts, a full-screen reminder with Join, Snooze, Dismiss and Settings makes sure you cannot miss the call (on by default, off in Settings & More).
+
+**👥 Several calendars and Google accounts.** Pick which calendars show and remind. Meetings from every Google account signed in to the Calendar Desk window sit in one list, each marked with its account.
+
+**👀 See your day at a glance.** One click shows today and tomorrow: times, titles and Join buttons. Meet, Zoom, Teams, Webex, Whereby, GoTo, Slack huddles and other call links are found for you.
 
 **📎 Everything for the meeting, one click away.** The agenda doc, the deck, the Figma file: attachments and links in the description are listed right under the meeting.
 
@@ -106,7 +110,7 @@ Live mode needs about 1 GB for Apple's tools and about 530 MB for the Firefox en
 
 ## Settings & More
 
-One page, from the menu (`⌘,`) or the Calendar Desk window's app menu: **Open at login** (off by default), **Live updates** (on by default) and **Set Up Calendar Desk…**, the version with a **What's new** link, and links to Manly Beach Labs.
+One page, from the menu (`⌘,`) or the Calendar Desk window's app menu: **Open at login** (off by default), **Live updates** (on by default) and **Set Up Calendar Desk…**, **Reminders** (when to remind, the menu bar signal, the full-screen reminder), **Calendars and Accounts** (a tick for each calendar, **Add Google Account…**), the version with a **What's new** link, and links to Manly Beach Labs.
 
 <img src="docs/images/settings.png" width="460" alt="The Settings & More page: the app icon, name and version with a What's new link, the Open at login and Live updates switches, the Set Up Calendar Desk button, and links to Manly Beach Labs, X and GitHub">
 
@@ -132,9 +136,9 @@ The full list of what is read, stored and sent, and how to check it yourself: [d
 ## Limits you should know
 
 - **Live mode is unofficial** (see [Read this first](#read-this-first)). That is why you need no Google Cloud project, and also why Google can break it without notice. When that happens Calendar Desk shows a warning until it is updated.
-- It uses the first Google account of the Calendar Desk window. Calendars you switched off in Google Calendar are not shown.
+- It reads the Google accounts signed in to the Calendar Desk window. The first time, the calendars you switched off in Google Calendar (and holidays and birthdays) start unticked; you choose in Settings & More. Reading a second account has not been tried against Google yet: if Google does not answer for it, Calendar Desk shows one account as before.
 - It shows today and tomorrow. Events you declined and cancelled events are hidden.
-- It does not remind you before a meeting yet (see [What's next](#whats-next)).
+- Reminders are Calendar Desk's own windows, so they also show during Focus and Do Not Disturb. They need Calendar Desk running.
 - Live mode needs four free tools (Apple's developer tools, Homebrew, Firefox PWA and the Firefox engine); the welcome window installs the missing ones (see [First run](#first-run)).
 - macOS hides menu bar items that do not fit. If Calendar Desk disappears behind the « chevron, close another menu bar item. More in [docs/troubleshooting.md](docs/troubleshooting.md).
 
@@ -150,9 +154,9 @@ The full list of what is read, stored and sent, and how to check it yourself: [d
 
 **Does it work with Google Workspace accounts?** It works with the account you sign in with. If your organisation blocks sign-in in Firefox, live mode is blocked too.
 
-**Will it remind me before a meeting?** Not yet. Reminders are the first direction on the [roadmap](docs/roadmap.md).
+**Will it remind me before a meeting?** Yes. A notice 2 minutes before by default (or when it starts, 1, 5 or 10 minutes, or off), a menu bar item that moves until you click it, and a full-screen reminder you can switch off in **Settings & More > Reminders**.
 
-**Can I use several Google accounts?** Not yet: it uses the first account of the Calendar Desk window. Several calendars and accounts are on the [roadmap](docs/roadmap.md).
+**Can I use several Google accounts?** Yes: **Add Google Account…** in **Settings & More > Calendars and Accounts** opens Google's sign-in in the Calendar Desk window, and the meetings of every account show in one list. Reading a second account has not been tried against Google yet (see [Limits](#limits-you-should-know)).
 
 **Why Firefox PWA and not Chrome?** Calendar Desk needs a real browser engine (so Google sign-in just works) that it can turn into its own Mac app, with its own Dock icon, menus and profile. Firefox PWA does that, and it is free and open source.
 
@@ -172,8 +176,6 @@ The full list of what is read, stored and sent, and how to check it yourself: [d
 
 Ideas we are working towards, in no fixed order and with no dates. Plans, never promises.
 
-- **Never miss a meeting.** A Mac-style notice before each meeting (2 minutes by default, or 0, 1, 5 or 10, or off), a menu bar item that moves as a meeting starts and stops when you click it, and an optional full-screen notice for the meetings you cannot miss.
-- **Several calendars and accounts.** Work and personal side by side.
 - **Profiles and AI agents.** Switch between Google accounts like Slack workspaces, and let an AI agent such as Claude help with your calendar through agent-browser and a small `cdesk` command line tool, with a guide we test on real agents.
 - An idea: an extension mode that reads the calendar page you already have open, so no private API requests are needed (not started, no date).
 
