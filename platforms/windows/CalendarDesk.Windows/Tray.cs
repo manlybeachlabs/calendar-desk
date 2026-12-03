@@ -287,7 +287,7 @@ public sealed class TrayController : IDisposable
         _menu.Renderer = new MenuRenderer(p);
         _menu.BackColor = System.Drawing.Color.FromArgb(p.Card.R, p.Card.G, p.Card.B);
         _menu.MinimumSize = new Size((int)(400 * _menu.DeviceDpi / 96.0), 0);
-        foreach (ToolStripItem i in _menu.Items) i.Dispose();
+        foreach (var i in _menu.Items.Cast<ToolStripItem>().ToList()) i.Dispose();   // a copy: Dispose takes the item out of the collection
         _menu.Items.Clear();
         var fg = System.Drawing.Color.FromArgb(p.Text.R, p.Text.G, p.Text.B);
         var sec = System.Drawing.Color.FromArgb(p.Secondary.R, p.Secondary.G, p.Secondary.B);
