@@ -40,14 +40,14 @@ public static class Requirements
             }
             log("Installing Firefox PWA (your password may be asked)…");
             var sudoOk = Run("sudo", new[] { "-n", "true" }, null) == 0;
-            var code = sudoOk ? Run("sudo", new[] { "-n", "apt-get", "install", "-y", deb }, log) : Run("pkexec", new[] { "apt-get", "install", "-y", deb }, log);
+            var code = sudoOk ? Run("sudo", new[] { "-n", "apt-get", "install", "-y", deb }, null) : Run("pkexec", new[] { "apt-get", "install", "-y", deb }, null);
             try { Directory.Delete(dir, true); } catch { }
             if (code != 0) throw new InvalidOperationException("Couldn't install Firefox PWA.");
         }
         if (!CalendarSetup.RuntimeInstalled)
         {
             log("Getting Firefox from Mozilla…");
-            CalendarSetup.InstallRuntime(log);
+            CalendarSetup.InstallRuntime(null);   // firefoxpwa's own progress lines stay out of the window
         }
     }
 

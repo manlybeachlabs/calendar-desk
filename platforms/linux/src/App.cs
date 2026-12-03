@@ -39,6 +39,9 @@ public sealed class CalendarDeskApp
         _args = args;
         _app.OnStartup += (_, _) => { _app.Hold(); GLib.Functions.IdleAdd(0, () => { Init(); return false; }); };
         _app.OnActivate += (_, _) => { if (_started) Launch(); };
+        // SIGTERM (logout, package removal, pkill) and Ctrl+C end the app the normal way
+        System.Runtime.InteropServices.PosixSignalRegistration.Create(System.Runtime.InteropServices.PosixSignal.SIGTERM, c => { c.Cancel = true; GLib.Functions.IdleAdd(0, () => { _app.Quit(); return false; }); });
+        System.Runtime.InteropServices.PosixSignalRegistration.Create(System.Runtime.InteropServices.PosixSignal.SIGINT, c => { c.Cancel = true; GLib.Functions.IdleAdd(0, () => { _app.Quit(); return false; }); });
         _app.Register(null);
         if (_app.GetIsRemote())
         {   // another copy runs: hand over and leave (single instance)
@@ -138,11 +141,28 @@ public sealed class CalendarDeskApp
     // ---- reminders: the core decides, this shows ----
     void Evaluate()
     {
-        _out = _engine.Evaluate(_ctx.Now, _events, _rem, new ReminderEnv());
+        // after the computer slept the wall clock jumps ahead of the ticks: read again once the network is back (as the Mac app does after wake)
+        var tick = Environment.TickCount64; var wall = DateTime.UtcNow;
+        if (_lastWall != default && (wall - _lastWall).TotalSeconds - (tick - _lastTick) / 1000.0 > 20) GLib.Functions.TimeoutAdd(0, 5000, () => { Refresh(true); return false; });
+        _lastWall = wall; _lastTick = tick;
+        _out = _engine.Evaluate(_ctx.Now, _events, _rem, new ReminderEnv { MicInUse = MicInUse() });
         _ui.Apply(_out);
         if (_engine.TakeStateChanged()) ReminderStateStore.Save(_ctx, _engine.State);
         var alert = _out.Signal != BarSignal.None;
         if (alert != _alert || _out.Signal != _signal || _out.BarTitle != _barTitle) { _alert = alert; _signal = _out.Signal; _barTitle = _out.BarTitle; Rebuild(); }
+    }
+    DateTime _lastWall; long _lastTick;
+    /// <summary>A microphone is capturing (ALSA reports a RUNNING capture stream): the card gives way to the notice (setting "Not while my microphone is in use").</summary>
+    static bool MicInUse()
+    {
+        try
+        {
+            if (!Directory.Exists("/proc/asound")) return false;
+            foreach (var f in Directory.EnumerateFiles("/proc/asound", "status", SearchOption.AllDirectories))
+                if (f.Contains("pcm") && f.Contains("c/sub") && File.ReadAllText(f).Contains("RUNNING")) return true;
+        }
+        catch { }
+        return false;
     }
     bool _alert; BarSignal _signal; string? _barTitle; bool _firstLoadDone, _trayStarted;
 

@@ -100,7 +100,63 @@ public static class CalendarSetup
         var dir = Path.Combine(PwaBase, "profiles", site.ProfileId);
         Directory.CreateDirectory(dir);
         foreach (var (k, v) in Prefs) SetPref(k, v, Path.Combine(dir, "user.js"));
+        InstallWindowIcon(site);
+        PrepareOnce(pwa, site, dir, log);
         return site;
+    }
+
+    /// <summary>The Calendar window's own icon (the taskbar and the window list show it): Calendar Desk's mark in place of the PNGs firefoxpwa made from Google's page.</summary>
+    public static void InstallWindowIcon(Site site)
+    {
+        try
+        {
+            var src = new[] { "/usr/share/icons/hicolor/scalable/apps/calendar-desk.svg", Path.Combine(AppContext.BaseDirectory, "icons/hicolor/scalable/apps/calendar-desk.svg"),
+                              Path.Combine(AppContext.BaseDirectory, "../../../../data/icons/hicolor/scalable/apps/calendar-desk.svg") }.FirstOrDefault(File.Exists);
+            if (src == null) return;
+            var icons = Path.Combine(Environment.GetEnvironmentVariable("XDG_DATA_HOME") is { Length: > 0 } c ? c : Path.Combine(Env.Home, ".local/share"), "icons/hicolor");
+            if (Directory.Exists(icons))
+                foreach (var png in Directory.EnumerateFiles(icons, $"FFPWA-{site.Id}.*", SearchOption.AllDirectories)) File.Delete(png);
+            Directory.CreateDirectory(Path.Combine(icons, "scalable/apps"));
+            File.Copy(src, Path.Combine(icons, "scalable/apps", $"FFPWA-{site.Id}.svg"), true);
+        }
+        catch { }
+    }
+
+    /// <summary>A profile is only complete after its first start: run it once with no window until the cookie database exists, then stop it (as the Mac app does).</summary>
+    static void PrepareOnce(string pwa, Site site, string profileDir, Action<string>? log)
+    {
+        var cookies = Path.Combine(profileDir, "cookies.sqlite");
+        if (File.Exists(cookies) || RunningPids(profileDir).Count > 0) return;
+        log?.Invoke("Preparing the Calendar window (about 10 seconds, no window)…");
+        var psi = new ProcessStartInfo(pwa) { UseShellExecute = false, RedirectStandardOutput = true, RedirectStandardError = true };
+        foreach (var a in new[] { "site", "launch", site.Id }) psi.ArgumentList.Add(a);
+        psi.Environment["MOZ_HEADLESS"] = "1";
+        using var p = Process.Start(psi)!;
+        for (int i = 0; i < 200 && !File.Exists(cookies); i++) Thread.Sleep(100);
+        Thread.Sleep(3000);
+        StopProfile(profileDir);
+        try { if (!p.HasExited) p.Kill(); } catch { }
+        foreach (var f in new[] { "sessionstore.jsonlz4", "sessionstore-backups" })
+        { var path = Path.Combine(profileDir, f); try { if (Directory.Exists(path)) Directory.Delete(path, true); else File.Delete(path); } catch { } }
+    }
+
+    /// <summary>Processes that run with this profile folder (read from /proc, no pattern matching on our own command line).</summary>
+    static List<int> RunningPids(string profileDir)
+    {
+        var o = new List<int>();
+        foreach (var d in Directory.EnumerateDirectories("/proc"))
+        {
+            if (!int.TryParse(Path.GetFileName(d), out var pid) || pid == Environment.ProcessId) continue;
+            try { if (File.ReadAllText(Path.Combine(d, "cmdline")).Contains(profileDir)) o.Add(pid); } catch { }
+        }
+        return o;
+    }
+    public static void StopProfile(string profileDir)
+    {
+        var pids = RunningPids(profileDir);
+        foreach (var pid in pids) try { Process.GetProcessById(pid).Kill(false); } catch { }
+        for (int i = 0; i < 50 && RunningPids(profileDir).Count > 0; i++) Thread.Sleep(100);
+        foreach (var pid in RunningPids(profileDir)) try { Process.GetProcessById(pid).Kill(true); } catch { }
     }
 
     /// <summary>Open the Calendar window (or a page in it: a new tab of the running window).</summary>
@@ -109,7 +165,7 @@ public static class CalendarSetup
         var pwa = FirefoxPwa; var site = FindSite();
         if (pwa == null || site == null) return;
         var psi = new ProcessStartInfo(pwa) { UseShellExecute = false, RedirectStandardOutput = true, RedirectStandardError = true };
-        foreach (var a in new[] { "site", "launch", "--direct-launch", site.Id }) psi.ArgumentList.Add(a);
+        foreach (var a in new[] { "site", "launch", site.Id }) psi.ArgumentList.Add(a);
         if (url != null) { psi.ArgumentList.Add("--url"); psi.ArgumentList.Add(url); }
         Process.Start(psi);
     }
