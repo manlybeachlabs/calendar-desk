@@ -26,7 +26,7 @@ The [README](../README.md) is the short tour. This page has the answers, the set
 
 **Is there a Windows or Linux version?** No. Calendar Desk is a Mac app. <!-- claim-ok -->
 
-**How do I update?** Download the new DMG from the [releases page](https://github.com/manlybeachlabs/calendar-desk/releases) and drag Calendar Desk onto Applications again. Your settings stay. There is no auto-update.
+**How do I update?** From 0.2.1 on, Calendar Desk looks for a new version once a day and asks you before it installs it (**Check for Updates…** in the menu looks at once; you can switch the daily check off in Settings & More). From 0.2.0, download the new DMG from the [releases page](https://github.com/manlybeachlabs/calendar-desk/releases) and drag Calendar Desk onto Applications again. Your settings stay. [More](install.md#update).
 
 **What happens if Google changes something?** Live mode may stop working. Calendar Desk then shows a warning until it is updated.
 
@@ -41,6 +41,7 @@ One page, from the menu (`⌘,`) or the Calendar Desk window's app menu:
 <img src="images/settings.png" width="460" alt="The Settings & More page: Open at login and Live updates, Set Up Calendar Desk, the Reminders section and Calendars and Accounts with two made-up accounts">
 
 - **Open at login** (off by default) and **Live updates** (on by default; off: no meetings in the menu).
+- **Check for updates automatically** (on by default) and **Check for Updates…**.
 - **Set Up Calendar Desk…** opens the welcome window again.
 - Reminders: when to remind (2 minutes before by default; 0, 1, 5 or 10 minutes, or off), the menu bar signal, the full-screen reminder (on by default, with its microphone rule) and a sound.
 - Calendars and Accounts: a tick for each calendar (ticked calendars show in the menu bar and remind), and **Add Google Account…**.

@@ -5,6 +5,7 @@ ICON:calendar-desk
   Refresh Now   [⌘r]
   Open Calendar Desk   [⌘o]
   ------
+  Check for Updates…
   Settings & More…   [⌘,]
   ------
   Visit Manly Beach Labs

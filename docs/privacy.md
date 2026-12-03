@@ -32,7 +32,7 @@ Everything is in `~/.config/manly-calendar/` (folder mode 700) on your Mac:
 | `first-run-done`, `install-requested`, `CalendarDesk-install.started`, `CalendarDesk-install.running`, `CalendarDesk-install.step`, `CalendarDesk-install.failed`, `live-updates` | Small marker files: the welcome window was shown, Install was pressed, the install script started or is running, which step it is on, why it stopped (one word), and whether Live updates is on (empty or one line, no addresses) |
 | `.migrated-from-nextcal` | An empty marker (mode 600): the one-time copy of your settings from the early NextCal build ran. It copies only `ics-url.txt`, `web-api-key.txt`, `first-run-done` and the Live updates choice, and never changes the early folder |
 
-Outside that folder Calendar Desk keeps a few settings in macOS's own preferences (the defaults system) for the app: the menu bar item's position, and a note that the one-time copy from the early build ran.
+Outside that folder Calendar Desk keeps a few settings in macOS's own preferences (the defaults system) for the app: the menu bar item's position, a note that the one-time copy from the early build ran, and the update checker's own settings (whether **Check for updates automatically** is on, when it last looked, and a version you chose to skip).
 
 It also writes four things into the Calendar Desk window, because that is how it gives the Calendar Desk window its look: new-tab preferences in the Calendar Desk window's Firefox profile (its `user.js` file), the date icon in the Calendar Desk window's own bundle, and, in the same profile under `chrome/user`, a small script (`boot.sys.mjs`) with a picture (`dock-icon.icns`) and a style file (`userContent.css`, with one line in `user.js` that lets Firefox read it). Together they keep today's date on the Dock icon while the Calendar Desk window runs, put **Settings & More…** in its menus, hide the browser menus a calendar does not need and shorten the browser's own settings page. The script reads the picture and, when you choose **Settings & More…**, runs the macOS `open` command for Calendar Desk; it does nothing else (no network, no data). None of them holds any of your data; deleting the script is safe.
 
@@ -46,7 +46,8 @@ macOS itself remembers whether **Open at login** is on (in Login Items). It is o
 - **To Google (a saved private address)**: only if an earlier build saved such a file (see `ics-url.txt` above): a request for that address, nothing else.
 - **To Manly Beach Labs, GitHub or X**: nothing by itself. Calendar Desk contains links (Settings & More page, the menu bar menu, welcome window). When you click one, your browser opens that page, and the page sees the tag in the link (below). Calendar Desk sends nothing in the background.
 - **To Apple, Homebrew, GitHub or Mozilla**: only if you click **Install**. The script then runs Apple's Command Line Tools installer, Homebrew's official installer (downloaded from GitHub) and `brew install firefoxpwa`, and `firefoxpwa runtime install` (downloads Firefox from Mozilla). Calendar Desk never does this on its own, and never sees your password (macOS asks for it in its own window).
-- **No analytics, no crash reports, no update checks.**
+- **To GitHub (the update check)**: once a day, and when you choose **Check for Updates…**, Calendar Desk downloads its update feed, `https://github.com/manlybeachlabs/calendar-desk/releases/download/channels/appcast.xml` (GitHub forwards it to its file server). The request is a plain HTTPS download with the user agent `CalendarDesk/<version>` (for example `CalendarDesk/0.2.1`); like any download it shows GitHub your IP address. Nothing else is sent: no system profile (Sparkle's optional profile is switched off), no identifier, no calendar data, no account. When a newer version is offered and you press **Install Update**, it downloads that version's disk image from the same GitHub release page. Switch **Check for updates automatically** off in Settings & More and nothing is sent until you choose **Check for Updates…** yourself. Without a network the daily check fails quietly and tries again the next day.
+- **No analytics, no crash reports.**
 
 ## The `utm_` tag on links
 
@@ -60,7 +61,7 @@ It only says that the click came from Calendar Desk, from which place (the Setti
 
 ## How to check it yourself
 
-1. **Read the code.** It is short and has no third-party dependencies. Network calls are `URLSession` and `URLRequest` uses:
+1. **Read the code.** It is short and has one third-party dependency, [Sparkle](https://sparkle-project.org) (the updater many Mac apps use), for the update check. Its settings are the `SU…` keys of the app's `Info.plist`, written by `scripts/build-release.sh`. Calendar Desk's own network calls are `URLSession` and `URLRequest` uses:
 
    ```bash
    grep -rn "URLSession\|URLRequest" Sources/
@@ -78,7 +79,7 @@ It only says that the click came from Calendar Desk, from which place (the Setti
    lsof -i -a -p "$(pgrep -x Calendar Desk)"
    ```
 
-   You should see only Google hosts while it refreshes (in live mode: calendar.google.com and clients6.google.com).
+   You should see only Google hosts while it refreshes (in live mode: calendar.google.com and clients6.google.com), and GitHub once a day for the update check.
 
 4. **Build it yourself** from the source and compare: see [For developers](../README.md#for-developers). Check a release download against its `.sha256` file: see [install.md](install.md#check-your-download-optional).
 

@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- **Calendar Desk updates itself, and asks first.** Once a day, in the background, it looks for a newer version; when there is one, a window shows what is new with **Install Update**, **Remind Me Later** and **Skip This Version**. Nothing is installed before you press **Install Update**; then it downloads, checks the signature, replaces itself and opens again, with your settings, Google sign-in and Calendar window as they were. **Check for Updates…** is in the menu bar menu and in Settings & More, next to **Check for updates automatically** (on by default). Built on Sparkle 2, the updater many Mac apps use.
+- **Signed updates only.** Each update and the list of versions are signed with Calendar Desk's own update key; a changed or wrongly signed one is refused and the current version keeps running. The check sends nothing but its download request (user agent `CalendarDesk/<version>`, no system profile); with the daily check off, nothing is sent. See [privacy](docs/privacy.md#what-calendar-desk-sends-and-to-whom).
+
 ## 0.2.0
 
 The first public release, marked as an early release: expect rough edges. Calendar Desk is now a free Mac app you can download.
