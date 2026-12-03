@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Calendar Desk for Windows: one per-user package. No administrator rights, no UAC prompt. Unsigned for now (signing comes later).
-     Build: platforms/windows/installer/build.sh -->
+     Build: apps/windows/installer/build.sh -->
 <Wix xmlns="http://wixtoolset.org/schemas/v4/wxs" xmlns:util="http://wixtoolset.org/schemas/v4/wxs/util">
   <Package Name="Calendar Desk" Manufacturer="Manly Beach Labs" Version="$(var.Version)" UpgradeCode="6B1F6E0C-4C0A-4E7B-9B7B-3D7A1C5E2A10"
            Scope="perUser" InstallerVersion="500" Language="1033" Compressed="yes">

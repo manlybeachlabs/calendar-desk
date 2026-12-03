@@ -3,23 +3,27 @@ using CalendarDesk.Core;
 
 namespace CalendarDesk.Core.Tests;
 
-/// <summary>Where the Mac repo's Tests/ folder (fixtures + expected golden files) is: CALENDAR_DESK_MAC_TESTS, else the nearest Tests/expected above this folder.</summary>
+/// <summary>Where the shared test contract (shared/tests: fixtures + expected golden files) is: CALENDAR_DESK_TEST_CONTRACT (the old name CALENDAR_DESK_MAC_TESTS also works),
+/// else the nearest folder above this one that holds shared/tests/expected and shared/tests/fixtures.</summary>
 public static class MacTests
 {
     public static string Root { get; } = Find();
 
     static string Find()
     {
-        var env = Environment.GetEnvironmentVariable("CALENDAR_DESK_MAC_TESTS");
-        if (!string.IsNullOrEmpty(env) && Directory.Exists(Path.Combine(env, "expected"))) return env;
+        foreach (var name in new[] { "CALENDAR_DESK_TEST_CONTRACT", "CALENDAR_DESK_MAC_TESTS" })
+        {
+            var env = Environment.GetEnvironmentVariable(name);
+            if (!string.IsNullOrEmpty(env) && Directory.Exists(Path.Combine(env, "expected"))) return env;
+        }
         var dir = new DirectoryInfo(AppContext.BaseDirectory);
         while (dir != null)
         {
-            var c = Path.Combine(dir.FullName, "Tests");
+            var c = Path.Combine(dir.FullName, "shared", "tests");
             if (Directory.Exists(Path.Combine(c, "expected")) && Directory.Exists(Path.Combine(c, "fixtures"))) return c;
             dir = dir.Parent;
         }
-        throw new DirectoryNotFoundException("Mac repo Tests/ folder not found: set CALENDAR_DESK_MAC_TESTS to <calendar-desk>/Tests");
+        throw new DirectoryNotFoundException("The shared test contract (shared/tests) was not found: set CALENDAR_DESK_TEST_CONTRACT to <calendar-desk>/shared/tests");
     }
 
     public static string Fixture(string name) => name.Contains('/') || name.Contains('\\') ? name : Path.Combine(Root, "fixtures", name);

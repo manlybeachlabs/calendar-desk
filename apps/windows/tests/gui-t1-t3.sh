@@ -1,10 +1,10 @@
 #!/bin/bash
 # T1 and T3 with real input on this PC: a real click on our tray icon opens the menu (pictures light and dark), and the tray icon changes at minute 1
 # and minute 0 until it is clicked. Made-up meetings only. Pictures hold only Calendar Desk's own menu and own icon.
-#   platforms/windows/tests/gui-t1-t3.sh <CalendarDesk.exe> <UiDriver.exe> <out-dir>
+#   apps/windows/tests/gui-t1-t3.sh <CalendarDesk.exe> <UiDriver.exe> <out-dir>
 set -u; export MSYS_NO_PATHCONV=1
 EXE=$1; UD=$2; OUTU=$3; mkdir -p "$OUTU"; OUT=$(cygpath -w "$OUTU")
-FX="$(cd "$(dirname "$0")/../../../Tests/fixtures" && pwd -W)"
+FX="$(cd "$(dirname "$0")/../../../shared/tests/fixtures" && pwd -W)"
 say() { echo "[$(date +%H:%M:%S)] $*"; }
 start() {  # theme ics now [clock] ; sets H
   H=$(mktemp -d); local hw; hw=$(cygpath -w "$H")

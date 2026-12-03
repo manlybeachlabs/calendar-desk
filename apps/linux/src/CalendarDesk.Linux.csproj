@@ -14,7 +14,7 @@
     <JsonSerializerIsReflectionEnabledByDefault>true</JsonSerializerIsReflectionEnabledByDefault>
   </PropertyGroup>
   <ItemGroup>
-    <ProjectReference Include="../../dotnet-core/CalendarDesk.Core/CalendarDesk.Core.csproj" />
+    <ProjectReference Include="../../../core/CalendarDesk.Core/CalendarDesk.Core.csproj" />
     <PackageReference Include="GirCore.Gtk-4.0" Version="0.8.1" />
     <PackageReference Include="GirCore.Adw-1" Version="0.8.1" />
     <PackageReference Include="Tmds.DBus.Protocol" Version="0.95.2" />

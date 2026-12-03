@@ -210,8 +210,13 @@ public class AppModelTests
     static string FindFixtures()
     {
         var d = new DirectoryInfo(AppContext.BaseDirectory);
-        while (d != null) { var c = Path.Combine(d.FullName, "Tests", "fixtures"); if (Directory.Exists(c)) return c; d = d.Parent; }
-        throw new DirectoryNotFoundException("Tests/fixtures of the Mac repo not found");
+        foreach (var name in new[] { "CALENDAR_DESK_TEST_CONTRACT", "CALENDAR_DESK_MAC_TESTS" })
+        {
+            var env = Environment.GetEnvironmentVariable(name);
+            if (!string.IsNullOrEmpty(env) && Directory.Exists(Path.Combine(env, "fixtures"))) return Path.Combine(env, "fixtures");
+        }
+        while (d != null) { var c = Path.Combine(d.FullName, "shared", "tests", "fixtures"); if (Directory.Exists(c)) return c; d = d.Parent; }
+        throw new DirectoryNotFoundException("shared/tests/fixtures of the shared test contract not found: set CALENDAR_DESK_TEST_CONTRACT to <calendar-desk>/shared/tests");
     }
 }
 

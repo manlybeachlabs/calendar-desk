@@ -1,10 +1,10 @@
 #!/bin/bash
 # Real pictures of Calendar Desk's own windows on this PC (a backdrop of its own behind each, so no other window is ever in a picture).
-#   platforms/windows/tests/shots.sh <exe> <out-dir>
-# Made-up meetings only (Tests/fixtures of the Mac repo); a fresh settings folder per picture; nothing signs in anywhere.
+#   apps/windows/tests/shots.sh <exe> <out-dir>
+# Made-up meetings only (shared/tests/fixtures); a fresh settings folder per picture; nothing signs in anywhere.
 set -u
 EXE=${1:?exe}; OUT=${2:?out dir}; mkdir -p "$OUT"
-FX="$(cd "$(dirname "$0")/../../../Tests/fixtures" && pwd -W 2>/dev/null || pwd)"
+FX="$(cd "$(dirname "$0")/../../../shared/tests/fixtures" && pwd -W 2>/dev/null || pwd)"
 shot() {   # name what theme now delay ics [extra args]
   local name=$1 what=$2 theme=$3 now=$4 delay=$5 ics=$6; shift 6
   local h; h=$(mktemp -d)

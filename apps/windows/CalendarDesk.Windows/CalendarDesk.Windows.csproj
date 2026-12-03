@@ -23,7 +23,7 @@
     <UseSystemResourceKeys>true</UseSystemResourceKeys>
   </PropertyGroup>
   <ItemGroup>
-    <ProjectReference Include="..\..\dotnet-core\CalendarDesk.Core\CalendarDesk.Core.csproj" />
+    <ProjectReference Include="..\..\..\core\CalendarDesk.Core\CalendarDesk.Core.csproj" />
     <PackageReference Include="Microsoft.Data.Sqlite" Version="8.0.11" />
     <PackageReference Include="System.Management" Version="8.0.0" />
   </ItemGroup>

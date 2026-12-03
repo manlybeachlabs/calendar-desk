@@ -2,10 +2,10 @@
 # T2: the Calendar window. Welcome sets it up (firefoxpwa + Mozilla's Firefox), "Sign In to Google…" opens it (nothing is signed in), then a Join of a
 # Google Meet link from the tray menu opens inside that window and has its own taskbar button. Zoom and Teams go to the default browser (checked
 # through the open log: no browser is started by this test). Cleans up what it installed.
-#   platforms/windows/tests/gui-t2.sh <CalendarDesk.exe> <UiDriver.exe> <out-dir>
+#   apps/windows/tests/gui-t2.sh <CalendarDesk.exe> <UiDriver.exe> <out-dir>
 set -u; export MSYS_NO_PATHCONV=1
 EXE=$1; UD=$2; OUTU=$3; mkdir -p "$OUTU"; OUT=$(cygpath -w "$OUTU")
-FX="$(cd "$(dirname "$0")/../../../Tests/fixtures" && pwd -W)"
+FX="$(cd "$(dirname "$0")/../../../shared/tests/fixtures" && pwd -W)"
 say() { echo "[$(date +%H:%M:%S)] $*"; }
 H=$(mktemp -d); HW=$(cygpath -w "$H")
 ( NEXTCAL_HOME="$HW" NEXTCAL_NO_LOGIN_ITEM=1 NEXTCAL_THEME=light "$EXE" --backdrop >/dev/null 2>&1 & ); sleep 4

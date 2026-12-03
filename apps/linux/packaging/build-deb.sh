@@ -1,5 +1,5 @@
 #!/bin/bash
-# Build CalendarDesk-<version>-linux-x86_64.deb from platforms/linux (NativeAOT binary; needs the .NET 8 SDK, clang and zlib1g-dev).
+# Build CalendarDesk-<version>-linux-x86_64.deb from apps/linux (NativeAOT binary; needs the .NET 8 SDK, clang and zlib1g-dev).
 # usage: packaging/build-deb.sh [out-dir]       env: DOTNET (path to dotnet), VERSION
 set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd); root=$(cd "$here/.." && pwd)

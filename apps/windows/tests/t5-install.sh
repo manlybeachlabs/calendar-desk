@@ -1,7 +1,7 @@
 #!/bin/bash
 # T5: from scratch with the installer. Install the MSI (per user), start the installed app, let the Welcome step download firefoxpwa and Firefox,
 # reach the Google sign-in step (nothing is signed in), quit, uninstall, and check that nothing of the installer is left.
-#   platforms/windows/tests/t5-install.sh <msi> <ui-driver.exe> <out-dir>
+#   apps/windows/tests/t5-install.sh <msi> <ui-driver.exe> <out-dir>
 set -u; export MSYS_NO_PATHCONV=1
 MSI=$(cygpath -w "$1"); UD=$2; OUT=$(cygpath -w "$3"); mkdir -p "$3"
 APPDIR="$LOCALAPPDATA/Programs/Calendar Desk"

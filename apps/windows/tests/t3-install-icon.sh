@@ -3,7 +3,7 @@
 # reaches midnight in about 100 seconds, let the welcome step set everything up, open the Calendar window (nothing is signed in), then watch the
 # taskbar button: title, name, and the second the weekday and day change after midnight. A second pass shows the light taskbar theme.
 # Then quit, uninstall, and list what is left.
-#   platforms/windows/tests/t3-install-icon.sh <msi> <ui-driver.exe> <out-dir>
+#   apps/windows/tests/t3-install-icon.sh <msi> <ui-driver.exe> <out-dir>
 set -u; export MSYS_NO_PATHCONV=1
 MSI=$(cygpath -w "$1"); UD=$2; OUTU=$3; mkdir -p "$OUTU"; OUT=$(cygpath -w "$OUTU")
 APPDIR="$LOCALAPPDATA/Programs/Calendar Desk"

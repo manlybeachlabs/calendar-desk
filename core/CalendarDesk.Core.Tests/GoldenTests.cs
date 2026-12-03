@@ -4,7 +4,7 @@ using Xunit;
 
 namespace CalendarDesk.Core.Tests;
 
-/// <summary>Each test reproduces one Mac golden file (Tests/expected/NAME.txt) from the C# core. Same scenario, same fixtures, same text.</summary>
+/// <summary>Each test reproduces one Mac golden file (shared/tests/expected/NAME.txt) from the C# core. Same scenario, same fixtures, same text.</summary>
 public class GoldenTests
 {
     static string Norm(string s) => s.Replace("\r\n", "\n").TrimEnd('\n') + "\n";

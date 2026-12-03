@@ -1,6 +1,6 @@
 #!/bin/bash
 # Builds CalendarDesk-<version>-windows-x64.msi: a self-contained publish of the app, packed by WiX into one per-user installer (no admin rights).
-#   platforms/windows/installer/build.sh [version] [wix.exe]
+#   apps/windows/installer/build.sh [version] [wix.exe]
 set -euo pipefail
 cd "$(dirname "$0")/.."
 VERSION=${1:-$(tr -d "[:space:]" < ../../VERSION)}
