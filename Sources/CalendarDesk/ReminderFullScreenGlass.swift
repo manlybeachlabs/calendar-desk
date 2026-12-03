@@ -35,8 +35,10 @@ struct FullScreenGlassB: View {
     @Environment(\.colorScheme) var scheme
     var card: FullCard
     var screenWidth: CGFloat
+    var screenHeight: CGFloat = 982
     var actions: FullScreenActions? = nil
-    var f: CGFloat { max(1, screenWidth / 1512) }
+    /// Scale: by the screen's width and height together, so an ultrawide screen (3440 x 1440) does not grow the type past its height.
+    var f: CGFloat { max(1, min(screenWidth / 1512, screenHeight / 982)) }
     var total: Int { card.rows.count + card.more }
     var titleColor: Color { scheme == .dark ? .white : Color(white: 0.08) }
     func soft(_ o: Double = 0.68) -> Color { scheme == .dark ? Color.white.opacity(o) : Color(white: 0.08).opacity(o) }

@@ -73,7 +73,7 @@ struct FullScreenReminder: View {
     var body: some View {
         ZStack {
             GlassBackdrop(scheme: scheme, wallpaper: "Sonoma.heic", size: size)
-            FullScreenGlassB(card: card, screenWidth: size.width)
+            FullScreenGlassB(card: card, screenWidth: size.width, screenHeight: size.height)
         }
         .frame(width: size.width, height: size.height)
     }
@@ -382,7 +382,7 @@ struct GlassReminderPicture: View {
     var body: some View {
         ZStack {
             GlassBackdrop(scheme: scheme, wallpaper: wallpaper, size: size)
-            FullScreenGlassB(card: card, screenWidth: size.width)
+            FullScreenGlassB(card: card, screenWidth: size.width, screenHeight: size.height)
         }.frame(width: size.width, height: size.height)
     }
 }

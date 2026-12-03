@@ -246,4 +246,46 @@ DTEND;TZID=Asia/Ho_Chi_Minh:20261201T065500
 SUMMARY:Bracketed Meet link
 DESCRIPTION:Call: [https://meet.google.com/xyz-abcd-efg]
 END:VEVENT
+BEGIN:VEVENT
+UID:call-35@test
+DTSTART;TZID=Asia/Ho_Chi_Minh:20261201T050000
+DTEND;TZID=Asia/Ho_Chi_Minh:20261201T050400
+SUMMARY:Teams from the address bar
+DESCRIPTION:https://teams.microsoft.com/_#/l/meetup-join/19:meeting_x@thread.v2/0
+END:VEVENT
+BEGIN:VEVENT
+UID:call-36@test
+DTSTART;TZID=Asia/Ho_Chi_Minh:20261201T050500
+DTEND;TZID=Asia/Ho_Chi_Minh:20261201T050900
+SUMMARY:Teams launcher
+DESCRIPTION:https://teams.microsoft.com/dl/launcher/launcher.html?url=%2F_%23%2Fl%2Fmeetup-join%2F19%3Ameeting_x&type=meetup-join
+END:VEVENT
+BEGIN:VEVENT
+UID:call-37@test
+DTSTART;TZID=Asia/Ho_Chi_Minh:20261201T051000
+DTEND;TZID=Asia/Ho_Chi_Minh:20261201T051400
+SUMMARY:Teams new client meeting
+DESCRIPTION:https://teams.microsoft.com/v2/?meetingjoin=true#/l/meetup-join/19:meeting_x@thread.v2/0
+END:VEVENT
+BEGIN:VEVENT
+UID:call-38@test
+DTSTART;TZID=Asia/Ho_Chi_Minh:20261201T051500
+DTEND;TZID=Asia/Ho_Chi_Minh:20261201T051900
+SUMMARY:Teams new client chat (not a call)
+DESCRIPTION:https://teams.microsoft.com/v2/#/conversations/19:abc
+END:VEVENT
+BEGIN:VEVENT
+UID:call-39@test
+DTSTART;TZID=Asia/Ho_Chi_Minh:20261201T052000
+DTEND;TZID=Asia/Ho_Chi_Minh:20261201T052400
+SUMMARY:GoTo www join
+DESCRIPTION:https://www.gotomeeting.com/join/123456789
+END:VEVENT
+BEGIN:VEVENT
+UID:call-40@test
+DTSTART;TZID=Asia/Ho_Chi_Minh:20261201T052500
+DTEND;TZID=Asia/Ho_Chi_Minh:20261201T052900
+SUMMARY:Zoom Docs (not a call)
+DESCRIPTION:https://docs.zoom.us/doc/AbCdEf
+END:VEVENT
 END:VCALENDAR

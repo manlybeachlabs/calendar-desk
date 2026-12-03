@@ -1,3 +1,9 @@
+Teams from the address bar: Join Microsoft Teams -> https://teams.microsoft.com/_#/l/meetup-join/19:meeting_x@thread.v2/0
+Teams launcher: Join Microsoft Teams -> https://teams.microsoft.com/dl/launcher/launcher.html?url=%2F_%23%2Fl%2Fmeetup-join%2F19%3Ameeting_x&type=meetup-join
+Teams new client meeting: Join Microsoft Teams -> https://teams.microsoft.com/v2/?meetingjoin=true#/l/meetup-join/19:meeting_x@thread.v2/0
+Teams new client chat (not a call): no Join button | links: https://teams.microsoft.com/v2/#/conversations/19:abc
+GoTo www join: Join GoTo Meeting -> https://www.gotomeeting.com/join/123456789
+Zoom Docs (not a call): no Join button | links: https://docs.zoom.us/doc/AbCdEf
 Bracketed Meet link: Join Google Meet -> https://meet.google.com/xyz-abcd-efg
 Google Meet: Join Google Meet -> https://meet.google.com/abc-defg-hij
 Zoom: Join Zoom -> https://us02web.zoom.us/j/81234567890?pwd=abc

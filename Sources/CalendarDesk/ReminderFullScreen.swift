@@ -46,7 +46,7 @@ final class FullScreenController {
         let target = (!first && !screensChanged ? screens.first { $0.frame == cardFrame } : nil) ?? cardScreen
         var rebuilt = false
         if panels.isEmpty || screensChanged || cardFrame != target.frame { build(screens: screens, cardScreen: target, dark: dark); rebuilt = true }
-        let view = AnyView(FullScreenGlassB(card: card, screenWidth: target.frame.width, actions: actions))
+        let view = AnyView(FullScreenGlassB(card: card, screenWidth: target.frame.width, screenHeight: target.frame.height, actions: actions))
         host?.rootView = view
         if first {
             shownAt = Date(); activateApp()

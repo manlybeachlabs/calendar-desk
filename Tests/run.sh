@@ -205,7 +205,7 @@ CALLS_ICS="$PWD/Tests/fixtures/call-providers.ics"
 check join-providers        env NEXTCAL_ICS_FILE="$CALLS_ICS" NEXTCAL_NOW=2026-12-01T06:00:00+07:00 "$BIN" --join-table
 join_provider_clicks() { NEXTCAL_ICS_FILE="$CALLS_ICS" NEXTCAL_NOW=2026-12-01T06:00:00+07:00 "$BIN" --click-all | grep '^join '; }
 check join-provider-clicks  join_provider_clicks                              # the real Join handler of each menu row
-if NEXTCAL_ICS_FILE="$CALLS_ICS" NEXTCAL_NOW=2026-12-01T06:00:00+07:00 "$BIN" --join-table | grep -E '^(Doc review|Figma crit|Notion notes|Slack channel|Zoom recording|GoTo dashboard|BlueJeans pricing|Discord channel|Teams file \(not a call\)|Webex help \(not a call\)):' | grep -qv 'no Join button'; then
+if NEXTCAL_ICS_FILE="$CALLS_ICS" NEXTCAL_NOW=2026-12-01T06:00:00+07:00 "$BIN" --join-table | grep -E '^(Doc review|Figma crit|Notion notes|Slack channel|Zoom recording|GoTo dashboard|BlueJeans pricing|Discord channel|Teams file \(not a call\)|Webex help \(not a call\)|Teams new client chat \(not a call\)|Zoom Docs \(not a call\)):' | grep -qv 'no Join button'; then
   echo "FAILED   documents-never-join"; fail=1; else echo "ok       documents-never-join"; fi
 # the click path itself, through the real handler: what would be opened for each address
 open_link_clicks() {

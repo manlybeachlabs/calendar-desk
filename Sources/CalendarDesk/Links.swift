@@ -23,22 +23,23 @@ private func isDigits(_ s: String) -> Bool { !s.isEmpty && s.allSatisfy(\.isNumb
 let callProviders: [CallProvider] = [
     CallProvider(name: "Google Meet", hosts: ["meet.google.com"]),
     // Zoom: meetings, personal rooms, webinars and their registration pages; events.zoom.us is Zoom Events. Other zoom.us pages (local
-    // dial-in numbers /u/..., recordings /rec/...) are not calls; extractLinks keeps only the recordings among them.
+    // dial-in numbers /u/..., recordings /rec/..., Zoom Docs) are not calls; extractLinks drops only the dial-in page.
     CallProvider(name: "Zoom", hosts: ["zoom.us", "zoomgov.com"], path: { p in
         let s = segments(p); guard let a = s.first else { return false }
         return ["j", "w", "my", "s", "wc"].contains(a) || (["meeting", "webinar"].contains(a) && s.dropFirst().first == "register") }),
     CallProvider(name: "Zoom", hosts: ["events.zoom.us"], path: { !segments($0).isEmpty }),
-    // Teams: meeting links (/l/meetup-join/..., /meet/..., /meeting/..., /v2/?meetingjoin=...), never files, channels, chats or apps (/l/file/...)
+    // Teams: meeting links (/l/meetup-join/..., /meet/..., /meeting/..., /v2/?meetingjoin=true...), never files, channels, chats or apps (/l/file/...)
     CallProvider(name: "Microsoft Teams", hosts: ["teams.microsoft.com", "teams.live.com", "teams.microsoft.us", "teams.cloud.microsoft"], path: { p in
         let s = segments(p); guard let a = s.first else { return false }
         let notCalls: Set<String> = ["file", "channel", "message", "chat", "team", "entity", "app", "task"]
-        return (a == "l" && !notCalls.contains(s.dropFirst().first ?? "file")) || ["meet", "meeting", "v2"].contains(a) }),
+        // "_" is the browser address bar shape (/_#/l/meetup-join/...), "dl" the launcher (/dl/launcher/launcher.html?url=...meetup-join...)
+        return (a == "l" && !notCalls.contains(s.dropFirst().first ?? "file")) || ["meet", "meeting", "_", "dl"].contains(a) }),
     // Webex: a site's meeting pages (acme.webex.com/meet/..., /join/..., /acme/j.php?MTID=...); help and the company's own site are not calls
     CallProvider(name: "Webex", hosts: ["webex.com"], path: { p in !segments(p).isEmpty }),
     CallProvider(name: "Whereby", hosts: ["whereby.com"]),
     // GoTo Meeting: meet.goto.com/<id>, global.gotomeeting.com/join/<id>, app.goto.com/meeting/<id>, gotomeet.me/<name>
     CallProvider(name: "GoTo Meeting", hosts: ["meet.goto.com", "gotomeet.me"], path: { !segments($0).isEmpty }),
-    CallProvider(name: "GoTo Meeting", hosts: ["global.gotomeeting.com"], path: { segments($0).first == "join" }),
+    CallProvider(name: "GoTo Meeting", hosts: ["gotomeeting.com"], path: { segments($0).first == "join" }),
     CallProvider(name: "GoTo Meeting", hosts: ["app.goto.com"], path: { ["meeting", "join"].contains(segments($0).first ?? "") }),
     CallProvider(name: "Slack Huddle", hosts: ["app.slack.com"], path: { segments($0).first == "huddle" }),
     CallProvider(name: "Jitsi Meet", hosts: ["meet.jit.si"], path: { !segments($0).isEmpty }),
@@ -54,17 +55,22 @@ let callProviders: [CallProvider] = [
 
 func callProvider(for url: URL) -> CallProvider? {
     guard let scheme = url.scheme?.lowercased(), scheme == "https" || scheme == "http", let host = url.host?.lowercased() else { return nil }
-    if ["webex.com", "www.webex.com", "help.webex.com", "blog.webex.com"].contains(host) { return nil }   // Webex's own site, not a meeting
+    // Webex's own site, not a meeting
+    if host == "webex.com" || ["www", "help", "blog", "developer", "community", "status", "apphub", "pricing", "settings"].contains(where: { host == $0 + ".webex.com" }) { return nil }
+    // Teams /v2/ is the new client: a call only with meetingjoin in the address
+    if ["teams.microsoft.com", "teams.live.com", "teams.cloud.microsoft"].contains(host) || host.hasSuffix(".teams.microsoft.us") || host == "teams.microsoft.us",
+       segments(url.path).first == "v2" { return (url.query ?? "").lowercased().contains("meetingjoin") ? callProviders.first { $0.name == "Microsoft Teams" } : nil }
     return callProviders.first { p in
         p.hosts.contains { host == $0 || host.hasSuffix("." + $0) } && (p.path?(url.path) ?? true)
     }
 }
 
-/// A Zoom page that is neither a call nor worth keeping as a link (local dial-in numbers and the like); recordings stay.
+/// A Zoom page that is neither a call nor worth keeping as a link: the local dial-in numbers page (/u/...) every invite carries.
+/// Recordings, Zoom Docs and Clips stay as document links.
 func isZoomNonCall(_ url: URL) -> Bool {
     let host = (url.host ?? "").lowercased()
     guard ["zoom.us", "zoomgov.com"].contains(where: { host == $0 || host.hasSuffix("." + $0) }) else { return false }
-    return segments(url.path).first != "rec"
+    return segments(url.path).first == "u"
 }
 
 /// True for a call link: it gets a Join button and is left out of the event's document links.
