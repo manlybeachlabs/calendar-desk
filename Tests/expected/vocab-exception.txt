@@ -1,0 +1,6 @@
+history up to the public commit dcc858d (its message has the word) passes: fails=0
+any other commit with the word fails: fails=1
+a commit that only quotes the excepted hash still fails: fails=1
+the word in another commit's author name fails: fails=1
+a clean commit on top passes: fails=0
+without the exception the same history fails (the word is really there): fails=1
