@@ -88,7 +88,7 @@ public sealed class CalendarDeskApp
     CalendarSetup.Site? _iconSite; (DateTime Date, bool Dark)? _iconDone; DateTime _iconSiteLook = DateTime.MinValue;
     void UpdateDateIcon()
     {
-        var date = _ctx.Now.Date; var dark = Adw.StyleManager.GetDefault().GetDark();
+        var date = _ctx.Now.Date; var dark = IsDarkDesktop();
         if (_iconDone == (date, dark)) return;
         if (_iconSite == null)
         {
@@ -99,6 +99,13 @@ public sealed class CalendarDeskApp
         var wrote = DateIcon.Apply(_iconSite, date, dark);
         if (Environment.GetEnvironmentVariable("CALDESK_DEBUG") == "1") Console.Error.WriteLine($"date-icon {DateTime.Now:HH:mm:ss.fff} {date:yyyy-MM-dd} {(dark ? "dark" : "light")} written={wrote}");
         _iconDone = (date, dark);
+    }
+
+    /// <summary>Dark colours wanted: libadwaita's answer (the colour scheme setting or the desktop portal), or the dark theme of Cinnamon or KDE.</summary>
+    static bool IsDarkDesktop()
+    {
+        try { return Adw.StyleManager.GetDefault().GetDark() || DesktopDark.Detect(); }
+        catch { return false; }
     }
 
     void Launch()

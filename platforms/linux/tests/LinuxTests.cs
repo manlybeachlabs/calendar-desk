@@ -239,4 +239,11 @@ public class LinuxTests
         Assert.True(DateIcon.Apply(site, new DateTime(2026, 12, 4), true, data, "GNOME"));
         Assert.Contains("Icon=FFPWA-ABC\n", File.ReadAllText(desk) + "\n"); Assert.Empty(Directory.GetFiles(apps, "*-2026*"));
     }
+
+    [Fact] public void Dark_desktop_is_read_from_the_theme_name_or_kdeglobals()
+    {
+        Assert.True(DesktopDark.ThemeNameIsDark("Mint-Y-Dark-Aqua")); Assert.True(DesktopDark.ThemeNameIsDark("Breeze-Dark")); Assert.True(DesktopDark.ThemeNameIsDark("Adwaita-dark"));
+        Assert.False(DesktopDark.ThemeNameIsDark("Mint-Y-Aqua")); Assert.False(DesktopDark.ThemeNameIsDark(null));
+        Assert.True(DesktopDark.KdeglobalsIsDark("[General]\nColorScheme=BreezeDark\nName=x\n")); Assert.False(DesktopDark.KdeglobalsIsDark("[General]\nColorScheme=BreezeLight\n")); Assert.False(DesktopDark.KdeglobalsIsDark(null));
+    }
 }

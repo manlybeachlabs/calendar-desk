@@ -33,7 +33,7 @@ public static class DateIcon
         sb.Append($"<rect x=\"100\" y=\"100\" width=\"824\" height=\"824\" rx=\"185\" fill=\"none\" stroke=\"{p.Border}\" stroke-width=\"2\"/>");
         const string font = "font-family=\"Inter, Cantarell, 'Noto Sans', 'DejaVu Sans', sans-serif\"";
         sb.Append($"<text x=\"512\" y=\"326\" {font} font-weight=\"800\" font-size=\"196\" text-anchor=\"middle\" fill=\"#FFFFFF\" textLength=\"{(wd.Length == 3 ? 560 : 520)}\" lengthAdjust=\"spacingAndGlyphs\">{wd}</text>");
-        sb.Append($"<text x=\"512\" y=\"824\" {font} font-weight=\"600\" font-size=\"440\" text-anchor=\"middle\" fill=\"{p.Ink}\" textLength=\"{dayLen}\" lengthAdjust=\"spacingAndGlyphs\">{day}</text>");
+        sb.Append($"<text x=\"512\" y=\"824\" {font} font-weight=\"700\" font-size=\"440\" text-anchor=\"middle\" fill=\"{p.Ink}\" textLength=\"{dayLen}\" lengthAdjust=\"spacingAndGlyphs\">{day}</text>");
         sb.Append("</svg>");
         return sb.ToString();
     }
