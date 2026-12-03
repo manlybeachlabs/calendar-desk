@@ -345,18 +345,20 @@ function passkeyHint(win) {
         for (const n of Array.from(panel.children)) {
           const id = n.getAttribute("popupid") || n.id || "";
           if (!id.startsWith("webauthn-prompt-presence") || n.querySelector(".calendar-desk-passkey-hint")) continue;
+          const body = n.querySelector(".popup-notification-body");
+          if (!body) continue;   // not built yet: the observer below comes back when it is
           const line = win.document.createXULElement("description");
           line.className = "calendar-desk-passkey-hint";
           line.textContent = PASSKEY_HINT;
           line.setAttribute("style", "margin-block-start: 8px; max-width: 26em; opacity: 0.85;");
-          (n.querySelector(".popup-notification-body") || n).appendChild(line);
+          body.appendChild(line);
         }
       } catch (_) {}
     };
     panel.addEventListener("popupshowing", add);
     panel.addEventListener("popupshown", add);
     // a prompt that replaces another one while the panel is open fires neither event: its new content is caught here
-    new win.MutationObserver(add).observe(panel, { childList: true });
+    new win.MutationObserver(add).observe(panel, { childList: true, subtree: true });
   } catch (_) {}
 }
 
