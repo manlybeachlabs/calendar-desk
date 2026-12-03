@@ -77,7 +77,7 @@ Calendar Desk is an **early release**, not affiliated with Google. Its live mode
 
 ## Download
 
-**[Download Calendar Desk 0.2.0 for Mac](https://github.com/manlybeachlabs/calendar-desk/releases/download/v0.2.0/CalendarDesk-0.2.0.dmg)**, drag it onto Applications and open it. A welcome window then installs the free tools live mode needs (about 1.5 GB plus Homebrew; you need your Mac's administrator password) and helps you sign in to Google. Version 0.2.0 is signed and notarized by Apple, so macOS only asks the usual one-time question about an app downloaded from the internet. (If macOS ever blocks an older, unsigned build: **Open Anyway** in System Settings > Privacy & Security, then enter your Mac password.) Every step: [install guide](docs/install.md).
+**[Download Calendar Desk 0.2.0 for Mac](https://github.com/manlybeachlabs/calendar-desk/releases/download/v0.2.0/CalendarDesk-0.2.0.dmg)**, drag it onto Applications and open it. A welcome window then downloads the one thing live mode needs, Mozilla's Firefox (a minute or two, no administrator account and no Mac password), and helps you sign in to Google. Version 0.2.0 is signed and notarized by Apple, so macOS only asks the usual one-time question about an app downloaded from the internet. (If macOS ever blocks an older, unsigned build: **Open Anyway** in System Settings > Privacy & Security, then enter your Mac password.) Every step: [install guide](docs/install.md).
 
 ## What's next
 
@@ -95,4 +95,4 @@ A small Swift package with one dependency, [Sparkle](https://sparkle-project.org
 
 Calendar Desk is a free app from [Manly Beach Labs](https://manlybeachlabs.com/?utm_source=calendar-desk&utm_medium=github&utm_campaign=readme&utm_content=website): independent Mac apps. Good software. Better living. Follow [@manlybeachlabs on X](https://x.com/manlybeachlabs?utm_source=calendar-desk&utm_medium=github&utm_campaign=readme&utm_content=x).
 
-[MIT license](LICENSE). Built on [Firefox PWA](https://pwasforfirefox.filips.si/) and [Homebrew](https://brew.sh) ([credits](docs/faq.md#credits)). Calendar Desk is an independent project, not affiliated with, endorsed by or sponsored by Google LLC. Google Calendar, Google Meet, Google Docs and Google Drive are trademarks of Google LLC.
+[MIT license](LICENSE). Built on [Firefox PWA](https://pwasforfirefox.filips.si/), which is inside the app, and Mozilla's Firefox ([credits](docs/faq.md#credits)). Calendar Desk is an independent project, not affiliated with, endorsed by or sponsored by Google LLC. Google Calendar, Google Meet, Google Docs and Google Drive are trademarks of Google LLC.
