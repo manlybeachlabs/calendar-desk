@@ -325,13 +325,6 @@ public sealed class TrayController : IDisposable
                 if (e.Key.Length > 0) { item.ShowShortcutKeys = true; item.ShortcutKeyDisplayString = Shortcut(e.Key); }
             }
             _menu.Items.Add(item);
-            if (e.Action == MenuAction.ReportProblem)   // Send Feedback… right under Report a Problem…
-            {
-                var fb = new ToolStripMenuItem(Esc("Send Feedback…")) { Name = "SendFeedback" };
-                if (e.Icon != null) fb.Image = TrayIcons.GlyphImage(Ui.Glyph("bubble.left"), e.Indent > 0 ? sec : fg, icon);
-                fb.Click += (_, _) => OnSendFeedback?.Invoke();
-                _menu.Items.Add(fb);
-            }
         }
     }
 
@@ -356,6 +349,7 @@ public sealed class TrayController : IDisposable
             case MenuAction.CheckForUpdates: UpdateDialog.Show(); break;   // no self-update: says how to update and offers the releases page
             case MenuAction.Settings: OnSettings?.Invoke(); break;
             case MenuAction.ReportProblem: OnReportProblem?.Invoke(); break;
+            case MenuAction.SendFeedback: OnSendFeedback?.Invoke(); break;
             case MenuAction.Quit: OnQuit?.Invoke(); break;
         }
     }

@@ -396,8 +396,6 @@ public sealed class CalendarDeskApp
         var title = _out.BarTitle ?? look.Text;
         _tray.SetLook(new TrayLook(alert ? (_out.Signal == BarSignal.Glow ? "calendar-desk-glow" : "calendar-desk-now") : Adapter.BarIcon(look.Symbol), title, look.Tooltip ?? title, alert));
         var nodes = Adapter.ToNodes(CoreMenu.Build(_ctx, _registry, input), new Adapter.Handlers(Click));
-        var rp = nodes.FindIndex(n => n.Label == "Report a Problem…");
-        if (rp >= 0) nodes.Insert(rp + 1, new MenuNode { Label = "Send Feedback…", IconName = "mail-send-symbolic", OnClick = ShowFeedback });   // right under Report a Problem…
         if (int.TryParse(Environment.GetEnvironmentVariable("CALDESK_MENU_LIMIT"), out var lim)) nodes = nodes.Take(lim).ToList();
         _tray.SetMenu(nodes);
         _trayHelp?.SetNext(NextMeetingsText());
@@ -433,6 +431,7 @@ public sealed class CalendarDeskApp
             case MenuAction.CheckForUpdates: ShowUpdateInfo(); break;
             case MenuAction.Settings: ShowSettings(); break;
             case MenuAction.ReportProblem: ShowReport(); break;
+            case MenuAction.SendFeedback: ShowFeedback(); break;
             case MenuAction.Quit: _app.Quit(); break;
         }
     }
