@@ -9,7 +9,11 @@ import Cocoa
 //   CalendarDesk --open-calendar [url]   exercise the "open in the Calendar app" logic, then exit
 //   CalendarDesk --setup-calendar-app [--dry-run]   set up the Calendar app (--dry-run only prints the steps and commands), then exit
 //   CalendarDesk --check-requirements     say whether Homebrew, firefoxpwa and its runtime are there (looks only), then exit
-//   CalendarDesk --report-filter <file>, --report-sample <file>, --setup-errors, --prep-run   Report a Problem… (the filter, the report text, the setup error per step, the preparation run twice)
+//   CalendarDesk --setup-errors, --prep-run   Report a Problem… (the setup error per step, the preparation run twice)
+//   CalendarDesk --report-rules / --report-scrub <file> [--out <file>] [--title T] [--name N] [--host H] [--user U] / --report-scrub-literals <file> [--text-only] / --report-pow / --report-limits   the report form's scrubber (rules table as JSON, one file scrubbed with its counts, a literals file), proof of work and the 40 000-line limit check, then exit
+//   CalendarDesk --report-payload <fixture> / --report-text <fixture>   the report body (JSON) and the rows, report text and GitHub addresses of a shared/tests/fixtures/report-form-*.json scenario, then exit
+//   CalendarDesk --report-send [note] [email]   send a sample report to NEXTCAL_REPORT_URL (a fake service) and print the line the form shows, then exit
+//   CalendarDesk --report-crash-marker <folder>   play start, clean quit and crash with the after-crash marker code (never the real marker), then exit
 //   CalendarDesk --first-run-text         print every visible string of the Welcome window per stage, with word counts, then exit
 //   CalendarDesk --status-lines           print every status sentence of the menu with its length, then exit
 //   CalendarDesk --clipping               measure every text of the Welcome and Settings windows against its box (CLIPPED = cut off), then exit
@@ -37,6 +41,9 @@ import Cocoa
 //                      NEXTCAL_NOW=<ISO 8601> fakes the current time, NEXTCAL_TZ=<zone id> fixes the time zone, NEXTCAL_DEBUG=1 logs the status item frame,
 //   CalendarDesk --passkey-question-preview a|b|stillopen   show the passkey restart question (or the "did not close" window) for pictures, then exit
 //                      NEXTCAL_APPEARANCE=dark|light fixes the app's own appearance (evidence pictures; the Mac's setting is untouched)
+//                      NEXTCAL_OPEN_REPORT=error|menu|feedback|feedback-chooser|after-crash-prompt|view:<file> opens that report window right after the app starts (GUI only; evidence pictures; view:app.log opens the form and that file's View window),
+//                      NEXTCAL_FAKE_SETUP_FAIL=<profile|site|settings|first-start|engine> fails that setup step at its start (use with NEXTCAL_OPEN_REPORT=error),
+//                      NEXTCAL_REPORT_URL=<address> replaces the report service address (tests), NEXTCAL_REPORT_URL_OUT=<file> gets the GitHub address instead of the browser opening it,
 //                      NEXTCAL_HOME=<folder> keeps settings there instead of ~/.config/manly-calendar,
 //                      NEXTCAL_OPEN_LOG=<file> appends the URL of every page the app would open instead of opening it, NEXTCAL_ALLOW_CAPTURE=1 lets screenshots see the reminder panels,
 //                      NEXTCAL_FAKE_DEPS=ready|missing|missing:brew,clt,firefoxpwa,runtime forces the requirements check, NEXTCAL_FAKE_SESSION=<file> fakes a Google sign-in while the file exists,

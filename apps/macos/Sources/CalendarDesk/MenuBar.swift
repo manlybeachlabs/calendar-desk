@@ -629,7 +629,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 /// Order of giving way: the documents of every meeting after the first, then the last meetings of tomorrow, then the last of today.
 enum MenuFit {
     // Row heights in points, a little generous: a menu taller than the screen scrolls, one a little shorter does not. (A separator is about 8 pt tall; the margin was 12 and separators 10 before "Report a Problem…" took a row.)
-    static let item: CGFloat = 22, event: CGFloat = 28, header: CGFloat = 22, separator: CGFloat = 8, margin: CGFloat = 0
+    static let item: CGFloat = 21, event: CGFloat = 28, header: CGFloat = 22, separator: CGFloat = 8, margin: CGFloat = 0
 
     struct Entry { let event: Event; var links: Int }
     struct Day { var entries: [Entry]; var cut = 0 }

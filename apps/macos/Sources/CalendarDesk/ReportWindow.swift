@@ -397,7 +397,10 @@ enum ReportFlow {
         guard let v = ProcessInfo.processInfo.environment["NEXTCAL_OPEN_REPORT"], !v.isEmpty else { return }
         DispatchQueue.main.async {
             switch v {
-            case "error": problem(.error)
+            case "error":
+                // with NEXTCAL_FAKE_SETUP_FAIL=<id> the form shows that step's failure at once (the background run records it a moment later)
+                if ProblemReport.lastSetupFailure == nil, let step = SetupStep.fake { SetupStepFailure.fake(step).record() }
+                problem(.error)
             case "feedback": feedbackForm()
             case "feedback-chooser": feedback()
             case "after-crash-prompt": crashPrompt(whenReady: false)

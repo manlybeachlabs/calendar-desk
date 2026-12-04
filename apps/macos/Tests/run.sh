@@ -905,10 +905,10 @@ check rem-14-settings-clipping      rem_settings_clipping
 if rem_settings_clipping | grep -q CLIPPED; then echo "FAILED   rem-14-settings-clipping-none-cut-off"; fail=1; else echo "ok       rem-14-settings-clipping-none-cut-off"; fi
 check rem-19-preview-pictures       rem_preview
 
-# Report a Problem… (docs/spec-report-problem.md): the filter and the report text give the same bytes as shared/tests/report_reference.py
-# (the C# core tests compare to the same goldens); the setup errors name the step; each step's test hook shows its own line.
-check report-filter         "$BIN" --report-filter "$FIXTURES/report-log.txt"
-check report-sample         "$BIN" --report-sample "$FIXTURES/report-log.txt"
+# Report a Problem… (docs/spec-report-problem.md, docs/spec-report-form.md): the scrubber, the payload, the rows and the report text give the
+# same bytes as shared/tests/report_reference.py (the C# core tests compare to the same goldens); the setup errors name the step; each
+# step's test hook shows its own line.
+check report-filter         "$BIN" --report-scrub-literals "$FIXTURES/report-log.txt" --text-only
 check setup-errors          "$BIN" --setup-errors
 # A guard per step: NEXTCAL_FAKE_SETUP_FAIL=<id> makes that step fail at its start. The early preparation runs twice (Sign In's retry
 # is the second run) with a fake firefoxpwa and scratch folders: no window, no engine; each run must show the step's own line, the log
@@ -935,17 +935,89 @@ for id in profile site settings first-start engine; do
 done
 if setup_fail_guard site | grep -qE "someone@example|$HOME"; then echo "FAILED   setup-fail-log-is-filtered"; fail=1; else echo "ok       setup-fail-log-is-filtered"; fi
 
-# Send Report: the report goes to a fake local server (python3, recording the body); NEXTCAL_REPORT_URL points the binary at it.
-report_server() {   # status, body, dir: starts the fake service, writes its port to $dir/port; the request body goes to $dir/body.json
+# The report form (docs/spec-report-form.md). The scrubber: the rules table equals rules.json; every scrub case byte for byte with its counts,
+# and scrubbing the result again removes nothing; the literals golden.
+report_rules() {
+  "$BIN" --report-rules | python3 -I -c '
+import json, sys
+mine = json.load(sys.stdin)
+theirs = json.load(open(sys.argv[1], encoding="utf-8"))
+want = {"version": theirs["version"], "rules": [{k: r[k] for k in ("id", "category", "pattern", "flags", "replacement")} for r in theirs["rules"]]}
+print("rules table equals rules.json:", mine == want, "(%d rules)" % len(mine["rules"]))' "$ROOT/shared/tests/report-contract/rules.json"
+}
+check report-rules-match-contract report_rules
+report_cases() {
+  local d out removed again
+  for d in "$ROOT"/shared/tests/report-contract/scrub-cases/*/; do
+    out="$SCRATCH/case-out.txt"
+    removed=$("$BIN" --report-scrub "$d/input.txt" --out "$out")
+    python3 -I - "$d" "$out" "$removed" "$("$BIN" --report-scrub "$out" --out "$SCRATCH/case-again.txt")" "$SCRATCH/case-again.txt" <<'PY'
+import json, os, sys
+d, out, removed, again_removed, again = sys.argv[1:6]
+rd = lambda p: open(p, 'rb').read()
+text_ok = rd(out) == rd(os.path.join(d, 'expected.txt'))
+counts_ok = json.loads(removed) == json.load(open(os.path.join(d, 'removed.json')))
+again_ok = rd(again) == rd(out) and not any(json.loads(again_removed).values())
+print('%s: text %s, counts %s, scrubbing again removes nothing %s' % (os.path.basename(d.rstrip('/')), text_ok, counts_ok, again_ok))
+PY
+  done
+}
+check report-scrub-cases    report_cases
+check report-scrub-literals "$BIN" --report-scrub-literals "$FIXTURES/report-scrub-literals.txt"
+# the proof of work (the test vector), the limits (a 40 000-line log), the crash marker
+check mac-report-pow        "$BIN" --report-pow
+check mac-report-limits     "$BIN" --report-limits
+check mac-report-crash-marker "$BIN" --report-crash-marker "$SCRATCH"
+# rows, report text and addresses: the reference's golden .txt; the payload as parsed JSON (both sides through python3 json)
+for n in error menu after-crash feedback limits; do
+  check "report-form-$n" "$BIN" --report-text "$FIXTURES/report-form-$n.json"
+  report_payload() {
+    "$BIN" --report-payload "$FIXTURES/report-form-$1.json" > "$SCRATCH/payload.json"
+    python3 -I - "$SCRATCH/payload.json" "$EXPECTED/report-form-$1.json" <<'PY'
+import json, sys
+a, b = (json.dumps(json.load(open(p, encoding='utf-8')), sort_keys=True, ensure_ascii=False) for p in sys.argv[1:3])
+print('payload equals the reference:', a == b)
+PY
+  }
+  if [ "$(report_payload "$n")" = "payload equals the reference: True" ]; then echo "ok       report-form-$n-payload"; else echo "FAILED   report-form-$n-payload"; fail=1; fi
+done
+
+# Send: a fake service on 127.0.0.1 (python3): GET /v1/challenge gives a difficulty-8 challenge, POST /v1/report checks the proof of work,
+# the body's shape and the scrubber version, records what it saw and answers a set status. NEXTCAL_REPORT_URL points the binary at it.
+report_server() {   # status, body, dir: starts the fake service, writes its port to $dir/port
   cat > "$3/server.py" <<'PY'
-import http.server, sys
+import hashlib, http.server, json, os, re, secrets, sys, time
 status, answer, d = int(sys.argv[1]), sys.argv[2], sys.argv[3]
+issued = set()
+KEYS = ['app', 'version', 'build', 'os', 'os_version', 'arch', 'translated', 'free_gb', 'trigger', 'stage', 'step', 'issues', 'user', 'files', 'scrubber_version', 'pow']
 class H(http.server.BaseHTTPRequestHandler):
+    def reply(self, code, obj):
+        self.send_response(code); self.send_header('Content-Type', 'application/json'); self.end_headers(); self.wfile.write(json.dumps(obj).encode())
+    def do_GET(self):
+        if self.path != '/v1/challenge': return self.reply(404, {'error': 'no'})
+        c = 'v1.8.%d.%s.%s' % (int(time.time() * 1000), secrets.token_hex(16), secrets.token_hex(32))
+        issued.add(c); self.reply(200, {'challenge': c, 'difficulty': 8, 'expires_in': 600})
     def do_POST(self):
-        n = int(self.headers.get('Content-Length', 0)); body = self.rfile.read(n)
+        body = self.rfile.read(int(self.headers.get('Content-Length', 0)))
+        p = json.loads(body)
+        problems = []
+        if self.path != '/v1/report': problems.append('path')
+        if self.headers.get('Content-Type') != 'application/json': problems.append('content-type')
+        if not re.match(r'^CalendarDesk/\d+\.\d+\.\d+ \(macos\)$', self.headers.get('User-Agent', '')): problems.append('user-agent')
+        if [k for k in p if k not in KEYS] or [k for k in KEYS if k not in p and k not in ('translated', 'free_gb')]: problems.append('keys')
+        if 'website' in p: problems.append('website')
+        c, n = p['pow']['challenge'], p['pow']['nonce']
+        if c not in issued: problems.append('challenge not issued or used twice')
+        issued.discard(c)
+        h = hashlib.sha256((c + n).encode()).digest()
+        if int.from_bytes(h, 'big') >> 248 != 0: problems.append('pow')
+        if p['scrubber_version'] != '2' or p['app'] != 'calendar-desk' or p['os'] != 'macos': problems.append('fixed fields')
+        if not re.match(r'^[0-9]{1,20}$', n): problems.append('nonce')
+        if not all(set(f) == {'name', 'kind', 'text', 'removed'} and len(f['text'].encode()) <= 262144 for f in p['files']): problems.append('files')
+        if len(body) > 1000000: problems.append('size')
+        open(d + '/seen.txt', 'w').write('request ok: %s\n' % ('yes' if not problems else 'NO ' + ','.join(problems)))
         open(d + '/body.json', 'wb').write(body)
-        open(d + '/headers.txt', 'w').write('%s\n%s\n%s\n' % (self.path, self.headers.get('Content-Type'), self.headers.get('User-Agent')))
-        self.send_response(status); self.send_header('Content-Type', 'application/json'); self.end_headers(); self.wfile.write(answer.encode())
+        self.reply(status, json.loads(answer))
     def log_message(self, *a): pass
 s = http.server.HTTPServer(('127.0.0.1', 0), H)
 open(d + '/port', 'w').write(str(s.server_address[1]))
@@ -954,39 +1026,28 @@ PY
   python3 -I "$3/server.py" "$1" "$2" "$3" & echo $! > "$3/pid"
   for _ in $(seq 1 50); do [ -s "$3/port" ] && break; sleep 0.1; done
 }
-report_send() {   # status, answer, fixture, [note], [email]: one send; prints the result line, the request seen and what the JSON holds
+report_send() {   # status, answer, [note], [email]: one send; prints the line the form shows and what the server saw
   local t; t=$(mktemp -d)
   report_server "$1" "$2" "$t"
-  NEXTCAL_REPORT_URL="http://127.0.0.1:$(cat "$t/port")/v1/report" "$BIN" --report-send-check "$3" "${4:-}" "${5:-}"
+  NEXTCAL_REPORT_URL="http://127.0.0.1:$(cat "$t/port")/v1/report" "$BIN" --report-send "${3:-}" "${4:-}"
   kill "$(cat "$t/pid")" 2>/dev/null; wait "$(cat "$t/pid")" 2>/dev/null || true
-  [ -f "$t/headers.txt" ] && { cat "$t/headers.txt"; python3 -I - "$t/body.json" <<'PY'
+  [ -f "$t/seen.txt" ] && cat "$t/seen.txt"
+  [ -f "$t/body.json" ] && python3 -I -c '
 import json, sys
-d = json.load(open(sys.argv[1], encoding='utf-8'))
-print('fields:', ' '.join(sorted(d)))
-print('website key:', 'website' in d)
-print('os/arch/translated/free_gb/step:', d['os'], d['arch'], d['translated'], d['free_gb'], d['step'])
-print('message/email:', repr(d['message']), repr(d.get('email')))
-print('log bytes <= 49152:', sum(len(l.encode('utf-8')) for l in d['log']) <= 49152, '; lines:', len(d['log']))
-print('private data in the body:', any(x in open(sys.argv[1], encoding='utf-8').read() for x in ['jane.doe@gmail', 'jane@example', '/Users/jane', 'hunter2', 'very-secret', 'Dentist', 'Board review', 'Weekly sync']))
-PY
-  }
+p = json.load(open(sys.argv[1], encoding="utf-8"))
+print("message/email:", repr(p["user"]["message"]), repr(p["user"].get("email")))'  "$t/body.json"
   rm -rf "$t"
 }
 report_send_closed() {
-  local t port; t=$(mktemp -d); port=$(python3 -I -c 'import socket; s=socket.socket(); s.bind(("127.0.0.1",0)); print(s.getsockname()[1])')
-  NEXTCAL_REPORT_URL="http://127.0.0.1:$port/v1/report" "$BIN" --report-send-check "$FIXTURES/report-log.txt"; rm -rf "$t"
+  local port; port=$(python3 -I -c 'import socket; s=socket.socket(); s.bind(("127.0.0.1",0)); print(s.getsockname()[1])')
+  NEXTCAL_REPORT_URL="http://127.0.0.1:$port/v1/report" "$BIN" --report-send
 }
-report_big_log() {
-  local t; t=$(mktemp -d); { echo "#user: jane"; for n in $(seq 1 3000); do echo "line $n $(printf 'word %.0s' $(seq 1 30))"; done; } > "$t/big.txt"
-  report_send 201 '{"id":"R-TEST-1"}' "$t/big.txt"; rm -rf "$t"
-}
-check report-send-created   report_send 201 '{"id":"R-TEST-1"}' "$FIXTURES/report-log.txt" "it broke after Sign In" "me@example.com"
-check report-send-again     report_send 200 '{"id":"R-TEST-1"}' "$FIXTURES/report-log.txt"
-check report-send-limited   report_send 429 '{"error":"Too many reports. Try again in an hour."}' "$FIXTURES/report-log.txt"
-check report-send-error-500 report_send 500 '{"error":"boom"}' "$FIXTURES/report-log.txt"
-check report-send-no-id     report_send 201 '{}' "$FIXTURES/report-log.txt"
-check report-send-closed-port report_send_closed
-check report-send-big-log   report_big_log
+check mac-report-send-201    report_send 201 '{"id":"R-TEST-1"}' "it broke after Sign In" "me@example.com"
+check mac-report-send-400    report_send 400 '{"error":"Please keep to 3 links or fewer in your note."}'
+check mac-report-send-429    report_send 429 '{"error":"Too many reports. Try again in an hour."}'
+check mac-report-send-no-id  report_send 201 '{}'
+check mac-report-send-500    report_send 500 '{"error":"boom"}'
+check mac-report-send-closed-port report_send_closed
 
 # Nothing in the suite touched the scratch HOME (every command ran with NEXTCAL_HOME set or its own home)
 if [ -z "$(find "$HOME" -mindepth 1 2>/dev/null | head -1)" ]; then echo "ok       suite-leaves-home-empty"; else echo "FAILED   suite-leaves-home-empty"; find "$HOME" | head; fail=1; fi
