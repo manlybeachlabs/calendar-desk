@@ -29,6 +29,12 @@ public interface IReminderActions
     void Snooze();
     void FullSettings();
     void CardKey(string key);
+    /// <summary>The label of the join shortcut while it is held (e.g. "Win+Alt+J"), else null.</summary>
+    string? ShortcutHeld { get; }
+    /// <summary>The label while another app holds the combination (the quiet line shows), else null.</summary>
+    string? ShortcutTaken { get; }
+    /// <summary>"Change…" on the quiet line: Settings at Reminders.</summary>
+    void ShortcutChange();
 }
 
 static class Placement
@@ -92,12 +98,13 @@ public sealed class NoticeWindow : Window
             body.Children.Add(Ui.Text(r.Detail, 12, p.Secondary, null, null, TextTrimming.CharacterEllipsis));
             var buttons = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 8, 0, 0) };
             var key = r.Key;
+            var cap = i == 0 ? _actions.ShortcutHeld : null;   // the held shortcut, as a key cap on the first row's button
             if (r.Service != null)
             {
-                buttons.Children.Add(Ui.Btn("Join", Colors.White, p.Accent, Lighten(p.Accent), () => _actions.Join(key, false), 13, Ui.Glyph("video"), null, 9, new Thickness(12, 5, 14, 6)));
+                buttons.Children.Add(Ui.Btn("Join", Colors.White, p.Accent, Lighten(p.Accent), () => _actions.Join(key, false), 13, Ui.Glyph("video"), cap, 9, new Thickness(12, 5, 14, 6), Colors.White));
                 buttons.Children.Add(new TextBlock { Text = r.Service, FontSize = 12, Foreground = Ui.Br(p.Secondary), VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(9, 0, 0, 0), FontFamily = Theme.Font });
             }
-            else buttons.Children.Add(Ui.Btn("Open Event", Colors.White, p.Accent, Lighten(p.Accent), () => _actions.OpenEvent(key, false), 13, Ui.Glyph("calendar"), null, 9, new Thickness(12, 5, 14, 6)));
+            else buttons.Children.Add(Ui.Btn("Open Event", Colors.White, p.Accent, Lighten(p.Accent), () => _actions.OpenEvent(key, false), 13, Ui.Glyph("calendar"), cap, 9, new Thickness(12, 5, 14, 6), Colors.White));
             var dismiss = Ui.Btn("Dismiss", p.Text, p.Button, p.Hover, () => _actions.Dismiss(new[] { key }), 13, null, null, 9, new Thickness(14, 5, 14, 6));
             var spacer = new DockPanel { LastChildFill = true };
             DockPanel.SetDock(dismiss, Dock.Right);
@@ -114,6 +121,7 @@ public sealed class NoticeWindow : Window
             if (i > 0) stack.Children.Add(new Border { Height = 1, Background = Ui.Br(p.Border), Margin = new Thickness(0, 10, 0, 0) });
             stack.Children.Add(rowGrid);
         }
+        if (_actions.ShortcutTaken is { } taken) stack.Children.Add(TakenLine(taken, p, 12, HorizontalAlignment.Left, new Thickness(15, 8, 0, 0), _actions));
         if (more > 0) stack.Children.Add(MoreLink($"+{more} more · open the menu", p));
         if (rows.Count > 1 || more > 0)
             stack.Children.Add(new Border { Margin = new Thickness(0, 10, 0, 0), HorizontalAlignment = HorizontalAlignment.Right,
@@ -124,6 +132,16 @@ public sealed class NoticeWindow : Window
         UpdateLayout();
         Reposition();
         if (Opacity < 1) BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(160)));
+    }
+
+    internal static TextBlock TakenLine(string label, Theme.Palette p, double size, HorizontalAlignment align, Thickness margin, IReminderActions actions)
+    {
+        var t = new TextBlock { FontSize = size, FontFamily = Theme.Font, Foreground = Ui.Br(p.Secondary), Margin = margin, HorizontalAlignment = align, TextWrapping = TextWrapping.Wrap };
+        t.Inlines.Add(label + " is used by another app · ");
+        var change = new System.Windows.Documents.Run("Change…") { Foreground = Ui.Br(p.AccentText), Cursor = Cursors.Hand };
+        change.MouseLeftButtonUp += (_, _) => actions.ShortcutChange();
+        t.Inlines.Add(change);
+        return t;
     }
 
     static bool IsInButton(DependencyObject? d)
@@ -216,7 +234,7 @@ public sealed class FullScreenWindow : Window
             when.Children.Add(new Border { Width = 4, Height = 20, CornerRadius = new CornerRadius(2), Margin = new Thickness(0, 0, 9, 0), Background = Ui.Br(Theme.Safe(r.ColorHex)) });
             when.Children.Add(Ui.Text(r.Detail, 18, p.Secondary));
             block.Children.Add(when);
-            var hint = i == 0 ? "Enter" : (i + 1).ToString();
+            var hint = i == 0 ? (_actions.ShortcutHeld ?? "Enter") : (i + 1).ToString();   // Enter still works; the cap shows the held shortcut
             Button go = r.Service != null
                 ? Ui.Btn("Join " + r.Service, Colors.White, p.Accent, p.Accent with { A = 230 }, () => _actions.Join(key, true), 18, Ui.Glyph("video"), hint, 14, new Thickness(24, 11, 24, 12), Colors.White)
                 : Ui.Btn("Open Event", Colors.White, p.Accent, p.Accent with { A = 230 }, () => _actions.OpenEvent(key, true), 18, Ui.Glyph("calendar"), hint, 14, new Thickness(24, 11, 24, 12), Colors.White);
@@ -235,6 +253,7 @@ public sealed class FullScreenWindow : Window
             sn.Margin = new Thickness(14, 0, 0, 0); bottom.Children.Add(sn);
         }
         col.Children.Add(bottom);
+        if (_actions.ShortcutTaken is { } taken) col.Children.Add(NoticeWindow.TakenLine(taken, p, 13, HorizontalAlignment.Center, new Thickness(0, 16, 0, 0), _actions));
         cardBox.Child = col;
         Content = new Grid { Children = { cardBox } };
     }

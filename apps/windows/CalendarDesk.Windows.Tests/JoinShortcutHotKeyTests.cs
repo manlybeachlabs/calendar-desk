@@ -1,0 +1,52 @@
+using CalendarDesk.Windows;
+using Xunit;
+
+namespace CalendarDesk.Windows.Tests;
+
+public class HotKeyMapTests
+{
+    [Theory]
+    [InlineData("ctrl+alt+j", 0x2u | 0x1u, 0x4Au)]
+    [InlineData("ctrl+shift+a", 0x2u | 0x4u, 0x41u)]
+    [InlineData("ctrl+alt+shift+meta+z", 0x2u | 0x1u | 0x4u | 0x8u, 0x5Au)]
+    [InlineData("alt+shift+0", 0x1u | 0x4u, 0x30u)]
+    [InlineData("ctrl+alt+9", 0x2u | 0x1u, 0x39u)]
+    [InlineData("meta+shift+q", 0x8u | 0x4u, 0x51u)]
+    public void StoredFormMapsToModifiersAndKey(string stored, uint mods, uint vk)
+    {
+        Assert.True(HotKeyMap.TryMap(stored, out var m, out var k));
+        Assert.Equal(mods, m); Assert.Equal(vk, k);
+    }
+
+    [Theory]
+    [InlineData("")] [InlineData("off")] [InlineData("j")] [InlineData("ctrl+alt")] [InlineData("ctrl+alt+jj")]
+    [InlineData("ctrl+alt+j+k")] [InlineData("ctrl+alt+f5")] [InlineData("ctrl+alt+;")]
+    public void ADamagedOrKeylessFormIsRefused(string stored) => Assert.False(HotKeyMap.TryMap(stored, out _, out _));
+
+    [Fact] public void NoRepeatIsNotPartOfTheMapping() { HotKeyMap.TryMap("ctrl+alt+j", out var m, out _); Assert.Equal(0u, m & HotKeyMap.ModNoRepeat); }
+}
+
+/// <summary>A real RegisterHotKey on hidden message windows. Uses a combination no one binds, so a running copy of the app cannot interfere.</summary>
+public class HotKeyRegistrationTests
+{
+    const string Combo = "ctrl+alt+shift+meta+7";
+
+    [Fact] public void SecondWindowIsRefusedAsTakenAndReleaseFreesIt()
+    {
+        using var a = new JoinShortcutHotKey();
+        using var b = new JoinShortcutHotKey();
+        Assert.True(a.Register(Combo)); Assert.True(a.IsHeld);
+        Assert.False(b.Register(Combo)); Assert.False(b.IsHeld);
+        Assert.Equal(1409, b.LastError);                // ERROR_HOTKEY_ALREADY_REGISTERED: reported Taken, not stolen
+        Assert.True(a.IsHeld);                          // the first holder is untouched
+        a.Release(); Assert.False(a.IsHeld);
+        Assert.True(b.Register(Combo));                 // free again
+        b.Release();
+    }
+
+    [Fact] public void ADamagedShortcutRegistersNothing()
+    {
+        using var a = new JoinShortcutHotKey();
+        Assert.False(a.Register("off")); Assert.False(a.IsHeld);
+    }
+}
