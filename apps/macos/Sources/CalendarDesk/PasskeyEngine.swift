@@ -614,8 +614,9 @@ extension Engine {
         // on Sign In). The check stays with the copy when it is moved into place, so the copy runs once here (it only prints its
         // version), while its seal is checked.
         let firstRun = firstRunCheck(part)
-        let seal = sealCheck(part)
+        var seal = sealCheck(part)
         finishFirstRunCheck(firstRun)
+        if !seal.ok, firstRun != nil { seal = sealCheck(part) }   // a refused seal blocks that version for good: never judged while the copy ran
         guard seal.ok else { return fail("Mozilla's signature is not untouched: \(seal.why)") }
 
         // the swap needs the exclusive lock: a Calendar start holds it shared while it decides and starts the engine

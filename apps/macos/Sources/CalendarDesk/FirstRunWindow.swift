@@ -508,9 +508,9 @@ final class FirstRunWindow: NSObject, NSWindowDelegate {
                 guard self.stage == .preparing else { return }
                 switch action {
                 case .open: self.openSignInWindow()
-                case .wait: self.showPrepProgress(); prep.whenDone { self.afterPrep(retried: false) }
-                case .retry: self.prepNote = Strings.preparingAgain; self.render(); prep.start(); prep.whenDone { self.afterPrep(retried: true) }
-                case .start: prep.start(); prep.whenDone { self.afterPrep(retried: false) }
+                case .wait: prep.hurry(); self.showPrepProgress(); prep.whenDone { self.afterPrep(retried: false) }
+                case .retry: self.prepNote = Strings.preparingAgain; self.render(); prep.start(); prep.hurry(); prep.whenDone { self.afterPrep(retried: true) }
+                case .start: prep.start(); prep.hurry(); prep.whenDone { self.afterPrep(retried: false) }
                 }
             }
         }
@@ -531,7 +531,7 @@ final class FirstRunWindow: NSObject, NSWindowDelegate {
         let failed = CalendarPrep.shared.status.failed || calendarSite() == nil
         if failed, !retried {
             prepNote = Strings.preparingAgain; render()
-            CalendarPrep.shared.start(); CalendarPrep.shared.whenDone { [weak self] in self?.afterPrep(retried: true) }
+            CalendarPrep.shared.start(); CalendarPrep.shared.hurry(); CalendarPrep.shared.whenDone { [weak self] in self?.afterPrep(retried: true) }
             return
         }
         if failed {

@@ -16,6 +16,12 @@ can start yes, install running yes: go
 can start yes, install running no: go
 can start no, install running yes: wait
 can start no, install running no: giveUp
+# the install script's marker (left behind when the script was killed)
+marker just written: install running
+marker 30 minutes old: install running
+marker almost 2 hours old: install running
+marker 2 hours old: ignored
+marker a day old: ignored
 # Sign In to Google…
 work running yes, ready yes, failed yes: wait
 work running yes, ready yes, failed no: wait

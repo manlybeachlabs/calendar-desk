@@ -52,16 +52,22 @@ final class CalendarPrep {
         return FileManager.default.fileExists(atPath: site.profile.appendingPathComponent("cookies.sqlite").path) || runningPID(siteID: site.id) != nil
     }
 
-    /// Firefox is in place: the engine (the usual way since 0.3.0) or firefoxpwa's own copy.
+    /// Firefox is in place: the engine (the usual way since 0.3.0), or firefoxpwa's own copy once the install script has ended
+    /// (its last way out, `firefoxpwa runtime install`, fills that folder in place).
     static func firefoxInPlace() -> Bool {
         if FileManager.default.fileExists(atPath: Config.engineApp.path), Engine.coldRouteUsesEngine() { return true }
-        return FileManager.default.fileExists(atPath: Requirements.runtimeApp.path)
+        return FileManager.default.fileExists(atPath: Requirements.runtimeApp.path) && !installRunning()
     }
 
-    /// The install script runs (in the window or in Terminal).
+    /// The install script runs (in the window or in Terminal). Its marker is removed when the script ends; one left behind by a
+    /// script that was killed (power loss, forced logout) counts for 2 hours at most, so it never stops the engine updates for good.
     static func installRunning() -> Bool {
-        SetupRunner.shared.running || FileManager.default.fileExists(atPath: Requirements.runningMarker.path)
+        if SetupRunner.shared.running { return true }
+        guard let made = (try? FileManager.default.attributesOfItem(atPath: Requirements.runningMarker.path))?[.modificationDate] as? Date else { return false }
+        return markerCounts(age: Date().timeIntervalSince(made))
     }
+    /// Pure. How long the script's marker counts as a running install.
+    static func markerCounts(age: TimeInterval) -> Bool { age >= -60 && age < 2 * 3600 }
 
     /// Starts the work in the background, unless it runs already or everything is there. Safe to call often.
     func start() {
@@ -69,6 +75,7 @@ final class CalendarPrep {
         lock.lock()
         if running { lock.unlock(); return }
         running = true; failure = nil; part = nil
+        CalendarSetup.stopEarly.set(false)   // a new run warms up fully unless Sign In asks it to hurry (after this call)
         lock.unlock()
         DispatchQueue.global(qos: .userInitiated).async { self.work() }
     }
@@ -97,6 +104,9 @@ final class CalendarPrep {
             }
         }
     }
+
+    /// Sign In is waiting: the windowless first start skips its extra warm-up (CalendarSetup.prepareProfile).
+    func hurry() { CalendarSetup.stopEarly.set(true) }
 
     private func work() {
         let t0 = Date()
@@ -144,6 +154,10 @@ final class CalendarPrep {
         for can in [true, false] { for inst in [true, false] {
             out.append("can start \(can ? "yes" : "no"), install running \(inst ? "yes" : "no"): \(prepWait(canStart: can, installRunning: inst).rawValue)")
         } }
+        out.append("# the install script's marker (left behind when the script was killed)")
+        for (age, what) in [(0.0, "just written"), (1800, "30 minutes old"), (7199, "almost 2 hours old"), (7200, "2 hours old"), (86400, "a day old")] {
+            out.append("marker \(what): \(markerCounts(age: age) ? "install running" : "ignored")")
+        }
         out.append("# Sign In to Google…")
         for r in [true, false] { for ready in [true, false] { for f in [true, false] {
             out.append("work running \(r ? "yes" : "no"), ready \(ready ? "yes" : "no"), failed \(f ? "yes" : "no"): \(signInPrep(running: r, ready: ready, failed: f).rawValue)")

@@ -130,7 +130,10 @@ func calendarLaunchArguments(siteID: String, url: URL?, allowDowngrade: Bool = f
 /// `completion` runs when the request is finished (the command line mode waits for it).
 func openInCalendarApp(_ url: URL?, completion: (() -> Void)? = nil) {
     if let log = openLogFile() { appendOpenLog("calendar-app " + (url?.absoluteString ?? "(bring to front)"), to: log); completion?(); return }   // tests: record instead of opening
-    guard calendarOpenRoute(hasSite: calendarSite() != nil, hasConnector: firefoxPWAPath() != nil) == .app, let site = calendarSite(), let bin = firefoxPWAPath() else {
+    // While the Calendar app is being made in the background (CalendarPrep.swift: during the Install step), it counts as not there yet:
+    // a click on a meeting or "Open Calendar Desk" goes to the browser as it did before Sign In, and never meets the windowless first start.
+    let beingMade = CalendarPrep.shared.status.running
+    guard !beingMade, calendarOpenRoute(hasSite: calendarSite() != nil, hasConnector: firefoxPWAPath() != nil) == .app, let site = calendarSite(), let bin = firefoxPWAPath() else {
         if let url = url, !gateAllowsExternal(url.absoluteString) { completion?(); return }
         NSWorkspace.shared.open(url ?? URL(string: "https://calendar.google.com")!)
         completion?(); return
