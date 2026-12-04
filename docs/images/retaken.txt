@@ -98,3 +98,8 @@ notice-light.png
 # checked 4 Dec 19:00 for 0.3.1: it shows Google Calendar's page and the tab strip of the Calendar window, made with a signed-in made-up account
 # (not by make-screenshots.sh); the changes since (the Welcome window, Settings' Join shortcut row, the offline page, closing copied tabs at the start) draw nothing it shows
 calendar-window.png
+# retaken 4 Dec 19:10 with make-screenshots.sh menu after the menu measures its row heights on the running macOS: byte for byte the same
+# (the 1920x1080 screen leaves room for the whole menu; only a short screen cuts differently)
+hero.png
+hero-top.png
+menu-docs.png

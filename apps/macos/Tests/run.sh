@@ -18,6 +18,8 @@ REAL_HOME_BEFORE_SCRATCH=$HOME
 export HOME="$SCRATCH/home" NEXTCAL_HOME="$SCRATCH/settings"; mkdir -p "$HOME" "$NEXTCAL_HOME"
 [ "${UPDATE:-0}" = 1 ] && echo "WARNING: UPDATE=1 rewrites ALL goldens; use UPDATE=<name> to rewrite one" >&2
 export NEXTCAL_ICS_FILE="$FIXTURES/sample.ics" NEXTCAL_TZ=Asia/Ho_Chi_Minh NEXTCAL_LOCALE=en_GB   # en_GB: 24-hour times whatever the Mac is set to
+# the menu's row heights of macOS 15 (the running app measures them; macOS 27 has 24 pt rows): the goldens are the same on every macOS
+export NEXTCAL_MENU_ROWS=21,28,22,8
 fail=0
 
 check() {   # name, command...
