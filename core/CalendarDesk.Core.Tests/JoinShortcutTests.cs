@@ -52,7 +52,7 @@ public class JoinShortcutTests
         Assert.Equal("Used by VoiceOver", JoinShortcut.Validate("ctrl+alt+j", "mac").Message);
         Assert.Contains("AltGr", JoinShortcut.Validate("ctrl+alt+q", "windows").Message);
         Assert.True(JoinShortcut.Validate("ctrl+alt+q", "linux").Ok);     // AltGr is a Windows matter
-        Assert.True(JoinShortcut.Validate("ctrl+alt+shift+q", "windows").Ok);   // the wildcard is only Ctrl+Alt+key
+        Assert.True(JoinShortcut.Validate("ctrl+alt+shift+q", "linux").Ok);   // AltGr+Shift is a Windows matter too (see JoinShortcutFixTests)
         Assert.False(JoinShortcut.Validate("ctrl+shift+j", "windows").Ok);
     }
 

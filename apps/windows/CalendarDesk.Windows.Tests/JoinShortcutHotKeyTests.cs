@@ -65,3 +65,21 @@ public class HotKeyRegistrationTests
         Assert.False(a.Register("off")); Assert.False(a.IsHeld);
     }
 }
+
+public class SettingsShortcutSaveTests
+{
+    [Fact] public void OffAndARecordedCombinationReachTheFile()
+    {
+        var dir = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "jk-win-" + System.Guid.NewGuid().ToString("N"));
+        System.IO.Directory.CreateDirectory(dir);
+        try
+        {
+            var ctx = new CalendarDesk.Core.CoreContext { Zone = System.TimeZoneInfo.Utc, ConfigDir = dir };
+            CalendarDesk.Core.ReminderSettingsStore.Save(ctx, SettingsWindow.WithShortcut(new CalendarDesk.Core.ReminderSettings(), "off"));
+            Assert.Equal("off", CalendarDesk.Core.ReminderSettingsStore.Load(ctx).JoinShortcut);
+            CalendarDesk.Core.ReminderSettingsStore.Save(ctx, SettingsWindow.WithShortcut(new CalendarDesk.Core.ReminderSettings(), "ctrl+shift+9"));
+            Assert.Equal("ctrl+shift+9", CalendarDesk.Core.ReminderSettingsStore.Load(ctx).JoinShortcut);
+        }
+        finally { System.IO.Directory.Delete(dir, true); }
+    }
+}

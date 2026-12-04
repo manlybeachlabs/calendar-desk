@@ -84,7 +84,7 @@ public sealed class CalendarDeskApp
         ReminderUi.InstallCss();
         _ui = new ReminderUi(_app, new ReminderActions(Join, Dismiss, Snooze, OpenSettingsFromCard, OpenUri, ShowSettings));
         _keys = new JoinShortcutHost(SynchronizationContext.Current ?? new SynchronizationContext());
-        _keys.Pressed += ShortcutPressed;
+        _keys.Pressed += () => { if (_lease.Held != null) ShortcutPressed(); };   // a press counts only while the shortcut is held (not after release or while recording)
         AddAction(JoinShortcutKeys.ActionName, _ => ShortcutPressed(), false);   // calendar-desk --join-meeting (the desktop's own keyboard settings)
         AddAction("reminder-join", key => Join(ReminderUi.DecodeKey(key), null), true);
         AddAction("reminder-dismiss", key => { var k = ReminderUi.DecodeKey(key); if (k.Length > 0) Dismiss(new[] { k }); }, true);
@@ -215,10 +215,13 @@ public sealed class CalendarDeskApp
     // ---- the join shortcut: held only while a reminder shows (REQ-KEY-01), never stolen (REQ-KEY-04) ----
     JoinShortcutHost _keys = null!;
     readonly ShortcutLease _lease = new();
+    bool _recording;
+    /// <summary>While Settings records a new combination the shortcut is let go, so pressing the current one is recorded, not used.</summary>
+    void SetRecording(bool on) { if (_recording == on) return; _recording = on; Evaluate(); }
     void UpdateShortcut()
     {
         if (_keys == null || !_keys.BackendKnown) { _ui.ShortcutLabel = null; _ui.TakenLine = null; return; }
-        var act = _lease.Step(JoinShortcut.ShouldHold(_rem, _out), _rem.JoinShortcut);
+        var act = _lease.Step(!_recording && JoinShortcut.ShouldHold(_rem, _out), _rem.JoinShortcut);
         if (act.Release) { _keys.Release(); Debug("join shortcut: released"); }
         if (act.Register != null && Shortcut.Parse(act.Register) is { } sc)
         {
@@ -317,9 +320,9 @@ public sealed class CalendarDeskApp
     {
         if (_settingsWin == null)
         {
-            _settingsWin = SettingsWindow.Build(_app, _ctx, _settings, () => _rem, r => { _rem = r; ReminderSettingsStore.Save(_ctx, r); }, _registry, _ui.Mode, () => _keys.BackendKnown ? _keys.Backend : ShortcutBackend.Unavailable,
+            _settingsWin = SettingsWindow.Build(_app, _ctx, _settings, () => _rem, r => { _rem = r; ReminderSettingsStore.Save(_ctx, r); }, _registry, _ui.Mode, () => _keys.BackendKnown ? _keys.Backend : ShortcutBackend.Unavailable, SetRecording,
                 () => { ApplyTicks(); if (_lastLive != _settings.LiveUpdates) { _lastLive = _settings.LiveUpdates; Refresh(true); } }, OpenUri, () => ShowWelcome(), ShowUpdateInfo);
-            _settingsWin.OnCloseRequest += (_, _) => { _settingsWin = null; return false; };
+            _settingsWin.OnCloseRequest += (_, _) => { _settingsWin = null; SetRecording(false); return false; };
         }
         _settingsWin.Present();
     }

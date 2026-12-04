@@ -45,7 +45,8 @@ public sealed record Shortcut(bool Ctrl, bool Alt, bool Shift, bool Meta, char K
                     break;
             }
         }
-        return key is { } k ? new Shortcut(ctrl, alt, shift, meta, k) : null;
+        // a bare key is not a shortcut: at least one modifier (Validate asks for two)
+        return key is { } k && (ctrl || alt || shift || meta) ? new Shortcut(ctrl, alt, shift, meta, k) : null;
     }
 
     /// <summary>The words or symbols shown to people. <paramref name="os"/>: "mac", "windows" or "linux".</summary>
@@ -82,11 +83,20 @@ public static class JoinShortcut
     /// <summary>The default of the system this runs on (used when reminders.json has no valid value).</summary>
     public static string Default => DefaultFor(ThisOs);
 
-    /// <summary>A value from reminders.json: "off", a valid combination (normalised), else the default.</summary>
+    /// <summary>The words for a combination that is too weak (shown the same on every system).</summary>
+    public const string WeakMessage = "Use two modifier keys and a letter";
+
+    /// <summary>The structural rule: a letter or digit and at least two modifiers (the known-conflicts list is not part of it).</summary>
+    public static bool IsStructurallyValid(Shortcut? s) =>
+        s != null && ((s.Key >= 'a' && s.Key <= 'z') || (s.Key >= '0' && s.Key <= '9')) && s.ModifierCount >= 2;
+
+    /// <summary>A value from reminders.json: "off", a structurally valid combination (normalised), else the default. A known conflict still loads:
+    /// the person may have chosen it before the list grew.</summary>
     public static string Normalize(string? stored)
     {
         if (stored != null && stored.Trim().ToLowerInvariant() == Off) return Off;
-        return Shortcut.Parse(stored)?.Store ?? Default;
+        var s = Shortcut.Parse(stored);
+        return IsStructurallyValid(s) ? s!.Store : Default;
     }
 
     public static Shortcut? Current(ReminderSettings s) => s.JoinShortcut == Off ? null : Shortcut.Parse(s.JoinShortcut);
@@ -106,6 +116,7 @@ public static class JoinShortcut
             ("ctrl+shift+m", "Firefox and Slack"), ("alt+shift+j", "Teams (join)"), ("alt+meta+m", "Game Bar (microphone)"), ("alt+meta+k", "Windows (microphone)"),
             ("alt+meta+r", "Game Bar"), ("alt+meta+g", "Game Bar"), ("alt+meta+b", "Game Bar"), ("ctrl+alt+shift+j", "JetBrains IDEs"),
             ("ctrl+alt+shift+h", "Zoom"), ("ctrl+alt+shift+d", "Zoom"),
+            ("ctrl+alt+shift+*", "AltGr (types letters on many keyboards)"),   // AltGr+Shift types capitals; the specific entries above come first
         },
         ["linux"] = new[]
         {
@@ -120,9 +131,8 @@ public static class JoinShortcut
     /// <summary>REQ-KEY-06: a letter or digit, at least two modifiers, not a known conflict of <paramref name="os"/> ("mac", "windows", "linux").</summary>
     public static ShortcutCheck Validate(Shortcut? s, string os)
     {
-        if (s == null) return new(false, "Press a letter or digit together with at least two of the modifier keys.");
-        if (!((s.Key >= 'a' && s.Key <= 'z') || (s.Key >= '0' && s.Key <= '9'))) return new(false, "Use a letter or a digit.");
-        if (s.ModifierCount < 2) return new(false, "Hold at least two modifier keys, for example " + Shortcut.Parse(DefaultFor(os))!.Label(os) + ".");
+        if (!IsStructurallyValid(s)) return new(false, WeakMessage);
+        s = s!;
         if (KnownConflicts.TryGetValue(os, out var list) && list.FirstOrDefault(c => Matches(c.Combo, s.Store)) is { Combo: not null } hit)
             return new(false, "Used by " + hit.Who);
         return new(true, null);

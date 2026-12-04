@@ -57,7 +57,12 @@ public sealed class JoinShortcutHost
     public void Release()
     {
         _generation++;
-        if (Backend == ShortcutBackend.X11) _x11.Ungrab(); else if (Backend == ShortcutBackend.Portal) _ = Task.Run(_portal.CloseAsync);
+        if (Backend == ShortcutBackend.X11) _x11.Ungrab();
+        else if (Backend == ShortcutBackend.Portal)
+        {
+            var released = _generation;
+            _ = Task.Run(() => _portal.CloseAsync(() => released == _generation));   // not when a newer Register started: that one closes the old session itself
+        }
     }
 
     // ---- X11 ----
@@ -78,7 +83,7 @@ public sealed class JoinShortcutHost
         static bool _badAccess;
         static readonly ErrorHandler Handler = (_, ev) => { if (Marshal.ReadByte(ev, 32) == 10) _badAccess = true; return 0; };   // XErrorEvent.error_code 10 = BadAccess
 
-        IntPtr _d; UIntPtr _root; int _keycode; uint[] _masks = Array.Empty<uint>(); bool _held; uint _timer; Action? _pressed;
+        IntPtr _d; UIntPtr _root; int _keycode; uint[] _masks = Array.Empty<uint>(); bool _held; uint _timer; int _gen; Action? _pressed;
         readonly IntPtr _ev = Marshal.AllocHGlobal(192);
 
         public RegisterResult Grab(Shortcut s, Action pressed)
@@ -107,15 +112,16 @@ public sealed class JoinShortcutHost
                     return RegisterResult.Taken;
                 }
                 _held = true; _pressed = pressed;
-                _timer = GLib.Functions.TimeoutAdd(0, 50, Poll);
+                var gen = ++_gen;
+                _timer = GLib.Functions.TimeoutAdd(0, 50, () => Poll(gen));
                 return RegisterResult.Ok;
             }
             catch (Exception e) when (e is DllNotFoundException or EntryPointNotFoundException) { Close(); return RegisterResult.Unavailable; }
         }
 
-        bool Poll()
+        bool Poll(int gen)
         {
-            if (!_held) return false;
+            if (!_held || gen != _gen) return false;   // a poller of an earlier grab stops here, so a quick re-grab never runs two
             bool pressed = false;
             while (XPending(_d) > 0) { XNextEvent(_d, _ev); var type = Marshal.ReadInt32(_ev, 0); if (Environment.GetEnvironmentVariable("CALDESK_DEBUG") == "1") Console.Error.WriteLine($"join shortcut: x event {type}"); if (type == 2) pressed = true; }   // KeyPress
             if (pressed) _pressed?.Invoke();
@@ -126,7 +132,9 @@ public sealed class JoinShortcutHost
         {
             if (_d == IntPtr.Zero) return;
             if (_held) { foreach (var m in _masks) XUngrabKey(_d, _keycode, m, _root); XSync(_d, 0); }
-            _held = false; _timer = 0; Close();
+            _held = false; _gen++;
+            if (_timer != 0) { GLib.Functions.SourceRemove(_timer); _timer = 0; }
+            Close();
         }
         void Close() { if (_d != IntPtr.Zero) { XCloseDisplay(_d); _d = IntPtr.Zero; } }
     }
@@ -137,6 +145,7 @@ public sealed class JoinShortcutHost
         const string Dest = "org.freedesktop.portal.Desktop", ObjPath = "/org/freedesktop/portal/desktop", Iface = "org.freedesktop.portal.GlobalShortcuts";
         readonly SynchronizationContext _ui; readonly Action _pressed;
         DBusConnection? _conn; string? _session; IDisposable? _activated; int _n;
+        readonly SemaphoreSlim _gate = new(1, 1);   // one open or close at a time: _session and _activated belong to whoever holds it
         public PortalGrab(SynchronizationContext ui, Action pressed) { _ui = ui; _pressed = pressed; }
 
         async Task<DBusConnection> Conn()
@@ -187,9 +196,11 @@ public sealed class JoinShortcutHost
 
         public async Task<bool> OpenAsync(Shortcut s, Func<bool> stale)
         {
+            await _gate.WaitAsync();
             try
             {
-                await CloseAsync();
+                if (stale()) return false;   // released while waiting: nothing to open
+                await CloseCore();
                 var c = await Conn();
                 var id = Interlocked.Increment(ref _n); var tok1 = $"cd{Environment.ProcessId}a{id}"; var sessTok = $"cd{Environment.ProcessId}s{id}";
                 var created = await Request(c, tok1, () =>
@@ -225,9 +236,18 @@ public sealed class JoinShortcutHost
                 return true;
             }
             catch (Exception e) { Console.Error.WriteLine("join shortcut: portal: " + e.Message); _activated?.Dispose(); _activated = null; return false; }
+            finally { _gate.Release(); }
         }
 
-        public async Task CloseAsync()
+        /// <summary>Closes the session unless <paramref name="stillClosed"/> says a newer open has been asked for since.</summary>
+        public async Task CloseAsync(Func<bool>? stillClosed = null)
+        {
+            await _gate.WaitAsync();
+            try { if (stillClosed == null || stillClosed()) await CloseCore(); }
+            finally { _gate.Release(); }
+        }
+
+        async Task CloseCore()
         {
             var s = _session; _session = null; _activated?.Dispose(); _activated = null;
             if (s != null && _conn != null) await CloseSession(_conn, s);
