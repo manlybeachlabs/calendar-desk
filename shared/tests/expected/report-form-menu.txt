@@ -1,6 +1,6 @@
 [x] about.txt | 221 bytes | nothing to remove
 [ ] setup.log | 554 bytes | removed: 2 names
-[x] app.log | 775 bytes | removed: 1 email, 7 names, 2 paths, 2 links, 3 tokens, 2 titles
+[x] app.log | 769 bytes | removed: 1 email, 7 names, 2 paths, 2 links, 3 tokens, 2 titles
 ---
 Calendar Desk problem report
 App: Calendar Desk 0.3.1 (build 301)
@@ -35,7 +35,7 @@ Browser engine: Firefox 140.0.2
 2026-12-04 09:00:00 calendar refresh: 6 events from [meeting link]
 2026-12-04 09:00:01 next meeting [title] at 10:00, join [meeting link]
 2026-12-04 09:00:01 reminder armed for [title] with [name]
-2026-12-04 09:00:02 host [host].local answered from [ip]
+2026-12-04 09:00:02 host [host] answered from [ip]
 2026-12-04 09:00:03 Authorization: Bearer [token]
 2026-12-04 09:00:03 refresh_token=[token] and password=[token]
 2026-12-04 09:00:04 engine at /Volumes/[disk]/engine/Firefox.app, profile ~/Library/Application Support/firefoxpwa/profiles/01HZY3K9

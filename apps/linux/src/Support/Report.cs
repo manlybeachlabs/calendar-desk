@@ -72,7 +72,8 @@ public static class ReportInfo
         {
             var psi = new ProcessStartInfo(bin, "--version") { RedirectStandardOutput = true, RedirectStandardError = true, UseShellExecute = false };
             using var p = Process.Start(psi)!;
-            var o = p.StandardOutput.ReadToEnd(); if (!p.WaitForExit(5000)) { try { p.Kill(); } catch { } return "installed"; }
+            var read = p.StandardOutput.ReadToEndAsync(); if (!p.WaitForExit(5000)) { try { p.Kill(); } catch { } return "unknown"; }
+            var o = read.GetAwaiter().GetResult();
             var l = o.Split('\n', StringSplitOptions.RemoveEmptyEntries).FirstOrDefault()?.Trim();
             return p.ExitCode == 0 && !string.IsNullOrEmpty(l) ? l : "installed";
         }
@@ -92,14 +93,17 @@ public static class ReportInfo
     }
 
     /// <summary>Reads the facts, the failed step and the logs once. It runs a tool: call it off the UI thread. <paramref name="titles"/> are the meeting titles the app holds.</summary>
+    /// <summary>This run started after an unexpected quit: every form of the run lists it (spec section 5).</summary>
+    public static bool CrashFoundAtStart;
+
     public static (ReportInputs Inputs, DetectInfo Detect) Collect(string trigger, IEnumerable<string>? titles, bool setUpDone, bool crashed = false)
     {
         var fail = Failure; var webTool = WebTool(); var engine = Engine();
         var inputs = new ReportInputs(trigger, Version, Build, "linux", SystemName(), Arch, null, FreeGb(), SystemName(), ProcessorName(),
-            fail != null ? "setup" : setUpDone ? "running" : "welcome", fail != null ? ReportForm.StepName(ProblemReport.IsStep(fail.Step) ? fail.Step : "unknown") : "none",
+            fail != null && trigger == "error" ? "setup" : setUpDone ? "running" : "welcome", fail != null ? ReportForm.StepName(ProblemReport.IsStep(fail.Step) ? fail.Step : "unknown") : "none",
             fail != null ? ProblemReport.Step(fail.Step).Line : setUpDone ? "finished" : "welcome", webTool, engine,
             Read(Env.SetupLogFile), Read(Env.LogFile), Literals(titles));
-        return (inputs, new DetectInfo(trigger == "feedback" ? null : fail, crashed, engine == "not installed" || webTool == "not installed"));
+        return (inputs, new DetectInfo(trigger == "feedback" ? null : fail, crashed || CrashFoundAtStart, engine == "not installed" || webTool == "not installed"));
     }
 
     public static ReportForm Form(string trigger, IEnumerable<string>? titles, bool setUpDone, bool crashed = false)

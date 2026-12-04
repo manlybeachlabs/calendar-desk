@@ -21,8 +21,9 @@ step 1) and for every file of a report.
    case) and `m` (`^`/`$` at line ends), `$1` = first group; count each match under the rule's category.
 2. **Literals** (they cannot be found by pattern), **after the rules** (run before them, the account name would break an
    email address such as `jane@example.com` before the email rule sees it), case-insensitive, each skipped when shorter than
-   3 characters or when it is one of the words inside a replacement (`email`, `name`, `user`, `host`, `title`, `token`, `ip`,
-   `mac`, `removed`, `temp`, `disk`, `meeting`, `link`, `private`, `key`), in this order:
+   3 characters or when it occurs inside the text of a replacement (`email`, `name`, `user`, `host`, `title`, `token`, `ip`,
+   `mac`, `removed`, `temp`, `disk`, `meeting link`, `private key`, `local`: so `link`, `ink` and `key` are skipped, a longer
+   literal such as `meeting links` is not), in this order:
    - each meeting title the app holds → `[title]` (counted as `titles`);
    - the person's full name → `[name]` (`names`);
    - the computer name, in each of these forms (longest first, duplicates once): as the system gives it; with spaces
@@ -32,7 +33,7 @@ step 1) and for every file of a report.
 
 **Counts in a report.** Log lines are already scrubbed when they are written to disk, so scrubbing them again when the form
 opens finds nothing. The counts shown in a file's row and sent as its `removed` are therefore the placeholders in the file's
-final text (after the scrub and the limits), counted with these patterns (flag `m`):
+final text (after the scrub, the limits and the body fit), counted with these patterns (flag `m`):
 
 | kind | pattern |
 |---|---|
@@ -110,7 +111,8 @@ A missing file (no setup run yet, no log) is left out. For **feedback**, `about.
 **Limits** (contract): at most 12 files; each file at most 262 144 bytes of UTF-8; the whole JSON body at most 1 000 000 bytes
 (under the service's 1 MB). A file over its limit loses its **oldest lines first** (a single line over the limit is cut to the
 limit at a character boundary); when the body is still too big, the largest log file loses more of its oldest lines. The
-file's row then says `<n> oldest lines left out to fit`.
+file's row then says `<n> oldest lines left out to fit`. The form fits the body when it opens, with the note and the email still empty and 30 000 bytes kept free for them (so what
+the person types later never makes the body too big, and the rows and View already show what is sent); the email is at most 254 characters.
 
 ## 3. More detailed setup log
 
@@ -178,7 +180,7 @@ A new challenge for every send and every Try Again.
   connection and try again." and **Try Again**.
 - The form keeps everything typed and ticked after a failure.
 
-Before sending, the app refuses (status line, nothing sent) a note with more than 3 links ("Please keep to 3 links or fewer
+Before sending, the app refuses (status line, nothing sent) a note with more than 3 links (matches of `\b(?:(?:https?|ftp)://|www\.)[^\s]+`, so `https://www.x` is one) ("Please keep to 3 links or fewer
 in your note.") and an email that does not look like `x@y.z` ("That email address doesn't look right.").
 
 **Proof of work**: for `n = 0, 1, 2, …`: SHA-256 of the UTF-8 bytes of `challenge + decimal(n)`; stop at the first hash with

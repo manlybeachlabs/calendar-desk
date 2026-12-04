@@ -45,6 +45,8 @@ struct ReportContent {
 
 enum ReportLimits {
     static let maxFiles = 12, fileBytes = 262_144, bodyBytes = 1_000_000, appLogLines = 200
+    /// Room kept free for the note and the email when the form fits the body.
+    static let noteReserve = 30_000
 }
 
 enum ReportBuilder {
@@ -170,7 +172,7 @@ enum ReportBuilder {
         let ticked: [String]? = feedback ? ["about.txt"] : nil
         var c = ReportContent(trigger: i.trigger, facts: f, stage: stage, step: step, issues: issues, files: [], literals: i.literals)
         c.files = makeFiles(about: aboutText(f), setupLog: i.setupLog, appLog: i.appLog, ticked: ticked, literals: i.literals)
-        c.files = fitBody(c, Answers(issues: issues.map { $0.answer }, ticked: c.files.map { $0.ticked }))
+        c.files = fitBody(c, Answers(issues: issues.map { $0.answer }, ticked: c.files.map { $0.ticked }), reserve: ReportLimits.noteReserve)
         return c
     }
 
@@ -306,7 +308,7 @@ enum ReportBuilder {
             return .object(o)
         })))
         var user: [(String, JSON)] = [("message", .string(cleanNote(a.note)))]
-        let e = a.email.trimmingCharacters(in: spaceTabNewline)
+        let e = String(a.email.trimmingCharacters(in: spaceTabNewline).prefix(254))
         if !e.isEmpty { user.append(("email", .string(e))) }
         top.append(("user", .object(user)))
         top.append(("files", .array(files.map { f in
@@ -327,11 +329,11 @@ enum ReportBuilder {
 
     /// The whole body at most 1 000 000 bytes: while it is too big, the ticked log file (setup or app-log) with the most text
     /// (ties: the earlier) loses its oldest line; a last line is cut. Returns all the files (as the rows show them).
-    static func fitBody(_ c: ReportContent, _ a: Answers) -> [ReportFile] {
+    static func fitBody(_ c: ReportContent, _ a: Answers, reserve: Int = 0) -> [ReportFile] {
         var files = c.files
         for n in files.indices where n < a.ticked.count { files[n].ticked = a.ticked[n] }
         var a = a; a.ticked = files.map { $0.ticked }
-        var size = bodyText(c, a, files).utf8.count
+        var size = bodyText(c, a, files).utf8.count + reserve
         // per file being trimmed: its lines, the first one still in, and its bytes; the text is joined once at the end
         var work: [Int: (l: [String], from: Int, bytes: Int)] = [:]
         func flush(_ n: Int) { if let e = work[n] { files[n].text = e.l[e.from...].joined() } }
@@ -344,7 +346,7 @@ enum ReportBuilder {
                 let cut = cutBytes(files[n].text, max(0, e.bytes - (size - ReportLimits.bodyBytes)))
                 files[n].text = cut
                 work[n] = (cut.isEmpty ? [] : [cut], 0, cut.utf8.count)
-                size = bodyText(c, a, files).utf8.count
+                size = bodyText(c, a, files).utf8.count + reserve
                 continue
             }
             let gone = e.l[e.from]
@@ -354,6 +356,7 @@ enum ReportBuilder {
             size -= JSON.escapedLength(gone)
         }
         for n in work.keys { flush(n) }
+        for n in files.indices { files[n].removed = placeholderCounts(files[n].text) }   // the counts are those of the final text
         return files
     }
 

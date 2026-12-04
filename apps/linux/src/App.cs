@@ -112,6 +112,7 @@ public sealed class CalendarDeskApp
         _started = true;
         var first = Pick(_args);
         if (first != null) _app.ActivateAction(first, null); else if (!_args.Contains("--background")) Launch();
+        ReportInfo.CrashFoundAtStart = crashed;
         if (crashed) AfterCrash();
         if (Environment.GetEnvironmentVariable("NEXTCAL_OPEN_REPORT") is { Length: > 0 } what) GLib.Functions.TimeoutAdd(0, 800, () => { OpenReportState(what); return false; });
     }

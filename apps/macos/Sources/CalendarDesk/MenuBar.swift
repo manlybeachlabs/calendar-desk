@@ -136,6 +136,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     static let showSettingsName = Notification.Name(Requirements.bundleID + ".show-settings")
 
     /// Posted to the running copy when a second copy is started with --check-for-updates ("Check for Updates…" in the Calendar app's menu).
+    static var termSource: DispatchSourceSignal?
     static let checkForUpdatesName = Notification.Name(Requirements.bundleID + ".check-for-updates")
 
     func applicationDidFinishLaunching(_ n: Notification) {
@@ -153,6 +154,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                     others.forEach { $0.terminate() }
                     for _ in 0..<30 where others.contains(where: { !$0.isTerminated }) { Thread.sleep(forTimeInterval: 0.1) }
                     others.filter { !$0.isTerminated }.forEach { $0.forceTerminate() }
+                    CrashMarker.cleanQuit()   // the copy that was taken over cannot clean up after itself: this was no crash
                 } else {
                     if CommandLine.arguments.contains("--show-settings") {
                         DistributedNotificationCenter.default().postNotificationName(AppDelegate.showSettingsName, object: nil, userInfo: nil, deliverImmediately: true)
@@ -168,6 +170,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         ProblemReport.knownTitles = { [weak self] in (self?.data.loadedRaw ?? []).map(\.title) + (self?.data.events ?? []).map(\.title) }   // meeting titles are hidden in a report
         // After a crash (docs/spec-report-form.md, section 5): the marker of the last run was still there. The GUI only: the test modes never get here.
         CrashMarker.foundAtStart = CrashMarker.start()
+        // a SIGTERM (a shutdown, an installer, `kill`) is a normal quit: it goes through applicationWillTerminate, which removes the marker
+        signal(SIGTERM, SIG_IGN)
+        let term = DispatchSource.makeSignalSource(signal: SIGTERM, queue: .main)
+        term.setEventHandler { NSApp.terminate(nil) }
+        term.resume(); AppDelegate.termSource = term
         if CrashMarker.foundAtStart { DispatchQueue.main.asyncAfter(deadline: .now() + ReportFlow.crashPromptDelay) { ReportFlow.crashPrompt() } }
         ReportFlow.openFromEnvironment()   // developer only (evidence pictures): NEXTCAL_OPEN_REPORT
         DistributedNotificationCenter.default().addObserver(forName: AppDelegate.showSettingsName, object: nil, queue: .main) { _ in SettingsWindow.show() }

@@ -32,7 +32,7 @@
   "2026-12-04 09:00:00 calendar refresh: 6 events from https://calendar.google.com/calendar/ical/jane%40example.com/private-0a1b2c/basic.ics?authuser=0",
   "2026-12-04 09:00:01 next meeting [[title:Budget review]] at 10:00, join https://meet.google.com/abc-defg-hij?authuser=1",
   "2026-12-04 09:00:01 reminder armed for Team sync with Jane Example",
-  "2026-12-04 09:00:02 host Janes-MacBook-Pro.local answered from 192.168.1.20",
+  "2026-12-04 09:00:02 host Janes-MacBook-Pro answered from 203.0.113.20",
   "2026-12-04 09:00:03 Authorization: Bearer ya29.a0AfH6SMBx-very-secret-token",
   "2026-12-04 09:00:03 refresh_token=1//0gAbCdEfGhIj and password=hunter2",
   "2026-12-04 09:00:04 engine at /Volumes/Work Disk/engine/Firefox.app, profile /Users/jane/Library/Application Support/firefoxpwa/profiles/01HZY3K9",

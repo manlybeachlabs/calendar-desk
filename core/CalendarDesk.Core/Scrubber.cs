@@ -75,7 +75,7 @@ public static class Scrubber
         c <= '\u0008' || c is '\u000B' or '\u000C' || (c >= '\u000E' && c <= '\u001F') || c == '\u007F' || c == '\u00AD' || c == '\u061C'
         || (c >= '\u200B' && c <= '\u200F') || (c >= '\u2028' && c <= '\u202E') || (c >= '\u2060' && c <= '\u2069') || c == '\uFEFF';
 
-    static readonly HashSet<string> Placeholders = new() { "email", "name", "user", "host", "title", "token", "ip", "mac", "removed", "temp", "disk", "meeting", "link", "private", "key" };
+    static readonly string[] Placeholders = { "email", "name", "user", "host", "title", "token", "ip", "mac", "removed", "temp", "disk", "meeting link", "private key", "local" };
 
     const RegexOptions LiteralOptions = RegexOptions.CultureInvariant | RegexOptions.IgnoreCase;
 
@@ -100,7 +100,7 @@ public static class Scrubber
         literals ??= ScrubLiterals.None;
         string Lit(string t, string lit, string repl, string cat, bool word)
         {
-            if (lit.Length < 3 || Placeholders.Contains(lit.ToLowerInvariant())) return t;
+            if (lit.Length < 3 || Placeholders.Any(w => w.Contains(lit.ToLowerInvariant(), StringComparison.Ordinal))) return t;
             int n = 0;
             var p = Regex.Escape(lit);
             if (word) p = "(?<!\\w)" + p + "(?!\\w)";

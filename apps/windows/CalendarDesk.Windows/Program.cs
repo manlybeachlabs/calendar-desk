@@ -55,6 +55,11 @@ public static class Program
         ProblemReport.TitleProvider = () => _model.Events.Select(e => e.Title);
         bool testMode = args.Contains("--capture");   // test modes never read or write the crash marker
         _markerOn = !testMode; bool crashed = _markerOn && _marker.StartRun();
+        // Every normal way out removes the marker: Windows ending the session (logoff, shutdown, an installer closing the app
+        // through the Restart Manager), the application's own exit, and the process exit.
+        _app.SessionEnding += (_, _) => { if (_markerOn) _marker.CleanQuit(); };
+        _app.Exit += (_, _) => { if (_markerOn) _marker.CleanQuit(); };
+        AppDomain.CurrentDomain.ProcessExit += (_, _) => { if (_markerOn) _marker.CleanQuit(); };
         if (Env.Get("NEXTCAL_FAKE_SETUP") is { } fs) _model.SetUpOverride = fs == "pending";
         _rc = new ReminderCenter(_model);
         _tray = new TrayController(_model, _rc)
@@ -109,6 +114,7 @@ public static class Program
         else if (!args.Contains("--login") && !args.Contains("--show-settings") && !args.Contains("--tray-only") && Env.Get("NEXTCAL_ICS_FILES") == null && Env.Get("NEXTCAL_ICS_FILE") == null)
             _model.Pwa.OpenInCalendarApp(null);   // opening Calendar Desk opens the Calendar window (not at login)
         if (args.Contains("--show-settings")) ShowSettings();
+        ReportInfo.CrashFoundAtStart = crashed;
         if (crashed) AfterCrash(args);
         if (Env.Get("NEXTCAL_OPEN_REPORT") is { } openReport) _app.Dispatcher.BeginInvoke(() => OpenReportState(openReport), DispatcherPriority.ApplicationIdle);
 

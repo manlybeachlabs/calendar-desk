@@ -34,9 +34,15 @@ enum ReportService {
         return ReportOutcome(line: failureLine, sent: false)
     }
 
+    private static var sessions: [TimeInterval: URLSession] = [:]
+    private static let sessionLock = NSLock()
+    /// One session per timeout, made once and reused.
     private static func session(_ timeout: TimeInterval) -> URLSession {
+        sessionLock.lock(); defer { sessionLock.unlock() }
+        if let s = sessions[timeout] { return s }
         let cfg = URLSessionConfiguration.ephemeral; cfg.timeoutIntervalForRequest = timeout; cfg.timeoutIntervalForResource = timeout
-        return URLSession(configuration: cfg)
+        let s = URLSession(configuration: cfg); sessions[timeout] = s
+        return s
     }
     private static var userAgent: String { "CalendarDesk/\(ProblemReport.version) (macos)" }
 
@@ -131,7 +137,7 @@ final class ReportFileViewer {
     }
 }
 
-final class ReportWindow: NSObject, NSWindowDelegate, NSTextViewDelegate {
+final class ReportWindow: NSObject, NSWindowDelegate, NSTextViewDelegate, NSTextFieldDelegate {
     static var current: ReportWindow?
     private var window: NSWindow?
     private var content: ReportContent
@@ -150,12 +156,20 @@ final class ReportWindow: NSObject, NSWindowDelegate, NSTextViewDelegate {
     /// Collects (off the main thread: it reads `firefoxpwa --version`) and opens the form; one form at a time.
     /// `view`: also opens that file's View window (evidence pictures).
     static func show(trigger: ReportTrigger, view: String? = nil) {
-        if let c = current, let w = c.window { w.makeKeyAndOrderFront(nil); NSApp.activate(ignoringOtherApps: true); return }
+        if let c = current, let w = c.window {
+            if c.feedback == (trigger == .feedback) { w.makeKeyAndOrderFront(nil); NSApp.activate(ignoringOtherApps: true); return }
+            w.close()   // the other kind of form: it is replaced
+        }
         let literals = ScrubLiterals.current()
+        // everything that reads window or app state is read here, on the main thread; the background part only gets values
+        let ui = ProblemReport.UIState(stage: ProblemReport.stageWord(), setupLine: ProblemReport.setupLine(), crashFound: CrashMarker.foundAtStart)
         DispatchQueue.global(qos: .userInitiated).async {
-            let content = ProblemReport.collect(trigger: trigger, literals: literals)
+            let content = ProblemReport.collect(trigger: trigger, literals: literals, ui: ui)
             DispatchQueue.main.async {
-                if let c = current, let w = c.window { w.makeKeyAndOrderFront(nil); return }
+                if let c = current, let w = c.window {
+                    if c.feedback == content.isFeedback { w.makeKeyAndOrderFront(nil); return }
+                    w.close()
+                }
                 let c = ReportWindow(content: content)
                 current = c; c.build(); c.window?.center(); (c.window as? AppWindow)?.presentInFront()
                 if let v = view, let i = content.files.firstIndex(where: { $0.name == v }) { c.viewFile(i) }
@@ -228,7 +242,7 @@ final class ReportWindow: NSObject, NSWindowDelegate, NSTextViewDelegate {
         views.append(noteBox)
 
         views.append(heading(Strings.reportEmailLabel))
-        emailField.bezelStyle = .roundedBezel; emailField.isEditable = true; emailField.font = .systemFont(ofSize: 13)
+        emailField.bezelStyle = .roundedBezel; emailField.delegate = self; emailField.isEditable = true; emailField.font = .systemFont(ofSize: 13)
         emailField.translatesAutoresizingMaskIntoConstraints = false; emailField.widthAnchor.constraint(equalToConstant: width).isActive = true
         emailField.setAccessibilityIdentifier("report-email"); emailField.setAccessibilityLabel(Strings.reportEmailLabel)
         views.append(emailField)
@@ -303,6 +317,16 @@ final class ReportWindow: NSObject, NSWindowDelegate, NSTextViewDelegate {
     private func updateSendEnabled() { primary?.isEnabled = !sending && sentID == nil && (!feedback || hasMessage) }
 
     func textDidChange(_ notification: Notification) { updateSendEnabled() }
+    /// The email is at most 254 characters.
+    func controlTextDidChange(_ obj: Notification) {
+        if emailField.stringValue.count > 254 { emailField.stringValue = String(emailField.stringValue.prefix(254)) }
+    }
+    /// Esc closes the form also while typing in the note or the email field (the text controls would otherwise take it).
+    func textView(_ textView: NSTextView, doCommandBy sel: Selector) -> Bool {
+        if sel == #selector(NSResponder.cancelOperation(_:)) { window?.performClose(nil); return true }
+        return false
+    }
+    func control(_ control: NSControl, textView: NSTextView, doCommandBy sel: Selector) -> Bool { self.textView(textView, doCommandBy: sel) }
     @objc private func answerChanged(_ s: NSSegmentedControl) { content.issues[s.tag].answer = [true, false, nil][max(0, s.selectedSegment)] }
     @objc private func tickChanged(_ b: NSButton) { content.files[b.tag].ticked = b.state == .on }
     @objc private func viewClicked(_ b: NSButton) { viewFile(b.tag) }
@@ -333,7 +357,7 @@ final class ReportWindow: NSObject, NSWindowDelegate, NSTextViewDelegate {
 
     /// Why a report cannot go yet (a line for the status), or nil.
     static func refusal(note: String, email: String) -> String? {
-        let links = (try? NSRegularExpression(pattern: #"(?i)(https?://|www\.)"#))?.numberOfMatches(in: note, range: NSRange(note.startIndex..., in: note)) ?? 0
+        let links = (try? NSRegularExpression(pattern: #"(?i)\b(?:(?:https?|ftp)://|www\.)[^\s]+"#))?.numberOfMatches(in: note, range: NSRange(note.startIndex..., in: note)) ?? 0
         if links > 3 { return Strings.reportTooManyLinks }
         let e = email.trimmingCharacters(in: .whitespacesAndNewlines)
         if !e.isEmpty, e.range(of: #"^[^@\s]+@[^@\s]+\.[^@\s]+$"#, options: .regularExpression) == nil { return Strings.reportBadEmail }
@@ -344,7 +368,11 @@ final class ReportWindow: NSObject, NSWindowDelegate, NSTextViewDelegate {
         if sending || sentID != nil { return }
         if let why = ReportWindow.refusal(note: noteText, email: emailField.stringValue) { say(why); return }
         sending = true; updateSendEnabled(); say(Strings.reportSending)
-        ReportService.send(content, answers()) { [weak self] o in
+        // the answers are read here (main thread); if what the person typed still makes the body too big, the trimming shows in the
+        // files (View, Copy) before anything goes out
+        let ans = answers()
+        content.files = ReportBuilder.fitBody(content, ans)
+        ReportService.send(content, ans) { [weak self] o in
             DispatchQueue.main.async {
                 guard let self, !self.closed else { return }   // closed meanwhile: the answer is dropped
                 self.sending = false

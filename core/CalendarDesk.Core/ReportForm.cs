@@ -28,7 +28,8 @@ public sealed class ReportFile
     public string Name { get; }
     public string Kind { get; }
     public string Text { get; set; }
-    public Removed Removed { get; }
+    public Removed Removed { get; private set; }
+    internal void CountPlaceholders() => Removed = ReportForm.PlaceholderCounts(Text);
     public int OmittedLines { get; set; }
     public bool Included { get; set; } = true;
     public int Bytes => Encoding.UTF8.GetByteCount(Text);
@@ -187,6 +188,7 @@ public sealed class ReportForm
             f.OmittedLines++; f.Text = string.Concat(ls);
             size -= EscapedLength(gone);
         }
+        foreach (var f in Files) f.CountPlaceholders();   // the counts are those of the final text, also after the body was trimmed
     }
 
     // ---------------- JSON (as Python's json.dumps(ensure_ascii=False, separators=(',', ':')) writes it) ----------------
@@ -272,7 +274,7 @@ public sealed class ReportForm
         ProblemReport.IssueBase + "?labels=feedback&title=" + ProblemReport.Encode("Feedback: ") + "&body=" + ProblemReport.Encode("**Your feedback**\n\n\n**Details**\n" + about[0] + "\n" + about[1] + "\n");
 
     // ---------------- checks before sending ----------------
-    static readonly Regex LinkWord = new(@"(?:https?://|www\.)\S", RegexOptions.CultureInvariant | RegexOptions.IgnoreCase);
+    static readonly Regex LinkWord = new(@"\b(?:(?:https?|ftp)://|www\.)[^\s]+", RegexOptions.CultureInvariant | RegexOptions.IgnoreCase);
     static readonly Regex EmailShape = new(@"^[^@\s]+@[^@\s]+\.[^@\s]+$", RegexOptions.CultureInvariant);
     public static bool EmailLooksOk(string email) => EmailShape.IsMatch(email.Trim());
 
@@ -324,7 +326,7 @@ public sealed class ReportForm
             sb.Append("\"confirmed\":").Append(s.Confirmed is { } c ? (c ? "true" : "false") : "null").Append('}');
         }
         sb.Append("],\"user\":{"); Str("message", NoteText);
-        var email = Strip(Email); if (email.Length > 0) { sb.Append(','); Str("email", email); }
+        var email = Strip(Email); if (email.Length > 254) email = email[..254]; if (email.Length > 0) { sb.Append(','); Str("email", email); }
         sb.Append("},\"files\":[");
         first = true;
         foreach (var f in Files.Where(f => f.Included).Take(MaxFiles))

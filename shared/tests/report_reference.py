@@ -68,12 +68,13 @@ def _sub_count(rx, repl, text, counts, cat):
     return out
 
 
-PLACEHOLDER_WORDS = {'email', 'name', 'user', 'host', 'title', 'token', 'ip', 'mac', 'removed', 'temp', 'disk', 'meeting',
-                     'link', 'private', 'key'}
+# the text inside the placeholders (`[host].local` has `local` outside the brackets): a literal found inside one is skipped
+PLACEHOLDER_WORDS = ['email', 'name', 'user', 'host', 'title', 'token', 'ip', 'mac', 'removed', 'temp', 'disk', 'meeting link',
+                     'private key', 'local']
 
 
 def _literal(text, lit, repl, cat, counts, whole_word=False):
-    if len(lit) < 3 or lit.lower() in PLACEHOLDER_WORDS:
+    if len(lit) < 3 or any(lit.lower() in w for w in PLACEHOLDER_WORDS):
         return text
     p = re.escape(lit)
     if whole_word:  # not inside a longer run of letters, digits or _ (\w is Unicode here)
@@ -255,10 +256,13 @@ def body_bytes(payload):
     return ublen(json.dumps(payload, ensure_ascii=False, separators=(',', ':')))
 
 
-def fit_body(files, make_payload):
+RESERVE = 30000  # room kept for the note and email when the form fits the body
+
+
+def fit_body(files, make_payload, reserve=RESERVE):
     """Whole body at most 1 000 000 bytes: while too big, the ticked log file (kind setup or app-log) with the most text
     (ties: the earlier in the list) loses its oldest line. Changes files in place."""
-    size = body_bytes(make_payload(files))
+    size = body_bytes(make_payload(files)) + reserve
     lines = {}
     while size > MAX_BODY_BYTES:
         cands = [f for f in files if f['ticked'] and f['kind'] in ('setup', 'app-log') and f['text']]
@@ -269,7 +273,7 @@ def fit_body(files, make_payload):
         if len(ls) <= 1:  # one line left: cut it
             f['text'] = cut_bytes(f['text'], max(0, ublen(f['text']) - (size - MAX_BODY_BYTES)))
             ls[:] = [f['text']] if f['text'] else []
-            size = body_bytes(make_payload(files))
+            size = body_bytes(make_payload(files)) + reserve
             continue
         gone = ls.pop(0)
         f['left_out'] += 1
@@ -280,9 +284,9 @@ def fit_body(files, make_payload):
 def build_payload(fx, files):
     f = fx['facts']
     note = clean(fx.get('note') or '').strip(' \t\n')[:4000]
-    email = (fx.get('email') or '').strip(' \t\n')
+    email = (fx.get('email') or '').strip(' \t\n')[:254]
 
-    def make(fl):
+    def make(fl, typed=True):
         p = {'app': 'calendar-desk', 'version': f['version'],
              'build': fit_text(f['build'], r'[^A-Za-z0-9 ._+-]', 40),
              'os': f['os'], 'os_version': fit_text(f['os_version'], r'[\x00-\x1f\x7f]', 80),
@@ -300,8 +304,8 @@ def build_payload(fx, files):
             d['confirmed'] = i['confirmed']
             issues.append(d)
         p['issues'] = issues
-        p['user'] = {'message': note}
-        if email:
+        p['user'] = {'message': note if typed else ''}
+        if email and typed:
             p['user']['email'] = email
         p['files'] = [{'name': x['name'], 'kind': x['kind'], 'text': x['text'], 'removed': dict(x['removed'])}
                       for x in fl if x['ticked']]
@@ -309,7 +313,11 @@ def build_payload(fx, files):
         p['pow'] = {'challenge': TEST_CHALLENGE, 'nonce': TEST_NONCE}
         return p
 
-    fit_body(files, make)
+    # the form fits the body when it opens: the note and email still empty, RESERVE bytes kept free for them; the body
+    # that is sent has them in and is not fitted again (RESERVE covers them)
+    fit_body(files, lambda fl: make(fl, False))
+    for x in files:  # the counts are those of the final text, also after the body was trimmed
+        x['removed'] = count_placeholders(x['text'])
     return make(files)
 
 
@@ -377,15 +385,39 @@ def feedback_url(files):
 SCENARIOS = ['error', 'menu', 'after-crash', 'feedback', 'limits']
 
 
+BIG = ('limits',)   # scenarios whose goldens would be megabytes: the goldens hold sizes and SHA-256 of the file texts instead
+
+
+def sha(text):
+    return hashlib.sha256(text.encode('utf-8')).hexdigest()
+
+
+def summarize_payload(p):
+    """The payload with each file's text replaced by {sha256, bytes} (UTF-8 of the text)."""
+    q = dict(p)
+    q['files'] = [dict(f, text={'sha256': sha(f['text']), 'bytes': ublen(f['text'])}) for f in p['files']]
+    return q
+
+
+def summarize_text(t):
+    """rows, then the Copy text, then the addresses: the Copy text replaced by its size and SHA-256."""
+    i = t.index('---\n')
+    j = t.rindex('---\nproblem ')
+    body = t[i + 4:j]
+    return t[:i + 4] + 'copy text: %d bytes, sha256 %s\n' % (ublen(body), sha(body)) + t[j:]
+
+
 def scenario(name):
     """-> (payload dict, golden .json text, golden .txt text)"""
     with open(os.path.join(FIXTURES, 'report-form-%s.json' % name), encoding='utf-8') as f:
         fx = json.load(f)
     files = build_files(fx)
     payload = build_payload(fx, files)
-    j = json.dumps(payload, indent=1, ensure_ascii=False) + '\n'
+    j = json.dumps(summarize_payload(payload) if name in BIG else payload, indent=1, ensure_ascii=False) + '\n'
     t = (rows_text(files) + '---\n' + copy_text(fx, files) + '---\nproblem ' + problem_url(files) + '\nfeedback ' +
          feedback_url(files) + '\n')
+    if name in BIG:
+        t = summarize_text(t)
     return payload, j, t
 
 
@@ -511,6 +543,7 @@ def run_tests():
     check(scrub('ab Ab', {'account': 'ab'})[0] == 'ab Ab', 'literal under 3 characters skipped')
     check(scrub('mail jane@example.com', {'account': 'jane'}) == ('mail [email]', dict(zip(CATEGORIES, (1, 0, 0, 0, 0, 0)))), 'email with account')
     check(scrub('the user', {'account': 'user'})[0] == 'the user', 'placeholder word skipped')
+    check(scrub('a meeting link and a private key, host', {'account': 'ink', 'name': 'private key', 'computer': 'local'})[0] == 'a meeting link and a private key, host', 'literal inside a placeholder skipped')
     check(scrub('jane janet jane_x Jane.', {'account': 'jane'})[0] == '[user] janet jane_x [user].', 'account whole word')
 
     # proof of work
@@ -549,7 +582,8 @@ def run_tests():
     except ImportError:
         check(False, 'jsonschema is not installed (pip install jsonschema in a venv)')
     for n in SCENARIOS:
-        p = json.loads(open(os.path.join(EXPECTED, 'report-form-%s.json' % n), encoding='utf-8').read())
+        # the big scenario's golden holds a summary: its real payload is rebuilt from the fixture
+        p = scenario(n)[0] if n in BIG else json.loads(open(os.path.join(EXPECTED, 'report-form-%s.json' % n), encoding='utf-8').read())
         if validator:
             for e in validator.iter_errors(p):
                 check(False, '%s schema: %s %s' % (n, list(e.absolute_path), e.message[:100]))
@@ -563,7 +597,8 @@ def run_tests():
             check('stage' not in p and 'step' not in p and p['issues'] == [], n + ' feedback has no stage, step, issues')
         else:
             check('stage' in p and 'step' in p, n + ' has stage and step')
-        for f in p['files']:  # what is sent is already scrubbed
+        for f in p['files']:  # what is sent is already scrubbed, and its counts are the placeholders in it
+            check(count_placeholders(f['text']) == f['removed'], '%s %s counts are the placeholders' % (n, f['name']))
             check(not any(scrub(f['text'])[1].values()), '%s %s rescrub removes nothing' % (n, f['name']))
     with open(os.path.join(EXPECTED, 'report-form-limits.txt'), encoding='utf-8') as f:
         check('oldest lines left out to fit' in f.read(), 'limits scenario trims lines')
@@ -577,6 +612,10 @@ if __name__ == '__main__':
         sys.exit(run_tests())
     elif sys.argv[1:] == ['--write']:
         write_all()
+    elif len(sys.argv) == 4 and sys.argv[1] == '--summarize':   # payload|text <file>: the golden form of a big scenario's output
+        data = open(sys.argv[3], encoding='utf-8', newline='').read()
+        sys.stdout.write(json.dumps(summarize_payload(json.loads(data)), indent=1, ensure_ascii=False) + '\n' if sys.argv[2] == 'payload'
+                         else summarize_text(data))
     else:
-        print('usage: report_reference.py --test | --write')
+        print('usage: report_reference.py --test | --write | --summarize payload|text <file>')
         sys.exit(2)

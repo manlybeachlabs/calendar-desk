@@ -10,7 +10,7 @@ namespace CalendarDesk.Core;
 /// <summary>The proof of work of the report service (docs/spec-report-form.md section 4): the first n whose SHA-256 of challenge+n has enough leading zero bits.</summary>
 public static class ProofOfWork
 {
-    public static readonly Regex ChallengeShape = new(@"^v1\.\d{1,2}\.\d{13}\.[0-9a-f]{32}\.[0-9a-f]{64}$", RegexOptions.CultureInvariant);
+    public static readonly Regex ChallengeShape = new(@"^v1\.[0-9]{1,2}\.[0-9]{13}\.[0-9a-f]{32}\.[0-9a-f]{64}\z", RegexOptions.CultureInvariant);
 
     public static bool LeadingZeroBits(ReadOnlySpan<byte> hash, int bits)
     {
@@ -82,7 +82,7 @@ public static class ReportService
             if (o.TryGetProperty("difficulty", out var dv) && dv.ValueKind == JsonValueKind.Number && dv.TryGetInt32(out var n)) diff = Math.Max(n, diff);
             return diff is >= 0 and <= 32 ? (ch, diff) : null;
         }
-        catch (JsonException) { return null; }
+        catch (Exception e) when (e is JsonException or FormatException or OverflowException) { return null; }
     }
 
     static bool IsServiceError(HttpStatusCode c) => c is HttpStatusCode.BadRequest or HttpStatusCode.RequestEntityTooLarge or (HttpStatusCode)429 or HttpStatusCode.ServiceUnavailable;

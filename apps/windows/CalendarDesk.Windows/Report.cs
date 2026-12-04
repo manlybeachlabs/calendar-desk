@@ -82,6 +82,9 @@ public static class ReportInfo
     }
 
     /// <summary>Reads the facts, the failed step and the logs once. Slow parts run a tool: call it off the UI thread. <paramref name="titles"/> are the meeting titles the app holds.</summary>
+    /// <summary>This run started after an unexpected quit: every form of the run lists it (spec section 5).</summary>
+    public static bool CrashFoundAtStart;
+
     public static (ReportInputs Inputs, DetectInfo Detect) Collect(string trigger, AppModel? m, IEnumerable<string>? titles, bool setUpDone, bool crashed = false)
     {
         var fail = Failure;
@@ -89,10 +92,10 @@ public static class ReportInfo
         var feedback = trigger == "feedback";
         var inputs = new ReportInputs(trigger, Version, Build, "windows", Environment.OSVersion.Version.ToString(3), Arch, Translated(), FreeGb(),
             "Windows " + Environment.OSVersion.Version.ToString(3), ProcessorName(),
-            fail != null ? "setup" : setUpDone ? "running" : "welcome", fail != null ? ReportForm.StepName(ProblemReport.IsStep(fail.Step) ? fail.Step : "unknown") : "none",
+            fail != null && trigger == "error" ? "setup" : setUpDone ? "running" : "welcome", fail != null ? ReportForm.StepName(ProblemReport.IsStep(fail.Step) ? fail.Step : "unknown") : "none",
             fail != null ? ProblemReport.Step(fail.Step).Line : setUpDone ? "finished" : "welcome", webTool, engine,
             Read(SetupLogFile), Read(LogFile), Literals(titles));
-        return (inputs, new DetectInfo(feedback ? null : fail, crashed, engine == "not installed" || webTool == "not installed"));
+        return (inputs, new DetectInfo(feedback ? null : fail, crashed || CrashFoundAtStart, engine == "not installed" || webTool == "not installed"));
     }
 
     public static ReportForm Form(string trigger, AppModel? m, IEnumerable<string>? titles, bool setUpDone, bool crashed = false)
@@ -127,12 +130,12 @@ public static class ReportSenders
 public sealed class ReportWindow : Window
 {
     static ReportWindow? _instance;
-    static Window? _small;
+    static Window? _small, _crash;   // the crash question has a slot of its own: an open chooser never makes it get lost
 
     /// <summary>Opens the form with this trigger (error | menu | after-crash | feedback). The facts are read once, now (off the UI thread): what is shown is what is sent.</summary>
     public static void ShowReport(AppModel? m, bool? dark = null, string trigger = "menu")
     {
-        if (_instance is { IsVisible: true } w) { w.Activate(); return; }
+        if (_instance is { IsVisible: true } w) { if (w._f.IsFeedback == (trigger == "feedback")) { w.Activate(); return; } w.Close(); }   // the other kind of form: it is replaced
         var titles = m?.Events.Select(e => e.Title).ToList();
         bool done = m != null && m.SetUpDone;
         var crashed = trigger == "after-crash";
@@ -141,7 +144,7 @@ public sealed class ReportWindow : Window
             if (t.IsFaulted) { Env.Log("report: could not read the facts: " + t.Exception!.GetBaseException().GetType().Name); return; }
             System.Windows.Application.Current.Dispatcher.Invoke(() =>
             {
-                if (_instance is { IsVisible: true } w2) { w2.Activate(); return; }
+                if (_instance is { IsVisible: true } w2) { if (w2._f.IsFeedback == t.Result.IsFeedback) { w2.Activate(); return; } w2.Close(); }
                 _instance = new ReportWindow(new ReportSession(t.Result, ReportSenders.ServiceUrl), dark) { Topmost = Env.Get("NEXTCAL_TOPMOST") == "1" };
                 _instance.Show(); NativeMethods.ForceForeground(_instance);
             });
@@ -175,7 +178,7 @@ public sealed class ReportWindow : Window
     /// <summary>After a crash: "Calendar Desk quit unexpectedly last time. Send a report?" with Not Now and Review Report….</summary>
     public static void ShowCrashPrompt(AppModel? m, bool? dark = null)
     {
-        if (_small is { IsVisible: true } s) { s.Activate(); return; }
+        if (_crash is { IsVisible: true } s) { s.Activate(); return; }
         var p = Theme.Current(dark);
         var w = SmallWindow("Calendar Desk", p, dark);
         var col = new StackPanel { Margin = new Thickness(26, 22, 26, 22) };
@@ -185,7 +188,7 @@ public sealed class ReportWindow : Window
         var review = Ui.Btn("Review Report…", Colors.White, p.Accent, p.Accent with { A = 225 }, () => { w.Close(); ShowReport(m, dark, "after-crash"); }, 13.5, null, null, 10, new Thickness(18, 8, 18, 9));
         System.Windows.Automation.AutomationProperties.SetAutomationId(notNow, "crash-not-now"); System.Windows.Automation.AutomationProperties.SetAutomationId(review, "crash-review");
         row.Children.Add(notNow); row.Children.Add(review); col.Children.Add(row);
-        w.Content = col; Show(w);
+        w.Content = col; _crash = w; w.Show(); NativeMethods.ForceForeground(w);
     }
 
     static Window SmallWindow(string title, Theme.Palette p, bool? dark)

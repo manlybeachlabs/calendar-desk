@@ -234,7 +234,10 @@ if let a = reportArgs("--report-text") { print(ReportTestModes.fixture(a, text: 
 if let a = reportArgs("--report-scrub-literals") { print(ReportTestModes.scrubLiterals(a), terminator: ""); exit(0) }
 if CommandLine.arguments.contains("--report-limits") { print(ReportTestModes.limits()); exit(0) }
 if CommandLine.arguments.contains("--setup-errors") { SetupErrorTables.lines().forEach { print($0) }; exit(0) }
-if CommandLine.arguments.contains("--prep-run") { SetupErrorTables.prepRun().forEach { print($0) }; exit(0) }   // runs the early preparation twice (no window); use with NEXTCAL_FIREFOXPWA and NEXTCAL_FAKE_SETUP_FAIL
+if CommandLine.arguments.contains("--prep-run") {
+    // it writes setup.log and the app log: never into the real settings folder
+    if ProcessInfo.processInfo.environment["NEXTCAL_HOME"].map({ $0.isEmpty }) ?? true { print("--prep-run needs NEXTCAL_HOME (a scratch folder); nothing was run"); exit(2) }
+    SetupErrorTables.prepRun().forEach { print($0) }; exit(0) }   // runs the early preparation twice (no window); use with NEXTCAL_FIREFOXPWA and NEXTCAL_FAKE_SETUP_FAIL
 if CommandLine.arguments.contains("--launch-table") { CalendarWindowFlowTables.launchTable().forEach { print($0) }; exit(0) }
 if CommandLine.arguments.contains("--rename-table") { CalendarWindowFlowTables.renameTable().forEach { print($0) }; exit(0) }
 if CommandLine.arguments.contains("--open-table") { BrowseTables.openTable().forEach { print($0) }; exit(0) }

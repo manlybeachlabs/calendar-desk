@@ -37,10 +37,10 @@ enum ProblemReport {
         guard let bin = firefoxPWAPath(), FileManager.default.isExecutableFile(atPath: bin) else { return nil }
         let p = Process(); p.executableURL = URL(fileURLWithPath: bin); p.arguments = ["--version"]
         let pipe = Pipe(); p.standardOutput = pipe; p.standardError = pipe
-        guard (try? p.run()) != nil else { return nil }
+        guard (try? p.run()) != nil else { return "unknown version" }   // there, but would not start: not "not installed"
         let deadline = Date().addingTimeInterval(5)
         while p.isRunning, Date() < deadline { Thread.sleep(forTimeInterval: 0.02) }
-        if p.isRunning { p.terminate(); return nil }
+        if p.isRunning { p.terminate(); return "unknown version" }
         let out = String(decoding: pipe.fileHandleForReading.readDataToEndOfFile(), as: UTF8.self)
         let line = out.split(whereSeparator: \.isNewline).first.map { $0.trimmingCharacters(in: .whitespaces) } ?? ""
         return line.isEmpty ? "unknown version" : line
@@ -113,18 +113,21 @@ enum ProblemReport {
 
     /// The raw inputs of a report on this Mac now. Blocking (it runs `firefoxpwa --version`): call it off the main thread,
     /// with the literals taken on the main thread.
-    static func collect(trigger: ReportTrigger, literals: ScrubLiterals) -> ReportContent {
+    /// What the Welcome window and the app say right now (read on the main thread).
+    struct UIState { var stage: String, setupLine: String, crashFound: Bool }
+
+    static func collect(trigger: ReportTrigger, literals: ScrubLiterals, ui: UIState) -> ReportContent {
         var f = ReportFacts()
         f.version = version; f.build = infoValue("CFBundleVersion") ?? "unknown"
         f.osVersion = osVersion(); f.system = "macOS " + f.osVersion; f.chip = chip(); f.arch = machine()
         f.translated = NativeArch.isTranslated; f.freeGB = freeGB()
-        f.setupStage = setupLine()
+        f.setupStage = ui.setupLine
         f.webTool = webAppToolVersion() ?? "not installed"; f.engine = engineVersion().map { "Firefox " + $0 } ?? "not installed"
-        var i = ReportBuilder.Inputs(trigger: trigger, facts: f, stage: stageWord())
+        var i = ReportBuilder.Inputs(trigger: trigger, facts: f, stage: ui.stage)
         if let fail = lastSetupFailure {
             i.failure = (fail.step.rawValue, fail.command, fail.status.map(Int.init)); i.failureLine = fail.step.errorLine
         } else if trigger == .error { i.failureLine = Strings.errorOpen }
-        i.crashFound = CrashMarker.foundAtStart
+        i.crashFound = ui.crashFound
         i.setupLog = try? String(contentsOf: SetupLog.file, encoding: .utf8)
         i.appLog = tail(of: logFile, lines: 200)
         i.literals = literals

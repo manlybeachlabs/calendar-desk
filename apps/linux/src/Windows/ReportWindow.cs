@@ -4,22 +4,23 @@ namespace CalendarDesk.Linux;
 /// <summary>Report a Problem and Send Feedback: the form, the file viewer, the feedback chooser and the question after a crash. Nothing is sent until the person presses Send.</summary>
 public sealed class ReportWindow
 {
-    static Adw.Window? _form, _small;
+    static Adw.Window? _form, _small, _crash;   // the crash question has its own slot: an open chooser never makes it get lost
+    static bool _formFeedback;
 
     static void Clip(Gtk.Widget w, string t) { try { w.GetClipboard().SetText(t); } catch (Exception e) { Env.Log("report: the clipboard was not available: " + e.GetType().Name); } }
 
     /// <summary>Opens the form with this trigger (error | menu | after-crash | feedback). The facts are read once, now, off the UI thread: what is shown is what is sent.</summary>
     public static void Show(Adw.Application app, Func<bool> setupDone, Func<IEnumerable<string>>? known = null, string trigger = "menu")
     {
-        if (_form != null) { _form.Present(); return; }
+        if (_form != null) { if (_formFeedback == (trigger == "feedback")) { _form.Present(); return; } _form.Close(); }   // the other kind of form: it is replaced
         var done = setupDone(); var titles = known?.Invoke()?.ToList();
         var crashed = trigger == "after-crash";
         System.Threading.Tasks.Task.Run(() => ReportInfo.Form(trigger, titles, done, crashed)).ContinueWith(t =>
             GLib.Functions.IdleAdd(0, () =>
             {
                 if (t.IsFaulted) { Env.Log("report: could not read the facts: " + t.Exception!.GetBaseException().GetType().Name); return false; }
-                if (_form != null) { _form.Present(); return false; }
-                Build(app, new ReportSession(t.Result, ReportSenders.ServiceUrl)); return false;
+                if (_form != null) { if (_formFeedback == t.Result.IsFeedback) { _form.Present(); return false; } _form.Close(); }
+                _formFeedback = t.Result.IsFeedback; Build(app, new ReportSession(t.Result, ReportSenders.ServiceUrl)); return false;
             }));
     }
 
@@ -60,7 +61,7 @@ public sealed class ReportWindow
     /// <summary>After a crash: "Calendar Desk quit unexpectedly last time. Send a report?" with Not Now and Review Report….</summary>
     public static void ShowCrashPrompt(Adw.Application app, Action review)
     {
-        if (_small != null) { _small.Present(); return; }
+        if (_crash != null) { _crash.Present(); return; }
         var win = Small(app, "Calendar Desk", 440); var root = Adw.ToolbarView.New(); root.AddTopBar(Adw.HeaderBar.New());
         var col = Column();
         var q = Gtk.Label.New("Calendar Desk quit unexpectedly last time. Send a report?"); q.AddCssClass("title-4"); q.SetWrap(true); q.SetHalign(Gtk.Align.Start); q.SetName("crash-question"); col.Append(q);
@@ -68,7 +69,7 @@ public sealed class ReportWindow
         row.Append(Btn("Not Now", "crash-not-now", false, false, () => win.Close()));
         row.Append(Btn("Review Report…", "crash-review", true, false, () => { win.Close(); review(); }));
         col.Append(row);
-        root.SetContent(col); win.SetContent(root); _small = win; win.OnCloseRequest += (_, _) => { _small = null; return false; }; win.Present();
+        root.SetContent(col); win.SetContent(root); _crash = win; win.OnCloseRequest += (_, _) => { _crash = null; return false; }; win.Present();
     }
 
     /// <summary>View: the file's text (the text that is sent), read-only and selectable, monospaced, in a window of its own.</summary>

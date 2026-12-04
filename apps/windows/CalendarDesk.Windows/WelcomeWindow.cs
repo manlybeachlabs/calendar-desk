@@ -158,7 +158,7 @@ public sealed class WelcomeWindow : Window
 
     // ---- install ----
 
-    void Log(string s) { lock (_details) _details.AppendLine(s); try { File.AppendAllText(Path.Combine(_m.Ctx.ConfigDir, "CalendarDesk-install.log"), s + "\n"); } catch (IOException) { } }
+    void Log(string s) { lock (_details) _details.AppendLine(s); try { File.AppendAllText(Path.Combine(_m.Ctx.ConfigDir, "CalendarDesk-install.log"), CalendarDesk.Core.ProblemReport.Filter(s) + "\n"); } catch (IOException) { } }
 
     void StartInstall()
     {

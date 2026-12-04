@@ -111,10 +111,10 @@ enum Scrubber {
         if n == 0 { return (text, 0) }
         return (re.stringByReplacingMatches(in: text, range: range, withTemplate: template), n)
     }
-    /// The words inside a replacement: a literal equal to one of them is skipped (it would rewrite the placeholders).
-    static let placeholderWords: Set<String> = ["email", "name", "user", "host", "title", "token", "ip", "mac", "removed", "temp", "disk", "meeting", "link", "private", "key"]
+    /// The words inside a replacement: a literal found inside one of them is skipped (it would rewrite the placeholders).
+    static let placeholderWords = ["email", "name", "user", "host", "title", "token", "ip", "mac", "removed", "temp", "disk", "meeting link", "private key", "local"]
     private static func literal(_ text: String, _ value: String, _ replacement: String, wholeWord: Bool = false) -> (String, Int) {
-        guard value.unicodeScalars.count >= 3, !placeholderWords.contains(value.lowercased()) else { return (text, 0) }
+        guard value.unicodeScalars.count >= 3, !placeholderWords.contains(where: { $0.contains(value.lowercased()) }) else { return (text, 0) }
         let escaped = NSRegularExpression.escapedPattern(for: value)
         let pattern = wholeWord ? "(?<!\\w)" + escaped + "(?!\\w)" : escaped
         guard let re = try? NSRegularExpression(pattern: pattern, options: [.caseInsensitive]) else { return (text, 0) }

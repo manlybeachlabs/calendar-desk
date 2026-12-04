@@ -90,6 +90,9 @@ enum ReportTestModes {
         c.files = ReportBuilder.makeFiles(about: ReportBuilder.aboutText(f), setupLog: logText(fx, "setup_log"), appLog: logText(fx, "app_log"), ticked: ticked, literals: lit)
         var a = ReportBuilder.Answers(); a.issues = issues.map { $0.answer }; a.note = fx["note"] as? String ?? ""; a.email = fx["email"] as? String ?? ""
         a.ticked = c.files.map { $0.ticked }
+        // as the form does when it opens: the body fitted with the note and email still empty and room kept free for them
+        var open = a; open.note = ""; open.email = ""
+        c.files = ReportBuilder.fitBody(c, open, reserve: ReportLimits.noteReserve)
         a.challenge = "v1.16.1764838800000." + String(repeating: "0", count: 32) + "." + String(repeating: "0", count: 64); a.nonce = "121421"
         return (c, a)
     }

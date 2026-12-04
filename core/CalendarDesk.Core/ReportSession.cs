@@ -40,6 +40,7 @@ public sealed class ReportSession
     {
         if (!CanPressSend) return;
         if (Form.Refusal() is { } refuse) { Set(refuse); return; }
+        Form.FitBody();   // on the caller's (UI) thread: the rows and View show the trimming before anything goes out
         Sending = true; Failed = false; Set("Sending…");
         SendResult r;
         try { r = await ReportService.SendAsync(Form, _url, _handler, _timeoutScale); }

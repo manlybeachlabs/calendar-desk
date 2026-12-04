@@ -44,7 +44,7 @@ public class ReportFormGoldenTests
             var c = i["confirmed"]?.GetValue<bool>(); x.Answer = c == true ? Answer.Yes : c == false ? Answer.No : Answer.NotSure; return x;
         });
         var ticked = (fx["ticked"] as JsonArray)?.Select(x => S(x)!).ToList();
-        var form = ReportForm.Create(inputs, issues, ticked, -1);
+        var form = ReportForm.Create(inputs, issues, ticked);   // fits the body as the form does when it opens: note and email empty, 30 000 bytes kept free
         form.Note = S(fx["note"]) ?? ""; form.Email = S(fx["email"]) ?? "";
         form.FitBody(0);
         return form;
@@ -55,17 +55,38 @@ public class ReportFormGoldenTests
     {
         var form = Load(name);
         var mine = JsonNode.Parse(form.BuildJson(ReportForm.TestChallenge, "121421"))!;
+        if (name == "limits") SummarizePayload(mine);   // the big scenario's golden holds sizes and SHA-256 of the file texts
         var expected = JsonNode.Parse(File.ReadAllText(Path.Combine(MacTests.Root, "expected", $"report-form-{name}.json")))!;
         Assert.True(JsonNode.DeepEquals(expected, mine), $"payload of {name} differs:\n{mine.ToJsonString(new JsonSerializerOptions { WriteIndented = true, Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping }).Take(3000).Aggregate("", (a, c) => a + c)}");
         Assert.Equal(expected.AsObject().Select(x => x.Key), mine.AsObject().Select(x => x.Key));
         Assert.True(form.BuildJson(ReportForm.TestChallenge, "121421").Length <= 1_000_000);
     }
 
+    static string Sha(string t) => Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(Encoding.UTF8.GetBytes(t))).ToLowerInvariant();
+
+    static void SummarizePayload(JsonNode p)
+    {
+        foreach (var f in p["files"]!.AsArray())
+        {
+            var t = S(f!["text"])!;
+            f["text"] = new JsonObject { ["sha256"] = Sha(t), ["bytes"] = Encoding.UTF8.GetByteCount(t) };
+        }
+    }
+
+    /// <summary>The Copy text of the big scenario is replaced by its size and SHA-256 (as the reference's summarize_text).</summary>
+    static string SummarizeText(ReportForm form, string rows, string copy, string urls)
+    {
+        var bytes = Encoding.UTF8.GetByteCount(copy);
+        return rows + "---\n" + $"copy text: {bytes} bytes, sha256 {Sha(copy)}\n" + urls;
+    }
+
     [Theory, MemberData(nameof(Scenarios))]
     public void RowsCopyTextAndAddressesEqualTheReference(string name)
     {
         var form = Load(name);
-        var text = form.RowsText() + "---\n" + form.ReportText() + "---\nproblem " + form.ProblemIssueUrl() + "\nfeedback " + form.FeedbackIssueUrl() + "\n";
+        var urls = "---\nproblem " + form.ProblemIssueUrl() + "\nfeedback " + form.FeedbackIssueUrl() + "\n";
+        var text = name == "limits" ? SummarizeText(form, form.RowsText(), form.ReportText(), urls)
+            : form.RowsText() + "---\n" + form.ReportText() + urls;
         Assert.Equal(Golden($"report-form-{name}"), text);
     }
 

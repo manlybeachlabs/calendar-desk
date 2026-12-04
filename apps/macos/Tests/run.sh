@@ -971,9 +971,12 @@ check mac-report-limits     "$BIN" --report-limits
 check mac-report-crash-marker "$BIN" --report-crash-marker "$SCRATCH"
 # rows, report text and addresses: the reference's golden .txt; the payload as parsed JSON (both sides through python3 json)
 for n in error menu after-crash feedback limits; do
-  check "report-form-$n" "$BIN" --report-text "$FIXTURES/report-form-$n.json"
+  # the big scenario (limits): its goldens hold sizes and SHA-256 of the file texts (the reference makes that summary of our output)
+  report_text_out() { "$BIN" --report-text "$FIXTURES/report-form-$n.json" > "$SCRATCH/text.out"; if [ "$n" = limits ]; then python3 -I "$ROOT/shared/tests/report_reference.py" --summarize text "$SCRATCH/text.out"; else cat "$SCRATCH/text.out"; fi; }
+  check "report-form-$n" report_text_out
   report_payload() {
     "$BIN" --report-payload "$FIXTURES/report-form-$1.json" > "$SCRATCH/payload.json"
+    if [ "$1" = limits ]; then python3 -I "$ROOT/shared/tests/report_reference.py" --summarize payload "$SCRATCH/payload.json" > "$SCRATCH/payload-s.json"; mv "$SCRATCH/payload-s.json" "$SCRATCH/payload.json"; fi
     python3 -I - "$SCRATCH/payload.json" "$EXPECTED/report-form-$1.json" <<'PY'
 import json, sys
 a, b = (json.dumps(json.load(open(p, encoding='utf-8')), sort_keys=True, ensure_ascii=False) for p in sys.argv[1:3])
