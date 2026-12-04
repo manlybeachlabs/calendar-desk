@@ -71,3 +71,14 @@ settings.png
 # checked 4 Dec 12:20 after the Welcome window redesign: FirstRunWindow.swift and the new WelcomeLook.swift draw only the Welcome
 # window; Strings.swift changed only the Welcome install line and its look (no menu, Settings, notice or reminder string); the
 # menu-*, settings-text and reminder goldens are unchanged; first-run.png was retaken
+accounts.png
+calendar-window.png
+fullscreen-dark.png
+fullscreen-light.png
+menubar-signal.png
+notice-dark.png
+notice-light.png
+settings.png
+# checked 4 Dec 13:05 after the Welcome window's second round: FirstRunWindow.swift and WelcomeLook.swift draw only the Welcome
+# window; SettingsWindow.swift only gave LinkButton a quietColor whose default is the old secondaryLabelColor (the Settings page's
+# links look the same); the menu-*, settings-text and reminder goldens are unchanged; first-run.png was retaken
