@@ -58,7 +58,7 @@ const Services = {
 const Cc = { "@mozilla.org/file/local;1": { createInstance: () => ({ initWithPath(p) { this.path = p; } }) },
   "@mozilla.org/process/util;1": { createInstance: () => ({ init(f) { this.file = f; }, runAsync(args, n, observer) { launched.push({ file: this.file.path, args, n, observer, proc: this }); } }) } };
 let fakeTabState = () => { throw new Error("no session data"); };   // what SessionStore.getTabState answers (set by the tab checks)
-const ChromeUtils = { importESModule: () => ({ setInterval: (f, ms) => timers.push({ f, ms }), setTimeout: (f, ms) => { timers.push({ f, ms, once: true }); return 0; }, SessionStore: { getTabState: (t) => fakeTabState(t) } }) };
+const ChromeUtils = { importESModule: () => ({ setInterval: (f, ms) => timers.push({ f, ms }), setTimeout: (f, ms) => { timers.push({ f, ms, once: true }); return 0; }, SessionStore: { getTabState: (t) => fakeTabState(t), getCustomTabValue: (t, k) => (t.custom && t.custom[k]) || "", setCustomTabValue: (t, k, v) => { (t.custom ||= {})[k] = v; } } }) };
 const api = new Function("ChromeUtils", "Services", "PathUtils", "IOUtils", "Cc", "Ci", source + "\nreturn { trim, hideMenu, tweak, guardPreferences, dockMenu, settingsOpenArgs, updatesOpenArgs, openUpdates, calendarDeskArgs, openSettings, startCalendarDesk, quitArgs, quitCalendarDesk, startTimers, fixAppMenu, calendarTabsToClose, oneCalendarTab, brandWindow, windowTitleFor, tabLabelFor, signInInsteadOf, ourAbout, closeFirefoxAbout };")(
   ChromeUtils, Services, { join: (...p) => p.join("/") }, { stat: async () => ({ lastModified: 1 }) }, Cc, { nsIFile: {} });
 
@@ -310,7 +310,7 @@ check("the script has no js-ctypes callback (AppKit cannot call a js-ctypes call
 
 // ---- one calendar tab: the extra copies of the start page are closed while a window starts ---------------------------------------
 {
-  const close = (list) => api.calendarTabsToClose(list.map(([url, selected]) => ({ url, selected: !!selected })));
+  const close = (list) => api.calendarTabsToClose(list.map(([url, selected, fresh = true]) => ({ url, selected: !!selected, fresh })));   // fresh: new at this start (default: yes)
   const c = "https://calendar.google.com/calendar/u/";
   const start = c + "0/r", week = c + "0/r/week/2026/12/1", week8 = c + "0/r/week/2026/12/8", month = c + "0/r/month/2026/12/1";
   const seven = Array.from({ length: 7 }, (_, i) => [start, i === 6]);
@@ -332,6 +332,13 @@ check("the script has no js-ctypes callback (AppKit cannot call a js-ctypes call
   check("a Google sign-in that does not lead to Calendar is left alone", close([["https://accounts.google.com/signin/v2", false], ["https://accounts.google.com/signin/v2", false]]).length === 0);
   check("never all tabs: every group keeps one", close([[start, false], [start, false]]).length === 1);
 
+  // which tab is new (fresh): the real failure on the test Mac, and the rule around it
+  check("restored [/r (week), Month] and firefoxpwa's start tab /r last: the new rule closes only the last (no step 2 against a kept /r)", JSON.stringify(close([[start, false, false], [month, false, false], [start, true, true]])) === "[2]");
+  check("a restored bare /r (known) and a known Month tab with no new tab: nothing closes", close([[start, false, false], [month, true, false]]).length === 0);
+  check("a fresh bare /r next to a known Month tab (and no known /r): it is closed", JSON.stringify(close([[month, false, false], [start, true, true]])) === "[1]");
+  check("step 1 keeps a known tab over a fresh selected one", JSON.stringify(close([[week, false, false], [week, true, true]])) === "[1]");
+  check("a fresh bare tab that is the only calendar view is kept", close([[start, true, true], ["https://meet.google.com/x", false, true]]).length === 0);
+
   const mkTab = (url, lazy) => ({ linkedBrowser: { currentURI: { spec: lazy ? "about:blank" : url } }, lazyUrl: url });
   const removed = [];
   const tabs = [mkTab(start), mkTab(start, true), mkTab(week, true), mkTab("https://meet.google.com/abc"), mkTab(c + "0/r/settings", true)];
@@ -339,8 +346,9 @@ check("the script has no js-ctypes callback (AppKit cannot call a js-ctypes call
   const gb = { tabs, selectedTab: tabs[3], removeTab: (t, o) => removed.push([tabs.indexOf(t), o && o.animate]) };
   const win = { gBrowser: gb };
   api.oneCalendarTab(win);
-  check("oneCalendarTab (a lazy tab read from the session data) closes the duplicate start tabs, without animation, and nothing else", JSON.stringify(removed) === "[[0,false],[1,false]]", JSON.stringify(removed));
+  check("oneCalendarTab (a lazy tab read from the session data) closes the second copy of the start tab, without animation, and nothing else", JSON.stringify(removed) === "[[1,false]]", JSON.stringify(removed));
   check("the window is marked with its start time", typeof win.calendarDeskStartedAt === "number");
+  check("after a pass every tab still open is marked as known", tabs.filter((t) => t !== tabs[1]).every((t) => t.custom && t.custom.calendarDeskKnown === "1") && !(tabs[1].custom));
   removed.length = 0; gb.tabs = [mkTab(start), mkTab(start)]; gb.selectedTab = gb.tabs[0]; win.calendarDeskStartedAt = Date.now() - 16000; api.oneCalendarTab(win);
   check("a pass after the start window (more than 15 s) removes nothing", removed.length === 0);
   const fresh = { gBrowser: { tabs: [mkTab(start), mkTab(start)], removeTab: (t) => removed.push(t) } }; fresh.gBrowser.selectedTab = fresh.gBrowser.tabs[1];
@@ -349,9 +357,21 @@ check("the script has no js-ctypes callback (AppKit cannot call a js-ctypes call
   fakeTabState = () => { throw new Error("no session data"); };
   check("a tab with no readable address (no session data) is left alone and nothing fails", (() => { try { api.oneCalendarTab({ gBrowser: { tabs: [mkTab("x", true), mkTab("x", true)], removeTab() { throw new Error("no"); } } }); return true; } catch (_) { return false; } })());
 
+  // oneCalendarTab with and without marks
+  const run = (urls, marked, sel) => { const t = urls.map((u, i) => { const x = mkTab(u); if (marked.includes(i)) x.custom = { calendarDeskKnown: "1" }; return x; }); const gone = [];
+    const w = { gBrowser: { tabs: t, selectedTab: t[sel === undefined ? t.length - 1 : sel], removeTab: (x) => gone.push(t.indexOf(x)) } }; api.oneCalendarTab(w); return { gone, t }; };
+  check("no marks on any tab (first start with this version): the real failure [/r, Month, /r new] closes only the last tab, week and Month stay", JSON.stringify(run([start, month, start], []).gone) === "[2]");
+  check("with marks (the first two marked, the start tab not): the start tab closes, week and Month stay", JSON.stringify(run([start, month, start], [0, 1]).gone) === "[2]");
+  check("a marked restored /r/week/2026/12/8 and a new /r: the /r closes", JSON.stringify(run([week8, start], [0]).gone) === "[1]");
+  check("7 identical /r, none marked: 6 close (the first stays)", JSON.stringify(run(Array(7).fill(start), []).gone) === "[1,2,3,4,5,6]");
+  check("7 identical /r, 6 marked and 1 unmarked: the unmarked closes with 5 marked duplicates, a marked one stays", JSON.stringify(run(Array(7).fill(start), [0, 1, 2, 3, 4, 5]).gone) === "[1,2,3,4,5,6]");
+  check("a marked /r and a marked Month tab (a pass before firefoxpwa's tab arrives): nothing closes", run([start, month], [0, 1]).gone.length === 0);
+  { const r = run([start, month, start], []);
+    check("marks are set on the tabs that survive a pass", r.t[0].custom && r.t[0].custom.calendarDeskKnown === "1" && r.t[1].custom && r.t[1].custom.calendarDeskKnown === "1" && !r.t[2].custom); }
+
   // the wiring: the observers that Firefox calls, fired on fake windows
   const fireTopic = (topic, subject) => registered.filter((r) => r.topic === topic).forEach((r) => r.obs.observe(subject));
-  const fakeWin = (urls, selected) => { const t = urls.map((u) => mkTab(u)); const w = { gBrowser: { tabs: t, selectedTab: t[selected], removeTab: (x) => { w.gBrowser.tabs = w.gBrowser.tabs.filter((y) => y !== x); w.removed = (w.removed || 0) + 1; }, addTabsProgressListener: (l) => { (w.listeners ||= []).push(l); } } }; return w; };
+  const fakeWin = (urls, selected) => { const t = urls.map((u) => mkTab(u)); const w = { gBrowser: { tabContainer: { addEventListener: (n, f) => { if (n === "TabOpen") w.tabOpen = f; } }, tabs: t, selectedTab: t[selected], removeTab: (x) => { w.gBrowser.tabs = w.gBrowser.tabs.filter((y) => y !== x); w.removed = (w.removed || 0) + 1; }, addTabsProgressListener: (l) => { (w.listeners ||= []).push(l); } } }; return w; };
   const w1 = fakeWin([start, start, start], 2);
   navWindows.push(w1); fireTopic("sessionstore-windows-restored");
   check("when the session is restored, duplicate start tabs of an open window are closed (one stays)", w1.gBrowser.tabs.length === 1 && w1.removed === 2, String(w1.gBrowser.tabs.length));
@@ -370,7 +390,12 @@ check("the script has no js-ctypes callback (AppKit cannot call a js-ctypes call
   const t2 = timers.length; w2.listeners.forEach((l) => { try { l.onLocationChange(); } catch (_) {} });
   timers.slice(t2).filter((t) => t.ms === 0).forEach((t) => t.f());
   check("a late start page (a location change during the first 15 s) is closed too", w2.gBrowser.tabs.length === 1 && w2.removed === 2, String(w2.gBrowser.tabs.length));
-  w2.calendarDeskStartedAt = Date.now() - 16000; w2.gBrowser.tabs.push(mkTab(start));
+  const early = mkTab(start); w2.tabOpen({ target: early });
+  check("a tab that opens during the first 15 s is not marked by TabOpen (it may be firefoxpwa's start tab)", !early.custom);
+  w2.calendarDeskStartedAt = Date.now() - 16000;
+  const later = mkTab(start); w2.tabOpen({ target: later });
+  check("a tab that opens after the first 15 s is marked at once", later.custom && later.custom.calendarDeskKnown === "1");
+  w2.gBrowser.tabs.push(mkTab(start));
   w2.listeners.forEach((l) => { try { l.onLocationChange(); } catch (_) {} }); timers.slice(t2).filter((t) => t.ms === 0).forEach((t) => t.f());
   check("after the first 15 s a location change closes nothing", w2.gBrowser.tabs.length === 2);
   navWindows.length = 0;
