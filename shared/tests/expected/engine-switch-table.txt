@@ -3,36 +3,36 @@ not set up: none
   menu: (no row)
   note: (the script's own note)
 after the update, before the first try: waiting
-  menu: Passkeys: Firefox from Mozilla is downloaded soon
-  note: Passkeys saved on this Mac or your phone can't be used in this window yet: Calendar Desk is about to download Firefox from Mozilla for them, then asks to restart this window. No security key? Click Cancel, then “Try another way” on the sign-in page to use your password or your phone.
+  menu: Touch ID sign-in: download starts soon
+  note: Signing in with Touch ID or your phone will work in this window soon: Calendar Desk is getting it ready. No security key? Click Cancel, then “Try another way” on Google's page to use your password or your phone.
 downloading 45%: downloading(Optional(0.45))
-  menu: Passkeys: downloading Firefox from Mozilla… 45%
-  note: Passkeys saved on this Mac or your phone can't be used in this window yet: Calendar Desk is downloading Firefox from Mozilla for them (45% done), then asks to restart this window. No security key? Click Cancel, then “Try another way” on the sign-in page to use your password or your phone.
+  menu: Touch ID sign-in: downloading… 45%
+  note: Signing in with Touch ID or your phone will work in this window soon: Calendar Desk is getting it ready (45% done). No security key? Click Cancel, then “Try another way” on Google's page to use your password or your phone.
 downloading, size unknown: downloading(nil)
-  menu: Passkeys: downloading Firefox from Mozilla… 
-  note: Passkeys saved on this Mac or your phone can't be used in this window yet: Calendar Desk is downloading Firefox from Mozilla for them, then asks to restart this window. No security key? Click Cancel, then “Try another way” on the sign-in page to use your password or your phone.
+  menu: Touch ID sign-in: downloading…
+  note: Signing in with Touch ID or your phone will work in this window soon: Calendar Desk is getting it ready. No security key? Click Cancel, then “Try another way” on Google's page to use your password or your phone.
 downloaded, being checked: downloading(Optional(1.0))
-  menu: Passkeys: checking Firefox from Mozilla…
-  note: Passkeys saved on this Mac or your phone can't be used in this window yet: Calendar Desk is downloading Firefox from Mozilla for them (checking it now), then asks to restart this window. No security key? Click Cancel, then “Try another way” on the sign-in page to use your password or your phone.
+  menu: Touch ID sign-in: almost ready…
+  note: Signing in with Touch ID or your phone will work in this window soon: Calendar Desk is getting it ready (almost done). No security key? Click Cancel, then “Try another way” on Google's page to use your password or your phone.
 failed: no connection: failed("no connection to Mozilla")
-  menu: Passkeys: Download Firefox from Mozilla Again (clickable) / Last try failed: no connection to Mozilla
-  note: Passkeys saved on this Mac or your phone need Firefox from Mozilla, and Calendar Desk could not download it (no connection to Mozilla). It tries again within the hour; to try now, choose “Download Firefox from Mozilla Again” in Calendar Desk's menu in the menu bar. No security key? Click Cancel, then “Try another way” on the sign-in page to use your password or your phone.
+  menu: Touch ID sign-in: Try the Download Again (clickable) / Did not download: no connection to Mozilla
+  note: Signing in with Touch ID or your phone does not work in this window yet: the download did not finish (no connection to Mozilla). Calendar Desk tries again within the hour. No security key? Click Cancel, then “Try another way” on Google's page to use your password or your phone.
 failed: Mozilla's copy refused: failed("Mozilla\'s copy of 161.0.2 did not pass the signature check; a newer version is tried when Mozilla offers one")
-  menu: Passkeys: waiting for a newer Firefox from Mozilla / Last try failed: Mozilla's copy of 161.0.2 did not pass the signature check; a newer version is tried when Mozilla offers one
-  note: Passkeys saved on this Mac or your phone need Firefox from Mozilla, and the copy Mozilla offers now did not pass Calendar Desk's signature check (Mozilla's copy of 161.0.2 did not pass the signature check; a newer version is tried when Mozilla offers one). Calendar Desk tries the next version Mozilla offers. No security key? Click Cancel, then “Try another way” on the sign-in page to use your password or your phone.
+  menu: Touch ID sign-in: waiting for a safe download / The download did not pass the safety check
+  note: Signing in with Touch ID or your phone does not work in this window yet: the download did not pass Calendar Desk's safety check, so it waits for a newer one. No security key? Click Cancel, then “Try another way” on Google's page to use your password or your phone.
 installed, macOS's first-start check still running, window on firefoxpwa: downloading(Optional(1.0))
-  menu: Passkeys: checking Firefox from Mozilla…
-  note: Passkeys saved on this Mac or your phone can't be used in this window yet: Calendar Desk is downloading Firefox from Mozilla for them (checking it now), then asks to restart this window. No security key? Click Cancel, then “Try another way” on the sign-in page to use your password or your phone.
+  menu: Touch ID sign-in: almost ready…
+  note: Signing in with Touch ID or your phone will work in this window soon: Calendar Desk is getting it ready (almost done). No security key? Click Cancel, then “Try another way” on Google's page to use your password or your phone.
 ready, window on firefoxpwa (the owner's case): restartToUse
-  menu: Restart Calendar Window to Turn On Passkeys (clickable)
-  note: Passkeys saved on this Mac or your phone are ready: restart this window to use them (Calendar Desk's menu in the menu bar › Restart Calendar Window to Turn On Passkeys). Your tabs and Google sign-in stay. No security key? Click Cancel, then “Try another way” on the sign-in page to use your password or your phone.
+  menu: Turn On Touch ID Sign-In… (clickable)
+  note: Touch ID sign-in is ready. To use it, choose “Turn On Touch ID Sign-In” in the Calendar Desk menu in the menu bar. Nothing is lost. No security key? Click Cancel, then “Try another way” on Google's page to use your password or your phone.
   asked never, engine 161.0.1: ask
   asked 161.0.1, engine 161.0.1: menuOnly
   asked 160.0, engine 161.0.1: ask
   asked never, engine 161.0.1, restarting: nothing
 update waiting, window on firefoxpwa: restartToUse
-  menu: Restart Calendar Window to Turn On Passkeys (clickable)
-  note: Passkeys saved on this Mac or your phone are ready: restart this window to use them (Calendar Desk's menu in the menu bar › Restart Calendar Window to Turn On Passkeys). Your tabs and Google sign-in stay. No security key? Click Cancel, then “Try another way” on the sign-in page to use your password or your phone.
+  menu: Turn On Touch ID Sign-In… (clickable)
+  note: Touch ID sign-in is ready. To use it, choose “Turn On Touch ID Sign-In” in the Calendar Desk menu in the menu bar. Nothing is lost. No security key? Click Cancel, then “Try another way” on Google's page to use your password or your phone.
   asked never, engine 161.0.1: ask
   asked 161.0.1, engine 161.0.1: menuOnly
   asked 160.0, engine 161.0.1: ask
@@ -45,4 +45,19 @@ ready, no window: none
   note: (the script's own note)
 engine failed to start: unavailable("engine 161.0.1 failed to start earlier")
   menu: (no row)
-  note: Passkeys saved on this Mac or your phone can't be used in this window: Firefox from Mozilla did not start on this Mac. No security key? Click Cancel, then “Try another way” on the sign-in page to use your password or your phone.
+  note: Signing in with Touch ID or your phone does not work in this window on this Mac. No security key? Click Cancel, then “Try another way” on Google's page to use your password or your phone.
+# the restart question, version A (default)
+  title: Turn on Touch ID sign-in?
+  body: Sign in to Google with Touch ID or your phone instead of typing your password. The Calendar window closes and opens again in a few seconds. Nothing is lost.
+  buttons: [Restart Now] [Not Now]
+  menu row: Turn On Touch ID Sign-In…
+  popup note when ready: Touch ID sign-in is ready. To use it, choose “Turn On Touch ID Sign-In” in the Calendar Desk menu in the menu bar. Nothing is lost. No security key? Click Cancel, then “Try another way” on Google's page to use your password or your phone.
+# the restart question, version B
+  title: Restart the Calendar window?
+  body: After a quick restart you can sign in to Google with Touch ID or your phone. It takes a few seconds. Your tabs and sign-in stay.
+  buttons: [Restart Now] [Not Now]
+  menu row: Restart Calendar Window for Touch ID…
+  popup note when ready: Touch ID sign-in is ready. To use it, choose “Restart Calendar Window for Touch ID” in the Calendar Desk menu in the menu bar. Nothing is lost. No security key? Click Cancel, then “Try another way” on Google's page to use your password or your phone.
+# when the window does not close
+  title: The Calendar window did not close
+  body: It may be waiting for an answer. Quit it (⌘Q) and open it again: Touch ID sign-in is then on.

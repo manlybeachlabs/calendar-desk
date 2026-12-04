@@ -355,8 +355,8 @@ function brandWindow(win) {
 // this app is re-signed by firefoxpwa (docs/troubleshooting.md). So the popup gets a short, calm note that says the way out.
 // When Calendar Desk is fetching Mozilla's Firefox, or it is ready and this window must restart, passkey-note.txt says so (read
 // each time the popup shows; without the file this default stays).
-const PASSKEY_HINT = "Passkeys saved on this Mac or your phone can't be used in this window yet. No security key? Click Cancel, " +
-  "then \u201cTry another way\u201d on the sign-in page to use your password or your phone.";
+const PASSKEY_HINT = "Signing in with Touch ID or your phone does not work in this window yet. No security key? Click Cancel, " +
+  "then \u201cTry another way\u201d on Google's page to use your password or your phone.";
 const passkeyNotePath = () => PathUtils.join(Services.dirsvc.get("ProfD", Ci.nsIFile).path, "chrome", "user", "passkey-note.txt");
 function passkeyHint(win) {
   try {

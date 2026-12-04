@@ -408,7 +408,7 @@ public sealed class Requirements
     }
 
     public static string Name(Item i) => i == Item.FirefoxPwa ? "Firefox PWA" : "Firefox";
-    public static string Caption(Item i) => i == Item.FirefoxPwa ? "Runs Google Calendar in its own window." : "Mozilla's browser engine, for Google sign-in and passkeys.";
+    public static string Caption(Item i) => i == Item.FirefoxPwa ? "Runs Google Calendar in its own window." : "From Mozilla. Lets you sign in to Google with Windows Hello or your phone.";
 
     /// <summary>Downloads the pinned firefoxpwa .msi, checks its SHA-256, installs it for this user when the package allows and with
     /// Windows' own administrator prompt when it does not. Blocking.</summary>

@@ -339,7 +339,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
     @objc func passkeyAction() {
         switch PasskeyStatus.current {
-        case .restartToUse: EngineRestart.restart()
+        case .restartToUse: EngineRestart.ask()   // the same question, so the restart is never a surprise
         case .failed: DispatchQueue.global(qos: .utility).async { EngineUpdater.round(force: true) }
         default: break
         }

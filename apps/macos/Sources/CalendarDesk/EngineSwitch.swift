@@ -34,50 +34,53 @@ func passkeyState(setUp: Bool, routeUsesEngine: Bool, routeReason: String, engin
     return .waiting
 }
 
-/// Pure. The menu row for a state (nil: no row). `action`: the row can be clicked (restart the window, or try the download again).
-func passkeyMenuRow(_ s: PasskeyState) -> (title: String, action: Bool)? {
+/// Pure. The menu row for a state (nil: no row). `action`: the row can be clicked (ask about the restart, or try the download again).
+func passkeyMenuRow(_ s: PasskeyState, words: PasskeyQuestion = .current) -> (title: String, action: Bool)? {
     switch s {
     case .none, .working, .unavailable: return nil
-    case .waiting: return ("Passkeys: Firefox from Mozilla is downloaded soon", false)
+    case .waiting: return (PasskeyRows.waiting, false)
     case .downloading(let p):
-        if let p = p, p >= 1 { return ("Passkeys: checking Firefox from Mozilla…", false) }
-        return ("Passkeys: downloading Firefox from Mozilla… " + (p.map { "\(Int($0 * 100))%" } ?? ""), false)
+        if let p = p, p >= 1 { return (PasskeyRows.checking, false) }
+        return (PasskeyRows.downloading + (p.map { " \(Int($0 * 100))%" } ?? ""), false)
     case .failed(let why):
         // a copy Mozilla offered that failed the signature check is not downloaded again until Mozilla offers a newer one
-        if passkeyFailureIsRefusal(why) { return ("Passkeys: waiting for a newer Firefox from Mozilla", false) }
-        return ("Passkeys: Download Firefox from Mozilla Again", true)
-    case .restartToUse: return ("Restart Calendar Window to Turn On Passkeys", true)
+        if passkeyFailureIsRefusal(why) { return (PasskeyRows.refused, false) }
+        return (PasskeyRows.tryAgain, true)
+    case .restartToUse: return (words.menuRow, true)
     }
 }
 
 /// Pure. The line under the menu row when the download failed (why), else nil.
 func passkeyMenuDetail(_ s: PasskeyState) -> String? {
-    if case .failed(let why) = s { return "Last try failed: \(why)" }
-    return nil
+    guard case .failed(let why) = s else { return nil }
+    if passkeyFailureIsRefusal(why) { return "The download did not pass the safety check" }
+    return "Did not download: \(why)"
 }
 
 /// Pure. True for the failure of a copy Mozilla offered that was refused (not a network or disk problem): no retry helps.
 func passkeyFailureIsRefusal(_ why: String) -> Bool { why.hasPrefix("Mozilla's") }
 
-let passkeyHintWayOut = "No security key? Click Cancel, then \u{201c}Try another way\u{201d} on the sign-in page to use your password or your phone."
+let passkeyHintWayOut = "No security key? Click Cancel, then \u{201c}Try another way\u{201d} on Google's page to use your password or your phone."
 
-/// Pure. The note in the window's "Touch your security key" popup (nil: the script's own default note).
-func passkeyHintText(_ s: PasskeyState) -> String? {
+/// Pure. The note in the window's "Touch your security key" popup (nil: the script's own default note). The popup is Firefox's; the
+/// note says in plain words why Touch ID is not offered here yet and the way out.
+func passkeyHintText(_ s: PasskeyState, words: PasskeyQuestion = .current) -> String? {
     switch s {
     case .none, .working: return nil
     case .waiting:
-        return "Passkeys saved on this Mac or your phone can't be used in this window yet: Calendar Desk is about to download Firefox from Mozilla for them, then asks to restart this window. " + passkeyHintWayOut
+        return "Signing in with Touch ID or your phone will work in this window soon: Calendar Desk is getting it ready. " + passkeyHintWayOut
     case .downloading(let p):
-        let part = p.map { $0 >= 1 ? " (checking it now)" : " (\(Int($0 * 100))% done)" } ?? ""
-        return "Passkeys saved on this Mac or your phone can't be used in this window yet: Calendar Desk is downloading Firefox from Mozilla for them\(part), then asks to restart this window. " + passkeyHintWayOut
+        let part = p.map { $0 >= 1 ? " (almost done)" : " (\(Int($0 * 100))% done)" } ?? ""
+        return "Signing in with Touch ID or your phone will work in this window soon: Calendar Desk is getting it ready\(part). " + passkeyHintWayOut
     case .failed(let why) where passkeyFailureIsRefusal(why):
-        return "Passkeys saved on this Mac or your phone need Firefox from Mozilla, and the copy Mozilla offers now did not pass Calendar Desk's signature check (\(why)). Calendar Desk tries the next version Mozilla offers. " + passkeyHintWayOut
+        return "Signing in with Touch ID or your phone does not work in this window yet: the download did not pass Calendar Desk's safety check, so it waits for a newer one. " + passkeyHintWayOut
     case .failed(let why):
-        return "Passkeys saved on this Mac or your phone need Firefox from Mozilla, and Calendar Desk could not download it (\(why)). It tries again within the hour; to try now, choose \u{201c}Download Firefox from Mozilla Again\u{201d} in Calendar Desk's menu in the menu bar. " + passkeyHintWayOut
+        return "Signing in with Touch ID or your phone does not work in this window yet: the download did not finish (\(why)). Calendar Desk tries again within the hour. " + passkeyHintWayOut
     case .restartToUse:
-        return "Passkeys saved on this Mac or your phone are ready: restart this window to use them (Calendar Desk's menu in the menu bar \u{203a} Restart Calendar Window to Turn On Passkeys). Your tabs and Google sign-in stay. " + passkeyHintWayOut
+        let item = words.menuRow.replacingOccurrences(of: "…", with: "")
+        return "Touch ID sign-in is ready. To use it, choose \u{201c}\(item)\u{201d} in the Calendar Desk menu in the menu bar. Nothing is lost. " + passkeyHintWayOut
     case .unavailable:
-        return "Passkeys saved on this Mac or your phone can't be used in this window: Firefox from Mozilla did not start on this Mac. " + passkeyHintWayOut
+        return "Signing in with Touch ID or your phone does not work in this window on this Mac. " + passkeyHintWayOut
     }
 }
 
@@ -164,19 +167,28 @@ enum EngineRestart {
     }
     static var inProgress: Bool { until.map { $0 > Date() } ?? false }
 
-    /// The question, once per engine version. "Later" leaves the menu row.
+    /// The question, once per engine version (and again from the menu row). "Not Now" leaves the menu row.
     static func ask() {
-        let a = NSAlert()
-        a.messageText = "Turn on passkeys in the Calendar window?"
-        a.informativeText = "Firefox from Mozilla is ready, so passkeys saved on this Mac or your phone can work in the Calendar window. "
-            + "The window restarts for a few seconds; your tabs and Google sign-in stay.\n\n"
-            + "Later: choose \u{201c}Restart Calendar Window to Turn On Passkeys\u{201d} in Calendar Desk's menu when you are ready."
-        a.addButton(withTitle: "Restart Window")
-        a.addButton(withTitle: "Later")
-        if let icon = NSImage(systemSymbolName: "person.badge.key", accessibilityDescription: nil) { a.icon = icon }
+        let a = question(.current)
         NSApp.activate(ignoringOtherApps: true)
         // answered later, the window may have restarted meanwhile: only while it still runs on the old engine
         if a.runModal() == .alertFirstButtonReturn, PasskeyStatus.current == .restartToUse { restart() }
+    }
+
+    static func question(_ w: PasskeyQuestion) -> NSAlert {
+        let a = NSAlert()
+        a.messageText = w.title
+        a.informativeText = w.body
+        a.addButton(withTitle: w.restart)
+        a.addButton(withTitle: w.notNow)
+        if let icon = NSImage(systemSymbolName: "touchid", accessibilityDescription: nil) { a.icon = icon }
+        return a
+    }
+
+    static let stillOpenTitle = "The Calendar window did not close"
+    static let stillOpenBody = "It may be waiting for an answer. Quit it (\u{2318}Q) and open it again: Touch ID sign-in is then on."
+    static func stillOpen() -> NSAlert {
+        let a = NSAlert(); a.messageText = stillOpenTitle; a.informativeText = stillOpenBody; return a
     }
 
     /// Restarts the Calendar window on the engine: asks it to quit (as Cmd-Q does, so Firefox saves its tabs; they come back at the
@@ -194,9 +206,7 @@ enum EngineRestart {
             guard runningPID(siteID: site.id) == nil else {
                 Engine.log("the Calendar window did not close; no restart")
                 DispatchQueue.main.async {
-                    let a = NSAlert()
-                    a.messageText = "The Calendar window is still open"
-                    a.informativeText = "It may be asking something. Quit it (\u{2318}Q) and open it again: it then starts with passkeys turned on."
+                    let a = stillOpen()
                     NSApp.activate(ignoringOtherApps: true); a.runModal()
                 }
                 return
@@ -239,12 +249,23 @@ enum EngineSwitchTables {
             let s = passkeyState(setUp: r.1, routeUsesEngine: r.2, routeReason: r.3, engineInstalled: r.4, windowRunning: r.5, windowOnEngine: r.6,
                                  downloading: r.7, progress: r.8, failure: r.9, installing: r.0.hasPrefix("installed, macOS"))
             out.append("\(r.0): \(s)")
-            out.append("  menu: " + (passkeyMenuRow(s).map { "\($0.title)\($0.action ? " (clickable)" : "")" } ?? "(no row)") + (passkeyMenuDetail(s).map { " / \($0)" } ?? ""))
-            out.append("  note: " + (passkeyHintText(s) ?? "(the script's own note)"))
+            out.append("  menu: " + (passkeyMenuRow(s, words: .benefit).map { "\($0.title)\($0.action ? " (clickable)" : "")" } ?? "(no row)") + (passkeyMenuDetail(s).map { " / \($0)" } ?? ""))
+            out.append("  note: " + (passkeyHintText(s, words: .benefit) ?? "(the script's own note)"))
             for (asked, v, busy) in [(nil, "161.0.1", false), ("161.0.1", "161.0.1", false), ("160.0", "161.0.1", false), (nil, "161.0.1", true)] as [(String?, String?, Bool)] where s == .restartToUse {
                 out.append("  asked \(asked ?? "never"), engine \(v ?? "?")\(busy ? ", restarting" : ""): \(engineSwitchStep(s, askedVersion: asked, version: v, restarting: busy).rawValue)")
             }
         }
+        for (name, w) in [("A (default)", PasskeyQuestion.benefit), ("B", PasskeyQuestion.restartFirst)] {
+            out.append("# the restart question, version \(name)")
+            out.append("  title: \(w.title)")
+            out.append("  body: \(w.body)")
+            out.append("  buttons: [\(w.restart)] [\(w.notNow)]")
+            out.append("  menu row: \(w.menuRow)")
+            out.append("  popup note when ready: " + (passkeyHintText(.restartToUse, words: w) ?? ""))
+        }
+        out.append("# when the window does not close")
+        out.append("  title: \(EngineRestart.stillOpenTitle)")
+        out.append("  body: \(EngineRestart.stillOpenBody)")
         return out
     }
 }

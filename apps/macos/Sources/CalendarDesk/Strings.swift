@@ -284,3 +284,36 @@ enum UpdateText {
     static let button = "Check for Updates…"
     static let cannotUpdate = "This copy cannot update itself: download the newest version from GitHub."
 }
+
+// MARK: - Passkeys (Touch ID sign-in in the Calendar window)
+
+/// The words of the one question that turns passkeys on (a restart of the Calendar window), and of the menu row that asks it again.
+/// Written for someone who has never heard of Firefox, engines or passkeys: what they get, what happens, one action (owner, 4 Dec:
+/// "write the text for a normal person"). Two versions were offered side by side; `.benefit` is the default. NEXTCAL_PASSKEY_WORDS=b
+/// shows the other (evidence pictures, or the owner's switch until the choice is final).
+struct PasskeyQuestion: Equatable {
+    let title: String, body: String, restart: String, notNow: String, menuRow: String
+    /// A: the title says what they get.
+    static let benefit = PasskeyQuestion(
+        title: "Turn on Touch ID sign-in?",
+        body: "Sign in to Google with Touch ID or your phone instead of typing your password. "
+            + "The Calendar window closes and opens again in a few seconds. Nothing is lost.",
+        restart: "Restart Now", notNow: "Not Now", menuRow: "Turn On Touch ID Sign-In…")
+    /// B: the title says what happens.
+    static let restartFirst = PasskeyQuestion(
+        title: "Restart the Calendar window?",
+        body: "After a quick restart you can sign in to Google with Touch ID or your phone. "
+            + "It takes a few seconds. Your tabs and sign-in stay.",
+        restart: "Restart Now", notNow: "Not Now", menuRow: "Restart Calendar Window for Touch ID…")
+    static func pick(_ v: String?) -> PasskeyQuestion { v?.lowercased() == "b" ? restartFirst : benefit }
+    static var current: PasskeyQuestion { pick(ProcessInfo.processInfo.environment["NEXTCAL_PASSKEY_WORDS"]) }
+}
+
+/// The passkey menu rows (EngineSwitch.swift picks one per state; the docs quote them).
+enum PasskeyRows {
+    static let waiting = "Touch ID sign-in: download starts soon"
+    static let downloading = "Touch ID sign-in: downloading…"
+    static let checking = "Touch ID sign-in: almost ready…"
+    static let refused = "Touch ID sign-in: waiting for a safe download"
+    static let tryAgain = "Touch ID sign-in: Try the Download Again"
+}
