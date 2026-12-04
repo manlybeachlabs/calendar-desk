@@ -111,10 +111,10 @@ public class ReportTests
         Environment.SetEnvironmentVariable("NEXTCAL_REPORT_URL", server.Url);
         try
         {
-            var f = ReportInfo.Form("menu", null, null, true); f.Note = "note"; f.Email = "a@b.co";
+            var f = ReportInfo.Form("menu", null, null, true); f.Note = "note"; f.Email = "a@example.org";
             var ses = new ReportSession(f, ReportSenders.ServiceUrl); await ses.SendAsync();
             Assert.Equal("Sent. Report number r-123", ses.Status); Assert.Empty(server.Problems);
-            Assert.Contains("\"os\":\"windows\"", server.Body); Assert.Contains("\"message\":\"note\"", server.Body); Assert.Contains("\"email\":\"a@b.co\"", server.Body);
+            Assert.Contains("\"os\":\"windows\"", server.Body); Assert.Contains("\"message\":\"note\"", server.Body); Assert.Contains("\"email\":\"a@example.org\"", server.Body);
             Assert.StartsWith("CalendarDesk/", server.UserAgent);
         }
         finally { Environment.SetEnvironmentVariable("NEXTCAL_REPORT_URL", null); }

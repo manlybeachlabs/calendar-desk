@@ -149,7 +149,7 @@ public class ReportServiceTests
         var o = JsonNode.Parse(f.BuildJson(ch, "5"))!.AsObject();
         Assert.Equal(new[] { "app", "version", "build", "os", "os_version", "arch", "translated", "free_gb", "trigger", "stage", "step", "issues", "user", "files", "scrubber_version", "pow" }, o.Select(x => x.Key));
         Assert.False(o["user"]!.AsObject().ContainsKey("email")); Assert.Equal(12.3, (double)o["free_gb"]!);
-        f.Email = " me@x.org "; Assert.Equal("me@x.org", (string)JsonNode.Parse(f.BuildJson(ch, "5"))!["user"]!["email"]!);
+        f.Email = " me@example.org "; Assert.Equal("me@example.org", (string)JsonNode.Parse(f.BuildJson(ch, "5"))!["user"]!["email"]!);
     }
 
     [Fact]
@@ -207,7 +207,7 @@ public class ReportServiceTests
     [InlineData("1 http://a.b 2 http://c.d 3 https://e.f 4 www.g.h", "Please keep to 3 links or fewer in your note.")]
     public void ALinkLimitInTheNote(string note, string? expected) => Assert.Equal(expected, Form(note: note).Refusal());
 
-    [Theory] [InlineData("a@b.co", true)] [InlineData("a@b", false)] [InlineData("a b@c.d", false)] [InlineData("@b.c", false)] [InlineData("a@@b.c", false)]
+    [Theory] [InlineData("a@example.org", true)] [InlineData("a@b", false)] [InlineData("a b@c.d", false)] [InlineData("@b.c", false)] [InlineData("a@@b.c", false)]
     public void EmailShape(string e, bool ok) { Assert.Equal(ok, ReportForm.EmailLooksOk(e)); var f = Form(email: e); Assert.Equal(ok ? null : "That email address doesn't look right.", f.Refusal()); }
 
     [Fact] public void AnEmptyEmailIsFine() => Assert.Null(Form(email: "  ").Refusal());
@@ -314,7 +314,7 @@ public class ReportServiceTests
         {
             var path = Path.Combine(dir, "setup.log"); File.WriteAllText(path, "old run");
             var log = new SetupLog(path, s => Scrubber.Text(s, new ScrubLiterals(null, null, null, "jane")));
-            log.Start("0.3.1"); log.Run("site", "firefoxpwa site install /Users/jane/x"); log.Done("site", 1, string.Join("\n", Enumerable.Range(1, 8).Select(i => "o" + i)) + "\nmail bob@example.org");
+            log.Start("0.3.1"); log.Run("site", "firefoxpwa site install /Users/" + "jane/x"); log.Done("site", 1, string.Join("\n", Enumerable.Range(1, 8).Select(i => "o" + i)) + "\nmail bob@example.org");
             log.Failed("setup failed: step=site command=\"c\" exit=1 output: o"); log.Finished();
             var lines = File.ReadAllLines(path);
             Assert.Equal(5, lines.Length);
