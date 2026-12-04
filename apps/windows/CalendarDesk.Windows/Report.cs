@@ -297,8 +297,8 @@ public sealed class ReportWindow : Window
         var quiet = new StackPanel { Orientation = System.Windows.Controls.Orientation.Horizontal };
         var pad = new Thickness(18, 8, 18, 9);
         var copy = Ui.Btn("Copy", p.Text, p.Button, p.Hover, () => { _f.Note = _note.Text; ReportSenders.Copy(_f.ReportText()); _s.Copied(); }, 13.5, null, null, 10, pad); copy.Margin = new Thickness(0, 0, 10, 0); Auto(copy, "report-copy", "Copy");
-        var issue = Ui.Btn("Open GitHub Issue…", p.Text, p.Button, p.Hover, () => { _f.Note = _note.Text; ReportSenders.Copy(_f.ReportText()); ReportSenders.Open(_f.IssueUrl()); _s.CopiedForIssue(); }, 13.5, null, null, 10, pad); Auto(issue, "report-github", "Open GitHub Issue");
-        quiet.Children.Add(copy); quiet.Children.Add(issue); buttons.Children.Add(quiet);
+        var gh = Ui.Btn("Open GitHub Issue…", p.Text, p.Button, p.Hover, () => { _f.Note = _note.Text; ReportSenders.Copy(_f.ReportText()); ReportSenders.Open(_f.IssueUrl()); _s.CopiedForIssue(); }, 13.5, null, null, 10, pad); Auto(gh, "report-github", "Open GitHub Issue");
+        quiet.Children.Add(copy); quiet.Children.Add(gh); buttons.Children.Add(quiet);
         Grid.SetColumn(_buttonsRight, 1); buttons.Children.Add(_buttonsRight);
         bottom.Children.Add(buttons);
         Grid.SetRow(bottom, 2); grid.Children.Add(bottom);
