@@ -32,19 +32,33 @@ in the Welcome window) and a short stage text (used in the report).
 **Report a Problem…** is in the menu bar menu (Mac, next to Settings & More…), the tray menu (Windows, Linux), Settings
 (Windows, Linux) and on every error row of Welcome. It opens a small window in the Welcome look (purple background, white
 text): a title "Report a Problem", one line "Check the details below. Nothing is sent until you choose to.", the report in a
-read-only, selectable, monospaced text area on the translucent veil, and white pill buttons **Email Report…** (the main
-one), **Open GitHub Issue…** and **Copy**. Copy puts the whole report on the clipboard and says "Copied". Open GitHub Issue…
-copies the whole report, opens the issue page in the browser and says "Paste the details into the issue". Nothing is ever
-sent by the app: the person sends the email or the issue.
+read-only, selectable, monospaced text area on the translucent veil, an optional one-line note field ("What happened?
+(optional)") and an optional email field ("Your email, if you'd like an answer (optional)"), and white pill buttons
+**Send Report** (the main one), **Open GitHub Issue…** and **Copy**. Copy puts the whole report on the clipboard and says
+"Copied". Open GitHub Issue… copies the whole report, opens the issue page in the browser and says "Paste the details into
+the issue". Nothing is sent until the person presses Send Report or sends the issue themselves.
 
-The way to send is one small piece per system, chosen in one place in the code, so another way can replace it later:
+The way to send is one small piece per system (`ReportSender`), chosen in one place in the code, so another way can
+replace it later. Two for now:
 
-- **Email Report…** to `SupportContact.email` (one constant; `support@manlybeachlabs.com` until confirmed), subject = the issue
-  title. Mac: the system's Compose Email service with the report attached as `Calendar Desk report.txt`. Windows: a `mailto:`
-  with the short facts, and the full report saved to a file that is shown selected in File Explorer, to attach. Linux:
-  `xdg-email --attach` with the file (a `mailto:` and the file's place when `xdg-email` is missing). With no mail app the
-  report is copied and the window says so.
+- **Send Report** posts the report, already filtered and shown, as JSON to `ReportService.url`
+  (`https://reports.manlybeachlabs.com/v1/report`, one constant; `NEXTCAL_REPORT_URL` overrides it, for tests). Timeout 15 s.
+  Body, UTF-8, at most 64 KB (the oldest log lines are dropped until it fits):
+
+  ```json
+  {"app": "Calendar Desk", "version": "0.3.1", "build": "301", "os": "macOS" | "Windows" | "Linux",
+   "os_version": "15.1.1 (24B91)", "arch": "arm64" | "x64", "translated": false, "free_gb": 12.3,
+   "stage": "<Setup stage line>", "step": "site" | null, "message": "<the note, or empty>", "email": "<typed, or empty>",
+   "log": ["<filtered line>", "..."]}
+  ```
+
+  Content-Type `application/json`, User-Agent `CalendarDesk/<version> (<os>)`. A 2xx answer `{"id": "<report id>"}` →
+  "Sent. Thank you. Report <id>". Anything else (offline, timeout, another status, no id) → "Couldn't send the report.
+  Copy it or open a GitHub issue instead." and Copy and Open GitHub Issue… stay. The note and the email are sent as the
+  person typed them (they see them); the email field is checked only for an `@`.
 - **Open GitHub Issue…** as below.
+
+There is no email sender (no public address).
 
 ### The filter
 
