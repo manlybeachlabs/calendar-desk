@@ -1,0 +1,52 @@
+[x] about.txt | 235 bytes | nothing to remove
+[x] setup.log | 554 bytes | removed: 2 names
+[x] app.log | 512 bytes | removed: 1 email, 5 names, 1 path, 2 links, 2 titles
+---
+Calendar Desk problem report
+App: Calendar Desk 0.3.1 (build 301)
+System: macOS 14.7 (23H124)
+Chip: Intel Core i7 (x86_64)
+Runs translated: yes (Rosetta)
+Free disk space: 3.2 GB
+Setup stage: finished
+Web app tool: firefoxpwa 2.12.5
+Browser engine: Firefox 140.0.2
+
+What we noticed:
+- Calendar Desk quit unexpectedly last time. — Yes
+- Calendar Desk runs translated (Rosetta). — Not sure
+- Only 3.2 GB of disk space is free. — No
+
+What happened:
+It closed while I was in a meeting.
+Second line.
+
+=== about.txt (nothing to remove) ===
+App: Calendar Desk 0.3.1 (build 301)
+System: macOS 14.7 (23H124)
+Chip: Intel Core i7 (x86_64)
+Runs translated: yes (Rosetta)
+Free disk space: 3.2 GB
+Setup stage: finished
+Web app tool: firefoxpwa 2.12.5
+Browser engine: Firefox 140.0.2
+
+=== setup.log (removed: 2 names) ===
+2026-12-04 08:58:01 setup start (version 0.3.1)
+2026-12-04 08:58:01 run step=profile command="~/Applications/Calendar Desk.app/Contents/Helpers/firefoxpwa profile create --name Calendar Desk"
+2026-12-04 08:58:02 done step=profile exit=0 output: Profile created | id 01HZY3K9V8Q2W5T7R4N6M1B0CD
+2026-12-04 08:58:03 run step=site command="~/Applications/Calendar Desk.app/Contents/Helpers/firefoxpwa site install https://calendar.google.com/calendar/u/0/r"
+2026-12-04 08:58:05 done step=site exit=0 output: Site installed
+2026-12-04 08:58:05 setup finished
+
+=== app.log (removed: 1 email, 5 names, 1 path, 2 links, 2 titles) ===
+2026-12-04 08:59:58 Calendar Desk 0.3.1 (301) started on [host]
+2026-12-04 08:59:58 home ~/Library/Application Support/CalendarDesk, temp /var/folders/[temp]/T/calendar-desk
+2026-12-04 08:59:59 account [user] signed in as [email]
+2026-12-04 09:00:00 calendar refresh: 6 events from [meeting link]
+2026-12-04 09:00:01 next meeting [title] at 10:00, join [meeting link]
+2026-12-04 09:00:01 reminder armed for [title] with [name]
+2026-12-04 09:00:06 quit unexpectedly: signal 11 in ~/Applications/Calendar Desk.app
+---
+problem https://github.com/manlybeachlabs/calendar-desk/issues/new?title=Problem%3A%20finished&body=%2A%2AWhat%20happened%3F%2A%2A%0A%28Describe%20what%20you%20did%20and%20what%20you%20saw.%29%0A%0A%2A%2ADetails%2A%2A%0AApp%3A%20Calendar%20Desk%200.3.1%20%28build%20301%29%0ASystem%3A%20macOS%2014.7%20%2823H124%29%0AChip%3A%20Intel%20Core%20i7%20%28x86_64%29%0ARuns%20translated%3A%20yes%20%28Rosetta%29%0AFree%20disk%20space%3A%203.2%20GB%0ASetup%20stage%3A%20finished%0A%0AThe%20full%20report%20is%20on%20your%20clipboard%3A%20paste%20it%20below.%0A%0A
+feedback https://github.com/manlybeachlabs/calendar-desk/issues/new?labels=feedback&title=Feedback%3A%20&body=%2A%2AYour%20feedback%2A%2A%0A%0A%0A%2A%2ADetails%2A%2A%0AApp%3A%20Calendar%20Desk%200.3.1%20%28build%20301%29%0ASystem%3A%20macOS%2014.7%20%2823H124%29%0A

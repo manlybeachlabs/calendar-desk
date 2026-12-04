@@ -1,0 +1,2 @@
+repo on /Volumes/[disk]/code/app
+temp /var/folders/[temp]/T/x

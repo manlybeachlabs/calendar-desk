@@ -1,0 +1,8 @@
+[x] about.txt | 221 bytes | nothing to remove
+[x] setup.log | 239 KB | nothing to remove; 55154 oldest lines left out to fit
+[x] app.log | 238 KB | removed: 181 names; 19 oldest lines left out to fit
+---
+copy text: 489378 bytes, sha256 e613a2833cd5cf5b333a9ce27c76ba8e75f65483a4a4486a2c1b695403adaf5f
+---
+problem https://github.com/manlybeachlabs/calendar-desk/issues/new?title=Problem%3A%20finished&body=%2A%2AWhat%20happened%3F%2A%2A%0A%28Describe%20what%20you%20did%20and%20what%20you%20saw.%29%0A%0A%2A%2ADetails%2A%2A%0AApp%3A%20Calendar%20Desk%200.3.1%20%28build%20301%29%0ASystem%3A%20macOS%2015.1.1%20%2824B91%29%0AChip%3A%20Apple%20M2%20%28arm64%29%0ARuns%20translated%3A%20no%0AFree%20disk%20space%3A%20123.4%20GB%0ASetup%20stage%3A%20finished%0A%0AThe%20full%20report%20is%20on%20your%20clipboard%3A%20paste%20it%20below.%0A%0A
+feedback https://github.com/manlybeachlabs/calendar-desk/issues/new?labels=feedback&title=Feedback%3A%20&body=%2A%2AYour%20feedback%2A%2A%0A%0A%0A%2A%2ADetails%2A%2A%0AApp%3A%20Calendar%20Desk%200.3.1%20%28build%20301%29%0ASystem%3A%20macOS%2015.1.1%20%2824B91%29%0A

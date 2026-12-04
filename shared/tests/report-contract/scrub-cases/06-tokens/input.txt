@@ -1,0 +1,9 @@
+Authorization: Bearer ya29.a0AfH6SMBxxxxxxxxxxxxxxxxxxxxxxxxxx
+Cookie: SID=abcdefghijk; HSID=AbCdEf1234; __Secure-1PSID=zzzzzzzzzzzzzzzz
+set-cookie: session=deadbeefcafe; Path=/
+config {"api_key": "AIzaSyA1234567890abcdefghijklmnopqrstuv", "password":"hunter22"}
+id_token=eyJhbGciOiJSUzI1NiJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0.c2lnbmF0dXJlLXNpZ25hdHVyZQ
+github token ghp_abcdefghijklmnopqrstuvwxyz0123456789
+-----BEGIN PRIVATE KEY-----
+MIIEvQIBADANBgkqhkiG9w0BAQEFAASCBKcwggSjAgEAAoIBAQC
+-----END PRIVATE KEY-----

@@ -147,7 +147,8 @@ struct SetupStepFailure: LocalizedError {
     func record() {
         let work = {
             ProblemReport.setSetupFailure(self)
-            logDetail(ReportFilter.apply(self.logLine, home: NSHomeDirectory(), user: NSUserName(), known: [NSFullUserName()] + ProblemReport.knownTitles()))
+            logDetail(self.logLine)
+            SetupLog.failed(self.logLine)
         }
         if Thread.isMainThread || !ProblemReport.mainLoopRuns { work() } else { DispatchQueue.main.async(execute: work) }
     }
@@ -198,7 +199,11 @@ final class CalendarSetup {
         let safe = CharacterSet(charactersIn: "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_./:=@%+,-")
         let line = "  $ " + ([bin] + args).map { $0.unicodeScalars.allSatisfy(safe.contains) ? $0 : "\"\($0)\"" }.joined(separator: " ")
         if dryRun { log(line); return "" }
-        let r = try runStreaming(bin, args) { self.log("  " + $0) }
+        SetupLog.run(step: step, command: commandLine(bin, args))
+        let r: (status: Int32, output: String)
+        do { r = try runStreaming(bin, args) { self.log("  " + $0) } }
+        catch { SetupLog.done(step: step, status: nil, output: error.localizedDescription); throw error }
+        SetupLog.done(step: step, status: r.status, output: r.output)
         guard r.status == 0 else { throw SetupStepFailure(step: step, command: commandLine(bin, args), status: r.status, output: r.output.trimmingCharacters(in: .whitespacesAndNewlines)) }
         return r.output
     }
@@ -373,8 +378,10 @@ final class CalendarSetup {
             log("  already prepared")
         } else {
             log("  preparing (about 10 seconds, no window)…")
-            do { try CalendarSetup.prepareProfile(pwa: pwa, siteID: siteID, profile: profileDir) }
-            catch { throw SetupStepFailure(step: .firstStart, command: commandLine(pwa, ["site", "launch", "--direct-launch"]), status: nil, output: error.localizedDescription) }
+            let startCommand = commandLine(pwa, ["site", "launch", "--direct-launch"])
+            SetupLog.run(step: .firstStart, command: startCommand)
+            do { try CalendarSetup.prepareProfile(pwa: pwa, siteID: siteID, profile: profileDir); SetupLog.done(step: .firstStart, status: 0, output: "") }
+            catch { SetupLog.done(step: .firstStart, status: nil, output: error.localizedDescription); throw SetupStepFailure(step: .firstStart, command: commandLine(pwa, ["site", "launch", "--direct-launch"]), status: nil, output: error.localizedDescription) }
             log("  done")
         }
     }

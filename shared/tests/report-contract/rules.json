@@ -1,0 +1,154 @@
+{
+  "version": "2",
+  "about": "Scrub rules for problem-report files. Apply the rules in this order, each to the whole text, replacing every match. Count the matches of each rule under its category; the totals per category are the report's removed counts. Patterns use the common regex subset of JavaScript, ICU (Swift NSRegularExpression) and .NET: no lookbehind, no named groups, no backreferences inside a pattern. flags: i = ignore case, m = ^ and $ match at line ends. In replacements, $1 is the first group. Calendar event titles cannot be recognised by pattern, so apps mark them in their logs as [[title:...]]. Windows user folders and disk names may contain spaces, so those two rules run to the next separator or the line end (they may remove a little more than the name). Scrubbing already-scrubbed text again must remove nothing (the service re-scrubs every file), so no rule matches its own replacement. Every repeat has an upper bound (no unbounded + or * before a literal), so a rule stays fast on a 256 KB line without breaks. Before these rules, each app replaces the computer's own name and the user's account and full name literally, wherever they appear.",
+  "categories": [
+    "titles",
+    "tokens",
+    "links",
+    "emails",
+    "names",
+    "paths"
+  ],
+  "rules": [
+    {
+      "id": "marked-title",
+      "category": "titles",
+      "pattern": "\\[\\[title:[^\\]\\n]*\\]\\]",
+      "flags": "",
+      "replacement": "[title]"
+    },
+    {
+      "id": "private-key",
+      "category": "tokens",
+      "pattern": "-----BEGIN [A-Z ]{0,40}PRIVATE KEY-----[\\s\\S]{0,16384}?-----END [A-Z ]{0,40}PRIVATE KEY-----",
+      "flags": "",
+      "replacement": "[private key]"
+    },
+    {
+      "id": "meeting-link",
+      "category": "links",
+      "pattern": "\\b(?:https?://)?(?:meet\\.google\\.com|(?:[a-z0-9-]{1,63}\\.)?zoom\\.us|teams\\.microsoft\\.com|teams\\.live\\.com|[a-z0-9-]{1,63}\\.webex\\.com|whereby\\.com|meet\\.jit\\.si|calendar\\.google\\.com/calendar/ical)/[^\\s\\\"'<>)\\]]{0,2048}",
+      "flags": "i",
+      "replacement": "[meeting link]"
+    },
+    {
+      "id": "url-query",
+      "category": "links",
+      "pattern": "\\b((?:https?|ftp)://[^\\s\\\"'<>?#)\\]]{1,2048})[?#][^\\s\\\"'<>)\\]\\[][^\\s\\\"'<>)\\]]{0,2048}",
+      "flags": "i",
+      "replacement": "$1?[removed]"
+    },
+    {
+      "id": "cookie-header",
+      "category": "tokens",
+      "pattern": "^([ \\t]*(?:set-)?cookie[ \\t]*:)[ \\t]*[^\\s\\[].*$",
+      "flags": "im",
+      "replacement": "$1 [token]"
+    },
+    {
+      "id": "authorization",
+      "category": "tokens",
+      "pattern": "\\b(bearer|basic)[ \\t]+[A-Za-z0-9._~+/=-]{8,4096}",
+      "flags": "i",
+      "replacement": "$1 [token]"
+    },
+    {
+      "id": "jwt",
+      "category": "tokens",
+      "pattern": "\\beyJ[A-Za-z0-9_-]{5,4096}\\.[A-Za-z0-9_-]{5,4096}\\.[A-Za-z0-9_-]{5,4096}",
+      "flags": "",
+      "replacement": "[token]"
+    },
+    {
+      "id": "known-key",
+      "category": "tokens",
+      "pattern": "\\b(?:ghp_[A-Za-z0-9]{20,512}|github_pat_[A-Za-z0-9_]{20,512}|sk-[A-Za-z0-9_-]{20,512}|xox[abprs]-[A-Za-z0-9-]{10,512}|AKIA[0-9A-Z]{16}|AIza[0-9A-Za-z_-]{35}|ya29\\.[0-9A-Za-z_-]{20,512})",
+      "flags": "",
+      "replacement": "[token]"
+    },
+    {
+      "id": "secret-value",
+      "category": "tokens",
+      "pattern": "\\b((?:access_token|refresh_token|id_token|auth_token|token|api[_-]?key|secret|client_secret|password|passwd|pwd|session|session_?id|sid|ssid|hsid|apisid|sapisid|__Secure-[A-Za-z0-9-]+)\"?[ \\t]*[:=][ \\t]*\"?)[^\\s\"&;,\\[][^\\s\"&;,]{3,4096}",
+      "flags": "i",
+      "replacement": "$1[token]"
+    },
+    {
+      "id": "email",
+      "category": "emails",
+      "pattern": "[A-Za-z0-9._%+-]{1,64}@[A-Za-z0-9-]{1,63}(?:\\.[A-Za-z0-9-]{1,63}){0,8}\\.[A-Za-z]{2,24}",
+      "flags": "",
+      "replacement": "[email]"
+    },
+    {
+      "id": "email-encoded",
+      "category": "emails",
+      "pattern": "[A-Za-z0-9._+-]{1,64}%40[A-Za-z0-9-]{1,63}(?:\\.[A-Za-z0-9-]{1,63}){0,8}\\.[A-Za-z]{2,24}",
+      "flags": "",
+      "replacement": "[email]"
+    },
+    {
+      "id": "windows-home",
+      "category": "names",
+      "pattern": "\\b[A-Za-z]:[\\\\/]+Users[\\\\/]+[^\\\\/\\r\\n\\t\"\\':]+",
+      "flags": "i",
+      "replacement": "~"
+    },
+    {
+      "id": "mac-home",
+      "category": "names",
+      "pattern": "/Users/[^/\\s\"':]+",
+      "flags": "",
+      "replacement": "~"
+    },
+    {
+      "id": "linux-home",
+      "category": "names",
+      "pattern": "/home/[^/\\s\"':]+",
+      "flags": "",
+      "replacement": "~"
+    },
+    {
+      "id": "linux-media",
+      "category": "names",
+      "pattern": "/(media|run/media)/[^/\\s\"\\':\\[][^/\\s\"\\':]*",
+      "flags": "",
+      "replacement": "/$1/[user]"
+    },
+    {
+      "id": "host-name",
+      "category": "names",
+      "pattern": "\\b[A-Za-z0-9][A-Za-z0-9'’-]{0,62}\\.local\\b",
+      "flags": "",
+      "replacement": "[host].local"
+    },
+    {
+      "id": "mac-address",
+      "category": "names",
+      "pattern": "\\b(?:[0-9A-Fa-f]{2}[:-]){5}[0-9A-Fa-f]{2}\\b",
+      "flags": "",
+      "replacement": "[mac]"
+    },
+    {
+      "id": "ipv4",
+      "category": "names",
+      "pattern": "\\b(?:[0-9]{1,3}\\.){3}[0-9]{1,3}\\b",
+      "flags": "",
+      "replacement": "[ip]"
+    },
+    {
+      "id": "mac-temp",
+      "category": "paths",
+      "pattern": "/(?:private/)?var/folders/[A-Za-z0-9_+-]+/[A-Za-z0-9_+-]+",
+      "flags": "",
+      "replacement": "/var/folders/[temp]"
+    },
+    {
+      "id": "volume-name",
+      "category": "paths",
+      "pattern": "/Volumes/[^/\\r\\n\\t\"\\[][^/\\r\\n\\t\"]*",
+      "flags": "",
+      "replacement": "/Volumes/[disk]"
+    }
+  ]
+}

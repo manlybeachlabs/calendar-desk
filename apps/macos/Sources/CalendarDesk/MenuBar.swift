@@ -116,7 +116,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     let dayFmt: DateFormatter = { let f = DateFormatter(); f.locale = Locale(identifier: "en"); f.setLocalizedDateFormatFromTemplate("EEEdMMM"); return f }()   // day names stay English
     let rangeFmt: DateIntervalFormatter = { let f = DateIntervalFormatter(); f.locale = menuLocale; f.timeStyle = .short; f.dateStyle = .none; return f }()
 
-    func applicationWillTerminate(_ n: Notification) { gateCleanup(); EngineUpdater.stopDownload() }   // a download never goes on alone
+    func applicationWillTerminate(_ n: Notification) { CrashMarker.cleanQuit(); gateCleanup(); EngineUpdater.stopDownload() }   // a download never goes on alone
     /// While Calendar Desk restarts the Calendar window on the engine, the old window's quit hook asks Calendar Desk to quit too: refused then.
     /// Only a plain quit sent by another program (the hook's `--quit` copy) is refused: a logout, restart or shutdown carries a quit
     /// reason, and a quit from inside (Sparkle's install and relaunch, Quit Calendar Desk) is no Apple event.
@@ -136,6 +136,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     static let showSettingsName = Notification.Name(Requirements.bundleID + ".show-settings")
 
     /// Posted to the running copy when a second copy is started with --check-for-updates ("Check for Updates…" in the Calendar app's menu).
+    static var termSource: DispatchSourceSignal?
     static let checkForUpdatesName = Notification.Name(Requirements.bundleID + ".check-for-updates")
 
     func applicationDidFinishLaunching(_ n: Notification) {
@@ -153,6 +154,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                     others.forEach { $0.terminate() }
                     for _ in 0..<30 where others.contains(where: { !$0.isTerminated }) { Thread.sleep(forTimeInterval: 0.1) }
                     others.filter { !$0.isTerminated }.forEach { $0.forceTerminate() }
+                    CrashMarker.cleanQuit()   // the copy that was taken over cannot clean up after itself: this was no crash
                 } else {
                     if CommandLine.arguments.contains("--show-settings") {
                         DistributedNotificationCenter.default().postNotificationName(AppDelegate.showSettingsName, object: nil, userInfo: nil, deliverImmediately: true)
@@ -166,7 +168,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
         ProblemReport.mainLoopRuns = true
         ProblemReport.knownTitles = { [weak self] in (self?.data.loadedRaw ?? []).map(\.title) + (self?.data.events ?? []).map(\.title) }   // meeting titles are hidden in a report
-        if ProcessInfo.processInfo.environment["NEXTCAL_OPEN_REPORT"] == "1" { DispatchQueue.main.async { ReportWindow.show() } }   // developer only (evidence pictures)
+        // After a crash (docs/spec-report-form.md, section 5): the marker of the last run was still there. The GUI only: the test modes never get here.
+        CrashMarker.foundAtStart = CrashMarker.start()
+        // a SIGTERM (a shutdown, an installer, `kill`) is a normal quit: it goes through applicationWillTerminate, which removes the marker
+        signal(SIGTERM, SIG_IGN)
+        let term = DispatchSource.makeSignalSource(signal: SIGTERM, queue: .main)
+        term.setEventHandler { NSApp.terminate(nil) }
+        term.resume(); AppDelegate.termSource = term
+        if CrashMarker.foundAtStart { DispatchQueue.main.asyncAfter(deadline: .now() + ReportFlow.crashPromptDelay) { ReportFlow.crashPrompt() } }
+        ReportFlow.openFromEnvironment()   // developer only (evidence pictures): NEXTCAL_OPEN_REPORT
         DistributedNotificationCenter.default().addObserver(forName: AppDelegate.showSettingsName, object: nil, queue: .main) { _ in SettingsWindow.show() }
         DistributedNotificationCenter.default().addObserver(forName: AppDelegate.checkForUpdatesName, object: nil, queue: .main) { _ in AppUpdater.shared.checkForUpdates() }
         // Settings and Welcome belong to a program with no menu of its own: while one of them is key it gets the small menu (Edit,
@@ -545,7 +555,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
     /// The foot of the menu (Join, Refresh, Open, Updated, Check for Updates, Settings, the three links, Quit) is never cut: its height comes off the budget first.
     func footHeight() -> CGFloat {
-        var items = 1 + 1 + 1 + 1 + 1 + 3 + 1 + 1   // Refresh, Open, Updated (or the error line), Check for Updates, Settings, Report a Problem, the three links, Quit
+        var items = 1 + 1 + 1 + 1 + 1 + 1 + 3 + 1 + 1   // Refresh, Open, Updated (or the error line), Check for Updates, Settings, Report a Problem, Send Feedback, the three links, Quit
         if (current ?? next)?.joinURL != nil { items += 1 }
         if lastError != nil, Plain.action(for: lastError!) != nil { items += 1 }
         if passkeyMenuRow(PasskeyStatus.current) != nil { items += passkeyMenuDetail(PasskeyStatus.current) == nil ? 1 : 2 }
@@ -563,6 +573,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let report = NSMenuItem(title: "Report a Problem…", action: #selector(showReport), keyEquivalent: ""); report.target = self
         report.image = symbol("exclamationmark.bubble")
         menu.addItem(report)
+        let feedback = NSMenuItem(title: Strings.sendFeedbackMenu, action: #selector(showFeedback), keyEquivalent: ""); feedback.target = self
+        feedback.image = symbol("text.bubble")
+        menu.addItem(feedback)
         // Manly Beach Labs: the website, X and the project on GitHub (a short section of its own, like the footer of other menu bar apps)
         menu.addItem(.separator())
         for (title, icon, url) in [("Visit Manly Beach Labs", "globe", BrandLinks.menuWebsite),
@@ -584,7 +597,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         NSApp.terminate(nil)
     }
     @objc func showSettings() { SettingsWindow.show() }
-    @objc func showReport() { ReportWindow.show() }
+    @objc func showReport() { ReportFlow.problem(.menu) }
+    @objc func showFeedback() { ReportFlow.feedback() }
     @objc func signInAgain() { FirstRunWindow.show(forceSignIn: true) }   // always the sign-in, even when an old cookie is still on disk
     @objc func turnOnLive() { LiveSetting.set(true); poll(.setup) }
     @objc func statusTapped() {}   // the "Updated" line is a plain, readable row; a click only closes the menu
@@ -622,7 +636,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 /// Order of giving way: the documents of every meeting after the first, then the last meetings of tomorrow, then the last of today.
 enum MenuFit {
     // Row heights in points, a little generous: a menu taller than the screen scrolls, one a little shorter does not. (A separator is about 8 pt tall; the margin was 12 and separators 10 before "Report a Problem…" took a row.)
-    static let item: CGFloat = 22, event: CGFloat = 28, header: CGFloat = 22, separator: CGFloat = 8, margin: CGFloat = 0
+    static let item: CGFloat = 21, event: CGFloat = 28, header: CGFloat = 22, separator: CGFloat = 8, margin: CGFloat = 0
 
     struct Entry { let event: Event; var links: Int }
     struct Day { var entries: [Entry]; var cut = 0 }
@@ -720,6 +734,7 @@ enum MinimalMenu {
             item(UpdateText.menuItem, #selector(AppUpdater.checkForUpdates), target: AppUpdater.shared),
             item("Settings & More…", #selector(AppDelegate.showSettings), ",", target: d),
             item("Report a Problem…", #selector(AppDelegate.showReport), target: d),
+            item(Strings.sendFeedbackMenu, #selector(AppDelegate.showFeedback), target: d),
             .separator(),
             item("Hide \(appName)", #selector(NSApplication.hide(_:)), "h"),
             .separator(),

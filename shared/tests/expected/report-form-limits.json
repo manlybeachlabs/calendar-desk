@@ -1,0 +1,72 @@
+{
+ "app": "calendar-desk",
+ "version": "0.3.1",
+ "build": "301",
+ "os": "macos",
+ "os_version": "15.1.1 (24B91)",
+ "arch": "arm64",
+ "translated": false,
+ "free_gb": 123.4,
+ "trigger": "menu",
+ "stage": "running",
+ "step": "none",
+ "issues": [],
+ "user": {
+  "message": "Big logs."
+ },
+ "files": [
+  {
+   "name": "about.txt",
+   "kind": "diagnostic",
+   "text": {
+    "sha256": "40e125c4abc355902e4fa7657bc023fe77e0d54b86a5f03713e315b37fc36057",
+    "bytes": 221
+   },
+   "removed": {
+    "emails": 0,
+    "names": 0,
+    "paths": 0,
+    "links": 0,
+    "tokens": 0,
+    "titles": 0
+   }
+  },
+  {
+   "name": "setup.log",
+   "kind": "setup",
+   "text": {
+    "sha256": "938cc7d62018b87f2171e093bb4c2c1b916dcdea55c18f2f014fe72622b62507",
+    "bytes": 244846
+   },
+   "removed": {
+    "emails": 0,
+    "names": 0,
+    "paths": 0,
+    "links": 0,
+    "tokens": 0,
+    "titles": 0
+   }
+  },
+  {
+   "name": "app.log",
+   "kind": "app-log",
+   "text": {
+    "sha256": "48f3cdea454b5a8d0b1abc36c0076adb29f847bd3c3d5548e825bf29e045dfaa",
+    "bytes": 243807
+   },
+   "removed": {
+    "emails": 0,
+    "names": 181,
+    "paths": 0,
+    "links": 0,
+    "tokens": 0,
+    "titles": 0
+   }
+  }
+ ],
+ "scrubber_version": "2",
+ "pow": {
+  "challenge": "v1.16.1764838800000.00000000000000000000000000000000.0000000000000000000000000000000000000000000000000000000000000000",
+  "nonce": "121421"
+ }
+}

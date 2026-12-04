@@ -176,7 +176,20 @@ public sealed class Pwa
 
     // ---- running firefoxpwa ----
 
-    public static (int Status, string Output) Run(string exe, string[] args, bool hidden = true, IDictionary<string, string>? env = null, Action<string>? line = null, int timeoutMs = 600_000)
+    /// <summary>The detailed setup log of the current setup run (docs/spec-report-form.md section 3), or null outside a run.</summary>
+    public static SetupLog? Setup { get; set; }
+    public static void StartSetupLog() { Setup = new SetupLog(ReportInfo.SetupLogFile); Setup.Start(ReportInfo.Version); }
+
+    public static (int Status, string Output) Run(string exe, string[] args, bool hidden = true, IDictionary<string, string>? env = null, Action<string>? line = null, int timeoutMs = 600_000, string? step = null)
+    {
+        var log = step != null ? Setup : null;
+        if (log != null) { var cmd = Path.GetFileName(exe) + " " + string.Join(" ", args); log.Run(step!, cmd.Length > 400 ? cmd[..400] + "…" : cmd); }
+        var r = RunCore(exe, args, hidden, env, line, timeoutMs);
+        log?.Done(step!, r.Status, r.Output);
+        return r;
+    }
+
+    static (int Status, string Output) RunCore(string exe, string[] args, bool hidden, IDictionary<string, string>? env, Action<string>? line, int timeoutMs)
     {
         var psi = new ProcessStartInfo(exe) { UseShellExecute = false, CreateNoWindow = hidden, RedirectStandardOutput = true, RedirectStandardError = true, StandardOutputEncoding = Encoding.UTF8, StandardErrorEncoding = Encoding.UTF8 };
         foreach (var a in args) psi.ArgumentList.Add(a);
@@ -208,7 +221,8 @@ public sealed class Pwa
     /// <summary>Writes the failure to the log in the spec's format, filtered of private data (docs/spec-report-problem.md).</summary>
     public static void LogFailure(SetupFailure f)
     {
-        Env.Log(ProblemReport.LogLine(f.Step, f.Command, f.Exit, f.Output, Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), Environment.UserName));
+        var l = ProblemReport.LogLine(f.Step, f.Command, f.Exit, f.Output);
+        Env.Log(l); Setup?.Failed(l);
     }
 
     public static readonly (string Key, string Value, string Why)[] Prefs =
@@ -267,10 +281,10 @@ public sealed class Pwa
         if (OwnSite() is { } existing) { siteId = existing.Id; profileId = Path.GetFileName(existing.Profile); log("  it already exists; only its settings are re-applied"); }
         else
         {
-            var (st, o) = Run(bin, new[] { "profile", "create", "--name", AppName }, line: s => log("  " + s));
+            var (st, o) = Run(bin, new[] { "profile", "create", "--name", AppName }, line: s => log("  " + s), step: "profile");
             profileId = o.Split("Profile created: ").Last().Split('\n', StringSplitOptions.RemoveEmptyEntries).FirstOrDefault()?.Trim() ?? "";
             if (st != 0 || !o.Contains("Profile created: ") || profileId.Length == 0) throw new SetupFailure("profile", "firefoxpwa profile create --name \"" + AppName + "\"", st, o);
-            var (st2, o2) = Run(bin, new[] { "site", "install", ManifestDataUrl(AppName), "--document-url", StartUrl, "--name", AppName, "--profile", profileId }.Concat(IconArgs()).ToArray(), line: s => log("  " + s));
+            var (st2, o2) = Run(bin, new[] { "site", "install", ManifestDataUrl(AppName), "--document-url", StartUrl, "--name", AppName, "--profile", profileId }.Concat(IconArgs()).ToArray(), line: s => log("  " + s), step: "site");
             siteId = o2.Split("Web app installed: ").Last().Split('\n', StringSplitOptions.RemoveEmptyEntries).FirstOrDefault()?.Trim() ?? "";
             if (st2 != 0 || !o2.Contains("Web app installed: ") || siteId.Length == 0) throw new SetupFailure("site", "firefoxpwa site install --document-url " + StartUrl + " --name \"" + AppName + "\" --profile " + profileId, st2, o2);
             try { Directory.CreateDirectory(_ctx.ConfigDir); File.WriteAllText(OwnSiteFile, siteId + "\n"); }
@@ -291,11 +305,13 @@ public sealed class Pwa
             foreach (var a in new[] { "site", "launch", siteId }) psi.ArgumentList.Add(a);
             psi.Environment["MOZ_HEADLESS"] = "1";
             Process proc;
+            Setup?.Run("first-start", "firefoxpwa site launch " + siteId);
             try { proc = Process.Start(psi)!; }
             catch (Exception e) when (e is System.ComponentModel.Win32Exception or InvalidOperationException) { throw new SetupFailure("first-start", "firefoxpwa site launch " + siteId, null, e.Message); }
             using var _ = proc;
             for (int i = 0; i < 300 && !File.Exists(Path.Combine(profileDir, "cookies.sqlite")); i++) { if (proc.HasExited && proc.ExitCode != 0) break; Thread.Sleep(100); }
             if (!File.Exists(Path.Combine(profileDir, "cookies.sqlite")) && proc.HasExited && proc.ExitCode != 0) throw new SetupFailure("first-start", "firefoxpwa site launch " + siteId, proc.ExitCode, "the browser engine stopped before it finished starting");
+            Setup?.Done("first-start", proc.HasExited ? proc.ExitCode : null, File.Exists(Path.Combine(profileDir, "cookies.sqlite")) ? "profile created" : "no profile data yet");
             Thread.Sleep(3000);
             StopSite(siteId, proc);
             foreach (var n in new[] { "sessionstore.jsonlz4", "sessionstore-backups" })
@@ -464,7 +480,7 @@ public sealed class Requirements
             if (hash != Pwa.PinnedMsiSha256) throw new InvalidOperationException("The firefoxpwa download did not match its checksum, so it was not installed.");
             log("Checked: the download matches its published checksum.");
             log("Installing firefoxpwa…");
-            var (st, _) = Pwa.Run("msiexec.exe", new[] { "/i", msi, "/qn", "/norestart", "ALLUSERS=2", "MSIINSTALLPERUSER=1" });
+            var (st, _) = Pwa.Run("msiexec.exe", new[] { "/i", msi, "/qn", "/norestart", "ALLUSERS=2", "MSIINSTALLPERUSER=1" }, step: "tool");
             if (st != 0 && st != 3010)
             {
                 log("Windows needs your permission to install it for everyone on this PC.");
@@ -485,7 +501,7 @@ public sealed class Requirements
         var bin = _pwa.BinaryPath() ?? throw new InvalidOperationException("firefoxpwa is not installed yet.");
         bool hadEngine = _pwa.RuntimeInstalled();
         log("Downloading Firefox from Mozilla…");
-        var (st, o) = Pwa.Run(bin, new[] { "runtime", "install" }, line: log);
+        var (st, o) = Pwa.Run(bin, new[] { "runtime", "install" }, line: log, step: "engine");
         if (st != 0) throw new SetupFailure("engine", "firefoxpwa runtime install", st, o);
         var exe = Directory.EnumerateFiles(Path.Combine(_pwa.BaseDir(), "runtime"), "firefox.exe", SearchOption.AllDirectories).FirstOrDefault();
         if (exe != null && !hadEngine) _pwa.MarkEngineInstalledByUs();
@@ -523,7 +539,7 @@ public sealed class SetupFailure : Exception
     {
         if (e is SetupFailure f) return f;
         var first = (e.Message ?? "").Split('\n')[0].Trim();
-        var line = first.Length > 0 && first.Length < 90 ? ProblemReport.Filter(first, home, user, null) : "That did not finish. Try again.";
+        var line = first.Length > 0 && first.Length < 90 ? ProblemReport.Filter(first) : "That did not finish. Try again.";
         return new SetupFailure("unknown", "", null, e.Message ?? "", line);
     }
     public string Stage => ProblemReport.StageText(Step, Command, Exit);

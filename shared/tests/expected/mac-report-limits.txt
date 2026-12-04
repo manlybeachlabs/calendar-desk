@@ -1,0 +1,6 @@
+about.txt: 220 bytes; nothing to remove
+setup.log: 256 KB; nothing to remove; 36360 oldest lines left out to fit
+app.log: 14 KB; nothing to remove
+body bytes <= 1000000: true
+files in body: 3; each <= 262144 bytes: true
+newest line kept: true

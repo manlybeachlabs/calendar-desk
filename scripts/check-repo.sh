@@ -117,16 +117,22 @@ scan claims "$TMP/md.txt" 'with''out (opening|using|a|the) (a )?(browser|tab)|sk
 # ---------------------------------------------------------------- personal data and secrets
 before=$FAILS
 # the problem report's filter is tested on made-up home folders: only its test input and its core tests may hold them
-grep -vxE 'shared/tests/fixtures/report-log\.txt|core/CalendarDesk\.Core\.Tests/ProblemReportTests\.cs' "$TMP/text.txt" > "$TMP/text-paths.txt" || true
+# (also the scrub cases copied from the report service and the report form's scenario fixtures: made-up people and folders on purpose;
+# the home-folder scan skips them all; the private-host and secret scans skip only the scrub cases, whose inputs hold made-up
+# secrets, addresses and .local names on purpose (the fixtures and the email scan have no exception: they use example.com and the like)
+REPORT_TEST_INPUTS='shared/tests/report-contract/scrub-cases/[^/]+/(input|expected)\.txt|shared/tests/fixtures/report-form-[a-z-]+\.json|shared/tests/fixtures/report-scrub-literals\.txt'
+grep -vxE "shared/tests/fixtures/report-log\.txt|core/CalendarDesk\.Core\.Tests/ProblemReportTests\.cs|$REPORT_TEST_INPUTS" "$TMP/text.txt" > "$TMP/text-paths.txt" || true
 scan personal-data "$TMP/text-paths.txt" '/Users/[A-Za-z0-9._-]+/|/home/[a-z][A-Za-z0-9._-]+/|C:\\Users\\'
 # emails (examples and noreply addresses are fine)
 tr '\n' '\0' < "$TMP/text.txt" | xargs -0 -r grep -HnIE -e '[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}' 2>/dev/null \
-  | grep -vE '@(example\.(com|org|net)|group\.v\.calendar\.google\.com|users\.noreply\.github\.com)|noreply@' > "$TMP/emails.txt" || true
+  | grep -vE '@(example\.(com|org|net)|group\.(v\.)?calendar\.google\.com|users\.noreply\.github\.com)|noreply@' > "$TMP/emails.txt" || true
 if [ -s "$TMP/emails.txt" ]; then
   while IFS= read -r line; do fail personal-data "email address: $(printf '%s' "$line" | cut -c1-140)"; done < "$TMP/emails.txt"
 fi
-scan private-host "$TMP/text-vocab.txt" '(^|[^0-9])(192\.168\.[0-9]+\.[0-9]+|10\.[0-9]+\.[0-9]+\.[0-9]+|172\.(1[6-9]|2[0-9]|3[01])\.[0-9]+\.[0-9]+)([^0-9]|$)|[A-Za-z0-9-]+\.local\b|\.ts\.net\b'
-scan secret "$TMP/text.txt" '-----BEGIN [A-Z ]*PRIVATE KEY-----|ghp_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{30,}|AKIA[0-9A-Z]{16}|xox[abprs]-[A-Za-z0-9-]{10,}|sk-[A-Za-z0-9]{20,}|AIza[0-9A-Za-z_-]{35}|(SAPISID|SSID|HSID|APISID|__Secure-[A-Z0-9]+)=[A-Za-z0-9_/%.-]{12,}|calendar/ical/[^/ ]+/private-[0-9a-f]{12,}|private-[0-9a-f]{24,}'
+grep -vE "^shared/tests/report-contract/scrub-cases/" "$TMP/text-vocab.txt" > "$TMP/text-vocab-nocases.txt" || true
+grep -vE "^shared/tests/report-contract/scrub-cases/" "$TMP/text.txt" > "$TMP/text-nocases.txt" || true
+scan private-host "$TMP/text-vocab-nocases.txt" '(^|[^0-9])(192\.168\.[0-9]+\.[0-9]+|10\.[0-9]+\.[0-9]+\.[0-9]+|172\.(1[6-9]|2[0-9]|3[01])\.[0-9]+\.[0-9]+)([^0-9]|$)|[A-Za-z0-9-]+\.local\b|\.ts\.net\b'
+scan secret "$TMP/text-nocases.txt" '-----BEGIN [A-Z ]*PRIVATE KEY-----|ghp_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{30,}|AKIA[0-9A-Z]{16}|xox[abprs]-[A-Za-z0-9-]{10,}|sk-[A-Za-z0-9]{20,}|AIza[0-9A-Za-z_-]{35}|(SAPISID|SSID|HSID|APISID|__Secure-[A-Z0-9]+)=[A-Za-z0-9_/%.-]{12,}|calendar/ical/[^/ ]+/private-[0-9a-f]{12,}|private-[0-9a-f]{24,}'
 if [ -n "${CHECK_REPO_EXTRA_PATTERNS:-}" ]; then
   scan personal-data "$TMP/text.txt" "$CHECK_REPO_EXTRA_PATTERNS" -i
 fi

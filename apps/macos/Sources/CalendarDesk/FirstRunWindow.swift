@@ -47,7 +47,7 @@ private var lastLoggedDetail = ""
 func logDetail(_ raw: String) {
     // every line goes through the problem report's filter before it reaches the disk: an error text can carry an email
     // address, the home folder or a link (seen: the early preparation's failure)
-    let text = ReportFilter.apply(raw, home: NSHomeDirectory(), user: NSUserName(), known: [NSFullUserName()])
+    let text = Scrubber.line(raw)
     if text == lastLoggedDetail { return }   // the same failure every few minutes is logged once
     lastLoggedDetail = text
     let f = Config.dir.appendingPathComponent("manly-calendar.log")
@@ -466,7 +466,7 @@ final class FirstRunWindow: NSObject, NSWindowDelegate {
 
     private func fail(_ text: String) { errorText = text; render() }
 
-    @objc private func reportClicked() { ReportWindow.show() }
+    @objc private func reportClicked() { ReportFlow.problem(.error) }   // every error row opens the form with trigger error
 
     // MARK: Every 2 seconds
 
@@ -539,7 +539,21 @@ final class FirstRunWindow: NSObject, NSWindowDelegate {
         }
     }
 
+    /// The test hook and isolated copies (see `Requirements.installRoute`): true when Install must not run the script.
+    private func installStopped(terminal: Bool) -> Bool {
+        switch Requirements.installRoute(fake: SetupStep.fake, isolated: Requirements.isolated, terminal: terminal) {
+        case .fakeFailure(let step):
+            SetupStepFailure.fake(step).record()
+            failureReason = step.errorLine; stage = .installFailed; render(); return true
+        case .refusedTerminal:
+            logDetail("setup: an isolated copy (NEXTCAL_HOME) does not open the setup script in Terminal")
+            fail(Strings.errorInstaller); return true
+        case .window, .terminal: return false
+        }
+    }
+
     private func installInWindow() {
+        if installStopped(terminal: false) { return }
         Requirements.clearMarkers()   // started, step and failed markers, before the script can create it again
         guard Requirements.writeInstaller() else { fail(Strings.errorInstaller); return }
         writePrivate(Data("1\n".utf8), to: FirstRun.installRequestedFlag)
@@ -567,6 +581,7 @@ final class FirstRunWindow: NSObject, NSWindowDelegate {
     }
 
     private func installInTerminal() {
+        if installStopped(terminal: true) { return }
         Requirements.clearMarkers()   // started, step and failed markers, before the script can create it again
         guard Requirements.writeAndOpenInstaller() else { fail(Strings.errorInstaller); return }
         writePrivate(Data("1\n".utf8), to: FirstRun.installRequestedFlag)

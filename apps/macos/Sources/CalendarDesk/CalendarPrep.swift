@@ -118,11 +118,13 @@ final class CalendarPrep {
         var failed: String?
         var stepFailure: SetupStepFailure?
         func lap(_ name: String, _ since: Date) { times.append(String(format: "%@ %.1f s", name, Date().timeIntervalSince(since))) }
+        var logged = false   // a setup.log is written only when a setup run really starts
         var said: [String] = []   // the setup's own lines for step 4 ("already prepared", "already running"), for the log
         let setup = CalendarSetup(log: { line in if line.hasPrefix("  already") { said.append(line.trimmingCharacters(in: .whitespaces)) } })
         do {
             if SetupStep.fake == .engine { throw SetupStepFailure.fake(.engine) }   // the engine's download is the install's; tests fail it first, before any command runs
             if !CalendarPrep.isReady() || SetupStep.fake != nil {
+                SetupLog.start(); logged = true
                 if waitFor(.app) {
                     setPart(.app); var t = Date()
                     let made = try setup.makeApp(); lap("web app and profile", t)
@@ -143,6 +145,7 @@ final class CalendarPrep {
             failed = error.localizedDescription
             if let f = error as? SetupStepFailure { f.record(); stepFailure = f }
         }
+        if failed == nil, logged { SetupLog.finished() }
         if failed == nil { ProblemReport.clearSetupFailure() }   // setup worked (or had nothing to do): an earlier failure is old news
         if let f = failed { logDetail("calendar window: the early preparation failed (\(f)); Sign In prepares it again") }
         else if !times.isEmpty {
@@ -190,8 +193,8 @@ enum SetupErrorTables {
             let f = SetupStepFailure.fake(step)
             out.append("== step \(step.rawValue)")
             out.append("window: \(Strings.setupError(f))")
-            out.append("stage: \(ReportFilter.apply(f.stageText, home: NSHomeDirectory(), user: NSUserName(), known: []))")
-            out.append("log: " + ReportFilter.apply(f.logLine, home: NSHomeDirectory(), user: NSUserName(), known: []))
+            out.append("stage: \(Scrubber.line(f.stageText))")
+            out.append("log: " + Scrubber.line(f.logLine))
         }
         out.append("== unknown")
         out.append("window: \(Strings.setupError(nil))")
@@ -201,7 +204,7 @@ enum SetupErrorTables {
         out.append("== a real command")
         let r = SetupStepFailure(step: .site, command: "/A/firefoxpwa site install data:application/manifest+json;base64,e30= --document-url https://calendar.google.com/calendar/u/0/r --name Calendar --profile P1", status: 1,
                                  output: (1...12).map { "line \($0)" }.joined(separator: "\n"))
-        out.append("stage: \(r.stageText)"); out.append("log: " + ReportFilter.apply(r.logLine, home: NSHomeDirectory(), user: NSUserName(), known: []))
+        out.append("stage: \(r.stageText)"); out.append("log: " + Scrubber.line(r.logLine))
         return out
     }
 

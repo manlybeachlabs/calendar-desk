@@ -1,0 +1,7 @@
+join [meeting link]
+join [meeting link]
+join [meeting link]
+GET https://www.googleapis.com/calendar/v3/events?[removed]
+GET https://calendar.google.com/calendar/r
+feed [meeting link]
+docs https://github.com/manlybeachlabs/calendar-desk?[removed]

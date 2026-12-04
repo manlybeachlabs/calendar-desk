@@ -218,6 +218,7 @@ public sealed class TrayController : IDisposable
 
     public Action? OnSettings { get; set; }
     public Action? OnReportProblem { get; set; }
+    public Action? OnSendFeedback { get; set; }
     public Action? OnSignIn { get; set; }
     public Action? OnQuit { get; set; }
 
@@ -348,6 +349,7 @@ public sealed class TrayController : IDisposable
             case MenuAction.CheckForUpdates: UpdateDialog.Show(); break;   // no self-update: says how to update and offers the releases page
             case MenuAction.Settings: OnSettings?.Invoke(); break;
             case MenuAction.ReportProblem: OnReportProblem?.Invoke(); break;
+            case MenuAction.SendFeedback: OnSendFeedback?.Invoke(); break;
             case MenuAction.Quit: OnQuit?.Invoke(); break;
         }
     }

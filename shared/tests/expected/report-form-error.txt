@@ -1,0 +1,53 @@
+[x] about.txt | 295 bytes | nothing to remove
+[x] setup.log | 783 bytes | removed: 2 emails, 4 names, 1 link
+[x] app.log | 769 bytes | removed: 1 email, 7 names, 2 paths, 2 links, 3 tokens, 2 titles
+---
+Calendar Desk problem report
+App: Calendar Desk 0.3.1 (build 301)
+System: macOS 15.1.1 (24B91)
+Chip: Apple M2 (arm64)
+Runs translated: no
+Free disk space: 123.4 GB
+Setup stage: Couldn't install the Calendar Desk window (firefoxpwa site install, exit status 1)
+Web app tool: firefoxpwa 2.12.5
+Browser engine: Firefox 140.0.2
+
+What we noticed:
+- Couldn't install the Calendar Desk window (firefoxpwa site install, exit status 1) — Yes
+
+What happened:
+The setup stopped at the last step. Team sync is at 10:00 and I could not open it.
+
+=== about.txt (nothing to remove) ===
+App: Calendar Desk 0.3.1 (build 301)
+System: macOS 15.1.1 (24B91)
+Chip: Apple M2 (arm64)
+Runs translated: no
+Free disk space: 123.4 GB
+Setup stage: Couldn't install the Calendar Desk window (firefoxpwa site install, exit status 1)
+Web app tool: firefoxpwa 2.12.5
+Browser engine: Firefox 140.0.2
+
+=== setup.log (removed: 2 emails, 4 names, 1 link) ===
+2026-12-04 08:58:01 setup start (version 0.3.1)
+2026-12-04 08:58:01 run step=profile command="~/Applications/Calendar Desk.app/Contents/Helpers/firefoxpwa profile create --name Calendar Desk"
+2026-12-04 08:58:02 done step=profile exit=0 output: Profile created | id 01HZY3K9V8Q2W5T7R4N6M1B0CD
+2026-12-04 08:58:02 run step=site command="~/Applications/Calendar Desk.app/Contents/Helpers/firefoxpwa site install https://calendar.google.com/calendar/u/0/r?[removed]"
+2026-12-04 08:58:05 done step=site exit=1 output: Error: profile is locked by [email] | see ~/Library/Logs/firefoxpwa.log | try again later
+2026-12-04 08:58:05 setup failed: step=site command="~/Applications/Calendar Desk.app/Contents/Helpers/firefoxpwa site install" exit=1 output: Error: profile is locked by [email]
+
+=== app.log (removed: 1 email, 7 names, 2 paths, 2 links, 3 tokens, 2 titles) ===
+2026-12-04 08:59:58 Calendar Desk 0.3.1 (301) started on [host]
+2026-12-04 08:59:58 home ~/Library/Application Support/CalendarDesk, temp /var/folders/[temp]/T/calendar-desk
+2026-12-04 08:59:59 account [user] signed in as [email]
+2026-12-04 09:00:00 calendar refresh: 6 events from [meeting link]
+2026-12-04 09:00:01 next meeting [title] at 10:00, join [meeting link]
+2026-12-04 09:00:01 reminder armed for [title] with [name]
+2026-12-04 09:00:02 host [host] answered from [ip]
+2026-12-04 09:00:03 Authorization: Bearer [token]
+2026-12-04 09:00:03 refresh_token=[token] and password=[token]
+2026-12-04 09:00:04 engine at /Volumes/[disk]/engine/Firefox.app, profile ~/Library/Application Support/firefoxpwa/profiles/01HZY3K9
+2026-12-04 09:00:05 menu built with 4 events
+---
+problem https://github.com/manlybeachlabs/calendar-desk/issues/new?title=Problem%3A%20Couldn%27t%20install%20the%20Calendar%20Desk%20window%20%28firefoxpwa%20site%20install%2C%20exit%20status%201%29&body=%2A%2AWhat%20happened%3F%2A%2A%0A%28Describe%20what%20you%20did%20and%20what%20you%20saw.%29%0A%0A%2A%2ADetails%2A%2A%0AApp%3A%20Calendar%20Desk%200.3.1%20%28build%20301%29%0ASystem%3A%20macOS%2015.1.1%20%2824B91%29%0AChip%3A%20Apple%20M2%20%28arm64%29%0ARuns%20translated%3A%20no%0AFree%20disk%20space%3A%20123.4%20GB%0ASetup%20stage%3A%20Couldn%27t%20install%20the%20Calendar%20Desk%20window%20%28firefoxpwa%20site%20install%2C%20exit%20status%201%29%0A%0AThe%20full%20report%20is%20on%20your%20clipboard%3A%20paste%20it%20below.%0A%0A
+feedback https://github.com/manlybeachlabs/calendar-desk/issues/new?labels=feedback&title=Feedback%3A%20&body=%2A%2AYour%20feedback%2A%2A%0A%0A%0A%2A%2ADetails%2A%2A%0AApp%3A%20Calendar%20Desk%200.3.1%20%28build%20301%29%0ASystem%3A%20macOS%2015.1.1%20%2824B91%29%0A

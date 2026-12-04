@@ -1,0 +1,3 @@
+[12:00:01] profile ~\AppData\Roaming\firefoxpwa\profiles
+[12:00:01] also ~/Desktop/notes.txt
+[12:00:02] program C:\Program Files\Calendar Desk\CalendarDesk.exe

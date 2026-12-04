@@ -59,24 +59,25 @@ public sealed class WelcomeWindow
         if (_busy) return;
         _busy = true; _button.SetSensitive(false); _spin.SetVisible(true); _spin.Start();
         var missing = _missing.Count > 0;
+        if (missing || CalendarSetup.SetupLogger == null || CalendarSetup.SetupLogFinished) CalendarSetup.StartSetupLog();   // the install and the Calendar window steps of one setup share one log
         System.Threading.Tasks.Task.Run(() =>
         {
             SetupFailure? fail = null;
             try
             {
                 if (missing) Requirements.Install(l => GLib.Functions.IdleAdd(0, () => { if (l.Length > 0) _note.SetLabel(l.Length > 80 ? l[..80] : l); return false; }));
-                else { CalendarSetup.Setup(); }
+                else { CalendarSetup.Setup(); CalendarSetup.FinishSetupLog(); }
             }
             catch (Exception e)
             {
-                fail = SetupFailure.From(e, Env.Home, Environment.UserName);
+                fail = SetupFailure.From(e, null, null);
                 CalendarSetup.LogFailure(fail);
             }
             GLib.Functions.IdleAdd(0, () =>
             {
                 _busy = false; _spin.Stop(); _spin.SetVisible(false);
                 _failure = fail;
-                ReportInfo.WelcomeStage = fail?.Stage; ReportInfo.Step = fail != null && CalendarDesk.Core.ProblemReport.IsStep(fail.Step) ? fail.Step : null;
+                ReportInfo.Failure = fail == null ? null : new CalendarDesk.Core.SetupFailureInfo(fail.Step, fail.Command, fail.Exit);
                 if (fail != null) { Refresh(); _note.SetLabel("The log file shows what went wrong."); return false; }
                 if (missing) { Refresh(); return false; }
                 _settings.SetupDone = true; _settings.Save(); _note.SetLabel("Waiting for you to sign in…"); _button.SetSensitive(true);

@@ -1,130 +1,9 @@
 import Cocoa
 
-// MARK: - Report a Problem…: the filter, the report text and the GitHub issue address (docs/spec-report-problem.md)
-// All pure (the facts come in as values). shared/tests/report_reference.py is the contract: the output must be byte for byte the same.
-// Nothing here sends anything; the person chooses what happens to the text (ReportWindow.swift).
-
-enum ReportFilter {
-    private static func regex(_ pattern: String) -> NSRegularExpression {
-        try! NSRegularExpression(pattern: pattern)
-    }
-    private static func sub(_ re: NSRegularExpression, _ text: String, _ template: String) -> String {
-        re.stringByReplacingMatches(in: text, range: NSRange(text.startIndex..., in: text), withTemplate: template)
-    }
-    private static func sub(_ re: NSRegularExpression, _ text: String, _ make: (NSTextCheckingResult, NSString) -> String) -> String {
-        let ns = text as NSString
-        var out = "", last = 0
-        for m in re.matches(in: text, range: NSRange(location: 0, length: ns.length)) {
-            out += ns.substring(with: NSRange(location: last, length: m.range.location - last)) + make(m, ns)
-            last = m.range.location + m.range.length
-        }
-        return out + ns.substring(from: last)
-    }
-
-    private static let windowsUser = regex(#"(?i)\b[A-Z]:[\\/]Users[\\/][^\\/\s"']+"#)
-    private static let macUser = regex(#"/Users/(?!Shared\b)[^/\s"']+"#)
-    private static let linuxUser = regex(#"/home/[^/\s"']+"#)
-    private static let dataURL = regex(#"data:[A-Za-z0-9.+/-]+;base64,[A-Za-z0-9+/=]+"#)
-    private static let webAddress = regex(#"(?i)\b(https?|wss?)://([A-Za-z0-9.-]+(:\d+)?)(/[^\s"'<>)]*)?"#)
-    private static let email = regex(#"[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}"#)
-    private static let secret = regex(#"(?i)\b(cookie|set-cookie|authorization|token|access_token|refresh_token|id_token|api[_-]?key|private[_-]?key|secret[_-]?key|client_secret|secret|password|passwd|sid|hsid|ssid|apisid|sapisid|nid|__Secure-[A-Za-z0-9-]*)(\s*[:=]\s*)(Bearer\s+\S+|"[^"]*"|'[^']*'|[^\s;,&]+)"#)
-    private static let bearer = regex(#"(?i)\bBearer\s+[A-Za-z0-9._~+/=-]+"#)
-    private static let titled = regex(#"(?i)\b(title|summary|subject|event)(\s*[:=]\s*)("[^"]*"|'[^']*')"#)
-    private static let calendarLine = regex(#"(?imd)^(SUMMARY|DESCRIPTION|LOCATION|ATTENDEE|ORGANIZER)\b[^\n]*$"#)
-    private static let longRun = regex(#"\b[A-Za-z0-9_-]{32,}\b"#)
-
-    static func apply(_ input: String, home: String?, user: String?, known: [String]) -> String {
-        var text = input
-        for k in known where !k.isEmpty {
-            text = sub(regex("(?i)" + NSRegularExpression.escapedPattern(for: k)), text, "<meeting>")
-        }
-        text = sub(windowsUser, text, "~")
-        if let h = home, !h.isEmpty {
-            for v in [h, h.replacingOccurrences(of: "\\", with: "/"), h.replacingOccurrences(of: "/", with: "\\")] { text = text.replacingOccurrences(of: v, with: "~") }
-        }
-        text = sub(macUser, text, "~")
-        text = sub(linuxUser, text, "~")
-        text = sub(dataURL, text, "data:…")
-        text = sub(webAddress, text) { m, ns in
-            let path = m.range(at: 4)
-            if path.location == NSNotFound || ns.substring(with: path) == "/" { return ns.substring(with: m.range) }
-            return ns.substring(with: m.range(at: 1)) + "://" + ns.substring(with: m.range(at: 2)) + "/…"
-        }
-        text = sub(email, text, "<email>")
-        text = sub(secret, text, "$1$2<hidden>")
-        text = sub(bearer, text, "Bearer <hidden>")
-        text = sub(titled, text, "$1$2<hidden>")
-        text = sub(calendarLine, text, "$1:<hidden>")
-        text = sub(longRun, text, "<hidden>")
-        if let u = user, u.unicodeScalars.count >= 3 {
-            text = sub(regex(#"(?i)\b"# + NSRegularExpression.escapedPattern(for: u) + #"\b"#), text, "<user>")
-        }
-        return text
-    }
-
-    /// The fixture of the tests: `#home:`, `#user:`, `#known:` lines, then the log text.
-    static func parseFixture(_ text: String) -> (home: String?, user: String?, known: [String], body: String) {
-        var home: String?, user: String?, known: [String] = [], body: [String] = []
-        for l in text.components(separatedBy: "\n") {
-            if l.hasPrefix("#home: ") { home = String(l.dropFirst(7)) }
-            else if l.hasPrefix("#user: ") { user = String(l.dropFirst(7)) }
-            else if l.hasPrefix("#known: ") { known.append(String(l.dropFirst(8))) }
-            else { body.append(l) }
-        }
-        var joined = body.joined(separator: "\n")
-        while joined.hasSuffix("\n") { joined.removeLast() }
-        return (home, user, known, joined)
-    }
-}
-
-/// What the report says about this Mac and the app.
-struct ReportFacts {
-    var version: String, build: String, system: String, chip: String, translated: String
-    var freeBytes: Int64, stage: String, time: String
-    var step: String? = nil       // the failed setup step's id (profile, site, …), when one failed
-    var arch: String = "arm64"    // arm64 | x64
-}
+// MARK: - Report a Problem… / Send Feedback…: what the app collects when the form opens (docs/spec-report-form.md, sections 2, 3 and 5)
+// Nothing here sends anything. The content is built by ReportModel.swift (pure); the form is ReportWindow.swift.
 
 enum ProblemReport {
-    static func gb(_ n: Int64) -> String { String(format: "%.1f GB", Double(n) / 1e9) }
-
-    /// The text the person sees, copies and sends: the facts, then the last 60 (filtered) log lines.
-    static func text(_ f: ReportFacts, log: [String]) -> String {
-        (["Calendar Desk problem report",
-          "(Private details are removed: email addresses, meeting titles and links, cookies, tokens, keys and your user name.)", "",
-          "App: Calendar Desk \(f.version) (build \(f.build))", "System: " + f.system, "Chip: " + f.chip,
-          "Runs translated: " + f.translated, "Free disk space: " + gb(f.freeBytes), "Setup stage: " + f.stage, "Time: " + f.time, "",
-          "Last log lines:"] + log.suffix(60)).joined(separator: "\n")
-    }
-
-    private static func cap(_ s: String, _ n: Int = 120) -> String {
-        let u = Array(s.unicodeScalars)
-        return u.count <= n ? s : String(String.UnicodeScalarView(u[0..<(n - 1)])) + "…"
-    }
-    private static let unreserved = CharacterSet(charactersIn: "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-._~")
-    private static func enc(_ s: String) -> String { s.addingPercentEncoding(withAllowedCharacters: unreserved) ?? "" }
-    static let issueBase = "https://github.com/manlybeachlabs/calendar-desk/issues/new"
-
-    /// `Problem: <stage>` (`Problem report` with no stage), at most 120 characters.
-    static func title(_ f: ReportFacts) -> String { cap(f.stage.isEmpty ? "Problem report" : "Problem: " + f.stage) }
-
-    /// The six short facts (each at most 120 characters).
-    static func shortFacts(_ f: ReportFacts) -> [String] {
-        ["App: Calendar Desk \(f.version) (build \(f.build))", "System: " + f.system, "Chip: " + f.chip,
-         "Runs translated: " + f.translated, "Free disk space: " + gb(f.freeBytes), "Setup stage: " + f.stage].map { cap($0) }
-    }
-
-    /// The issue address: title and the short facts, never the log lines; over 1900 characters it drops the facts.
-    static func issueURL(_ f: ReportFacts) -> String {
-        let head = "**What happened?**\n(Describe what you did and what you saw.)\n\n"
-        let tail = "\nThe full report is on your clipboard: paste it below.\n\n"
-        let body = head + "**Details**\n" + shortFacts(f).joined(separator: "\n") + "\n" + tail
-        let u = issueBase + "?title=" + enc(title(f)) + "&body=" + enc(body)
-        if u.count > 1900 { return issueBase + "?title=" + enc(title(f)) + "&body=" + enc(head + String(tail.drop(while: { $0 == "\n" }))) }
-        return u
-    }
-
-
     // MARK: Facts of this Mac
 
     private static func sysctlString(_ name: String) -> String? {
@@ -134,27 +13,51 @@ enum ProblemReport {
         guard sysctlbyname(name, &buf, &size, nil, 0) == 0 else { return nil }
         return String(cString: buf)
     }
-
-    static func systemText() -> String {
+    /// `15.1.1 (24B91)`.
+    static func osVersion() -> String {
         let v = ProcessInfo.processInfo.operatingSystemVersion
         let build = sysctlString("kern.osversion").map { " (\($0))" } ?? ""
-        return "macOS \(v.majorVersion).\(v.minorVersion).\(v.patchVersion)\(build)"
+        return "\(v.majorVersion).\(v.minorVersion).\(v.patchVersion)\(build)"
     }
-    static func chipText() -> String {
-        (sysctlString("machdep.cpu.brand_string") ?? "unknown chip") + " (\(machine()))"
-    }
+    static func chip() -> String { sysctlString("machdep.cpu.brand_string") ?? "unknown chip" }
     static func machine() -> String {
         var u = utsname(); uname(&u)
         return withUnsafePointer(to: &u.machine) { $0.withMemoryRebound(to: CChar.self, capacity: 256) { String(cString: $0) } }
     }
-    static func freeBytes() -> Int64 {
-        (try? URL(fileURLWithPath: NSHomeDirectory()).resourceValues(forKeys: [.volumeAvailableCapacityForImportantUsageKey]).volumeAvailableCapacityForImportantUsage) ?? 0
+    /// Free space of the home volume in GB (bytes / 10^9), one decimal; nil when unknown.
+    static func freeGB() -> Double? {
+        guard let b = try? URL(fileURLWithPath: NSHomeDirectory()).resourceValues(forKeys: [.volumeAvailableCapacityForImportantUsageKey]).volumeAvailableCapacityForImportantUsage else { return nil }
+        return (Double(b) / 1e8).rounded() / 10
     }
-    static func timeText(_ d: Date = Date()) -> String {
-        let f = DateFormatter(); f.locale = Locale(identifier: "en_US_POSIX"); f.dateFormat = "yyyy-MM-dd HH:mm xxx"; return f.string(from: d)
+    static func infoValue(_ key: String) -> String? { Bundle.main.infoDictionary?[key] as? String }
+    static var version: String { infoValue("CFBundleShortVersionString") ?? "0.0.0" }
+
+    /// `firefoxpwa --version` (reads the tool, starts nothing else); nil: not installed.
+    static func webAppToolVersion() -> String? {
+        guard let bin = firefoxPWAPath(), FileManager.default.isExecutableFile(atPath: bin) else { return nil }
+        let p = Process(); p.executableURL = URL(fileURLWithPath: bin); p.arguments = ["--version"]
+        let pipe = Pipe(); p.standardOutput = pipe; p.standardError = pipe
+        guard (try? p.run()) != nil else { return "unknown version" }   // there, but would not start: not "not installed"
+        let deadline = Date().addingTimeInterval(5)
+        while p.isRunning, Date() < deadline { Thread.sleep(forTimeInterval: 0.02) }
+        if p.isRunning { p.terminate(); return "unknown version" }
+        let out = String(decoding: pipe.fileHandleForReading.readDataToEndOfFile(), as: UTF8.self)
+        let line = out.split(whereSeparator: \.isNewline).first.map { $0.trimmingCharacters(in: .whitespaces) } ?? ""
+        return line.isEmpty ? "unknown version" : line
+    }
+    /// The Firefox runtime's version, read from its Info.plist; nil: not installed.
+    static func engineVersion() -> String? {
+        for app in [Config.engineApp, Requirements.runtimeApp] {
+            let plist = app.appendingPathComponent("Contents/Info.plist")
+            if let d = NSDictionary(contentsOf: plist), let v = d["CFBundleShortVersionString"] as? String, !v.isEmpty { return v }
+            if FileManager.default.fileExists(atPath: app.path) { return "unknown version" }
+        }
+        return nil
     }
 
-    /// The last failed setup step (this run of the app), for "Setup stage".
+    // MARK: Setup state of this run
+
+    /// The last failed setup step (this run of the app).
     private static let failureLock = NSLock()
     private static var _lastSetupFailure: SetupStepFailure?
     static var lastSetupFailure: SetupStepFailure? { failureLock.lock(); defer { failureLock.unlock() }; return _lastSetupFailure }
@@ -169,62 +72,113 @@ enum ProblemReport {
     /// Set by the Welcome window: the stage it shows now, nil when it is closed.
     static var welcomeStage: () -> String? = { nil }
 
-    static func stageText() -> String {
-        if let f = lastSetupFailure { return f.stageText }
-        if let s = welcomeStage(), s != WelcomeStage.done.rawValue { return "Welcome window, stage \(s)" }
+    /// `welcome` while setup has not finished, otherwise `running` (a setup error's form says `setup`, see ReportBuilder).
+    static func stageWord() -> String {
+        if let s = welcomeStage(), s != WelcomeStage.done.rawValue { return "welcome" }
+        return "running"
+    }
+    /// "Setup stage:" of about.txt: the failed step's error line, or `welcome`, or `finished`.
+    static func setupLine() -> String {
+        if let f = lastSetupFailure { return f.step.errorLine }
+        if let s = welcomeStage(), s != WelcomeStage.done.rawValue { return "welcome" }
         return "finished"
     }
 
     static var logFile: URL {
         Config.envPath("NEXTCAL_FAKE_REPORT_LOG") ?? Config.dir.appendingPathComponent("manly-calendar.log")
     }
-    /// Meeting titles the app holds (for the filter), when the menu bar part is there.
+    /// Meeting titles the app holds (for the scrubber), when the menu bar part is there. Reads app data: main thread only.
     static var knownTitles: () -> [String] = { [] }
 
-    static func currentFacts() -> ReportFacts {
-        let info = Bundle.main.infoDictionary
-        return ReportFacts(version: info?["CFBundleShortVersionString"] as? String ?? "0.0.0", build: info?["CFBundleVersion"] as? String ?? "unknown",
-                           system: systemText(), chip: chipText(), translated: NativeArch.isTranslated ? "yes (Rosetta)" : "no",
-                           freeBytes: freeBytes(), stage: stageText(), time: timeText(),
-                           step: lastSetupFailure?.step.rawValue, arch: machine() == "x86_64" ? "x64" : "arm64")
+    // MARK: Collecting
+
+    /// The last `n` lines of a file (reads only its end), as one text with a final line break; nil when there is no such file.
+    static func tail(of url: URL, lines n: Int) -> String? {
+        guard let h = try? FileHandle(forReadingFrom: url) else { return nil }
+        defer { try? h.close() }
+        let size = (try? h.seekToEnd()) ?? 0
+        var chunk: UInt64 = 64 * 1024
+        var text = ""
+        while true {
+            let from = size > chunk ? size - chunk : 0
+            try? h.seek(toOffset: from)
+            text = String(decoding: h.readDataToEndOfFile(), as: UTF8.self)
+            let count = text.split(separator: "\n", omittingEmptySubsequences: true).count
+            if from == 0 || count > n { break }
+            chunk *= 4
+        }
+        let l = text.split(separator: "\n", omittingEmptySubsequences: true).suffix(n)
+        return l.isEmpty ? nil : l.joined(separator: "\n") + "\n"
     }
 
-    /// The whole report for this Mac now: facts and the filtered last log lines.
-    static func current() -> (facts: ReportFacts, text: String, log: [String]) {
-        let facts = currentFacts()
-        let raw = (try? String(contentsOf: logFile, encoding: .utf8)) ?? ""
-        let lines = raw.components(separatedBy: "\n").filter { !$0.isEmpty }.suffix(60).joined(separator: "\n")
-        let filtered = ReportFilter.apply(lines, home: NSHomeDirectory(), user: NSUserName(), known: [NSFullUserName()] + knownTitles())
-        let log = filtered.components(separatedBy: "\n").filter { !$0.isEmpty }
-        return (facts, text(facts, log: log), log)
-    }
+    /// The raw inputs of a report on this Mac now. Blocking (it runs `firefoxpwa --version`): call it off the main thread,
+    /// with the literals taken on the main thread.
+    /// What the Welcome window and the app say right now (read on the main thread).
+    struct UIState { var stage: String, setupLine: String, crashFound: Bool }
 
-    // MARK: Test modes
-
-    /// `--report-filter <fixture>`: the fixture through the filter.
-    static func filterMode(_ path: String) -> String {
-        let p = ReportFilter.parseFixture((try? String(contentsOfFile: path, encoding: .utf8)) ?? "")
-        return ReportFilter.apply(p.body, home: p.home, user: p.user, known: p.known)
-    }
-    /// `--report-sample <fixture>`: a report and three addresses from fixed facts (the same as report_reference.py).
-    static func sampleMode(_ path: String) -> String {
-        let filtered = filterMode(path)
-        let f = ReportFacts(version: "0.3.1", build: "301", system: "macOS 15.1.1 (24B91)", chip: "Apple M2 (arm64)", translated: "no", freeBytes: 12345678901,
-                            stage: "Couldn't install the Calendar Desk window (firefoxpwa site install, exit status 1)", time: "2026-12-04 14:30 +07:00")
-        var long = f; long.stage = String(repeating: "S", count: 3000); long.system = "Ünïcode système 🚀"
-        var empty = f; empty.stage = ""; empty.freeBytes = 0
-        return text(f, log: filtered.components(separatedBy: "\n")) + "\n---\n" + issueURL(f) + "\n---\n" + issueURL(long) + "\n---\n" + issueURL(empty)
+    static func collect(trigger: ReportTrigger, literals: ScrubLiterals, ui: UIState) -> ReportContent {
+        var f = ReportFacts()
+        f.version = version; f.build = infoValue("CFBundleVersion") ?? "unknown"
+        f.osVersion = osVersion(); f.system = "macOS " + f.osVersion; f.chip = chip(); f.arch = machine()
+        f.translated = NativeArch.isTranslated; f.freeGB = freeGB()
+        f.setupStage = ui.setupLine
+        f.webTool = webAppToolVersion() ?? "not installed"; f.engine = engineVersion().map { "Firefox " + $0 } ?? "not installed"
+        var i = ReportBuilder.Inputs(trigger: trigger, facts: f, stage: ui.stage)
+        if let fail = lastSetupFailure {
+            i.failure = (fail.step.rawValue, fail.command, fail.status.map(Int.init)); i.failureLine = fail.step.errorLine
+        } else if trigger == .error { i.failureLine = Strings.errorOpen }
+        i.crashFound = ui.crashFound
+        i.setupLog = try? String(contentsOf: SetupLog.file, encoding: .utf8)
+        i.appLog = tail(of: logFile, lines: 200)
+        i.literals = literals
+        return ReportBuilder.build(i)
     }
 }
 
-/// `--report-send-check <fixture> [note] [email]`: the fixed-facts report, its log from the fixture (filtered), sent to NEXTCAL_REPORT_URL;
-/// prints the line the window would show and whether Copy and Open GitHub Issue… are the way on.
-func reportSendCheck(_ args: [String]) -> String {
-    let path = args.first ?? ""
-    let p = ReportFilter.parseFixture((try? String(contentsOfFile: path, encoding: .utf8)) ?? "")
-    let log = ReportFilter.apply(p.body, home: p.home, user: p.user, known: p.known).components(separatedBy: "\n")
-    let f = ReportFacts(version: "0.3.1", build: "301", system: "macOS 15.1.1 (24B91)", chip: "Apple M2 (arm64)", translated: "no", freeBytes: 12345678901,
-                        stage: "Couldn't install the Calendar Desk window (firefoxpwa site install, exit status 1)", time: "2026-12-04 14:30 +07:00", step: "site")
-    let note = args.count > 1 ? args[1] : "", email = args.count > 2 ? args[2] : ""
-    return ReportService.sendAndWait(ReportPayload.json(f, log: log, note: note, email: email)).line
+// MARK: - The setup log (section 3): one line per command, before and after, scrubbed
+
+enum SetupLog {
+    static var file: URL { ProblemReport.logFile.deletingLastPathComponent().appendingPathComponent("setup.log") }
+    private static let lock = NSLock()
+    private static func stamp() -> String {
+        let f = DateFormatter(); f.locale = Locale(identifier: "en_US_POSIX"); f.dateFormat = "yyyy-MM-dd HH:mm:ss"; return f.string(from: now())
+    }
+    private static func append(_ text: String) {
+        lock.lock(); defer { lock.unlock() }
+        let line = stamp() + " " + Scrubber.line(text) + "\n"
+        Config.ensureDir()
+        if let h = try? FileHandle(forWritingTo: file) { h.seekToEndOfFile(); h.write(Data(line.utf8)); try? h.close() }
+        else { FileManager.default.createFile(atPath: file.path, contents: Data(line.utf8), attributes: [.posixPermissions: 0o600]) }
+    }
+    /// A new setup run: the old setup.log is replaced.
+    static func start() {
+        lock.lock(); try? FileManager.default.removeItem(at: file); lock.unlock()
+        append("setup start (version \(ProblemReport.version))")
+    }
+    static func run(step: SetupStep, command: String) { append("run step=\(step.rawValue) command=\"\(command)\"") }
+    static func done(step: SetupStep, status: Int32?, output: String) {
+        let last = output.split(whereSeparator: \.isNewline).map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }.suffix(5)
+        append("done step=\(step.rawValue) exit=\(status.map(String.init) ?? "none") output: " + last.joined(separator: " | "))
+    }
+    static func failed(_ line: String) { append(line) }
+    static func finished() { append("setup finished") }
+}
+
+// MARK: - After a crash (section 5): the marker `running` in the settings folder
+
+enum CrashMarker {
+    /// Set at the GUI's start: the marker of the last run was still there.
+    static var foundAtStart = false
+    static func file(_ dir: URL) -> URL { dir.appendingPathComponent("running") }
+    /// The start: is the old marker there? Then write the new one (pid and time). Returns whether the old one was there.
+    @discardableResult
+    static func start(in dir: URL = Config.dir) -> Bool {
+        let was = FileManager.default.fileExists(atPath: file(dir).path)
+        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        let f = DateFormatter(); f.locale = Locale(identifier: "en_US_POSIX"); f.dateFormat = "yyyy-MM-dd HH:mm:ss"
+        try? Data("pid \(getpid()) \(f.string(from: Date()))\n".utf8).write(to: file(dir), options: .atomic)
+        return was
+    }
+    /// A clean quit removes it.
+    static func cleanQuit(in dir: URL = Config.dir) { try? FileManager.default.removeItem(at: file(dir)) }
 }

@@ -486,7 +486,7 @@ extension Engine {
 
     static func log(_ line: String) {
         Config.ensureDir()
-        appendOpenLog("\(ISO8601DateFormatter().string(from: Date())) \(line)", to: Config.dir.appendingPathComponent("engine.log"))
+        appendOpenLog("\(ISO8601DateFormatter().string(from: Date())) \(Scrubber.line(line))", to: Config.dir.appendingPathComponent("engine.log"))
     }
 
     /// The quick check before a launch: fast, no deep verification. nil problem = fine.

@@ -9,7 +9,11 @@ import Cocoa
 //   CalendarDesk --open-calendar [url]   exercise the "open in the Calendar app" logic, then exit
 //   CalendarDesk --setup-calendar-app [--dry-run]   set up the Calendar app (--dry-run only prints the steps and commands), then exit
 //   CalendarDesk --check-requirements     say whether Homebrew, firefoxpwa and its runtime are there (looks only), then exit
-//   CalendarDesk --report-filter <file>, --report-sample <file>, --setup-errors, --prep-run   Report a Problem… (the filter, the report text, the setup error per step, the preparation run twice)
+//   CalendarDesk --setup-errors, --prep-run   Report a Problem… (the setup error per step, the preparation run twice)
+//   CalendarDesk --report-rules / --report-scrub <file> [--out <file>] [--title T] [--name N] [--host H] [--user U] / --report-scrub-literals <file> [--text-only] / --report-pow / --report-limits   the report form's scrubber (rules table as JSON, one file scrubbed with its counts, a literals file), proof of work and the 40 000-line limit check, then exit
+//   CalendarDesk --report-payload <fixture> / --report-text <fixture>   the report body (JSON) and the rows, report text and GitHub addresses of a shared/tests/fixtures/report-form-*.json scenario, then exit
+//   CalendarDesk --report-send [note] [email]   send a sample report to NEXTCAL_REPORT_URL (a fake service) and print the line the form shows, then exit
+//   CalendarDesk --report-crash-marker <folder>   play start, clean quit and crash with the after-crash marker code (never the real marker), then exit
 //   CalendarDesk --first-run-text         print every visible string of the Welcome window per stage, with word counts, then exit
 //   CalendarDesk --status-lines           print every status sentence of the menu with its length, then exit
 //   CalendarDesk --clipping               measure every text of the Welcome and Settings windows against its box (CLIPPED = cut off), then exit
@@ -37,6 +41,9 @@ import Cocoa
 //                      NEXTCAL_NOW=<ISO 8601> fakes the current time, NEXTCAL_TZ=<zone id> fixes the time zone, NEXTCAL_DEBUG=1 logs the status item frame,
 //   CalendarDesk --passkey-question-preview a|b|stillopen   show the passkey restart question (or the "did not close" window) for pictures, then exit
 //                      NEXTCAL_APPEARANCE=dark|light fixes the app's own appearance (evidence pictures; the Mac's setting is untouched)
+//                      NEXTCAL_OPEN_REPORT=error|menu|feedback|feedback-chooser|after-crash-prompt|view:<file> opens that report window right after the app starts (GUI only; evidence pictures; view:app.log opens the form and that file's View window),
+//                      NEXTCAL_FAKE_SETUP_FAIL=<profile|site|settings|first-start|engine> fails that setup step at its start (use with NEXTCAL_OPEN_REPORT=error),
+//                      NEXTCAL_REPORT_URL=<address> replaces the report service address (tests), NEXTCAL_REPORT_URL_OUT=<file> gets the GitHub address instead of the browser opening it,
 //                      NEXTCAL_HOME=<folder> keeps settings there instead of ~/.config/manly-calendar,
 //                      NEXTCAL_OPEN_LOG=<file> appends the URL of every page the app would open instead of opening it, NEXTCAL_ALLOW_CAPTURE=1 lets screenshots see the reminder panels,
 //                      NEXTCAL_FAKE_DEPS=ready|missing|missing:brew,clt,firefoxpwa,runtime forces the requirements check, NEXTCAL_FAKE_SESSION=<file> fakes a Google sign-in while the file exists,
@@ -216,11 +223,33 @@ if CommandLine.arguments.contains("--join-table") { BrowseTables.joinTable().for
 if CommandLine.arguments.contains("--link-routes") { BrowseTables.linkRoutes().forEach { print($0) }; exit(0) }
 if CommandLine.arguments.contains("--prep-table") { CalendarPrep.table().forEach { print($0) }; exit(0) }   // the early preparation of the Calendar window
 // Report a Problem… (docs/spec-report-problem.md): the filter and the report text against the shared goldens, and the setup errors
-if let i = CommandLine.arguments.firstIndex(of: "--report-filter"), let f = CommandLine.arguments.dropFirst(i + 1).first { print(ProblemReport.filterMode(f)); exit(0) }
-if let i = CommandLine.arguments.firstIndex(of: "--report-sample"), let f = CommandLine.arguments.dropFirst(i + 1).first { print(ProblemReport.sampleMode(f)); exit(0) }
-if let i = CommandLine.arguments.firstIndex(of: "--report-send-check") { print(reportSendCheck(Array(CommandLine.arguments.dropFirst(i + 1)))); exit(0) }
+let reportArgs: (String) -> [String]? = { flag in CommandLine.arguments.firstIndex(of: flag).map { Array(CommandLine.arguments.dropFirst($0 + 1)) } }
+if let a = reportArgs("--report-scrub") { print(ReportTestModes.scrub(a)); exit(0) }
+if CommandLine.arguments.contains("--report-rules") { print(Scrubber.rulesJSON()); exit(0) }
+if CommandLine.arguments.contains("--report-pow") { print(ReportTestModes.pow()); exit(0) }
+if let a = reportArgs("--report-crash-marker") { print(ReportTestModes.crashMarker(a)); exit(0) }
+if let a = reportArgs("--report-send") { print(ReportTestModes.send(a)); exit(0) }
+if let a = reportArgs("--report-payload") { print(ReportTestModes.fixture(a, text: false), terminator: ""); exit(0) }
+if let a = reportArgs("--report-text") { print(ReportTestModes.fixture(a, text: true), terminator: ""); exit(0) }
+if let a = reportArgs("--report-scrub-literals") { print(ReportTestModes.scrubLiterals(a), terminator: ""); exit(0) }
+if CommandLine.arguments.contains("--report-limits") { print(ReportTestModes.limits()); exit(0) }
+if CommandLine.arguments.contains("--install-route-check") {   // Install with the test hook or in an isolated copy (golden: install-route)
+    for fake in [nil, SetupStep.engine, SetupStep.site] as [SetupStep?] { for iso in [false, true] { for term in [false, true] {
+        print("fake=\(fake?.rawValue ?? "none") isolated=\(iso) terminal=\(term) -> \(Requirements.installRoute(fake: fake, isolated: iso, terminal: term))")
+    } } }
+    let home = ProcessInfo.processInfo.environment["NEXTCAL_HOME"] ?? "(unset)"
+    print("isolated now: \(Requirements.isolated)")
+    print("cache: " + Requirements.cacheDir.path.replacingOccurrences(of: home, with: "$NEXTCAL_HOME"))
+    let script = Requirements.installScript(items: Requirement.allCases)
+    print("script cache line: " + (script.split(separator: "\n").first { $0.hasPrefix("CACHE=") }.map(String.init) ?? "missing").replacingOccurrences(of: home, with: "$NEXTCAL_HOME"))
+    print("script mentions the real caches: \(script.contains("Library/Caches"))")
+    exit(0)
+}
 if CommandLine.arguments.contains("--setup-errors") { SetupErrorTables.lines().forEach { print($0) }; exit(0) }
-if CommandLine.arguments.contains("--prep-run") { SetupErrorTables.prepRun().forEach { print($0) }; exit(0) }   // runs the early preparation twice (no window); use with NEXTCAL_FIREFOXPWA and NEXTCAL_FAKE_SETUP_FAIL
+if CommandLine.arguments.contains("--prep-run") {
+    // it writes setup.log and the app log: never into the real settings folder
+    if ProcessInfo.processInfo.environment["NEXTCAL_HOME"].map({ $0.isEmpty }) ?? true { print("--prep-run needs NEXTCAL_HOME (a scratch folder); nothing was run"); exit(2) }
+    SetupErrorTables.prepRun().forEach { print($0) }; exit(0) }   // runs the early preparation twice (no window); use with NEXTCAL_FIREFOXPWA and NEXTCAL_FAKE_SETUP_FAIL
 if CommandLine.arguments.contains("--launch-table") { CalendarWindowFlowTables.launchTable().forEach { print($0) }; exit(0) }
 if CommandLine.arguments.contains("--rename-table") { CalendarWindowFlowTables.renameTable().forEach { print($0) }; exit(0) }
 if CommandLine.arguments.contains("--open-table") { BrowseTables.openTable().forEach { print($0) }; exit(0) }
@@ -517,7 +546,8 @@ if let i = CommandLine.arguments.firstIndex(of: "--prepare-profile"), i + 3 < Co
 }
 if CommandLine.arguments.contains("--setup-calendar-app") {
     let setup = CalendarSetup(dryRun: CommandLine.arguments.contains("--dry-run")) { print($0) }
-    do { try setup.run(); exit(0) }
+    if !CommandLine.arguments.contains("--dry-run") { SetupLog.start() }
+    do { try setup.run(); if !CommandLine.arguments.contains("--dry-run") { SetupLog.finished() }; exit(0) }
     catch SetupFailure.needsFirefoxPWA {
         print("firefoxpwa is missing. Open the Welcome window (Settings & More > Set Up Calendar Desk…) and click \"Install in Terminal\"."); exit(1)
     } catch { print("error: \(error.localizedDescription)"); exit(1) }

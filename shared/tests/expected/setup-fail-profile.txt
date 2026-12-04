@@ -1,4 +1,4 @@
 run 1: failed=true shows: Couldn't set up the Calendar Desk window's profile.
 run 2: failed=true shows: Couldn't set up the Calendar Desk window's profile.
-log: setup failed: step=profile command="firefoxpwa profile create --name Calendar" exit=1 output: simulated failure (NEXTCAL_FAKE_SETUP_FAIL): signed in as <email>, see ~/log.txt
+log: setup failed: step=profile command="firefoxpwa profile create --name Calendar" exit=1 output: simulated failure (NEXTCAL_FAKE_SETUP_FAIL): signed in as [email], see ~/log.txt
 firefoxpwa commands: 

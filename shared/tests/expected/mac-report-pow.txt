@@ -1,0 +1,5 @@
+vector nonce: 121421
+difficulty 8 solved and checked: true
+bad challenge refused: true
+difficulty above 32 refused: true
+difficulty from the name: 16

@@ -185,6 +185,8 @@ public sealed class ReminderUi
 .cd-now { font-weight: 700; letter-spacing: 2px; color: #e5484d; }
 .cd-join { font-size: 20px; padding: 12px 40px; }
 .cd-keycap { font-size: 11px; font-weight: 600; padding: 1px 7px; border-radius: 6px; border: 1px solid alpha(currentColor, 0.45); }
+.cd-field { background-color: alpha(currentColor, 0.1); border-radius: 6px; border: 1px solid alpha(currentColor, 0.15); }
+.cd-field textview, .cd-field textview text { background: transparent; }
 .cd-foot { color: rgba(255,255,255,0.7); font-size: 12px; }
 ", -1);
         Gtk.StyleContext.AddProviderForDisplay(Gdk.Display.GetDefault()!, css, 800);

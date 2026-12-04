@@ -1,0 +1,7 @@
+join https://meet.google.com/abc-defg-hij?authuser=0
+join https://us02web.zoom.us/j/81234567890?pwd=AbCdEf123
+join teams.microsoft.com/l/meetup-join/19%3ameeting
+GET https://www.googleapis.com/calendar/v3/events?timeMin=2026-12-04&key=abc
+GET https://calendar.google.com/calendar/r
+feed https://calendar.google.com/calendar/ical/me%40example.com/private-0123456789abcdef/basic.ics
+docs https://github.com/manlybeachlabs/calendar-desk#readme

@@ -1,0 +1,4 @@
+2026-12-04 12:00:01 Calendar Desk 0.3.1 (57) starting on macOS 15.2 arm64
+2026-12-04 12:00:01 free space 120.4 GB, translated: no
+2026-12-04 12:00:02 Firefox.app/Contents/MacOS/firefox --version: Mozilla Firefox 140.0
+2026-12-04 12:00:02 GET https://calendar.google.com/calendar/r -> 200
