@@ -199,11 +199,10 @@ final class FirstRunWindow: NSObject, NSWindowDelegate {
         if missing, SetupRunner.shared.running { stage = .installing; installItems = SetupRunner.shared.state.items }
         else if missing, let reason = pendingFailure, stage == .install { stage = .installFailed; failureReason = reason }
         pendingFailure = nil
-        // Developer only (evidence pictures): NEXTCAL_FAKE_WELCOME=install | installFailed:<reason> opens the window at that stage with no installer run.
-        if missing, stage == .install, let f = ProcessInfo.processInfo.environment["NEXTCAL_FAKE_WELCOME"] {   // only over the install stage (never over moveFirst or a running setup)
-            let parts = f.split(separator: ":", maxSplits: 1).map(String.init)
-            if let st = WelcomeStage(rawValue: parts[0]), st == .install || st == .installFailed { stage = st; failureReason = parts.count > 1 ? parts[1] : nil }
-        }
+        // Developer only (evidence pictures): NEXTCAL_FAKE_WELCOME=<stage>[:<detail>] opens the window at that stage. Install stages only
+        // over the install stage (never over moveFirst or a running setup), sign-in stages only over the sign-in stage. See applyFakeStage.
+        var fakeInstalling = false
+        if let f = ProcessInfo.processInfo.environment["NEXTCAL_FAKE_WELCOME"] { fakeInstalling = applyFakeStage(f, missing: missing) }
         if stage == .done { FirstRun.markDone() }
         if stage == .signIn || stage == .installing || stage == .waiting { CalendarPrep.shared.start() }   // the Calendar window is made while the person reads or installs
         if stage == .waiting { sawInstaller = true; installItems = Requirements.missing() } else { sawInstaller = false }
@@ -217,6 +216,35 @@ final class FirstRunWindow: NSObject, NSWindowDelegate {
         (panel as? AppWindow)?.presentInFront()
         ticker?.invalidate()
         ticker = Timer.scheduledTimer(withTimeInterval: 2, repeats: true) { [weak self] _ in self?.tick() }
+        if fakeInstalling { installInWindow() }   // runs NEXTCAL_FAKE_SETUP (a fake script) as if Install was pressed
+    }
+
+    /// Developer only (evidence pictures), NEXTCAL_FAKE_WELCOME:
+    ///   over the install stage: install | installFailed:<reason> | installing (runs NEXTCAL_FAKE_SETUP) | waiting | lowSpace | install:error
+    ///   over the sign-in stage: signIn | signIn:error | preparing[:<part>|again] | watching | stillWaiting | flash | done
+    ///   moveFirst (anywhere). Returns true when the fake setup must be started.
+    private func applyFakeStage(_ f: String, missing: Bool) -> Bool {
+        let parts = f.split(separator: ":", maxSplits: 1).map(String.init)
+        guard let first = parts.first, let st = WelcomeStage(rawValue: first) else { return false }
+        let detail = parts.count > 1 ? parts[1] : nil
+        let installGroup: [WelcomeStage] = [.install, .installFailed, .installing, .waiting, .lowSpace]
+        let signInGroup: [WelcomeStage] = [.signIn, .preparing, .watching, .stillWaiting, .flash, .done]
+        if st == .moveFirst { stage = .moveFirst; return false }
+        if missing, stage == .install, installGroup.contains(st) {
+            if st == .installing { return true }
+            stage = st
+            if st == .installFailed { failureReason = detail }
+            if st == .waiting { writePrivate(Data("1\n".utf8), to: Requirements.runningMarker) }   // "the script runs in Terminal": keeps waiting
+            if st == .install, detail == "error" { errorText = Strings.errorInstaller }
+            return false
+        }
+        if !missing, stage == .signIn, signInGroup.contains(st) {
+            stage = st
+            if st == .signIn, detail == "error" { errorText = Strings.errorOpen }
+            if st == .preparing { prepNote = detail == "again" ? Strings.preparingAgain : detail.flatMap(Int.init).map { Strings.preparingStep($0, of: CalendarPrep.parts) } }
+            if st == .watching { watchStarted = Date() }
+        }
+        return false
     }
 
     /// Closed windows are dropped (views, images); "Set Up Calendar Desk…" builds a fresh one.

@@ -168,7 +168,7 @@ Event links use `calendar.google.com/calendar/u/0/r/week/<year>/<month>/<day>?ei
 | `NEXTCAL_APPS_DIR` | put the Calendar app's `.app` bundle in this folder instead of `~/Applications` |
 | `NEXTCAL_FAKE_DEPS` | force the requirements check: `ready`, `missing`, or `missing:brew,clt,firefoxpwa,runtime` (any subset). No software is installed |
 | `NEXTCAL_FAKE_DEPS_FILE` | read the fake check result from this file, so a test can change it while the app runs |
-| `NEXTCAL_FAKE_WELCOME` | open the Welcome window at `install` or `installFailed:<reason>` (for example `installFailed:admin-cancelled`) with `NEXTCAL_FAKE_DEPS=missing:...`; no installer is run |
+| `NEXTCAL_FAKE_WELCOME` | open the Welcome window at one stage: with `NEXTCAL_FAKE_DEPS=missing:...` `install`, `install:error`, `installFailed:<reason>` (for example `installFailed:admin-cancelled`), `installing` (runs `NEXTCAL_FAKE_SETUP`), `waiting` or `lowSpace`; with `NEXTCAL_FAKE_DEPS=ready` `signIn`, `signIn:error`, `preparing[:<part>\|again]`, `watching`, `stillWaiting`, `flash` or `done`; `moveFirst` with either. No real installer is run |
 | `NEXTCAL_FAKE_FREE_SPACE` | `low` or `ok`: fake the free-space check of the welcome window (tests) |
 | `NEXTCAL_FAKE_SESSION` | pretend the Calendar app is signed in (tests of the welcome window) |
 | `NEXTCAL_NO_LOGIN_ITEM` | never register a scratch copy as a login item |
