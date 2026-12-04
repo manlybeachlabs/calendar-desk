@@ -222,6 +222,9 @@ if CommandLine.arguments.contains("--report-rules") { print(Scrubber.rulesJSON()
 if CommandLine.arguments.contains("--report-pow") { print(ReportTestModes.pow()); exit(0) }
 if let a = reportArgs("--report-crash-marker") { print(ReportTestModes.crashMarker(a)); exit(0) }
 if let a = reportArgs("--report-send") { print(ReportTestModes.send(a)); exit(0) }
+if let a = reportArgs("--report-payload") { print(ReportTestModes.fixture(a, text: false), terminator: ""); exit(0) }
+if let a = reportArgs("--report-text") { print(ReportTestModes.fixture(a, text: true), terminator: ""); exit(0) }
+if let a = reportArgs("--report-scrub-literals") { print(ReportTestModes.scrubLiterals(a), terminator: ""); exit(0) }
 if CommandLine.arguments.contains("--report-limits") { print(ReportTestModes.limits()); exit(0) }
 if CommandLine.arguments.contains("--setup-errors") { SetupErrorTables.lines().forEach { print($0) }; exit(0) }
 if CommandLine.arguments.contains("--prep-run") { SetupErrorTables.prepRun().forEach { print($0) }; exit(0) }   // runs the early preparation twice (no window); use with NEXTCAL_FIREFOXPWA and NEXTCAL_FAKE_SETUP_FAIL

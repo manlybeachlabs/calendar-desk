@@ -7,15 +7,15 @@ import CryptoKit
 
 enum ReportTrigger: String { case error, menu, afterCrash = "after-crash", feedback }
 
-/// What the report says about this Mac and the app (section 2, "Facts").
+/// What the report says about this Mac and the app (section 2, "Facts"), as the about.txt and the payload take it.
 struct ReportFacts {
-    var version = "0.0.0", build = "unknown", osVersion = "unknown", chip = "unknown chip", arch = "arm64"
+    var version = "0.0.0", build = "unknown", os = "macos", osVersion = "unknown", arch = "arm64"
+    var system = "macOS unknown", chip = "unknown chip"     // about.txt: "System:" and "Chip:" (chip without the arch)
     var translated: Bool? = nil
     var freeGB: Double? = nil
-    var stage = "running", step = "none"
-    var setupLine = "finished"      // about.txt: "Setup stage:"
-    var webAppTool: String? = nil   // firefoxpwa --version, nil: not installed
-    var engineVersion: String? = nil   // the Firefox runtime's version, nil: not installed
+    var setupStage = "finished"          // about.txt: "Setup stage:"
+    var webTool = "not installed"        // firefoxpwa --version
+    var engine = "not installed"         // the Firefox runtime's version
 }
 
 struct ReportIssue {
@@ -29,91 +29,89 @@ struct ReportFile {
     var ticked = true
     var bytes: Int { text.utf8.count }
     /// `removed: 2 emails, 1 name`, or `nothing to remove`, then `; <n> oldest lines left out to fit`.
-    var removedLine: String { removed.line + (omittedLines > 0 ? "; \(omittedLines) oldest line\(omittedLines == 1 ? "" : "s") left out to fit" : "") }
+    var removedLine: String { removed.line + (omittedLines > 0 ? "; \(omittedLines) oldest lines left out to fit" : "") }
 }
 
 /// What the form opens with.
 struct ReportContent {
     var trigger: ReportTrigger
     var facts: ReportFacts
+    var stage = "running", step = "none"
     var issues: [ReportIssue]
     var files: [ReportFile]
+    var literals = ScrubLiterals.none
     var isFeedback: Bool { trigger == .feedback }
 }
 
 enum ReportLimits {
-    static let maxFiles = 12, fileBytes = 262_144, bodyBytes = 1_000_000
+    static let maxFiles = 12, fileBytes = 262_144, bodyBytes = 1_000_000, appLogLines = 200
 }
 
 enum ReportBuilder {
-    // MARK: plain words and fitting to the schema
+    // MARK: fitting to the schema
 
-    /// Characters outside the allowed set become a space, runs of spaces one, trimmed, cut to the limit; empty becomes `unknown`.
-    static func fit(_ s: String, allowed: (Unicode.Scalar) -> Bool, limit: Int) -> String {
-        var out = "", lastSpace = false
-        for u in s.unicodeScalars {
-            if allowed(u) && u != " " { out.unicodeScalars.append(u); lastSpace = false }
-            else if !lastSpace { out += " "; lastSpace = true }
-        }
-        var t = out.trimmingCharacters(in: .whitespaces)
-        if t.unicodeScalars.count > limit { t = String(String.UnicodeScalarView(t.unicodeScalars.prefix(limit))).trimmingCharacters(in: .whitespaces) }
+    /// Characters outside the allowed set become `replace`, runs of spaces one, trimmed, cut to the limit; empty becomes `unknown`.
+    static func fit(_ s: String, allowed: (Unicode.Scalar) -> Bool, limit: Int, replace: String = " ") -> String {
+        var out = ""
+        for u in s.unicodeScalars { if allowed(u) { out.unicodeScalars.append(u) } else { out += replace } }
+        var collapsed = "", lastSpace = false
+        for ch in out { if ch == " " { if !lastSpace { collapsed.append(ch) }; lastSpace = true } else { collapsed.append(ch); lastSpace = false } }
+        var t = collapsed.trimmingCharacters(in: CharacterSet(charactersIn: " "))
+        if t.unicodeScalars.count > limit { t = String(String.UnicodeScalarView(t.unicodeScalars.prefix(limit))).trimmingCharacters(in: CharacterSet(charactersIn: " ")) }
         return t.isEmpty ? "unknown" : t
     }
-    static func isBuildChar(_ u: Unicode.Scalar) -> Bool { (u.isASCII && (CharacterSet.alphanumerics.contains(u) || " ._+-".unicodeScalars.contains(u))) }
-    static func isArchChar(_ u: Unicode.Scalar) -> Bool { (u.isASCII && (CharacterSet.alphanumerics.contains(u) || "_.-".unicodeScalars.contains(u))) }
-    static func isOsVersionChar(_ u: Unicode.Scalar) -> Bool { u.value >= 0x20 && u.value != 0x7F }
-    static func isPlainWord(_ u: Unicode.Scalar) -> Bool { (u.isASCII && (CharacterSet.alphanumerics.contains(u) || " _.,'()/-".unicodeScalars.contains(u))) }
-    static func fitBuild(_ s: String) -> String { fit(s, allowed: isBuildChar, limit: 40) }
-    static func fitArch(_ s: String) -> String { fit(s, allowed: isArchChar, limit: 16) }
-    static func fitOsVersion(_ s: String) -> String { fit(s, allowed: isOsVersionChar, limit: 80) }
-    static func plainWords(_ s: String) -> String { fit(s, allowed: isPlainWord, limit: 80) }
+    private static func ascii(_ u: Unicode.Scalar, _ extra: String) -> Bool { u.isASCII && (CharacterSet.alphanumerics.contains(u) || extra.unicodeScalars.contains(u)) }
+    static func fitBuild(_ s: String) -> String { fit(s, allowed: { ascii($0, " ._+-") }, limit: 40) }
+    static func fitArch(_ s: String) -> String { fit(s, allowed: { ascii($0, "_.-") }, limit: 16, replace: "") }
+    static func fitOsVersion(_ s: String) -> String { fit(s, allowed: { $0.value >= 0x20 && $0.value != 0x7F }, limit: 80) }
 
     // MARK: about.txt
 
-    static func aboutText(_ f: ReportFacts, system: String = "macOS") -> String {
-        let translated = f.translated == nil ? "unknown" : (f.translated! ? "yes (Rosetta)" : "no")
+    static func aboutText(_ f: ReportFacts) -> String {
+        let translated = f.translated == nil ? "unknown" : (f.translated! ? (f.os == "windows" ? "yes (x64 emulation on Arm)" : "yes (Rosetta)") : "no")
         let free = f.freeGB.map { String(format: "%.1f GB", $0) } ?? "unknown"
-        return ["App: Calendar Desk \(f.version) (build \(f.build))", "System: \(system) \(f.osVersion)", "Chip: \(f.chip) (\(f.arch))",
-                "Runs translated: \(translated)", "Free disk space: \(free)", "Setup stage: \(f.setupLine)",
-                "Web app tool: \(f.webAppTool ?? "not installed")", "Browser engine: \(f.engineVersion ?? "not installed")"].joined(separator: "\n") + "\n"
+        return "App: Calendar Desk \(f.version) (build \(f.build))\nSystem: \(f.system)\nChip: \(f.chip) (\(f.arch))\nRuns translated: \(translated)\n"
+            + "Free disk space: \(free)\nSetup stage: \(f.setupStage)\nWeb app tool: \(f.webTool)\nBrowser engine: \(f.engine)\n"
     }
 
     // MARK: lines and limits
 
-    /// The text as lines (a final line break is not a line of its own).
-    static func lines(_ text: String) -> [Substring] {
-        var l = text.split(separator: "\n", omittingEmptySubsequences: false)
-        if l.last == "" { l.removeLast() }
-        return l
+    /// Lines with their line break kept (a last line without one stays as it is). Only `\n` separates lines.
+    static func splitLines(_ text: String) -> [String] {
+        var out: [String] = [], cur = ""
+        for ch in text.unicodeScalars { cur.unicodeScalars.append(ch); if ch == "\n" { out.append(cur); cur = "" } }
+        if !cur.isEmpty { out.append(cur) }
+        return out
     }
-    static func joined(_ lines: [Substring], trailingNewline: Bool) -> String { lines.joined(separator: "\n") + (trailingNewline && !lines.isEmpty ? "\n" : "") }
 
-    /// Cut to at most `limit` bytes of UTF-8 at a character boundary.
-    static func cutBytes(_ s: Substring, _ limit: Int) -> String {
-        if s.utf8.count <= limit { return String(s) }
+    /// Cut to at most `limit` bytes of UTF-8; a character split at the end is dropped.
+    static func cutBytes(_ s: String, _ limit: Int) -> String {
+        if s.utf8.count <= limit { return s }
         var out = String.UnicodeScalarView(), n = 0
         for u in s.unicodeScalars { let c = String(u).utf8.count; if n + c > limit { break }; out.append(u); n += c }
         return String(out)
     }
 
-    /// A text over `limit` bytes loses its oldest lines first; one line over the limit is cut. Returns the text and the lines left out.
-    static func trimOldest(_ text: String, limit: Int) -> (text: String, omitted: Int) {
+    /// At most `limit` bytes: the oldest lines go first; one line over the limit is cut. Returns the text and the lines left out.
+    static func limitFile(_ text: String, limit: Int = ReportLimits.fileBytes) -> (text: String, omitted: Int) {
         if text.utf8.count <= limit { return (text, 0) }
-        let trailing = text.hasSuffix("\n")
-        var l = lines(text), omitted = 0
-        var size = l.reduce(0) { $0 + $1.utf8.count + 1 }
-        while l.count > 1, size > limit { size -= l[0].utf8.count + 1; l.removeFirst(); omitted += 1 }
-        if size > limit, let only = l.first { return (cutBytes(only, limit - (trailing ? 1 : 0)) + (trailing ? "\n" : ""), omitted) }
-        return (joined(l, trailingNewline: trailing), omitted)
+        let l = splitLines(text)
+        var size = text.utf8.count, i = 0
+        while size > limit, l.count - i > 1 { size -= l[i].utf8.count; i += 1 }
+        return (cutBytes(l[i...].joined(), limit), i)
     }
 
-    /// Each file within its limit (oldest lines first).
-    static func fitFiles(_ files: [ReportFile]) -> [ReportFile] {
-        files.map { f in
-            var g = f
-            let r = trimOldest(f.text, limit: ReportLimits.fileBytes)
-            g.text = r.text; g.omittedLines += r.omitted
-            return g
+    // MARK: building the files
+
+    /// about.txt, setup.log and app.log (the last 200 lines), each scrubbed once and within its limit.
+    static func makeFiles(about: String, setupLog: String?, appLog: String?, ticked: [String]?, literals: ScrubLiterals) -> [ReportFile] {
+        var raw: [(String, String, String)] = [("about.txt", "diagnostic", about)]
+        if let s = setupLog { raw.append(("setup.log", "setup", s)) }
+        if let a = appLog { raw.append(("app.log", "app-log", splitLines(a).suffix(ReportLimits.appLogLines).joined())) }
+        return raw.map { name, kind, text in
+            let s = Scrubber.scrub(text, literals)
+            let l = limitFile(s.text)
+            return ReportFile(name: name, kind: kind, text: l.text, removed: s.removed, omittedLines: l.omitted, ticked: ticked.map { $0.contains(name) } ?? true)
         }
     }
 
@@ -122,11 +120,12 @@ enum ReportBuilder {
     struct Inputs {
         var trigger: ReportTrigger
         var facts: ReportFacts
+        var stage = "running"
         var failure: (step: String, command: String, status: Int?)? = nil   // a setup step failed in this run: its id (profile, site, …)
         var failureLine: String? = nil      // the step's error line (step 1 table)
         var crashFound = false
         var setupLog: String? = nil
-        var appLog: String? = nil           // the last 200 lines of the log file
+        var appLog: String? = nil
         var literals = ScrubLiterals.none
     }
 
@@ -136,71 +135,67 @@ enum ReportBuilder {
         var f = i.facts
         let feedback = i.trigger == .feedback
         let failedStepID = i.failure?.step ?? (i.trigger == .error ? "unknown" : nil)
-        // stage and step: plain words
-        if feedback { f.stage = ""; f.step = "" }
-        else {
-            f.stage = i.trigger == .error ? "setup" : f.stage
-            f.step = failedStepID.map { stepNames[$0] ?? "unknown step" } ?? "none"
+        var stage = "", step = ""
+        if !feedback {
+            stage = i.trigger == .error ? "setup" : i.stage
+            step = failedStepID.map { stepNames[$0] ?? "unknown step" } ?? "none"
         }
-        f.setupLine = i.failureLine ?? f.setupLine
-        f.build = fitBuild(f.build); f.osVersion = fitOsVersion(f.osVersion); f.arch = fitArch(f.arch)
+        f.setupStage = i.failureLine ?? f.setupStage
         var issues: [ReportIssue] = []
         if !feedback {
             if let id = failedStepID {
-                var detail: String? = nil
-                if let c = i.failure {
-                    let d = "command: \(c.command), exit status \(c.status.map(String.init) ?? "none")"
-                    detail = Scrubber.scrub(d, i.literals).text
-                }
-                issues.append(ReportIssue(code: "setup.\(id.replacingOccurrences(of: "-", with: "-"))_failed", title: i.failureLine ?? Strings.errorOpen, detail: detail))
+                let detail = i.failure.map { "command: \($0.command), exit status \($0.status.map(String.init) ?? "none")" }
+                issues.append(ReportIssue(code: "setup.\(id)_failed", title: i.failureLine ?? Strings.errorOpen, detail: detail))
             }
             if i.crashFound { issues.append(ReportIssue(code: "app.quit_unexpectedly", title: "Calendar Desk quit unexpectedly last time.")) }
             if f.translated == true { issues.append(ReportIssue(code: "system.translated", title: "Calendar Desk runs translated (Rosetta).")) }
             if let g = f.freeGB, g < 5 { issues.append(ReportIssue(code: "disk.low", title: String(format: "Only %.1f GB of disk space is free.", g))) }
-            if f.webAppTool == nil || f.engineVersion == nil { issues.append(ReportIssue(code: "engine.missing", title: "The browser engine is not installed.")) }
+            if f.webTool == "not installed" || f.engine == "not installed" { issues.append(ReportIssue(code: "engine.missing", title: "The browser engine is not installed.")) }
         }
-        var files: [ReportFile] = []
-        func add(_ name: String, _ kind: String, _ raw: String?, tick: Bool) {
-            guard let raw else { return }
-            let s = Scrubber.scrub(raw, i.literals)
-            files.append(ReportFile(name: name, kind: kind, text: s.text, removed: s.removed, ticked: tick))
-        }
-        add("about.txt", "diagnostic", aboutText(f), tick: true)
-        add("setup.log", "setup", i.setupLog, tick: !feedback)
-        add("app.log", "app-log", i.appLog, tick: !feedback)
-        return ReportContent(trigger: i.trigger, facts: f, issues: issues, files: fitFiles(files))
+        let ticked: [String]? = feedback ? ["about.txt"] : nil
+        var c = ReportContent(trigger: i.trigger, facts: f, stage: stage, step: step, issues: issues, files: [], literals: i.literals)
+        c.files = makeFiles(about: aboutText(f), setupLog: i.setupLog, appLog: i.appLog, ticked: ticked, literals: i.literals)
+        c.files = fitBody(c, Answers(issues: issues.map { $0.answer }, ticked: c.files.map { $0.ticked }))
+        return c
     }
 
     // MARK: sizes
 
-    /// `812 bytes`, `12 KB`, `1.2 MB`: KB = 1024 bytes, whole KB under 100 KB (then also whole KB below 1 MB), one decimal for MB.
+    /// `812 bytes`, `12 KB`, `1.2 MB`: 1 KB = 1024 bytes; under 1024 bytes in bytes, then whole KB, from 1 MB on one decimal.
     static func sizeText(_ n: Int) -> String {
-        if n < 1024 { return "\(n) byte" + (n == 1 ? "" : "s") }
-        if n < 1024 * 1024 { return "\(Int((Double(n) / 1024).rounded())) KB" }
-        return String(format: "%.1f MB", Double(n) / 1_048_576)
+        if n < 1024 { return "\(n) bytes" }
+        let kb = (n + 512) / 1024
+        if kb < 1024 { return "\(kb) KB" }
+        return String(format: "%.1f MB", Double((n * 10 + 524_288) / 1_048_576) / 10)
     }
 
-    // MARK: the report text (Copy, Open GitHub Issue…)
+    // MARK: rows and the report text (Copy, Open GitHub Issue…)
 
-    static func reportText(_ c: ReportContent, note: String) -> String {
-        var out = [c.isFeedback ? "Calendar Desk feedback" : "Calendar Desk problem report"]
-        let about = c.files.first { $0.name == "about.txt" }?.text ?? aboutText(c.facts)
-        out += lines(about).map(String.init)
-        out.append("")
+    /// `[x] about.txt | 295 bytes | nothing to remove`, one row per file.
+    static func rowsText(_ files: [ReportFile]) -> String {
+        files.map { "[\($0.ticked ? "x" : " ")] \($0.name) | \(sizeText($0.bytes)) | \($0.removedLine)\n" }.joined()
+    }
+
+    static func answerWord(_ a: Bool?) -> String { a == nil ? "Not sure" : (a! ? "Yes" : "No") }
+    private static let spaceTabNewline = CharacterSet(charactersIn: " \t\n")
+    /// The note: cleaned as in section 1.0, trimmed of spaces, tabs and line breaks at both ends (not scrubbed).
+    static func cleanNote(_ note: String) -> String { String(String.UnicodeScalarView(Scrubber.clean(note).trimmingCharacters(in: spaceTabNewline).unicodeScalars.prefix(4000))) }
+
+    static func reportText(_ c: ReportContent, note: String, files: [ReportFile]? = nil) -> String {
+        let files = files ?? c.files
+        let about = files.first { $0.name == "about.txt" }?.text ?? aboutText(c.facts)
+        var out = "Calendar Desk " + (c.isFeedback ? "feedback" : "problem report") + "\n" + about
         if !c.isFeedback {
-            out.append("What we noticed:")
-            if c.issues.isEmpty { out.append("- Nothing unusual found.") }
-            for i in c.issues { out.append("- \(i.title) — \(i.answer == nil ? "Not sure" : (i.answer! ? "Yes" : "No"))") }
-            out.append("")
+            out += "\nWhat we noticed:\n"
+            out += c.issues.isEmpty ? "- Nothing unusual found.\n" : c.issues.map { "- \($0.title) — \(answerWord($0.answer))\n" }.joined()
         }
-        let n = note.trimmingCharacters(in: .whitespacesAndNewlines)
-        out.append(c.isFeedback ? "Your message:" : "What happened:")
-        out.append(n.isEmpty ? "(no note)" : Scrubber.clean(n))
-        for f in c.files where f.ticked {
-            out.append(""); out.append("=== \(f.name) (\(f.removedLine)) ===")
-            out.append(f.text.hasSuffix("\n") ? String(f.text.dropLast()) : f.text)
+        let n = cleanNote(note)
+        out += "\nWhat happened:\n" + (n.isEmpty ? "(no note)" : n) + "\n"
+        for f in files where f.ticked {
+            out += "\n=== \(f.name) (\(f.removedLine)) ===\n"
+            if !f.text.isEmpty { out += f.text.hasSuffix("\n") ? f.text : f.text + "\n" }
         }
-        return out.joined(separator: "\n") + "\n"
+        return out
     }
 
     // MARK: GitHub addresses
@@ -211,45 +206,50 @@ enum ReportBuilder {
     private static func cap(_ s: String, _ n: Int = 120) -> String {
         let u = Array(s.unicodeScalars); return u.count <= n ? s : String(String.UnicodeScalarView(u[0..<(n - 1)])) + "…"
     }
+    private static func aboutLines(_ files: [ReportFile]) -> [String] {
+        (files.first { $0.name == "about.txt" }?.text ?? "").split(separator: "\n", omittingEmptySubsequences: false).map(String.init)
+    }
 
-    /// The problem issue address: title and the short facts, never the log lines; over 1900 characters it drops the facts.
-    static func issueURL(_ c: ReportContent) -> String {
-        let f = c.facts
-        let title = cap(f.setupLine.isEmpty ? "Problem report" : "Problem: " + f.setupLine)
+    /// The problem issue address (step 1 rules): the title, the first six lines of about.txt, never the log; over 1900 characters it drops the facts.
+    static func issueURL(_ files: [ReportFile]) -> String {
+        let about = aboutLines(files)
+        let facts = Array(about.prefix(6))
+        let stage = about.count > 5 ? String(about[5].dropFirst("Setup stage: ".count)) : ""
+        let title = cap(stage.isEmpty ? "Problem report" : "Problem: " + stage)
         let head = "**What happened?**\n(Describe what you did and what you saw.)\n\n"
         let tail = "\nThe full report is on your clipboard: paste it below.\n\n"
-        let facts = ["App: Calendar Desk \(f.version) (build \(f.build))", "System: macOS \(f.osVersion)", "Chip: \(f.chip) (\(f.arch))",
-                     "Runs translated: " + (f.translated == nil ? "unknown" : (f.translated! ? "yes (Rosetta)" : "no")),
-                     "Free disk space: " + (f.freeGB.map { String(format: "%.1f GB", $0) } ?? "unknown"), "Setup stage: " + f.setupLine].map { cap($0) }
-        let body = head + "**Details**\n" + facts.joined(separator: "\n") + "\n" + tail
+        let body = head + "**Details**\n" + facts.map { cap($0) }.joined(separator: "\n") + "\n" + tail
         let u = issueBase + "?title=" + enc(title) + "&body=" + enc(body)
         if u.count > 1900 { return issueBase + "?title=" + enc(title) + "&body=" + enc(head + String(tail.drop(while: { $0 == "\n" }))) }
         return u
     }
 
-    /// The feedback address (section 6).
-    static func feedbackURL(version: String, build: String, osVersion: String) -> String {
-        let body = "**Your feedback**\n\n\n**Details**\nApp: Calendar Desk \(version) (build \(build))\nSystem: macOS \(osVersion)\n"
-        return issueBase + "?labels=feedback&title=Feedback%3A%20&body=" + enc(body)
+    /// The feedback address (section 6): the first two lines of about.txt.
+    static func feedbackURL(_ files: [ReportFile]) -> String {
+        let about = aboutLines(files)
+        let body = "**Your feedback**\n\n\n**Details**\n" + (about.count > 1 ? about[0] + "\n" + about[1] + "\n" : "")
+        return issueBase + "?labels=feedback&title=" + enc("Feedback: ") + "&body=" + enc(body)
     }
 
     // MARK: the payload
 
     enum JSON {
-        case null, bool(Bool), int(Int), double(Double, digits: Int), string(String), array([JSON]), object([(String, JSON)])
+        case null, bool(Bool), int(Int), double(Double), string(String), array([JSON]), object([(String, JSON)])
         func render(_ out: inout String) {
             switch self {
             case .null: out += "null"
             case .bool(let b): out += b ? "true" : "false"
             case .int(let n): out += String(n)
-            case .double(let d, let digits): out += String(format: "%.\(digits)f", d)
+            case .double(let d): out += d == d.rounded() ? String(format: "%.1f", d) : "\(d)"
             case .string(let s): JSON.escape(s, &out)
             case .array(let a): out += "["; for (i, v) in a.enumerated() { if i > 0 { out += "," }; v.render(&out) }; out += "]"
             case .object(let o): out += "{"; for (i, kv) in o.enumerated() { if i > 0 { out += "," }; JSON.escape(kv.0, &out); out += ":"; kv.1.render(&out) }; out += "}"
             }
         }
         static func escape(_ s: String, _ out: inout String) {
-            out += "\""
+            out += "\""; escapedBody(s, &out); out += "\""
+        }
+        static func escapedBody(_ s: String, _ out: inout String) {
             for u in s.unicodeScalars {
                 switch u {
                 case "\"": out += "\\\""
@@ -260,37 +260,38 @@ enum ReportBuilder {
                     if u.value < 0x20 { out += String(format: "\\u%04x", u.value) } else { out.unicodeScalars.append(u) }
                 }
             }
-            out += "\""
         }
+        /// Bytes of the string inside a JSON string, without the quotes.
+        static func escapedLength(_ s: String) -> Int { var o = ""; escapedBody(s, &o); return o.utf8.count }
         var text: String { var s = ""; render(&s); return s }
     }
 
     struct Answers {
-        var issues: [Bool?]              // one per issue, in order
+        var issues: [Bool?] = []         // one per issue, in order
         var note = "", email = ""
-        var ticked: [Bool]               // one per file
-        var challenge = "", nonce = ""
+        var ticked: [Bool] = []          // one per file
+        var challenge = "v1.0.0000000000000." + String(repeating: "0", count: 32) + "." + String(repeating: "0", count: 64), nonce = "0"
     }
 
     static func payloadValue(_ c: ReportContent, _ a: Answers, files: [ReportFile]) -> JSON {
         let f = c.facts
         var top: [(String, JSON)] = [
-            ("app", .string("calendar-desk")), ("version", .string(f.version)), ("build", .string(f.build)), ("os", .string("macos")),
-            ("os_version", .string(f.osVersion)), ("arch", .string(f.arch)),
+            ("app", .string("calendar-desk")), ("version", .string(f.version)), ("build", .string(fitBuild(f.build))), ("os", .string(f.os)),
+            ("os_version", .string(fitOsVersion(f.osVersion))), ("arch", .string(fitArch(f.arch))),
             ("translated", f.translated.map { .bool($0) } ?? .null),
-            ("free_gb", f.freeGB.map { .double($0, digits: 1) } ?? .null),
+            ("free_gb", f.freeGB.map { .double($0) } ?? .null),
             ("trigger", .string(c.trigger.rawValue)),
         ]
-        if !c.isFeedback { top += [("stage", .string(plainWords(f.stage))), ("step", .string(plainWords(f.step)))] }
+        if !c.isFeedback { top += [("stage", .string(c.stage)), ("step", .string(c.step))] }
         top.append(("issues", .array(c.issues.enumerated().map { (n, i) in
             var o: [(String, JSON)] = [("code", .string(i.code)), ("title", .string(i.title))]
-            if let d = i.detail { o.append(("detail", .string(d))) }
+            if let d = i.detail, !d.isEmpty { o.append(("detail", .string(String(String.UnicodeScalarView(Scrubber.scrub(d, c.literals).text.unicodeScalars.prefix(2000)))))) }
             let ans = n < a.issues.count ? a.issues[n] : i.answer
             o.append(("confirmed", ans.map { .bool($0) } ?? .null))
             return .object(o)
         })))
         var user: [(String, JSON)] = [("message", .string(cleanNote(a.note)))]
-        let e = a.email.trimmingCharacters(in: .whitespacesAndNewlines)
+        let e = a.email.trimmingCharacters(in: spaceTabNewline)
         if !e.isEmpty { user.append(("email", .string(e))) }
         top.append(("user", .object(user)))
         top.append(("files", .array(files.map { f in
@@ -302,26 +303,49 @@ enum ReportBuilder {
         return .object(top)
     }
 
-    /// The note trimmed of spaces at both ends, cleaned as in section 1.0 (not scrubbed).
-    static func cleanNote(_ note: String) -> String { Scrubber.clean(note).trimmingCharacters(in: .whitespacesAndNewlines) }
+    private static func ticked(_ c: ReportContent, _ a: Answers, _ files: [ReportFile]) -> [ReportFile] {
+        files.enumerated().filter { $0.offset < a.ticked.count ? a.ticked[$0.offset] : $0.element.ticked }.map { $0.element }
+    }
+    static func bodyText(_ c: ReportContent, _ a: Answers, _ files: [ReportFile]) -> String {
+        payloadValue(c, a, files: ticked(c, a, files)).text
+    }
 
-    /// The ticked files, within the body limit: when the body is still too big, the largest log file loses more of its oldest lines.
-    static func payload(_ c: ReportContent, _ a: Answers) -> (json: String, files: [ReportFile]) {
-        var files = zip(c.files, a.ticked).filter { $0.1 }.map { $0.0 }
-        files = Array(files.prefix(ReportLimits.maxFiles))
-        var json = payloadValue(c, a, files: files).text
-        var guardCount = 0
-        while json.utf8.count > ReportLimits.bodyBytes, guardCount < 200 {
-            guardCount += 1
-            let logs = files.indices.filter { files[$0].kind != "diagnostic" }
-            guard let big = logs.max(by: { files[$0].bytes < files[$1].bytes }) else { break }
-            let excess = json.utf8.count - ReportLimits.bodyBytes
-            let r = trimOldest(files[big].text, limit: max(0, files[big].bytes - excess - 1024))
-            if r.omitted == 0 && r.text == files[big].text { break }
-            files[big].text = r.text; files[big].omittedLines += r.omitted
-            json = payloadValue(c, a, files: files).text
+    /// The whole body at most 1 000 000 bytes: while it is too big, the ticked log file (setup or app-log) with the most text
+    /// (ties: the earlier) loses its oldest line; a last line is cut. Returns all the files (as the rows show them).
+    static func fitBody(_ c: ReportContent, _ a: Answers) -> [ReportFile] {
+        var files = c.files
+        for n in files.indices where n < a.ticked.count { files[n].ticked = a.ticked[n] }
+        var a = a; a.ticked = files.map { $0.ticked }
+        var size = bodyText(c, a, files).utf8.count
+        // per file being trimmed: its lines, the first one still in, and its bytes; the text is joined once at the end
+        var work: [Int: (l: [String], from: Int, bytes: Int)] = [:]
+        func flush(_ n: Int) { if let e = work[n] { files[n].text = e.l[e.from...].joined() } }
+        while size > ReportLimits.bodyBytes {
+            let cands = files.indices.filter { files[$0].ticked && (files[$0].kind == "setup" || files[$0].kind == "app-log") && (work[$0]?.bytes ?? files[$0].bytes) > 0 }
+            guard let n = cands.max(by: { ((work[$0]?.bytes ?? files[$0].bytes), -$0) < ((work[$1]?.bytes ?? files[$1].bytes), -$1) }) else { break }
+            var e = work[n] ?? (splitLines(files[n].text), 0, files[n].bytes)
+            if e.l.count - e.from <= 1 {   // one line left: cut it
+                flush(n)
+                let cut = cutBytes(files[n].text, max(0, e.bytes - (size - ReportLimits.bodyBytes)))
+                files[n].text = cut
+                work[n] = (cut.isEmpty ? [] : [cut], 0, cut.utf8.count)
+                size = bodyText(c, a, files).utf8.count
+                continue
+            }
+            let gone = e.l[e.from]
+            e.from += 1; e.bytes -= gone.utf8.count
+            files[n].omittedLines += 1
+            work[n] = e
+            size -= JSON.escapedLength(gone)
         }
-        return (json, files)
+        for n in work.keys { flush(n) }
+        return files
+    }
+
+    static func payload(_ c: ReportContent, _ a: Answers) -> (json: String, files: [ReportFile]) {
+        let files = fitBody(c, a)
+        var b = a; b.ticked = files.map { $0.ticked }
+        return (bodyText(c, b, files), files)
     }
 
     // MARK: proof of work

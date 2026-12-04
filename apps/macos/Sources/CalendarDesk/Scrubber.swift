@@ -111,10 +111,12 @@ enum Scrubber {
         if n == 0 { return (text, 0) }
         return (re.stringByReplacingMatches(in: text, range: range, withTemplate: template), n)
     }
+    /// The words inside a replacement: a literal equal to one of them is skipped (it would rewrite the placeholders).
+    static let placeholderWords: Set<String> = ["email", "name", "user", "host", "title", "token", "ip", "mac", "removed", "temp", "disk", "meeting", "link", "private", "key"]
     private static func literal(_ text: String, _ value: String, _ replacement: String, wholeWord: Bool = false) -> (String, Int) {
-        guard value.unicodeScalars.count >= 3 else { return (text, 0) }
+        guard value.unicodeScalars.count >= 3, !placeholderWords.contains(value.lowercased()) else { return (text, 0) }
         let escaped = NSRegularExpression.escapedPattern(for: value)
-        let pattern = wholeWord ? "(?<![\\p{L}\\p{N}_])" + escaped + "(?![\\p{L}\\p{N}_])" : escaped
+        let pattern = wholeWord ? "(?<!\\w)" + escaped + "(?!\\w)" : escaped
         guard let re = try? NSRegularExpression(pattern: pattern, options: [.caseInsensitive]) else { return (text, 0) }
         return replaceAll(re, in: text, template: NSRegularExpression.escapedTemplate(for: replacement))
     }
@@ -132,14 +134,14 @@ enum Scrubber {
     static func scrub(_ input: String, _ lit: ScrubLiterals = .none) -> (text: String, removed: Removed) {
         var text = clean(input)
         var removed = Removed()
-        for t in lit.titles { let r = literal(text, t, "[title]"); text = r.0; removed.titles += r.1 }
-        let n = literal(text, lit.fullName, "[name]"); text = n.0; removed.names += n.1
-        for h in hostForms(lit.computerName) { let r = literal(text, h, "[host]"); text = r.0; removed.names += r.1 }
-        let u = literal(text, lit.account, "[user]", wholeWord: true); text = u.0; removed.names += u.1
         for (rule, re) in compiled {
             let r = replaceAll(re, in: text, template: rule.replacement)
             text = r.0; removed[rule.category.rawValue] += r.1
         }
+        for t in lit.titles { let r = literal(text, t, "[title]"); text = r.0; removed.titles += r.1 }
+        let n = literal(text, lit.fullName, "[name]"); text = n.0; removed.names += n.1
+        for h in hostForms(lit.computerName) { let r = literal(text, h, "[host]"); text = r.0; removed.names += r.1 }
+        let u = literal(text, lit.account, "[user]", wholeWord: true); text = u.0; removed.names += u.1
         return (text, removed)
     }
 

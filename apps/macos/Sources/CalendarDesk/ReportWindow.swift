@@ -309,16 +309,17 @@ final class ReportWindow: NSObject, NSWindowDelegate, NSTextViewDelegate {
     }
 
     private func answers() -> ReportBuilder.Answers {
-        ReportBuilder.Answers(issues: content.issues.map { $0.answer }, note: noteText, email: emailField.stringValue, ticked: content.files.map { $0.ticked })
+        var a = ReportBuilder.Answers(); a.issues = content.issues.map { $0.answer }; a.note = noteText; a.email = emailField.stringValue
+        a.ticked = content.files.map { $0.ticked }; return a
     }
 
     // MARK: buttons
 
-    @objc private func copyReport() { ReportClipboard.copy(ReportBuilder.reportText(content, note: noteText)); say(Strings.reportCopied) }
+    @objc private func copyReport() { ReportClipboard.copy(ReportBuilder.reportText(content, note: noteText, files: content.files)); say(Strings.reportCopied) }
     @objc private func copyID() { if let id = sentID { ReportClipboard.copy(id); say(Strings.reportCopied + ". " + Strings.reportSent(id)) } }
     @objc private func openIssue() {
-        ReportClipboard.copy(ReportBuilder.reportText(content, note: noteText))
-        ReportClipboard.open(feedback ? ReportBuilder.feedbackURL(version: content.facts.version, build: content.facts.build, osVersion: content.facts.osVersion) : ReportBuilder.issueURL(content))
+        ReportClipboard.copy(ReportBuilder.reportText(content, note: noteText, files: content.files))
+        ReportClipboard.open(feedback ? ReportBuilder.feedbackURL(content.files) : ReportBuilder.issueURL(content.files))
         say(Strings.reportCopied)
     }
 
@@ -366,8 +367,9 @@ enum ReportFlow {
         NSApp.activate(ignoringOtherApps: true)
         switch a.runModal() {
         case .alertFirstButtonReturn:
-            ReportClipboard.open(ReportBuilder.feedbackURL(version: ProblemReport.version, build: ReportBuilder.fitBuild(ProblemReport.infoValue("CFBundleVersion") ?? "unknown"),
-                                                           osVersion: ReportBuilder.fitOsVersion(ProblemReport.osVersion())))
+            var f = ReportFacts(); f.version = ProblemReport.version; f.build = ProblemReport.infoValue("CFBundleVersion") ?? "unknown"
+            f.system = "macOS " + ProblemReport.osVersion()
+            ReportClipboard.open(ReportBuilder.feedbackURL([ReportFile(name: "about.txt", kind: "diagnostic", text: ReportBuilder.aboutText(f), removed: Removed())]))
         case .alertSecondButtonReturn: feedbackForm()
         default: break
         }

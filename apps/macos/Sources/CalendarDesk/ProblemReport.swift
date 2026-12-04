@@ -116,11 +116,11 @@ enum ProblemReport {
     static func collect(trigger: ReportTrigger, literals: ScrubLiterals) -> ReportContent {
         var f = ReportFacts()
         f.version = version; f.build = infoValue("CFBundleVersion") ?? "unknown"
-        f.osVersion = osVersion(); f.chip = chip(); f.arch = machine()
+        f.osVersion = osVersion(); f.system = "macOS " + f.osVersion; f.chip = chip(); f.arch = machine()
         f.translated = NativeArch.isTranslated; f.freeGB = freeGB()
-        f.stage = stageWord(); f.setupLine = setupLine()
-        f.webAppTool = webAppToolVersion(); f.engineVersion = engineVersion()
-        var i = ReportBuilder.Inputs(trigger: trigger, facts: f)
+        f.setupStage = setupLine()
+        f.webTool = webAppToolVersion() ?? "not installed"; f.engine = engineVersion().map { "Firefox " + $0 } ?? "not installed"
+        var i = ReportBuilder.Inputs(trigger: trigger, facts: f, stage: stageWord())
         if let fail = lastSetupFailure {
             i.failure = (fail.step.rawValue, fail.command, fail.status.map(Int.init)); i.failureLine = fail.step.errorLine
         } else if trigger == .error { i.failureLine = Strings.errorOpen }
