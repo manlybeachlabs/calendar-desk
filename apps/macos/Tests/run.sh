@@ -733,6 +733,7 @@ rem_one_alert() {   # CASE-REM-60: meetings that start in the same minute are on
   echo "== Snooze on the card: no notice and no menu bar signal during the minute, both come back with the card"; rem $ALL "settings cover=on; 10:00:00; full snooze@10:00:05; 10:00:30; 10:01:05; key esc@1.0; 10:01:30"
   echo "== the other way: Dismiss of one row in the early notice ends only that meeting; the card at 10:00 holds the other one"; rem $ALL "settings cover=on; 09:58:00; notice dismiss 1@09:58:30; 09:59:30; 10:00:00; full dismiss@10:00:05; 10:00:06"
   echo "== five at 14:00: the card shows three and +2; Dismiss All ends all five, none waits in the notice"; rem reminders-many.ics "settings cover=on; 14:00:00; full dismiss@14:00:05; 14:00:06"
+  echo "== five at 14:00 and F at 14:01: the 14:00 card never takes F; Snooze of 14:00 shows F's own card; after Dismiss All of 14:00, F's card (with its Snooze) is still due"; rem reminders-many-next.ics "settings cover=on; 14:00:00; full snooze@14:00:05; 14:01:00; 14:01:05; key esc@1.0; 14:01:06; key esc@1.0; 14:01:10"
 }
 rem_one_alert_accounts() {   # the same with the two meetings in two accounts (Work and Personal)
   local h; h=$(mktemp -d "$SCRATCH/rem.XXXXXX")
