@@ -183,8 +183,24 @@ enum Requirements {
         for u in [stepMarker, failedMarker, startedMarker] { try? FileManager.default.removeItem(at: u) }
     }
 
-    /// Downloads of the setup (the Firefox engine, Homebrew's installer package): the user's Caches folder.
-    static var cacheDir: URL { FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Library/Caches/CalendarDesk") }
+    /// An isolated copy (NEXTCAL_HOME points at a scratch folder: tests, evidence pictures): its downloads stay in that folder and
+    /// it never opens the setup script in Terminal (Terminal's shell has the real home folder and caches).
+    static var isolated: Bool { ProcessInfo.processInfo.environment["NEXTCAL_HOME"] != nil }
+
+    /// Downloads of the setup (the Firefox engine, Homebrew's installer package): the user's Caches folder; an isolated copy's own folder.
+    static var cacheDir: URL {
+        isolated ? Config.dir.appendingPathComponent("Caches", isDirectory: true)
+                 : FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Library/Caches/CalendarDesk")
+    }
+
+    /// How Install goes. Pure. With NEXTCAL_FAKE_SETUP_FAIL set it fails at its start with that step's made-up failure and runs
+    /// nothing; an isolated copy never uses Terminal.
+    enum InstallRoute: Equatable { case fakeFailure(SetupStep), window, terminal, refusedTerminal }
+    static func installRoute(fake: SetupStep?, isolated: Bool, terminal: Bool) -> InstallRoute {
+        if let f = fake { return .fakeFailure(f) }
+        if terminal { return isolated ? .refusedTerminal : .terminal }
+        return .window
+    }
 
     static func shellQuote(_ s: String) -> String { "'" + s.replacingOccurrences(of: "'", with: "'\\''") + "'" }
 
@@ -231,7 +247,7 @@ enum Requirements {
         export PATH="$PATH:/opt/homebrew/bin:/usr/local/bin"
         export HOMEBREW_DOWNLOAD_CONCURRENCY=auto HOMEBREW_CURL_RETRIES=5 HOMEBREW_NO_ENV_HINTS=1 HOMEBREW_NO_ASK=1 HOMEBREW_NO_COLOR=1
 
-        CACHE="$HOME/Library/Caches/CalendarDesk"
+        CACHE=\#(shellQuote(cacheDir.path))
         DMG="$CACHE/firefox.dmg"
         PART="$DMG.part"
         PARTURL="$PART.url"

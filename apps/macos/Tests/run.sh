@@ -911,6 +911,9 @@ check rem-19-preview-pictures       rem_preview
 # step's test hook shows its own line.
 check report-filter         "$BIN" --report-scrub-literals "$FIXTURES/report-log.txt" --text-only
 check setup-errors          "$BIN" --setup-errors
+# Install with NEXTCAL_FAKE_SETUP_FAIL fails at its start and runs nothing; an isolated copy (NEXTCAL_HOME) keeps its downloads in its own
+# folder and never opens the setup script in Terminal (whose shell has the real home folder and caches)
+check install-route         "$BIN" --install-route-check
 # A guard per step: NEXTCAL_FAKE_SETUP_FAIL=<id> makes that step fail at its start. The early preparation runs twice (Sign In's retry
 # is the second run) with a fake firefoxpwa and scratch folders: no window, no engine; each run must show the step's own line, the log
 # line has the step id and no private detail, and the fake firefoxpwa never gets a command from the step that failed or after it.

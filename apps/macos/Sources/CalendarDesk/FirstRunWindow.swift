@@ -539,7 +539,21 @@ final class FirstRunWindow: NSObject, NSWindowDelegate {
         }
     }
 
+    /// The test hook and isolated copies (see `Requirements.installRoute`): true when Install must not run the script.
+    private func installStopped(terminal: Bool) -> Bool {
+        switch Requirements.installRoute(fake: SetupStep.fake, isolated: Requirements.isolated, terminal: terminal) {
+        case .fakeFailure(let step):
+            SetupStepFailure.fake(step).record()
+            failureReason = step.errorLine; stage = .installFailed; render(); return true
+        case .refusedTerminal:
+            logDetail("setup: an isolated copy (NEXTCAL_HOME) does not open the setup script in Terminal")
+            fail(Strings.errorInstaller); return true
+        case .window, .terminal: return false
+        }
+    }
+
     private func installInWindow() {
+        if installStopped(terminal: false) { return }
         Requirements.clearMarkers()   // started, step and failed markers, before the script can create it again
         guard Requirements.writeInstaller() else { fail(Strings.errorInstaller); return }
         writePrivate(Data("1\n".utf8), to: FirstRun.installRequestedFlag)
@@ -567,6 +581,7 @@ final class FirstRunWindow: NSObject, NSWindowDelegate {
     }
 
     private func installInTerminal() {
+        if installStopped(terminal: true) { return }
         Requirements.clearMarkers()   // started, step and failed markers, before the script can create it again
         guard Requirements.writeAndOpenInstaller() else { fail(Strings.errorInstaller); return }
         writePrivate(Data("1\n".utf8), to: FirstRun.installRequestedFlag)

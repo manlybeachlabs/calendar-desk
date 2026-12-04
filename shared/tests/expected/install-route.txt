@@ -1,0 +1,16 @@
+fake=none isolated=false terminal=false -> window
+fake=none isolated=false terminal=true -> terminal
+fake=none isolated=true terminal=false -> window
+fake=none isolated=true terminal=true -> refusedTerminal
+fake=engine isolated=false terminal=false -> fakeFailure(CalendarDesk.SetupStep.engine)
+fake=engine isolated=false terminal=true -> fakeFailure(CalendarDesk.SetupStep.engine)
+fake=engine isolated=true terminal=false -> fakeFailure(CalendarDesk.SetupStep.engine)
+fake=engine isolated=true terminal=true -> fakeFailure(CalendarDesk.SetupStep.engine)
+fake=site isolated=false terminal=false -> fakeFailure(CalendarDesk.SetupStep.site)
+fake=site isolated=false terminal=true -> fakeFailure(CalendarDesk.SetupStep.site)
+fake=site isolated=true terminal=false -> fakeFailure(CalendarDesk.SetupStep.site)
+fake=site isolated=true terminal=true -> fakeFailure(CalendarDesk.SetupStep.site)
+isolated now: true
+cache: $NEXTCAL_HOME/Caches
+script cache line: CACHE='$NEXTCAL_HOME/Caches'
+script mentions the real caches: false

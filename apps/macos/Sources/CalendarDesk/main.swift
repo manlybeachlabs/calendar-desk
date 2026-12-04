@@ -233,6 +233,18 @@ if let a = reportArgs("--report-payload") { print(ReportTestModes.fixture(a, tex
 if let a = reportArgs("--report-text") { print(ReportTestModes.fixture(a, text: true), terminator: ""); exit(0) }
 if let a = reportArgs("--report-scrub-literals") { print(ReportTestModes.scrubLiterals(a), terminator: ""); exit(0) }
 if CommandLine.arguments.contains("--report-limits") { print(ReportTestModes.limits()); exit(0) }
+if CommandLine.arguments.contains("--install-route-check") {   // Install with the test hook or in an isolated copy (golden: install-route)
+    for fake in [nil, SetupStep.engine, SetupStep.site] as [SetupStep?] { for iso in [false, true] { for term in [false, true] {
+        print("fake=\(fake?.rawValue ?? "none") isolated=\(iso) terminal=\(term) -> \(Requirements.installRoute(fake: fake, isolated: iso, terminal: term))")
+    } } }
+    let home = ProcessInfo.processInfo.environment["NEXTCAL_HOME"] ?? "(unset)"
+    print("isolated now: \(Requirements.isolated)")
+    print("cache: " + Requirements.cacheDir.path.replacingOccurrences(of: home, with: "$NEXTCAL_HOME"))
+    let script = Requirements.installScript(items: Requirement.allCases)
+    print("script cache line: " + (script.split(separator: "\n").first { $0.hasPrefix("CACHE=") }.map(String.init) ?? "missing").replacingOccurrences(of: home, with: "$NEXTCAL_HOME"))
+    print("script mentions the real caches: \(script.contains("Library/Caches"))")
+    exit(0)
+}
 if CommandLine.arguments.contains("--setup-errors") { SetupErrorTables.lines().forEach { print($0) }; exit(0) }
 if CommandLine.arguments.contains("--prep-run") {
     // it writes setup.log and the app log: never into the real settings folder
