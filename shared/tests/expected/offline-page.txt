@@ -6,6 +6,7 @@ page title: Calendar Desk
 page follows light and dark: yes
 page words: You're offline Calendar Desk can't reach Google Calendar right now. Your meetings are still in the menu bar. This page opens your calendar again by itself when you're back online. Try Again
 page checks Google every 5 seconds and when the network returns: yes
+module follows only calendar.google.com and accounts.google.com: yes
 target from the address of the page:
   #https%3A%2F%2Fcalendar%2Egoogle%2Ecom%2Fcalendar%2Fu%2F1%2F… -> https://calendar.google.com/calendar/u/1/r/week
   #https%3A%2F%2Faccounts%2Egoogle%2Ecom%2Fsignin -> https://accounts.google.com/signin

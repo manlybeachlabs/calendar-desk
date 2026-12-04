@@ -19,7 +19,8 @@ enum OfflinePage {
     const NETWORK_ERRORS = ["netOffline", "dnsNotFound", "connectionFailure", "netTimeout", "netReset", "netInterrupt", "proxyConnectFailure", "proxyResolveFailure"];
     const PAGE = "resource://user/offline.html";
 
-    function isGoogleHost(host) { return host === "google.com" || String(host).endsWith(".google.com"); }
+    // Only the two places the Calendar window itself uses (the same rule as the page's own target()).
+    function isGoogleHost(host) { return host === "calendar.google.com" || host === "accounts.google.com"; }
 
     // errorSpec: the address of the error page ("about:neterror?e=<code>&u=<failed address>&..."); failedURL: the address that failed
     // (optional, taken from u= when missing). Returns the address of the page to show, or null to leave the tab alone.
@@ -157,6 +158,9 @@ enum OfflinePage {
         return wrote
     }
 
+    /// `CalendarDesk --offline-page-html`: the page as it is written to the profile (the node test runs its own script).
+    static func pageText() -> String { page }
+
     /// `CalendarDesk --offline-page-test`: installs into a scratch profile and reports (nothing of the real Mac is touched).
     static func selfTest() -> [String] {
         let tmp = FileManager.default.temporaryDirectory.appendingPathComponent("calendar-desk-offline-test-\(UUID().uuidString)")
@@ -164,6 +168,7 @@ enum OfflinePage {
         var out: [String] = []
         out.append("first install: " + ((try? install(profile: tmp))?.joined(separator: ", ") ?? "failed"))
         out.append("same again: " + ((try? install(profile: tmp))?.joined(separator: ", ")).map { $0.isEmpty ? "nothing written" : $0 }!)
+        let mod0 = module
         let html = (try? String(contentsOf: folder(profile: tmp).appendingPathComponent("offline.html"), encoding: .utf8)) ?? ""
         out.append("page has no Firefox or Mozilla word: " + (html.range(of: "firefox|mozilla", options: [.regularExpression, .caseInsensitive]) == nil ? "yes" : "no"))
         out.append("page needs nothing from outside (no src or link): " + (!html.contains(" src=") && !html.contains("<link") && !html.contains("@import") ? "yes" : "no"))
@@ -172,6 +177,7 @@ enum OfflinePage {
         out.append("page words: " + html.components(separatedBy: "<h1>").dropFirst().joined().components(separatedBy: "</main>")[0]
             .replacingOccurrences(of: "<[^>]+>", with: " ", options: .regularExpression).split(whereSeparator: \.isWhitespace).joined(separator: " "))
         out.append("page checks Google every 5 seconds and when the network returns: " + (html.contains("setInterval(check, 5000)") && html.contains("\"online\"") ? "yes" : "no"))
+        out.append("module follows only calendar.google.com and accounts.google.com: " + (mod0.contains(#"host === "calendar.google.com" || host === "accounts.google.com""#) && !mod0.contains(#"endsWith(".google.com")"#) ? "yes" : "no"))
         out.append("target from the address of the page:")
         for hash in ["#" + "https://calendar.google.com/calendar/u/1/r/week".addingPercentEncoding(withAllowedCharacters: .alphanumerics)!,
                      "#" + "https://accounts.google.com/signin".addingPercentEncoding(withAllowedCharacters: .alphanumerics)!,

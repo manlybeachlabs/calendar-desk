@@ -31,8 +31,8 @@ func isNetworkFailure(_ error: Error, depth: Int = 0) -> Bool {
                      NSURLErrorNetworkConnectionLost, NSURLErrorDNSLookupFailed, NSURLErrorDataNotAllowed, NSURLErrorInternationalRoamingOff,
                      NSURLErrorCannotLoadFromNetwork]
         if codes.contains(ns.code) { return true }
-    case "kCFErrorDomainCFNetwork":   // lost connection, proxy errors (305 to 311: the proxy refused, needs a login, its script failed, HTTPS proxy), host not found
-        if [1, 2, 300, 305, 306, 307, 308, 310, 311].contains(ns.code) { return true }
+    case "kCFErrorDomainCFNetwork":   // host not found (1, 2), SOCKS and proxy errors (302, 306 to 311: no proxy answer, its script failed, the proxy refused or needs a login)
+        if [1, 2, 302, 306, 307, 308, 309, 310, 311].contains(ns.code) { return true }
     case NSPOSIXErrorDomain:   // network down or unreachable, connection refused, host unreachable, timed out
         if [50, 51, 60, 61, 64, 65].contains(ns.code) { return true }
     default: break

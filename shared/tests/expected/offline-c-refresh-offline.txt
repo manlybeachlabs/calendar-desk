@@ -9,7 +9,6 @@
    row: Offline · updated 09:00
    saved file: yes
 +00:00:30 offline retry: no network
-+00:01:00 offline retry: no network
    bar: ⁨1:1 with Sam⁩ in 44m
    meetings: 9
    row: Offline · updated 09:00

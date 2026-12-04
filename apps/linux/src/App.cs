@@ -31,7 +31,7 @@ public sealed class CalendarDeskApp
         _registry = new CalendarRegistry(_ctx);
         if (Environment.GetEnvironmentVariable("NEXTCAL_ICS_FILES") is { Length: > 0 } fake) _registry.Fake = FakeAccounts.Parse(fake);
         _state = new MeetingState(_ctx);
-        _state.Restore(SavedMeetings.Load(_ctx));   // the list of the last good read shows at once, also with no network
+        _state.Restore(SavedMeetings.Load(_ctx), _registry);   // the list of the last good read shows at once, also with no network
         _events = _registry.ApplyCalendarChoices(_state.Raw);
         _rem = ReminderSettingsStore.Load(_ctx);
         _engine = new ReminderEngine(_ctx, _registry, ReminderStateStore.Load(_ctx));
@@ -82,7 +82,7 @@ public sealed class CalendarDeskApp
         GLib.Functions.TimeoutAdd(0, 20000, () => { Rebuild(); return true; });
         GLib.Functions.TimeoutAdd(0, 4000, () => { CheckTrayHost(); return true; });
         GLib.Functions.TimeoutAdd(0, 300000, () => { Refresh(false); return true; });
-        GLib.Functions.TimeoutAdd(0, 30000, () => { if (_state.Offline) Refresh(true); return true; });   // offline: read again every 30 seconds by itself
+        GLib.Functions.TimeoutAdd(0, 5000, () => { if (_state.RetryDue(_ctx.Now)) Refresh(true); return true; });   // offline: read again after 30 seconds, then every minute (OfflineBackoff)
         try { Gio.Functions.NetworkMonitorGetDefault().OnNetworkChanged += (m, _) => { if (m.NetworkAvailable && _state.Offline) GLib.Functions.TimeoutAdd(0, 2000, () => { if (_state.Offline) Refresh(true); return false; }); }; }
         catch (Exception ex) { Console.Error.WriteLine("network monitor: " + ex.Message); }
         _started = true;

@@ -37,7 +37,18 @@ func pctEncode(_ s: String) -> String {
 
 func writePrivate(_ data: Data, to url: URL) {
     Config.ensureDir()
-    FileManager.default.createFile(atPath: url.path, contents: data, attributes: [.posixPermissions: 0o600])
+    // a new file in the same folder, mode 600 from its first byte, then renamed into place: never readable by others, never half written
+    let tmp = url.deletingLastPathComponent().appendingPathComponent(".\(url.lastPathComponent).\(UUID().uuidString).tmp")
+    let fd = open(tmp.path, O_WRONLY | O_CREAT | O_EXCL, 0o600)
+    guard fd >= 0 else { return }
+    let ok = data.withUnsafeBytes { buf -> Bool in
+        var off = 0
+        while off < buf.count { let n = write(fd, buf.baseAddress! + off, buf.count - off); if n <= 0 { return false }; off += n }
+        return true
+    }
+    close(fd)
+    if ok, rename(tmp.path, url.path) == 0 { return }
+    try? FileManager.default.removeItem(at: tmp)
 }
 
 /// One session for all requests, without a cache: calendar answers are never kept in memory or on disk.
@@ -230,6 +241,7 @@ struct BrowserSessionProvider: EventProvider {
                     if s == 200 { lists[i] = j }
                     return AccountAnswer(status: s, address: s == 200 ? primaryAddress(j) : nil)
                 } catch let e as LiveError where e.status == 429 { throw e }
+                catch where isNetworkFailure(error) { throw error }   // no network in the middle of the search: the whole read is offline, the saved list and the account list stay
                 catch { return AccountAnswer(status: 0, address: nil) }   // anything else past index 0: no more accounts, not an error
             }
             accounts = found.accounts.map { (info($0.address, lists[$0.index] ?? [:]), $0.index) }

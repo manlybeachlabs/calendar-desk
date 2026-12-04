@@ -9,7 +9,7 @@ enum SavedMeetings {
     static var file: URL { Config.dir.appendingPathComponent("saved-meetings.json") }
     static let version = 1
 
-    struct Loaded { var raw: [Event]; var savedAt: Date; var source: String? }
+    struct Loaded { var raw: [Event]; var savedAt: Date; var source: String?; var accountOrder: [String] = [] }
 
     private struct LinkDTO: Codable { var title: String; var url: String; var symbol: String }
     private struct OriginDTO: Codable {
@@ -26,6 +26,7 @@ enum SavedMeetings {
         var savedAt: Date
         var source: String?
         var accounts: [String: [EventDTO]]   // the account's address, "" when it is not known
+        var order: [String]?                 // the addresses in Settings order (the order of the read), for the account dots after a restart
     }
 
     private static func dto(_ e: Event) -> EventDTO {
@@ -51,7 +52,9 @@ enum SavedMeetings {
     static func save(raw: [Event], source: String?, at t: Date) {
         var accounts: [String: [EventDTO]] = [:]
         for e in raw { accounts[e.origin.account, default: []].append(dto(e)) }
-        let f = FileDTO(version: version, savedAt: t, source: source, accounts: accounts)
+        var order: [String] = []   // the order of the read: the registry's, then any other address
+        for a in CalendarRegistry.shared.accounts.map({ $0.address }) + raw.map({ $0.origin.account }) where accounts[a] != nil && !order.contains(a) { order.append(a) }
+        let f = FileDTO(version: version, savedAt: t, source: source, accounts: accounts, order: order)
         if let d = try? encoder.encode(f) { writePrivate(d, to: file) }
     }
 
@@ -60,7 +63,7 @@ enum SavedMeetings {
         guard let d = try? Data(contentsOf: file), let f = try? decoder.decode(FileDTO.self, from: d), f.version == version else { return nil }
         let startOfToday = Calendar.current.startOfDay(for: t)
         let raw = f.accounts.values.flatMap { $0 }.map(event).filter { $0.end >= startOfToday }.sorted { ($0.start, $0.uid) < ($1.start, $1.uid) }
-        return Loaded(raw: raw, savedAt: f.savedAt, source: f.source)
+        return Loaded(raw: raw, savedAt: f.savedAt, source: f.source, accountOrder: f.order ?? [])
     }
 
     /// Signing out of Google, and nothing else, removes it.
@@ -77,7 +80,15 @@ struct MenuData {
     var source: String?
     var offline = false           // the last read found no network (the meetings, if any, are kept)
 
-    static let retryInterval: TimeInterval = 30   // while offline, a new read every 30 seconds
+    var offlineReads = 0          // reads in a row that found no network (0 after any other result)
+    var lastReadAt: Date?
+
+    /// Offline, and the wait of `OfflineBackoff` since the last read is over.
+    func retryDue(at t: Date) -> Bool {
+        guard offline else { return false }
+        guard let last = lastReadAt else { return true }
+        return t.timeIntervalSince(last) >= OfflineBackoff.delay(offlineReads: offlineReads)
+    }
 
     enum Action { case save, clear, nothing }
 
@@ -88,11 +99,19 @@ struct MenuData {
 
     /// A read finished. Says what to do with the file.
     mutating func apply(_ r: LoadResult, at t: Date) -> Action {
+        let action = applyResult(r, at: t)
+        lastReadAt = t
+        offlineReads = offline ? offlineReads + 1 : 0
+        return action
+    }
+
+    private mutating func applyResult(_ r: LoadResult, at t: Date) -> Action {
         if let ev = r.events {
             events = ev; loadedRaw = r.raw ?? ev; lastUpdated = t; source = r.source; lastError = r.problem; offline = false
             return .save
         }
-        if r.signedOut {   // a real sign-out: the meetings go, memory and file
+        // a real sign-out, or no source at all (live updates off and no address, or no Calendar app profile): nothing to keep, like the C# core
+        if r.signedOut || r.errors.isEmpty {   // the meetings go, memory and file
             events = []; loadedRaw = []; lastUpdated = nil; source = nil; lastError = r.problem; offline = false
             return .clear
         }

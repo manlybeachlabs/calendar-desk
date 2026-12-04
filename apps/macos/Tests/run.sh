@@ -224,11 +224,11 @@ off_c() {   # c: Refresh Now while offline: still listed, still Offline (the one
   off $h $OFF_NOW $DEAD "$BIN" --offline-sim "start; refresh; wait 61; refresh"
 }
 check offline-c-refresh-offline off_c
-off_d() {   # d: the network is back: Updated, no Offline row; and the retry: back at 40 s, the next try (30 s timer) reads it
+off_d() {   # d: the network is back: Updated, no Offline row; and the retry: back at 40 s: the tries are at 30 s and 90 s (30 s, then every minute), so the read at 90 s finds it, 50 s after it came back
   local h; h=$(off_home)
   off $h $OFF_NOW "$FIXTURES/sample.ics" "$BIN" --menu >/dev/null
   echo "== restart, network back, a later clock"; off $h 2026-12-01T09:20:00+07:00 "$FIXTURES/sample.ics" "$BIN" --menu | menu_top | grep -E "TITLE|Updated|Offline"
-  echo "== no network at the start, back after 40 seconds"; off $h $OFF_NOW $DEAD "$BIN" --offline-sim "start; wait 40; feed $FIXTURES/sample.ics; wait 30"
+  echo "== no network at the start, back after 40 seconds"; off $h $OFF_NOW $DEAD "$BIN" --offline-sim "start; wait 40; feed $FIXTURES/sample.ics; wait 30; wait 30"
 }
 check offline-d-network-back off_d
 off_day() {   # an older list: the day name shows, and meetings that ended before today are gone
@@ -255,7 +255,7 @@ offlive() {   # answers, steps
   local h; h=$(off_home)
   env -u NEXTCAL_ICS_FILE NEXTCAL_HOME=$h NEXTCAL_NOW=$OFF_NOW NEXTCAL_FAKE_HTTP_STATUS="$1" NEXTCAL_FAKE_HTTP_EVENTS="$FIXTURES/sample.ics" "$BIN" --offline-sim "$2"
 }
-check offline-e-live-offline-keeps  offlive 200,offline,offline,200 "start; wait 61; refresh; wait 29; wait 30"
+check offline-e-live-offline-keeps  offlive 200,offline,offline,200 "start; wait 61; refresh; wait 29; wait 30; wait 31"
 check offline-e-live-signed-out     offlive 200,signedout "start; wait 61; refresh"      # the list and the file go; the menu is today's signed-out menu
 check offline-e-live-401-keeps      offlive 200,401 "start; wait 61; refresh"             # an expired sign-in keeps the list and says so, exactly as today
 
@@ -659,6 +659,21 @@ off_f_untick() {   # f: a calendar unticked later still hides its meetings from 
   ACC_HOME=$h acc "" env NEXTCAL_ICS_FILE=$DEAD "$BIN" --menu | grep -E "^  [●0-9▸]|Offline" | sed 's/^/after, offline: /'
 }
 check offline-f-untick-hides   off_f_untick
+off_f_restart_dots() {   # f: two accounts, then a restart with no network: the rows keep the account dots and the short labels of the online menu
+  local h; h=$(off_home)
+  ACC_HOME=$h acc "$ACC_A;$ACC_C" "$BIN" --menu | grep -E "^  [●0-9▸]" | sed 's/^/online:  /'
+  ACC_HOME=$h acc "" env NEXTCAL_ICS_FILE=$DEAD "$BIN" --menu | grep -E "^  [●0-9▸]|Offline" | sed 's/^/offline: /'
+  echo "saved file keeps the account order: $(grep -A3 '"order"' $h/saved-meetings.json | tr -d ' \n')"
+}
+check offline-f-restart-keeps-dots off_f_restart_dots
+off_no_provider() {   # live updates off and no address: nothing to show, so the list and the file go (the same as Windows and Linux)
+  local h; h=$(off_home)
+  off $h $OFF_NOW "$FIXTURES/sample.ics" "$BIN" --menu >/dev/null; saved_info $h
+  printf 'off\n' > $h/live-updates
+  env -u NEXTCAL_ICS_FILE NEXTCAL_HOME=$h NEXTCAL_NOW=$OFF_NOW "$BIN" --menu | menu_top | sed -n '1p;/⚠︎\|Live updates/p'; saved_info $h
+}
+check offline-no-provider-clears off_no_provider
+check offline-rules            "$BIN" --offline-rules-test               # retry schedule 30 then 60 s, one read at a time, network codes, seeding
 
 # REQ-ACC-06: Calendar Desk never writes to Google. No request in the code uses a method other than GET.
 acc_no_writes() {

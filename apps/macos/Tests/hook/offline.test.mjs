@@ -4,6 +4,7 @@ import { execFileSync } from "node:child_process";
 import { mkdtempSync, writeFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import vm from "node:vm";
 
 const bin = process.argv[2] || ".build/release/CalendarDesk";
 const dir = mkdtempSync(join(tmpdir(), "offline-test-"));
@@ -20,8 +21,9 @@ for (const code of ["netOffline", "dnsNotFound", "connectionFailure", "netTimeou
   check(`offline-module: ${code} on Google Calendar shows the page`, offlineAddress(err(code), cal) === "resource://user/offline.html#" + encodeURIComponent(cal));
 }
 check("offline-module: failed address taken from u= when not given", offlineAddress(err("dnsNotFound")) === "resource://user/offline.html#" + encodeURIComponent(cal));
-check("offline-module: another google.com host", offlineAddress(err("netOffline", "https://accounts.google.com/signin"), "https://accounts.google.com/signin") !== null);
-check("offline-module: google.com itself", offlineAddress(err("netOffline", "https://google.com/"), "https://google.com/") !== null);
+check("offline-module: the sign-in host", offlineAddress(err("netOffline", "https://accounts.google.com/signin"), "https://accounts.google.com/signin") !== null);
+check("offline-module: google.com itself is left alone", offlineAddress(err("netOffline", "https://google.com/"), "https://google.com/") === null);
+check("offline-module: another google.com host is left alone", ["https://www.google.com/", "https://mail.google.com/", "https://drive.google.com/x"].every((u) => offlineAddress(err("netOffline", u), u) === null));
 check("offline-module: certificate error is left alone", offlineAddress("about:certerror?e=nssFailure2&u=" + encodeURIComponent(cal), cal) === null);
 check("offline-module: not a network code is left alone", offlineAddress(err("blockedByPolicy"), cal) === null);
 check("offline-module: not Google is left alone", offlineAddress(err("netOffline", "https://example.com/"), "https://example.com/") === null);
@@ -36,4 +38,28 @@ check("offline-module: target other site falls back", targetFromHash(enc("https:
 check("offline-module: target look-alike falls back", targetFromHash(enc("https://calendar.google.com.evil.example/")) === fb);
 check("offline-module: target javascript falls back", targetFromHash(enc("javascript:alert(1)")) === fb);
 check("offline-module: target empty and broken fall back", targetFromHash("") === fb && targetFromHash("#") === fb && targetFromHash("#%E0%A4%A") === fb);
+
+// the page's own script: run it with stand-ins and see where it would go back to, with the same table as the Swift copy and the module's rule
+const html = execFileSync(bin, ["--offline-page-html"], { encoding: "utf8" });
+const script = /<script>([\s\S]*?)<\/script>/.exec(html)[1];
+const pageTarget = async (hash) => {
+  let went = null;
+  const button = { disabled: false, addEventListener() {} };
+  const sandbox = {
+    location: { hash, replace: (u) => { went = u; } },
+    document: { getElementById: () => button },
+    window: { addEventListener() {} },
+    fetch: () => Promise.resolve(), setInterval() {},
+  };
+  vm.runInNewContext(script, sandbox);
+  await new Promise((r) => setTimeout(r, 0));
+  return went;
+};
+for (const [name, hash] of [
+  ["calendar", enc(cal)], ["sign-in", enc("https://accounts.google.com/signin")], ["other site", enc("https://evil.example/")],
+  ["look-alike", enc("https://calendar.google.com.evil.example/")], ["javascript", enc("javascript:alert(1)")],
+  ["broken escape", "#%E0%A4%A"], ["empty hash", "#"], ["no hash", ""],
+]) check(`offline-page script: target ${name}`, (await pageTarget(hash)) === targetFromHash(hash), `${await pageTarget(hash)} vs ${targetFromHash(hash)}`);
+check("offline-page script: calendar address is kept", (await pageTarget(enc(cal))) === cal);
+check("offline-page script: other site falls back", (await pageTarget(enc("https://evil.example/"))) === fb);
 process.exit(failed ? 1 : 0);

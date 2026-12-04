@@ -1,0 +1,14 @@
+retry schedule after 1, 2, 3, 4, 5 offline reads in a row: 30 s, 60 s, 60 s, 60 s, 60 s
+good read: offline false, due false
+waits between offline reads: 30, 60, 60, 60
+first wait after a good read: 30
+no provider at all: clear; a failing address: nothing
+manual and timer while reading: running true, read again after: false
+tick change while reading: read again after: true; then: false
+a skipped Refresh Now leaves the gate alone: first click after 61 s allowed: true
+CFNetwork codes read as no network: 1, 2, 302, 306, 307, 308, 309, 310, 311
+offline errors: yes, yes; LiveError offline: true; LiveError http: false
+account search, network gone at the second account: the whole read fails as offline
+seeded accounts: a@example.com [Home #222222]; b@example.org [Work #111111]
+seeded from nothing but is not a fresh list (the next read still discovers): yes
+seeding again changes nothing: a@example.com, b@example.org

@@ -128,11 +128,21 @@ public sealed class CalendarChoices
 /// <summary>Settings-folder files are private to the person (on Windows: the per-user folder; on Unix: mode 600).</summary>
 public static class PrivateFile
 {
+    /// <summary>Written to a new file in the same folder (mode 600 from the first byte on Unix), then renamed into place: a reader never
+    /// sees half a file and the contents are never readable by others, not even for a moment.</summary>
     public static void Write(CoreContext ctx, string path, string text)
     {
-        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-        File.WriteAllText(path, text);
-        if (!OperatingSystem.IsWindows()) File.SetUnixFileMode(path, UnixFileMode.UserRead | UnixFileMode.UserWrite);
+        var dir = Path.GetDirectoryName(path)!;
+        Directory.CreateDirectory(dir);
+        var tmp = Path.Combine(dir, "." + Path.GetFileName(path) + "." + Guid.NewGuid().ToString("N") + ".tmp");
+        try
+        {
+            var options = new FileStreamOptions { Mode = FileMode.CreateNew, Access = FileAccess.Write, Share = FileShare.None };
+            if (!OperatingSystem.IsWindows()) options.UnixCreateMode = UnixFileMode.UserRead | UnixFileMode.UserWrite;
+            using (var f = new FileStream(tmp, options)) f.Write(new System.Text.UTF8Encoding(false).GetBytes(text));
+            File.Move(tmp, path, overwrite: true);
+        }
+        catch { try { File.Delete(tmp); } catch (IOException) { } throw; }
     }
 }
 
@@ -197,6 +207,16 @@ public static class AccountDiscovery
         return new Discovery(found, null, $"all {maxIndex} indexes answered");
     }
 
+    /// <summary>One answer of an account past index 0. A refusal to slow down (429) and a network failure end the whole read (no network is not
+    /// "no more accounts": a partial list must never replace the saved one); any other failure means there is no such account.</summary>
+    public static AccountAnswer Ask(Func<AccountAnswer> request)
+    {
+        try { return request(); }
+        catch (LiveException e) when (e.Status == 429) { throw; }
+        catch (Exception e) when (Loader.IsNetworkFailure(e)) { throw; }
+        catch (Exception) { return new AccountAnswer(0, null); }
+    }
+
     /// <summary>"200:a@example.com,200:b@example.org,401": the answer of each index (tests, no network).</summary>
     public static List<AccountAnswer> FakeAnswers(string spec) =>
         spec.Split(',', StringSplitOptions.RemoveEmptyEntries).Select(part =>
@@ -237,6 +257,22 @@ public sealed class CalendarRegistry
     {
         if (Fake == null) _live = list; else _registeredFake = true;
         Choices.Register(list, _ctx.Now);
+    }
+
+    /// <summary>After a restart with no network: the accounts and calendars the saved meetings came from, so the rows keep their account dots and
+    /// short labels. Only when nothing is known yet; it is not a read (the next read still finds the accounts), and it registers no ticks.
+    /// <paramref name="order"/>: the addresses in the order of the read that was saved.</summary>
+    public void SeedFromSaved(IEnumerable<Event> events, IEnumerable<string>? order = null)
+    {
+        if (Fake != null || _live.Count > 0) return;
+        var rank = (order ?? Array.Empty<string>()).Select((a, i) => (a, i)).GroupBy(x => x.a).ToDictionary(g => g.Key, g => g.First().i);
+        var list = new List<AccountInfo>();
+        foreach (var g in events.Where(e => e.Account.Length > 0).GroupBy(e => e.Account).OrderBy(g => rank.GetValueOrDefault(g.Key, int.MaxValue)))
+        {
+            var cals = g.GroupBy(e => e.CalendarId).Select(c => new CalendarInfo(c.Key, c.First().Origin.CalendarName, c.First().Origin.CalendarColor, true)).ToList();
+            list.Add(new AccountInfo(g.Key, cals));
+        }
+        _live = list;
     }
 
     public int AccountCount => Accounts.Count(a => a.Address.Length > 0);

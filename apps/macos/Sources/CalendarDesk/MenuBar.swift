@@ -232,8 +232,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
         Timer.scheduledTimer(withTimeInterval: RefreshGate.timerInterval, repeats: true) { [weak self] _ in self?.poll(.timer) }   // live mode is polled gently: every 5 minutes
         Timer.scheduledTimer(withTimeInterval: 20, repeats: true) { [weak self] _ in self?.updateTitle() }
-        // no network: try again every 30 seconds, and as soon as the Mac says a network is there (2 seconds later, it needs a moment)
-        Timer.scheduledTimer(withTimeInterval: MenuData.retryInterval, repeats: true) { [weak self] _ in if self?.data.offline == true { self?.poll(.offlineRetry) } }
+        // no network: try again after 30 seconds, then every minute (OfflineBackoff), and as soon as the Mac says a network is there (2 seconds later, it needs a moment)
+        Timer.scheduledTimer(withTimeInterval: 5, repeats: true) { [weak self] _ in if self?.data.retryDue(at: now()) == true { self?.poll(.offlineRetry) } }
         let monitor = NWPathMonitor()
         monitor.pathUpdateHandler = { [weak self] path in
             guard path.status == .satisfied else { return }
@@ -246,6 +246,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     /// Shows the saved list (when there is one) as if it had just been read; `lastUpdated` is when it really was.
     func restoreSaved() {
         guard keepsFile, let saved = SavedMeetings.load(now: now()) else { return }
+        CalendarRegistry.shared.seed(from: saved.raw, order: saved.accountOrder)   // the account dots and short labels of the rows, before any read
         data.restore(saved, applying: applyCalendarChoices)
         eventsChanged()
     }
@@ -279,16 +280,24 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     /// "Refresh now": a click by the user, still at most once a minute.
     @objc func refresh() { if !poll(.manual) { refusedRefresh = true } }
 
+    /// A read is running: a new one waits (like Windows `_reading` and Linux `_loading`). It is turned away before the gate, so the gate's
+    /// minute does not start and a skipped Refresh Now is not shown as "Up to date". A tick change (.setup) asked for new data: it reads once more afterwards.
+    var slot = ReadSlot()
+
     @discardableResult
     func poll(_ trigger: RefreshGate.Trigger) -> Bool {
+        if slot.running { slot.skipped(trigger); return true }   // true: the read that runs will bring the news; nothing is refused
         guard gate.allow(trigger, at: now()) else { return false }
+        slot.begin()
         let (from, to) = window()
         DispatchQueue.global(qos: .utility).async {
             let r = loadEvents(from: from, to: to)
             DispatchQueue.main.async {
+                let again = self.slot.finish()
                 self.finishRead(r)
                 self.gate.finished(trigger, offline: r.offline, at: now())
                 SettingsWindow.shared.calendarsChanged()   // the list of accounts and calendars may be new
+                if again { self.poll(.setup) }
             }
         }
         return true

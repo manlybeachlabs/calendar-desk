@@ -9,7 +9,7 @@ namespace CalendarDesk.Core;
 public static class SavedMeetings
 {
     public const string FileName = "saved-meetings.json";
-    public sealed record Saved(DateTimeOffset SavedAt, string? Source, List<Event> Events);
+    public sealed record Saved(DateTimeOffset SavedAt, string? Source, List<Event> Events, List<string>? AccountOrder = null);
 
     static string PathOf(CoreContext ctx) => Path.Combine(ctx.ConfigDir, FileName);
 
@@ -35,10 +35,14 @@ public static class SavedMeetings
             var at = DateTimeOffset.Parse((string)o["savedAt"]!, System.Globalization.CultureInfo.InvariantCulture);
             var start = ctx.StartOfDay(ctx.Now);
             var events = new List<Event>();
-            foreach (var (_, arr) in (JsonObject)o["accounts"]!)
+            var order = new List<string>();
+            foreach (var (addr, arr) in (JsonObject)o["accounts"]!)
+            {
+                order.Add(addr);
                 foreach (var n in (JsonArray)arr!)
                     if (FromJson((JsonObject)n!) is { } e && e.End > start) events.Add(e);
-            return new Saved(at, (string?)o["source"], events.OrderBy(e => e.Start).ToList());
+            }
+            return new Saved(at, (string?)o["source"], events.OrderBy(e => e.Start).ToList(), order);
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or JsonException or InvalidCastException or NullReferenceException or FormatException or InvalidOperationException) { return null; }
     }
@@ -96,15 +100,30 @@ public sealed class MeetingState
     public string? Source { get; private set; }
     public string? LastError { get; set; }
     public bool Offline { get; private set; }
+    /// <summary>How many reads in a row found no network (0 after any other result), and when the last read ended.</summary>
+    public int OfflineReads { get; private set; }
+    public DateTimeOffset? LastReadAt { get; private set; }
 
-    /// <summary>At start: the list of the last good read (null: nothing saved). It shows with the time it was read.</summary>
-    public void Restore(SavedMeetings.Saved? saved)
+    /// <summary>Offline and the wait of <see cref="OfflineBackoff"/> since the last read is over: time for the next try.</summary>
+    public bool RetryDue(DateTimeOffset now) => Offline && (LastReadAt == null || now - LastReadAt.Value >= OfflineBackoff.Delay(OfflineReads));
+
+    /// <summary>At start: the list of the last good read (null: nothing saved). It shows with the time it was read. With
+    /// <paramref name="registry"/> (when it knows no accounts yet) the accounts of the list are seeded from it for the menu's dots and labels.</summary>
+    public void Restore(SavedMeetings.Saved? saved, CalendarRegistry? registry = null)
     {
         if (saved == null) return;
+        registry?.SeedFromSaved(saved.Events, saved.AccountOrder);
         Raw = saved.Events; LastUpdated = saved.SavedAt; Source = saved.Source; LastError = null; Offline = false;
     }
 
     public void Apply(LoadResult r, DateTimeOffset now)
+    {
+        ApplyResult(r, now);
+        LastReadAt = now;
+        OfflineReads = Offline ? OfflineReads + 1 : 0;
+    }
+
+    void ApplyResult(LoadResult r, DateTimeOffset now)
     {
         if (r.Events != null)
         {
@@ -125,7 +144,7 @@ public sealed class MeetingState
     /// <summary>An empty list shown as read at <paramref name="now"/> (Linux with live updates off).</summary>
     public void ShowEmpty(DateTimeOffset now, string? problem)
     {
-        Raw = new(); LastUpdated = now; Source = null; LastError = problem; Offline = false;
+        Raw = new(); LastUpdated = now; Source = null; LastError = problem; Offline = false; OfflineReads = 0; LastReadAt = now;
         SavedMeetings.ClearAll(_ctx);
     }
 }

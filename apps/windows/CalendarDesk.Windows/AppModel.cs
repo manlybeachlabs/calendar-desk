@@ -41,7 +41,7 @@ public sealed class AppModel
         Registry = new CalendarRegistry(Ctx);
         if (Env.Get("NEXTCAL_ICS_FILES") is { } files) Registry.Fake = FakeAccounts.Parse(files);
         State = new MeetingState(Ctx);
-        State.Restore(SavedMeetings.Load(Ctx));   // the list of the last good read shows at once, also with no network
+        State.Restore(SavedMeetings.Load(Ctx), Registry);   // the list of the last good read shows at once, also with no network
         Events = Registry.ApplyCalendarChoices(State.Raw);
         Pwa = new Pwa(Ctx);
         Requirements = new Requirements(Pwa);

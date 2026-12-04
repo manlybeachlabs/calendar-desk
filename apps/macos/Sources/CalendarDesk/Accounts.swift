@@ -231,6 +231,23 @@ final class CalendarRegistry {
         CalendarChoices.shared.register(list, at: now())
     }
 
+    /// After a restart with no network: the accounts and calendars the saved meetings came from, so the rows keep their account dots and short
+    /// labels. Only when nothing is known yet. It is not a read (`listReadAt` stays empty, so the next read still finds the accounts) and it
+    /// registers no ticks. `order`: the addresses in the order of the read that was saved.
+    func seed(from events: [Event], order: [String]) {
+        lock.lock(); defer { lock.unlock() }
+        guard FakeAccounts.calendars == nil, live.isEmpty else { return }
+        var calendars: [String: [CalendarInfo]] = [:]
+        for e in events where !e.origin.account.isEmpty {
+            let o = e.origin
+            if !(calendars[o.account] ?? []).contains(where: { $0.id == o.calendarID }) {
+                calendars[o.account, default: []].append(CalendarInfo(id: o.calendarID, name: o.calendarName, color: o.calendarColor, googleSelected: true))
+            }
+        }
+        let rank = Dictionary(order.enumerated().map { ($1, $0) }, uniquingKeysWith: { a, _ in a })
+        live = calendars.keys.sorted { (rank[$0] ?? Int.max, $0) < (rank[$1] ?? Int.max, $1) }.map { AccountInfo(address: $0, calendars: calendars[$0]!) }
+    }
+
     /// Settings opened or regained focus (REQ-ACC-02): the next poll reads the lists again.
     func askListRead() { lock.lock(); forced = true; lock.unlock() }
     func invalidate() { lock.lock(); listReadAt = nil; lock.unlock() }

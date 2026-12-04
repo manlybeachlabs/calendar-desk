@@ -71,7 +71,7 @@ public sealed class LiveGuard
 public sealed class RefreshGate
 {
     public enum Trigger { Start, Timer, MenuOpen, Manual, Setup, Reminder, Retry }
-    public static readonly TimeSpan TimerInterval = TimeSpan.FromSeconds(300), MinimumGap = TimeSpan.FromSeconds(60), OfflineRetry = TimeSpan.FromSeconds(30);
+    public static readonly TimeSpan TimerInterval = TimeSpan.FromSeconds(300), MinimumGap = TimeSpan.FromSeconds(60);
     DateTimeOffset? _last;
 
     public bool Allow(Trigger trigger, DateTimeOffset t)
@@ -248,15 +248,13 @@ public sealed class BrowserSessionProvider : IEventProvider
         var found = AccountDiscovery.Discover(i =>
         {
             if (i == 0) return new AccountAnswer(200, PrimaryAddress(list));
-            try
+            return AccountDiscovery.Ask(() =>
             {
                 var (s, j) = SessionGet(listUrl, key, ck, i);
                 if (s == 429) throw new LiveException(LiveErrorKind.Http, 429, "calendar list");
                 if (s == 200) lists[i] = j;
                 return new AccountAnswer(s, s == 200 ? PrimaryAddress(j) : null);
-            }
-            catch (LiveException e) when (e.Status == 429) { throw; }
-            catch (LiveException) { return new AccountAnswer(0, null); }   // anything else past index 0: no more accounts, not an error
+            });
         });
         var accounts = found.Accounts.Select(a => (Info: Info(a.Address, lists.GetValueOrDefault(a.Index) ?? new()), a.Index)).ToList();
         if (accounts.Count == 1) accounts[0] = (Info(PrimaryAddress(list) ?? "", list), 0);

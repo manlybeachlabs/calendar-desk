@@ -151,6 +151,15 @@ public sealed class FailureKinds
     public LoadResult Failed(List<string> errors, string problem) => new(null, null, errors, problem) { Offline = Offline, SignedOut = SignedOut };
 }
 
+/// <summary>While offline the next read comes after 30 seconds, then every 60 seconds (so the menu is right within a minute after the network
+/// is back even when no network event comes). Any read that is not offline starts again at 30.</summary>
+public static class OfflineBackoff
+{
+    public static readonly TimeSpan First = TimeSpan.FromSeconds(30), Steady = TimeSpan.FromSeconds(60);
+    /// <summary>The wait after <paramref name="offlineReads"/> offline reads in a row (1: 30 s, 2 and more: 60 s).</summary>
+    public static TimeSpan Delay(int offlineReads) => offlineReads <= 1 ? First : Steady;
+}
+
 public static class Loader
 {
     /// <summary>Providers in priority order: the first that succeeds wins. <paramref name="live"/> (the Calendar window's Google session) goes first when given.</summary>

@@ -440,7 +440,10 @@ if CommandLine.arguments.contains("--notice-corner-check") { let r = NoticeContr
 if CommandLine.arguments.contains("--reminder-screens") { _ = NSApplication.shared; ReminderPlanMode.screenTable().forEach { print($0) }; exit(0) }   // which screen the notice goes to, on made-up screens
 if CommandLine.arguments.contains("--reminder-keys") { ReminderPlanMode.keyTable().forEach { print($0) }; exit(0) }   // the key table of the full-screen card
 if CommandLine.arguments.contains("--dock-hook-script") { print(DockIcon.script); exit(0) }
+// CalendarDesk --offline-rules-test: the pure rules behind the offline menu (retry schedule, one read at a time, network error codes, seeding), then exit
+if CommandLine.arguments.contains("--offline-rules-test") { OfflineRules.table().forEach { print($0) }; exit(0) }
 if CommandLine.arguments.contains("--offline-page-test") { OfflinePage.selfTest().forEach { print($0) }; exit(0) }
+if CommandLine.arguments.contains("--offline-page-html") { print(OfflinePage.pageText()); exit(0) }
 if CommandLine.arguments.contains("--offline-page-module") { print(OfflinePage.module); exit(0) }
 if CommandLine.arguments.contains("--offline-page-html") { print(OfflinePage.page); exit(0) }
 if CommandLine.arguments.contains("--dock-hook-test") { DockIcon.selfTest().forEach { print($0) }; exit(0) }
@@ -559,7 +562,7 @@ if let i = CommandLine.arguments.firstIndex(of: "--calendars-sim"), i + 1 < Comm
 // CalendarDesk --offline-sim "start; feed dead; wait 40; refresh; feed <file>"
 // The menu's own loop without a window or a real clock: `start` shows the saved list and reads once; `refresh` is Refresh Now (the
 // one-minute gate applies); `wait N` moves the clock N seconds and fires the timers as the app does (a read every 300 s, and every 30 s
-// while offline); `feed dead` makes the private address unreachable (connection refused), `feed <file>` is the network being back.
+// while offline: 30 s after the first offline read, then every 60 s); `feed dead` makes the private address unreachable (connection refused), `feed <file>` is the network being back.
 // After each step: the bar title, the meetings, the status rows, and whether the saved file exists.
 if let i = CommandLine.arguments.firstIndex(of: "--offline-sim"), i + 1 < CommandLine.arguments.count {
     let clock = DateFormatter(); clock.dateFormat = "HH:mm:ss"; clock.timeZone = TimeZone(identifier: "UTC")
@@ -592,7 +595,7 @@ if let i = CommandLine.arguments.firstIndex(of: "--offline-sim"), i + 1 < Comman
             for _ in 0..<(Int(parts.count > 1 ? parts[1] : "") ?? 0) {
                 elapsed += 1; simClockOffset = Double(elapsed)
                 if elapsed % Int(RefreshGate.timerInterval) == 0 { read(.timer, "timer") }
-                else if elapsed % Int(MenuData.retryInterval) == 0, delegate.data.offline { read(.offlineRetry, "offline retry") }
+                else if delegate.data.retryDue(at: now()) { read(.offlineRetry, "offline retry") }
             }
         default: print("?? \(step)"); continue
         }
