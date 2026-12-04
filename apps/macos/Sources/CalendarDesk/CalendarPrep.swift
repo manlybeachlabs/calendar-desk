@@ -39,7 +39,6 @@ final class CalendarPrep {
     private var part: PrepPart?        // the part running now
     private var failure: String?       // why the last run stopped with an error (one line, for the log)
     private var waiters: [() -> Void] = []
-    private var fakeFailed = false
     /// Called on the main thread when the running part changes (the Welcome window updates its note).
     var onProgress: () -> Void = {}
 
@@ -114,7 +113,8 @@ final class CalendarPrep {
         var times: [String] = []
         var failed: String?
         func lap(_ name: String, _ since: Date) { times.append(String(format: "%@ %.1f s", name, Date().timeIntervalSince(since))) }
-        let setup = CalendarSetup(log: { _ in })
+        var said: [String] = []   // the setup's own lines for step 4 ("already prepared", "already running"), for the log
+        let setup = CalendarSetup(log: { line in if line.hasPrefix("  already") { said.append(line.trimmingCharacters(in: .whitespaces)) } })
         do {
             if !CalendarPrep.isReady() {
                 if waitFor(.app) {
@@ -122,10 +122,10 @@ final class CalendarPrep {
                     let made = try setup.makeApp(); lap("web app and profile", t)
                     if waitFor(.firstStart) {
                         setPart(.firstStart); t = Date()
-                        // Developer only (evidence pictures): NEXTCAL_FAKE_PREP_FAIL=1 makes the first background run fail here, so the
-                        // way Sign In does it again (and says so) can be seen in the real app.
-                        if ProcessInfo.processInfo.environment["NEXTCAL_FAKE_PREP_FAIL"] == "1", !fakeFailed {
-                            fakeFailed = true; throw SetupFailure.failed("simulated failure (NEXTCAL_FAKE_PREP_FAIL)")
+                        // Developer only (evidence pictures): NEXTCAL_FAKE_PREP_FAIL=1 makes every background run fail here until Sign In
+                        // asks for it, so the way Sign In does it again (and says so) can be seen in the real app.
+                        if ProcessInfo.processInfo.environment["NEXTCAL_FAKE_PREP_FAIL"] == "1", !CalendarSetup.stopEarly.isSet {
+                            throw SetupFailure.failed("simulated failure (NEXTCAL_FAKE_PREP_FAIL)")
                         }
                         try setup.firstStart(made); lap("first start without a window", t)
                         setPart(.finish); t = Date()
@@ -137,7 +137,10 @@ final class CalendarPrep {
             failed = error.localizedDescription
         }
         if let f = failed { logDetail("calendar window: the early preparation failed (\(f)); Sign In prepares it again") }
-        else if !times.isEmpty { logDetail(String(format: "calendar window: prepared early in %.1f s (", Date().timeIntervalSince(t0)) + times.joined(separator: ", ") + ")") }
+        else if !times.isEmpty {
+            let notes = (said + (CalendarSetup.stopEarly.isSet ? ["Sign In asked it to hurry"] : [])).map { "; " + $0 }.joined()
+            logDetail(String(format: "calendar window: prepared early in %.1f s (", Date().timeIntervalSince(t0)) + times.joined(separator: ", ") + notes + ")")
+        }
         lock.lock()
         running = false; part = nil; failure = failed
         let w = waiters; waiters = []

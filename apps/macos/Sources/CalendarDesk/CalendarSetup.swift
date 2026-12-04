@@ -299,8 +299,8 @@ final class CalendarSetup {
         let cookies = profileDir.appendingPathComponent("cookies.sqlite").path
         if dryRun {
             log("  $ MOZ_HEADLESS=1 CALENDAR_DESK_PREPARE=1 \(pwa) site launch --direct-launch \(siteID)   (only for a new profile and when the app is not running; stopped once the profile is written, its saved tabs removed)")
-        } else if runningPID(siteID: siteID) != nil {
-            log("  already running")
+        } else if let pid = runningPID(siteID: siteID) {
+            log("  already running (process \(pid): \(executablePath(pid: pid) ?? "?"))")
         } else if FileManager.default.fileExists(atPath: cookies) {
             log("  already prepared")
         } else {

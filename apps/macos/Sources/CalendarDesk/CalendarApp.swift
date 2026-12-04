@@ -19,7 +19,9 @@ func eventPageURL(htmlLink: String?, start: Date) -> URL? {
 func runningPID(siteID: String) -> pid_t? {
     let p = Process()
     p.executableURL = URL(fileURLWithPath: "/usr/bin/pgrep")
-    p.arguments = ["-f", "firefox --class FFPWA-\(siteID)"]
+    // "[f]irefox": another pgrep looking for the same window at the same moment (its own command line holds the words) never
+    // matches; with plain "firefox" it did, and a start was skipped as "already running" (measured on a fresh install, 4 Dec)
+    p.arguments = ["-f", "[f]irefox --class FFPWA-\(siteID)"]
     let pipe = Pipe(); p.standardOutput = pipe
     do { try p.run() } catch { return nil }
     p.waitUntilExit()
