@@ -19,7 +19,7 @@ namespace CalendarDesk.Windows;
 /// One screen, one button.</summary>
 public sealed class WelcomeWindow : Window
 {
-    public enum Stage { Install, Installing, InstallFailed, SignIn, Preparing, Watching, StillWaiting, Done }
+    public enum Stage { Install, Installing, InstallFailed, SignInFailed, SignIn, Preparing, Watching, StillWaiting, Done }
 
     readonly AppModel _m;
     readonly bool _forceSignIn;
@@ -27,6 +27,7 @@ public sealed class WelcomeWindow : Window
     readonly StringBuilder _details = new();
     Stage _stage;
     string? _failure;
+    SetupFailure? _setupFailure;
     double _progress;
     string? _statusLine;
     DateTime _watchStart;
@@ -70,6 +71,8 @@ public sealed class WelcomeWindow : Window
     void Render()
     {
         var p = Theme.Current(_dark);
+        if (_stage is not (Stage.InstallFailed or Stage.SignInFailed)) ReportInfo.Step = null;
+        if (_stage is not (Stage.InstallFailed or Stage.SignInFailed)) ReportInfo.WelcomeStage = _stage == Stage.Done ? null : "Welcome window, " + _stage;
         Background = Ui.Br(p.Window);
         var root = new StackPanel { Margin = new Thickness(36, 28, 36, 28) };
         root.Children.Add(new System.Windows.Controls.Image { Width = 84, Height = 84, Source = new BitmapImage(new Uri($"pack://application:,,,/Assets/calendar-desk-{(p.Dark ? "dark" : "light")}-logo-256.png")), HorizontalAlignment = HorizontalAlignment.Center });
@@ -79,7 +82,8 @@ public sealed class WelcomeWindow : Window
         var line = _stage switch
         {
             Stage.Install => "First, a few free tools.",
-            Stage.InstallFailed => _failure ?? "That did not finish. Try again.",
+            Stage.InstallFailed => "First, a few free tools.",
+            Stage.SignInFailed => returning ? "Sign in to Google again." : "One last step: sign in to Google.",
             Stage.Installing => _statusLine ?? "Getting the tools…",
             Stage.SignIn => returning ? "Sign in to Google again." : "One last step: sign in to Google.",
             Stage.Preparing => returning ? "Sign in to Google again." : "One last step: sign in to Google.",
@@ -89,6 +93,13 @@ public sealed class WelcomeWindow : Window
         };
         var l = Ui.Text(line, 15, p.Secondary); l.HorizontalAlignment = HorizontalAlignment.Center; l.TextAlignment = TextAlignment.Center; l.Margin = new Thickness(0, 0, 0, 18); root.Children.Add(l);
 
+        if (_stage is Stage.InstallFailed or Stage.SignInFailed)
+        {
+            var warn = new Border { CornerRadius = new CornerRadius(10), Background = Ui.Br(Color.FromArgb(p.Dark ? (byte)0x40 : (byte)0x38, 0xFF, 0xB0, 0x20)), Padding = new Thickness(14, 9, 14, 10), Margin = new Thickness(0, 0, 0, 14),
+                Child = Ui.Text(_failure ?? "Couldn't open the Calendar Desk window.", 13, p.Text) };
+            System.Windows.Automation.AutomationProperties.SetAutomationId(warn, "setup-error"); System.Windows.Automation.AutomationProperties.SetName(warn, _failure ?? "");
+            root.Children.Add(warn);
+        }
         if (_stage is Stage.Install or Stage.InstallFailed or Stage.Installing)
         {
             var missing = _m.Requirements.Missing();
@@ -106,18 +117,27 @@ public sealed class WelcomeWindow : Window
 
         UIElement? button = _stage switch
         {
-            Stage.Install or Stage.InstallFailed => Ui.Btn("Install", Colors.White, p.Accent, p.Accent with { A = 225 }, StartInstall, 15, null, null, 12, new Thickness(34, 9, 34, 10)),
+            Stage.InstallFailed => Ui.Btn("Try Again", Colors.White, p.Accent, p.Accent with { A = 225 }, StartInstall, 15, null, null, 12, new Thickness(34, 9, 34, 10)),
+            Stage.SignInFailed => Ui.Btn("Try Again", Colors.White, p.Accent, p.Accent with { A = 225 }, StartSignIn, 15, null, null, 12, new Thickness(34, 9, 34, 10)),
+            Stage.Install => Ui.Btn("Install", Colors.White, p.Accent, p.Accent with { A = 225 }, StartInstall, 15, null, null, 12, new Thickness(34, 9, 34, 10)),
             Stage.SignIn or Stage.StillWaiting or Stage.Watching => Ui.Btn("Sign In to Google…", Colors.White, p.Accent, p.Accent with { A = 225 }, StartSignIn, 15, null, null, 12, new Thickness(30, 9, 30, 10)),
             Stage.Preparing => Ui.Btn("Sign In to Google…", Colors.White, p.Accent with { A = 120 }, p.Accent with { A = 120 }, () => { }, 15, null, null, 12, new Thickness(30, 9, 30, 10)),
             Stage.Done => Ui.Btn("Done", Colors.White, p.Accent, p.Accent with { A = 225 }, () => Close(), 15, null, null, 12, new Thickness(40, 9, 40, 10)),
             _ => null,
         };
         if (button is FrameworkElement b) { b.HorizontalAlignment = HorizontalAlignment.Center; root.Children.Add(b); }
+        if (_stage is Stage.InstallFailed or Stage.SignInFailed)
+        {
+            var report = Ui.Btn("Report a Problem…", p.Text, p.Button, p.Hover, () => ReportWindow.ShowReport(_m, _dark), 13, null, null, 100, new Thickness(18, 6, 18, 7));
+            report.HorizontalAlignment = HorizontalAlignment.Center; report.Margin = new Thickness(0, 10, 0, 0);
+            System.Windows.Automation.AutomationProperties.SetAutomationId(report, "report-a-problem");
+            root.Children.Add(report);
+        }
 
         string? note = _stage switch
         {
             Stage.Install => "Can take a while. All open source and well known.",
-            Stage.InstallFailed => "The setup log in the settings folder shows what went wrong.",
+            Stage.InstallFailed or Stage.SignInFailed => "The setup log in the settings folder shows what went wrong.",
             Stage.Preparing => "Getting things ready…",
             Stage.Watching => "Waiting for you to sign in…",
             Stage.StillWaiting => "Window closed? Click Sign In to Google again.",
@@ -164,11 +184,24 @@ public sealed class WelcomeWindow : Window
             }
             catch (Exception e)
             {
-                Env.Log("install: " + e.GetType().Name + ": " + e.Message);
-                Log("Failed: " + e.Message);
-                Dispatcher.Invoke(() => { _failure = e.Message.Length < 90 ? e.Message : "That did not finish. Try again."; _stage = Stage.InstallFailed; Render(); });
+                var f = Failure(e);
+                Dispatcher.Invoke(() => { _stage = Stage.InstallFailed; ShowFailure(f); Render(); });
             }
         });
+    }
+
+    /// <summary>Any exception of the set-up as a typed failure; logs it (filtered) in the spec's format.</summary>
+    static SetupFailure Failure(Exception e)
+    {
+        var f = e as SetupFailure ?? new SetupFailure("unknown", "", null, e.Message);
+        Pwa.LogFailure(f);
+        return f;
+    }
+
+    void ShowFailure(SetupFailure f)
+    {
+        _setupFailure = f; _failure = f.Line; ReportInfo.WelcomeStage = f.Stage; ReportInfo.Step = ProblemReport.IsStep(f.Step) ? f.Step : null;
+        Log("Failed: " + ProblemReport.Filter(f.Stage + ": " + f.Output, ReportInfo.Home, Environment.UserName, null));
     }
 
     // ---- sign in ----
@@ -183,10 +216,12 @@ public sealed class WelcomeWindow : Window
         _stage = Stage.Preparing; Render();
         Task.Run(() =>
         {
-            try { if (_m.Pwa.Site() == null) _m.Pwa.SetUp(Log); }
-            catch (Exception e) { Env.Log("setup: " + e.Message); }
+            SetupFailure? failed = null;
+            try { if (_m.Pwa.Site() == null || Pwa.FakeFailStep != null) _m.Pwa.SetUp(Log); }
+            catch (Exception e) when (e is SetupFailure or InvalidOperationException or IOException or UnauthorizedAccessException) { failed = Failure(e); }
             Dispatcher.Invoke(() =>
             {
+                if (failed != null) { _stage = Stage.SignInFailed; ShowFailure(failed); Render(); return; }
                 _staleCookie = _forceSignIn ? Fingerprint(_m.Pwa.ProfileDir()) : null;
                 _m.Pwa.OpenInCalendarApp(Url.Parse(Pwa.StartUrl));
                 _watchStart = DateTime.UtcNow; _stage = Stage.Watching; Render(); _watch.Start();

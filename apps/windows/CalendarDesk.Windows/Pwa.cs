@@ -193,6 +193,24 @@ public sealed class Pwa
 
     // ---- setting the Calendar window up ----
 
+    /// <summary>NEXTCAL_FAKE_SETUP_FAIL=profile|site|settings|first-start|engine: that step fails at its start, before it runs anything.</summary>
+    public static string? FakeFailStep => Env.Get("NEXTCAL_FAKE_SETUP_FAIL");
+
+    public static void FailIfFake(string step)
+    {
+        if (FakeFailStep == step)
+            throw new SetupFailure(step, "firefoxpwa fake-" + step, 1, "Error: fake failure for jane.doe@example.com in " + Environment.GetFolderPath(Environment.SpecialFolder.UserProfile) + "\\AppData\\Roaming\\firefoxpwa");
+    }
+
+    /// <summary>The test hook as the first thing any setup entry point does: whichever step is named fails before anything runs.</summary>
+    public static void FailIfFakeAny() { foreach (var s in ProblemReport.Steps) FailIfFake(s.Id); }
+
+    /// <summary>Writes the failure to the log in the spec's format, filtered of private data (docs/spec-report-problem.md).</summary>
+    public static void LogFailure(SetupFailure f)
+    {
+        Env.Log(ProblemReport.LogLine(f.Step, f.Command, f.Exit, f.Output, Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), Environment.UserName));
+    }
+
     public static readonly (string Key, string Value, string Why)[] Prefs =
     {
         ("firefoxpwa.enableTabsMode", "true", "tab bar"),
@@ -242,6 +260,7 @@ public sealed class Pwa
     /// <summary>Creates the Calendar window (once) and applies its settings. Blocking: call it off the UI thread.</summary>
     public void SetUp(Action<string> log)
     {
+        FailIfFakeAny();
         var bin = BinaryPath() ?? throw new InvalidOperationException("firefoxpwa is not installed yet.");
         log("Step 1: creating the Calendar window (once)");
         string siteId, profileId;
@@ -250,24 +269,33 @@ public sealed class Pwa
         {
             var (st, o) = Run(bin, new[] { "profile", "create", "--name", AppName }, line: s => log("  " + s));
             profileId = o.Split("Profile created: ").Last().Split('\n', StringSplitOptions.RemoveEmptyEntries).FirstOrDefault()?.Trim() ?? "";
-            if (st != 0 || !o.Contains("Profile created: ") || profileId.Length == 0) throw new InvalidOperationException("Could not create the profile.");
+            if (st != 0 || !o.Contains("Profile created: ") || profileId.Length == 0) throw new SetupFailure("profile", "firefoxpwa profile create --name \"" + AppName + "\"", st, o);
             var (st2, o2) = Run(bin, new[] { "site", "install", ManifestDataUrl(AppName), "--document-url", StartUrl, "--name", AppName, "--profile", profileId }.Concat(IconArgs()).ToArray(), line: s => log("  " + s));
             siteId = o2.Split("Web app installed: ").Last().Split('\n', StringSplitOptions.RemoveEmptyEntries).FirstOrDefault()?.Trim() ?? "";
-            if (st2 != 0 || !o2.Contains("Web app installed: ") || siteId.Length == 0) throw new InvalidOperationException("Could not install the Calendar window.");
-            Directory.CreateDirectory(_ctx.ConfigDir); File.WriteAllText(OwnSiteFile, siteId + "\n");
+            if (st2 != 0 || !o2.Contains("Web app installed: ") || siteId.Length == 0) throw new SetupFailure("site", "firefoxpwa site install --document-url " + StartUrl + " --name \"" + AppName + "\" --profile " + profileId, st2, o2);
+            try { Directory.CreateDirectory(_ctx.ConfigDir); File.WriteAllText(OwnSiteFile, siteId + "\n"); }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException) { throw new SetupFailure("settings", "write " + OwnSiteFile, null, e.Message); }
         }
         log("Step 2: applying the settings (tabs on, links in new tabs)");
         var profileDir = Path.Combine(BaseDir(), "profiles", profileId);
-        Directory.CreateDirectory(profileDir);
-        foreach (var p in Prefs) SetPref(p.Key, p.Value, Path.Combine(profileDir, "user.js"));
+        try
+        {
+            Directory.CreateDirectory(profileDir);
+            foreach (var p in Prefs) SetPref(p.Key, p.Value, Path.Combine(profileDir, "user.js"));
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { throw new SetupFailure("settings", "write " + Path.Combine(profileDir, "user.js"), null, e.Message); }
         log("Step 3: preparing the window once, with no window of its own (a profile is complete after its first start)");
         if (!File.Exists(Path.Combine(profileDir, "cookies.sqlite")))
         {
             var psi = new ProcessStartInfo(bin) { UseShellExecute = false, CreateNoWindow = true };
             foreach (var a in new[] { "site", "launch", siteId }) psi.ArgumentList.Add(a);
             psi.Environment["MOZ_HEADLESS"] = "1";
-            using var proc = Process.Start(psi)!;
-            for (int i = 0; i < 300 && !File.Exists(Path.Combine(profileDir, "cookies.sqlite")); i++) Thread.Sleep(100);
+            Process proc;
+            try { proc = Process.Start(psi)!; }
+            catch (Exception e) when (e is System.ComponentModel.Win32Exception or InvalidOperationException) { throw new SetupFailure("first-start", "firefoxpwa site launch " + siteId, null, e.Message); }
+            using var _ = proc;
+            for (int i = 0; i < 300 && !File.Exists(Path.Combine(profileDir, "cookies.sqlite")); i++) { if (proc.HasExited && proc.ExitCode != 0) break; Thread.Sleep(100); }
+            if (!File.Exists(Path.Combine(profileDir, "cookies.sqlite")) && proc.HasExited && proc.ExitCode != 0) throw new SetupFailure("first-start", "firefoxpwa site launch " + siteId, proc.ExitCode, "the browser engine stopped before it finished starting");
             Thread.Sleep(3000);
             StopSite(siteId, proc);
             foreach (var n in new[] { "sessionstore.jsonlz4", "sessionstore-backups" })
@@ -414,6 +442,7 @@ public sealed class Requirements
     /// Windows' own administrator prompt when it does not. Blocking.</summary>
     public void InstallFirefoxPwa(Action<string> log, Action<double>? progress = null)
     {
+        Pwa.FailIfFakeAny();
         var dir = Path.Combine(Path.GetTempPath(), "calendar-desk-setup-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(dir);
         try
@@ -452,14 +481,15 @@ public sealed class Requirements
     /// <summary>`firefoxpwa runtime install`: Mozilla's Firefox, downloaded from Mozilla by firefoxpwa itself, then its signature is checked.</summary>
     public void InstallFirefox(Action<string> log)
     {
+        Pwa.FailIfFakeAny();
         var bin = _pwa.BinaryPath() ?? throw new InvalidOperationException("firefoxpwa is not installed yet.");
         bool hadEngine = _pwa.RuntimeInstalled();
         log("Downloading Firefox from Mozilla…");
         var (st, o) = Pwa.Run(bin, new[] { "runtime", "install" }, line: log);
-        if (st != 0) throw new InvalidOperationException("The Firefox engine did not download.");
+        if (st != 0) throw new SetupFailure("engine", "firefoxpwa runtime install", st, o);
         var exe = Directory.EnumerateFiles(Path.Combine(_pwa.BaseDir(), "runtime"), "firefox.exe", SearchOption.AllDirectories).FirstOrDefault();
         if (exe != null && !hadEngine) _pwa.MarkEngineInstalledByUs();
-        if (exe == null) throw new InvalidOperationException("The Firefox engine did not download.");
+        if (exe == null) throw new SetupFailure("engine", "firefoxpwa runtime install", st, o);
         if (!SignedByMozilla(exe)) { log("The downloaded Firefox is not signed by Mozilla; it was not kept."); throw new InvalidOperationException("The Firefox download was not signed by Mozilla."); }
         log("Checked: Firefox is signed by Mozilla.");
     }
@@ -473,4 +503,17 @@ public sealed class Requirements
         }
         catch (System.Security.Cryptography.CryptographicException) { return false; }
     }
+}
+
+/// <summary>A step of the Calendar window's setup that failed: which step (<see cref="ProblemReport.Steps"/>), the command, its exit status (null when no command ran) and its output.</summary>
+public sealed class SetupFailure : Exception
+{
+    public string Step { get; }
+    public string Command { get; }
+    public int? Exit { get; }
+    public string Output { get; }
+    public SetupFailure(string step, string command, int? exit, string output) : base(ProblemReport.Step(step).Line)
+    { Step = step; Command = command; Exit = exit; Output = output; }
+    public string Line => ProblemReport.Step(Step).Line;
+    public string Stage => ProblemReport.StageText(Step, Command, Exit);
 }

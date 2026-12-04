@@ -217,6 +217,7 @@ public sealed class TrayController : IDisposable
     string _lastKey = "";
 
     public Action? OnSettings { get; set; }
+    public Action? OnReportProblem { get; set; }
     public Action? OnSignIn { get; set; }
     public Action? OnQuit { get; set; }
 
@@ -346,6 +347,7 @@ public sealed class TrayController : IDisposable
             case MenuAction.TurnOnLive: LiveSetting.Set(_m.Ctx, true); _m.Poll(RefreshGate.Trigger.Setup); break;
             case MenuAction.CheckForUpdates: UpdateDialog.Show(); break;   // no self-update: says how to update and offers the releases page
             case MenuAction.Settings: OnSettings?.Invoke(); break;
+            case MenuAction.ReportProblem: OnReportProblem?.Invoke(); break;
             case MenuAction.Quit: OnQuit?.Invoke(); break;
         }
     }

@@ -3,13 +3,13 @@ namespace CalendarDesk.Linux;
 /// <summary>Welcome: checks firefoxpwa and Mozilla's Firefox, installs what is missing, then Sign In to Google (the Calendar window).</summary>
 public sealed class WelcomeWindow
 {
-    readonly Adw.Window _win; readonly Gtk.Label _line, _note; readonly Gtk.Button _button; readonly Gtk.Box _tiles; readonly Gtk.Spinner _spin;
-    readonly Action _signedIn; readonly AppSettings _settings; List<Requirement> _missing = new();
+    readonly Adw.Window _win; readonly Gtk.Label _line, _note, _err; readonly Gtk.Button _button, _report; readonly Gtk.Box _tiles; readonly Gtk.Spinner _spin;
+    readonly Action _signedIn, _reportProblem; SetupFailure? _failure; readonly AppSettings _settings; List<Requirement> _missing = new();
     public Adw.Window Window => _win;
 
-    public WelcomeWindow(Adw.Application app, AppSettings s, Action onSignIn)
+    public WelcomeWindow(Adw.Application app, AppSettings s, Action onSignIn, Action reportProblem)
     {
-        _settings = s; _signedIn = onSignIn;
+        _settings = s; _signedIn = onSignIn; _reportProblem = reportProblem;
         _win = Adw.Window.New(); _win.SetApplication(app); _win.SetTitle("Welcome to Calendar Desk"); _win.SetDefaultSize(480, 520);
         var root = Adw.ToolbarView.New(); root.AddTopBar(Adw.HeaderBar.New());
         var box = Gtk.Box.New(Gtk.Orientation.Vertical, 14); box.SetMarginTop(8); box.SetMarginBottom(24); box.SetMarginStart(32); box.SetMarginEnd(32); box.SetValign(Gtk.Align.Center);
@@ -18,9 +18,12 @@ public sealed class WelcomeWindow
         _line = Gtk.Label.New(""); _line.SetWrap(true); _line.SetJustify(Gtk.Justification.Center); box.Append(_line);
         _button = Gtk.Button.NewWithLabel("Install"); _button.AddCssClass("suggested-action"); _button.AddCssClass("pill"); _button.SetHalign(Gtk.Align.Center); _button.SetSizeRequest(260, -1);
         _button.OnClicked += (_, _) => Act(); box.Append(_button);
+        _err = Gtk.Label.New(""); _err.SetWrap(true); _err.SetJustify(Gtk.Justification.Center); _err.AddCssClass("warning"); _err.SetName("setup-error"); _err.SetVisible(false); box.Append(_err);
         var noteRow = Gtk.Box.New(Gtk.Orientation.Horizontal, 8); noteRow.SetHalign(Gtk.Align.Center);
         _spin = Gtk.Spinner.New(); _spin.SetVisible(false); _note = Gtk.Label.New(""); _note.AddCssClass("dim-label"); _note.SetWrap(true);
         noteRow.Append(_spin); noteRow.Append(_note); box.Append(noteRow);
+        _report = Gtk.Button.NewWithLabel("Report a Problem…"); _report.AddCssClass("pill"); _report.SetHalign(Gtk.Align.Center); _report.SetName("report-a-problem"); _report.SetVisible(false);
+        _report.OnClicked += (_, _) => _reportProblem(); box.Append(_report);
         _tiles = Gtk.Box.New(Gtk.Orientation.Horizontal, 12); _tiles.SetHalign(Gtk.Align.Center); box.Append(_tiles);
         var made = Gtk.Label.New($"Made by {CalendarDesk.Core.Brand.Name}"); made.AddCssClass("caption"); made.AddCssClass("dim-label"); made.SetMarginTop(10); box.Append(made);
         root.SetContent(box); _win.SetContent(root);
@@ -46,6 +49,8 @@ public sealed class WelcomeWindow
             }
         }
         else { _line.SetLabel("One last step: sign in to your Google Calendar."); _button.SetLabel("Sign In to Google…"); _note.SetLabel("A window opens. Sign in once."); }
+        _err.SetVisible(_failure != null); _report.SetVisible(_failure != null);
+        if (_failure != null) { _err.SetLabel(_failure.Line); _button.SetLabel("Try Again"); }
         _button.SetSensitive(!_busy);
     }
 
@@ -56,17 +61,23 @@ public sealed class WelcomeWindow
         var missing = _missing.Count > 0;
         System.Threading.Tasks.Task.Run(() =>
         {
-            string? err = null;
+            SetupFailure? fail = null;
             try
             {
                 if (missing) Requirements.Install(l => GLib.Functions.IdleAdd(0, () => { if (l.Length > 0) _note.SetLabel(l.Length > 80 ? l[..80] : l); return false; }));
                 else { CalendarSetup.Setup(); }
             }
-            catch (Exception e) { err = e.Message.Split('\n')[0]; }
+            catch (Exception e) when (e is SetupFailure or InvalidOperationException or IOException or UnauthorizedAccessException)
+            {
+                fail = e as SetupFailure ?? new SetupFailure("unknown", "", null, e.Message);
+                CalendarSetup.LogFailure(fail);
+            }
             GLib.Functions.IdleAdd(0, () =>
             {
                 _busy = false; _spin.Stop(); _spin.SetVisible(false);
-                if (err != null) { _note.SetLabel(err); _button.SetSensitive(true); return false; }
+                _failure = fail;
+                ReportInfo.WelcomeStage = fail?.Stage; ReportInfo.Step = fail != null && CalendarDesk.Core.ProblemReport.IsStep(fail.Step) ? fail.Step : null;
+                if (fail != null) { Refresh(); _note.SetLabel("The log file shows what went wrong."); return false; }
                 if (missing) { Refresh(); return false; }
                 _settings.SetupDone = true; _settings.Save(); _note.SetLabel("Waiting for you to sign in…"); _button.SetSensitive(true);
                 _signedIn(); return false;

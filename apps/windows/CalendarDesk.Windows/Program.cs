@@ -53,7 +53,7 @@ public static class Program
         _rc = new ReminderCenter(_model);
         _tray = new TrayController(_model, _rc)
         {
-            OnSettings = ShowSettings, OnSignIn = () => WelcomeWindow.ShowWelcome(_model, forceSignIn: true), OnQuit = Quit,
+            OnSettings = ShowSettings, OnReportProblem = () => ReportWindow.ShowReport(_model), OnSignIn = () => WelcomeWindow.ShowWelcome(_model, forceSignIn: true), OnQuit = Quit,
         };
         _rc.ShowSettings = ShowSettings; _rc.OpenTrayMenu = () => _tray.ShowMenu();
         _rc.SignalChanged += _tray.Refresh;

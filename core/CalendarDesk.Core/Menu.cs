@@ -5,7 +5,7 @@ namespace CalendarDesk.Core;
 /// <summary>What the tray item shows: tooltip text next to the calendar mark, or, with no meeting left today, no text and the idle symbol.</summary>
 public sealed record BarLook(string Text, string Symbol, string? Tooltip, string Spoken = "Calendar Desk");
 
-public enum MenuAction { None, OpenEvent, Join, OpenLink, OpenCalendar, Refresh, SignIn, TurnOnLive, CheckForUpdates, Settings, Quit }
+public enum MenuAction { None, OpenEvent, Join, OpenLink, OpenCalendar, Refresh, SignIn, TurnOnLive, CheckForUpdates, Settings, ReportProblem, Quit }
 
 /// <summary>One row of the tray menu. The same model drives the native Windows context menu and the text the golden files check.</summary>
 public sealed class MenuEntry
@@ -112,6 +112,14 @@ public static class MenuBuilder
             yield return new MenuEntry { Title = title, Action = MenuAction.OpenLink, Target = url, Tooltip = Utm.LinkTooltip(url), Icon = icon };
         yield return Sep();
         yield return new MenuEntry { Title = "Quit Calendar Desk", Key = "q", Action = MenuAction.Quit, Icon = "power" };
+    }
+
+    /// <summary>Windows and Linux: the menu with "Report a Problem…" right after Settings &amp; More… (the Mac menu has its own copy; the shared menu goldens stay as they are).</summary>
+    public static List<MenuEntry> WithReportItem(List<MenuEntry> menu)
+    {
+        int i = menu.FindIndex(e => e.Action == MenuAction.Settings);
+        if (i >= 0) menu.Insert(i + 1, new MenuEntry { Title = "Report a Problem…", Action = MenuAction.ReportProblem, Icon = "exclamationmark.bubble" });
+        return menu;
     }
 
     public static List<MenuEntry> Build(CoreContext ctx, CalendarRegistry registry, MenuInput input)

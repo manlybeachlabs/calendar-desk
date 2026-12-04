@@ -321,14 +321,16 @@ public sealed class CalendarDeskApp
         if (_settingsWin == null)
         {
             _settingsWin = SettingsWindow.Build(_app, _ctx, _settings, () => _rem, r => { _rem = r; ReminderSettingsStore.Save(_ctx, r); }, _registry, _ui.Mode, () => _keys.BackendKnown ? _keys.Backend : ShortcutBackend.Unavailable, SetRecording,
-                () => { ApplyTicks(); if (_lastLive != _settings.LiveUpdates) { _lastLive = _settings.LiveUpdates; Refresh(true); } }, OpenUri, () => ShowWelcome(), ShowUpdateInfo);
+                () => { ApplyTicks(); if (_lastLive != _settings.LiveUpdates) { _lastLive = _settings.LiveUpdates; Refresh(true); } }, OpenUri, () => ShowWelcome(), ShowUpdateInfo, ShowReport);
             _settingsWin.OnCloseRequest += (_, _) => { _settingsWin = null; SetRecording(false); return false; };
         }
         _settingsWin.Present();
     }
+    void ShowReport() => ReportWindow.Show(_app, () => _settings.SetupDone, () => _events.Select(e => e.Title));
+
     void ShowWelcome()
     {
-        _welcome ??= new WelcomeWindow(_app, _settings, () => OpenCalendar());
+        _welcome ??= new WelcomeWindow(_app, _settings, () => OpenCalendar(), ShowReport);
         _welcome.Show();
     }
 
@@ -360,7 +362,7 @@ public sealed class CalendarDeskApp
         var alert = _out.Signal != BarSignal.None;
         var title = _out.BarTitle ?? look.Text;
         _tray.SetLook(new TrayLook(alert ? (_out.Signal == BarSignal.Glow ? "calendar-desk-glow" : "calendar-desk-now") : Adapter.BarIcon(look.Symbol), title, look.Tooltip ?? title, alert));
-        var nodes = Adapter.ToNodes(CoreMenu.Build(_ctx, _registry, input), new Adapter.Handlers(Click));
+        var nodes = Adapter.ToNodes(CoreMenu.WithReportItem(CoreMenu.Build(_ctx, _registry, input)), new Adapter.Handlers(Click));
         if (int.TryParse(Environment.GetEnvironmentVariable("CALDESK_MENU_LIMIT"), out var lim)) nodes = nodes.Take(lim).ToList();
         _tray.SetMenu(nodes);
         _trayHelp?.SetNext(NextMeetingsText());
@@ -395,6 +397,7 @@ public sealed class CalendarDeskApp
             case MenuAction.SignIn: case MenuAction.TurnOnLive: ShowWelcome(); break;
             case MenuAction.CheckForUpdates: ShowUpdateInfo(); break;
             case MenuAction.Settings: ShowSettings(); break;
+            case MenuAction.ReportProblem: ShowReport(); break;
             case MenuAction.Quit: _app.Quit(); break;
         }
     }

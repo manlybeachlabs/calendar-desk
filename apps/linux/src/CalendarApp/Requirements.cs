@@ -33,6 +33,7 @@ public static class Requirements
     /// <summary>Install what is missing. Needs the person's password once for the package (pkexec); the Firefox engine installs for the user alone.</summary>
     public static void Install(Action<string> log)
     {
+        CalendarSetup.FailIfFakeAny();
         if (CalendarSetup.FirefoxPwa == null)
         {
             log("Downloading Firefox PWA…");
