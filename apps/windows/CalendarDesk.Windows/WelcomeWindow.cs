@@ -71,6 +71,7 @@ public sealed class WelcomeWindow : Window
     void Render()
     {
         var p = Theme.Current(_dark);
+        if (_stage is not (Stage.InstallFailed or Stage.SignInFailed)) ReportInfo.Step = null;
         if (_stage is not (Stage.InstallFailed or Stage.SignInFailed)) ReportInfo.WelcomeStage = _stage == Stage.Done ? null : "Welcome window, " + _stage;
         Background = Ui.Br(p.Window);
         var root = new StackPanel { Margin = new Thickness(36, 28, 36, 28) };
@@ -199,7 +200,7 @@ public sealed class WelcomeWindow : Window
 
     void ShowFailure(SetupFailure f)
     {
-        _setupFailure = f; _failure = f.Line; ReportInfo.WelcomeStage = f.Stage;
+        _setupFailure = f; _failure = f.Line; ReportInfo.WelcomeStage = f.Stage; ReportInfo.Step = ProblemReport.IsStep(f.Step) ? f.Step : null;
         Log("Failed: " + ProblemReport.Filter(f.Stage + ": " + f.Output, ReportInfo.Home, Environment.UserName, null));
     }
 

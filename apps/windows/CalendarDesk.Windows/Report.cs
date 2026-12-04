@@ -4,6 +4,7 @@ using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Runtime.InteropServices;
+using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
@@ -37,33 +38,46 @@ public static class ReportInfo
         try { return new DriveInfo(Path.GetPathRoot(Path.GetFullPath(Env.SettingsDir))!).AvailableFreeSpace; } catch (Exception e) when (e is IOException or ArgumentException or UnauthorizedAccessException) { return 0; }
     }
 
+    /// <summary>The setup step that failed (an id of <see cref="ProblemReport.Steps"/>), or null. Set by the Welcome window.</summary>
+    public static string? Step { get; set; }
+
     static string Stage(AppModel? m) => m != null && m.SetUpDone ? "finished" : WelcomeStage ?? "Welcome not finished";
 
     public static ReportFacts Facts(AppModel? m) => new(Version, Build, "Windows " + Environment.OSVersion.Version, Chip(), Translated(), FreeBytes(), Stage(m), ProblemReport.FormatTime(DateTimeOffset.Now));
 
+    public static ReportMeta Meta(AppModel? m) => new("Windows", Environment.OSVersion.Version.ToString(), RuntimeInformation.OSArchitecture.ToString().ToLowerInvariant(), Translated() != "no", m != null && m.SetUpDone ? null : Step);
+
     public static string Home => Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
 
-    public static string Text(AppModel? m)
+    public static IReadOnlyList<string> Lines(AppModel? m)
     {
         string log = "";
         try { var f = Path.Combine(Env.SettingsDir, "manly-calendar.log"); if (File.Exists(f)) log = File.ReadAllText(f); } catch (IOException) { }
         var known = m?.Events.Select(e => e.Title).Where(t => !string.IsNullOrEmpty(t)).Distinct().ToList();
-        return ProblemReport.Text(Facts(m), ProblemReport.LastLines(log, Home, Environment.UserName, known));
+        return ProblemReport.LastLines(log, Home, Environment.UserName, known);
+    }
+
+    public static string Text(AppModel? m) => ProblemReport.Text(Facts(m), Lines(m));
+
+    public static ReportRequest Request(AppModel? m, string note = "", string email = "")
+    {
+        var facts = Facts(m);
+        var lines = Lines(m);
+        return new ReportRequest(facts, Meta(m), lines, ProblemReport.Text(facts, lines), note, email);
     }
 }
 
-/// <summary>One way to send a report. The two kinds are chosen in <see cref="ReportSenders"/>, the only place that knows them.</summary>
+/// <summary>One way to send a report. The kinds are chosen in <see cref="ReportSenders"/>, the only place that knows them, so another way can replace one later.</summary>
 public interface IReportSender
 {
     string Label { get; }
-    /// <summary>What the window says after the button: "Paste the details into the issue".</summary>
-    string Done { get; }
-    void Send(ReportFacts facts, string report);
+    /// <summary>Sends (opens) the report and says what happened, in words for the window.</summary>
+    Task<string> Send(ReportRequest request);
 }
 
 public static class ReportSenders
 {
-    public static readonly IReportSender Primary = new EmailSender();
+    public static readonly IReportSender Primary = new ServiceSender();
     public static readonly IReportSender Secondary = new GitHubIssueSender();
 
     /// <summary>NEXTCAL_REPORT_URL_OUT=&lt;file&gt;: the address that would open is written there instead (tests).</summary>
@@ -78,35 +92,21 @@ public static class ReportSenders
         try { System.Windows.Clipboard.SetText(text); } catch (Exception e) when (e is COMException or ExternalException or InvalidOperationException or System.Threading.ThreadStateException) { Env.Log("report: the clipboard was busy"); }
     }
 
-    public static string ReportFile => Path.Combine(Path.GetTempPath(), "Calendar Desk report.txt");
-
     sealed class GitHubIssueSender : IReportSender
     {
         public string Label => "Open GitHub Issue…";
-        public string Done => "Paste the details into the issue";
-        public void Send(ReportFacts facts, string report) { Copy(report); Open(ProblemReport.IssueUrl(facts)); }
+        public Task<string> Send(ReportRequest r) { Copy(r.Report); Open(ProblemReport.IssueUrl(r.Facts)); return Task.FromResult("Paste the details into the issue"); }
     }
 
-    sealed class EmailSender : IReportSender
+    /// <summary>Posts the shown report to the report service (NEXTCAL_REPORT_URL overrides the address).</summary>
+    sealed class ServiceSender : IReportSender
     {
-        public string Label => "Email Report…";
-        public string Done => "Attach the saved report to the email";
-        public void Send(ReportFacts facts, string report)
-        {
-            var file = ReportFile;
-            try { File.WriteAllText(file, report + "\n"); } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { Env.Log("report: could not save the report file"); }
-            Copy(report);
-            Open(ProblemReport.MailtoUrl(facts, SupportContact.Email, file));
-            if (Env.Get("NEXTCAL_REPORT_URL_OUT") == null && File.Exists(file))
-            {
-                try { Process.Start(new ProcessStartInfo("explorer.exe") { UseShellExecute = false, ArgumentList = { "/select," + file } }); }
-                catch (Exception e) when (e is System.ComponentModel.Win32Exception or InvalidOperationException) { }
-            }
-        }
+        public string Label => "Send Report";
+        public async Task<string> Send(ReportRequest r) => (await ReportService.SendAsync(r, Env.Get("NEXTCAL_REPORT_URL")).ConfigureAwait(true)).Text;
     }
 }
 
-/// <summary>Report a Problem: the report in a read-only text area, with Email Report…, Open GitHub Issue… and Copy. Nothing is sent by the app.</summary>
+/// <summary>Report a Problem: the report in a read-only text area, an optional note and email, and Send Report, Open GitHub Issue… and Copy. Nothing is sent until the person presses Send Report.</summary>
 public sealed class ReportWindow : Window
 {
     static ReportWindow? _instance;
@@ -121,8 +121,8 @@ public sealed class ReportWindow : Window
     ReportWindow(AppModel? m, bool? dark)
     {
         var p = Theme.Current(dark);
-        var facts = ReportInfo.Facts(m);
         var report = ReportInfo.Text(m);
+        ReportRequest request(string n, string e) => ReportInfo.Request(m, n, e) with { Report = report };
         Title = "Report a Problem"; Width = 600; Height = 640; MinWidth = 480; MinHeight = 420;
         WindowStartupLocation = WindowStartupLocation.CenterScreen; Background = Ui.Br(p.Window); FontFamily = Theme.Font;
         Icon = new BitmapImage(new Uri("pack://application:,,,/Assets/CalendarDesk.ico"));
@@ -147,13 +147,30 @@ public sealed class ReportWindow : Window
         Grid.SetRow(box, 1); grid.Children.Add(box);
 
         var bottom = new StackPanel { Margin = new Thickness(0, 14, 0, 0) };
+        TextBox Field(string label, string id)
+        {
+            bottom.Children.Add(Ui.Text(label, 12.5, p.Secondary));
+            var t = new TextBox { Padding = new Thickness(8, 5, 8, 6), FontSize = 13, Margin = new Thickness(0, 3, 0, 9), Background = Ui.Br(p.Card), Foreground = Ui.Br(p.Text), BorderBrush = Ui.Br(p.Border), CaretBrush = Ui.Br(p.Text), MaxLength = 2000 };
+            System.Windows.Automation.AutomationProperties.SetAutomationId(t, id); System.Windows.Automation.AutomationProperties.SetName(t, label);
+            bottom.Children.Add(t); return t;
+        }
+        var note = Field("What happened? (optional)", "report-note");
+        var email = Field("Your email, if you'd like an answer (optional)", "report-email");
         var status = Ui.Text("", 12.5, p.Secondary); status.Margin = new Thickness(0, 0, 0, 8); status.MinHeight = 18;
         System.Windows.Automation.AutomationProperties.SetAutomationId(status, "report-status");
         var buttons = new StackPanel { Orientation = System.Windows.Controls.Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Left };
         void Add(UIElement b) { if (b is FrameworkElement f) f.Margin = new Thickness(0, 0, 10, 0); buttons.Children.Add(b); }
         var pad = new Thickness(20, 8, 20, 9);
-        Add(Ui.Btn(ReportSenders.Primary.Label, Colors.White, p.Accent, p.Accent with { A = 225 }, () => { ReportSenders.Primary.Send(facts, report); status.Text = ReportSenders.Primary.Done; }, 13.5, null, null, 100, pad));
-        Add(Ui.Btn(ReportSenders.Secondary.Label, p.Text, p.Button, p.Hover, () => { ReportSenders.Secondary.Send(facts, report); status.Text = ReportSenders.Secondary.Done; }, 13.5, null, null, 100, pad));
+        bool sending = false;
+        async void Send(IReportSender sender)
+        {
+            if (sending) return;
+            if (!ReportService.EmailLooksOk(email.Text)) { status.Text = "Check the email address: it needs an @."; return; }
+            sending = true; status.Text = "Sending…";
+            try { status.Text = await sender.Send(request(note.Text, email.Text)); } finally { sending = false; }
+        }
+        Add(Ui.Btn(ReportSenders.Primary.Label, Colors.White, p.Accent, p.Accent with { A = 225 }, () => Send(ReportSenders.Primary), 13.5, null, null, 100, pad));
+        Add(Ui.Btn(ReportSenders.Secondary.Label, p.Text, p.Button, p.Hover, () => Send(ReportSenders.Secondary), 13.5, null, null, 100, pad));
         Add(Ui.Btn("Copy", p.Text, p.Button, p.Hover, () => { ReportSenders.Copy(report); status.Text = "Copied"; }, 13.5, null, null, 100, pad));
         bottom.Children.Add(status); bottom.Children.Add(buttons);
         Grid.SetRow(bottom, 2); grid.Children.Add(bottom);

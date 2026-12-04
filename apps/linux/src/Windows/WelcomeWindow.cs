@@ -76,7 +76,7 @@ public sealed class WelcomeWindow
             {
                 _busy = false; _spin.Stop(); _spin.SetVisible(false);
                 _failure = fail;
-                ReportInfo.WelcomeStage = fail?.Stage;
+                ReportInfo.WelcomeStage = fail?.Stage; ReportInfo.Step = fail != null && CalendarDesk.Core.ProblemReport.IsStep(fail.Step) ? fail.Step : null;
                 if (fail != null) { Refresh(); _note.SetLabel("The log file shows what went wrong."); return false; }
                 if (missing) { Refresh(); return false; }
                 _settings.SetupDone = true; _settings.Save(); _note.SetLabel("Waiting for you to sign in…"); _button.SetSensitive(true);

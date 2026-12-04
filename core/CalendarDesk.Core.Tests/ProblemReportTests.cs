@@ -97,18 +97,6 @@ public class ProblemReportTests
         Assert.Equal(120, t.Length); Assert.EndsWith("…", t);
     }
 
-    [Fact]
-    public void MailtoHasSubjectFactsAndTheFile()
-    {
-        var u = ProblemReport.MailtoUrl(Sample, SupportContact.Email, "/tmp/Calendar Desk report.txt");
-        Assert.StartsWith("mailto:support@manlybeachlabs.com?subject=Problem%3A%20", u);
-        Assert.Contains("&body=", u); Assert.Contains("%E2%80%94%20please%20attach%20it", u); Assert.Contains("Calendar%20Desk%20report.txt", u);
-        Assert.True(u.Length <= 1900);
-        var big = ProblemReport.MailtoUrl(Sample with { System = new string('é', 3000), Stage = new string('S', 3000) }, SupportContact.Email, new string('f', 1500));
-        Assert.True(big.Length <= 1900);
-        Assert.Contains("subject=Problem%20report", ProblemReport.MailtoUrl(Sample with { Stage = "" }, SupportContact.Email, "/x"));
-    }
-
     [Theory]
     [InlineData("profile", "Couldn't set up the Calendar Desk window's profile.")]
     [InlineData("site", "Couldn't install the Calendar Desk window.")]

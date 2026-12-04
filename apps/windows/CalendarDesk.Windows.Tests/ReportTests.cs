@@ -43,20 +43,39 @@ public class ReportTests
     }
 
     [Fact]
-    public void SendersWriteTheAddressWhenAskedTo()
+    public async System.Threading.Tasks.Task GitHubSenderWritesTheAddressWhenAskedTo()
     {
         var file = Path.Combine(Path.GetTempPath(), "cdesk-url-" + Guid.NewGuid().ToString("N") + ".txt");
         Environment.SetEnvironmentVariable("NEXTCAL_REPORT_URL_OUT", file);
         try
         {
-            var facts = ReportInfo.Facts(null);
-            ReportSenders.Secondary.Send(facts, "report text");
+            var said = await ReportSenders.Secondary.Send(ReportInfo.Request(null));
             Assert.StartsWith("https://github.com/manlybeachlabs/calendar-desk/issues/new?title=", File.ReadAllText(file));
-            ReportSenders.Primary.Send(facts, "report text");
-            Assert.StartsWith("mailto:" + SupportContact.Email + "?subject=", File.ReadAllText(file));
-            Assert.Equal("report text\n", File.ReadAllText(ReportSenders.ReportFile));
+            Assert.Equal("Paste the details into the issue", said);
         }
         finally { Environment.SetEnvironmentVariable("NEXTCAL_REPORT_URL_OUT", null); try { File.Delete(file); } catch (IOException) { } }
+    }
+
+    [Fact]
+    public async System.Threading.Tasks.Task SendReportPostsToTheOverriddenAddress()
+    {
+        var l = new System.Net.HttpListener(); var port = new Func<int>(() => { var t = new System.Net.Sockets.TcpListener(System.Net.IPAddress.Loopback, 0); t.Start(); var p = ((System.Net.IPEndPoint)t.LocalEndpoint).Port; t.Stop(); return p; })();
+        l.Prefixes.Add($"http://127.0.0.1:{port}/"); l.Start();
+        string? got = null;
+        var serve = System.Threading.Tasks.Task.Run(async () =>
+        {
+            var c = await l.GetContextAsync(); using (var rd = new StreamReader(c.Request.InputStream)) got = await rd.ReadToEndAsync();
+            var b = System.Text.Encoding.UTF8.GetBytes("{\"id\":\"w-1\"}"); await c.Response.OutputStream.WriteAsync(b); c.Response.Close();
+        });
+        Environment.SetEnvironmentVariable("NEXTCAL_REPORT_URL", $"http://127.0.0.1:{port}/v1/report");
+        try
+        {
+            var said = await ReportSenders.Primary.Send(ReportInfo.Request(null, "note", "a@b.c"));
+            await serve;
+            Assert.Equal("Sent. Thank you. Report w-1", said);
+            Assert.Contains("\"os\":\"Windows\"", got); Assert.Contains("\"message\":\"note\"", got); Assert.Contains("\"email\":\"a@b.c\"", got);
+        }
+        finally { Environment.SetEnvironmentVariable("NEXTCAL_REPORT_URL", null); l.Close(); }
     }
 
     [Fact]

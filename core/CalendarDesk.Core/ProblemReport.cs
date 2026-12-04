@@ -4,12 +4,6 @@ using System.Text.RegularExpressions;
 
 namespace CalendarDesk.Core;
 
-/// <summary>Where a report goes by e-mail. A placeholder until the owner confirms the address.</summary>
-public static class SupportContact
-{
-    public const string Email = "support@manlybeachlabs.com";
-}
-
 /// <summary>The facts of a problem report (docs/spec-report-problem.md). <see cref="Translated"/> is "no", "yes (Rosetta)" or "yes (x64 on Arm)".</summary>
 public sealed record ReportFacts(string Version, string Build, string System, string Chip, string Translated, long FreeBytes, string Stage, string Time);
 
@@ -166,21 +160,4 @@ public static class ProblemReport
         if (u.Length > MaxAddress) u = IssueBase + "?title=" + title + "&body=" + Encode(head + tail.TrimStart('\n'));
         return u;
     }
-
-    /// <summary><c>mailto:&lt;email&gt;?subject=&lt;issue title&gt;&amp;body=&lt;short facts and where the full report is saved&gt;</c>, at most 1900 characters (drops the facts when longer).</summary>
-    public static string MailtoUrl(ReportFacts f, string email, string reportFile)
-    {
-        var head = "What happened? (Describe what you did and what you saw.)\n\n";
-        var tail = $"\nThe full report is saved in {reportFile} — please attach it.\n";
-        var title = Encode(IssueTitle(f));
-        var body = head + string.Join("\n", Facts(f).Select(x => Cap(x))) + "\n" + tail;
-        var u = $"mailto:{email}?subject={title}&body={Encode(body)}";
-        if (u.Length > MaxAddress) u = $"mailto:{email}?subject={title}&body={Encode(head + tail.TrimStart('\n'))}";
-        if (u.Length > MaxAddress) u = $"mailto:{email}?subject={title}";
-        return u;
-    }
-
-    /// <summary>Plain text of the same mail for senders that take subject and body separately (xdg-email).</summary>
-    public static (string Subject, string Body) MailParts(ReportFacts f, string reportFile) =>
-        (IssueTitle(f), "What happened? (Describe what you did and what you saw.)\n\n" + string.Join("\n", Facts(f).Select(x => Cap(x))) + $"\n\nThe full report is saved in {reportFile} — please attach it.\n");
 }
