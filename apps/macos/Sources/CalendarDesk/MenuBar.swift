@@ -164,6 +164,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 }
             }
         }
+        ProblemReport.mainLoopRuns = true
+        ProblemReport.knownTitles = { [weak self] in (self?.data.loadedRaw ?? []).map(\.title) + (self?.data.events ?? []).map(\.title) }   // meeting titles are hidden in a report
+        if ProcessInfo.processInfo.environment["NEXTCAL_OPEN_REPORT"] == "1" { DispatchQueue.main.async { ReportWindow.show() } }   // developer only (evidence pictures)
         DistributedNotificationCenter.default().addObserver(forName: AppDelegate.showSettingsName, object: nil, queue: .main) { _ in SettingsWindow.show() }
         DistributedNotificationCenter.default().addObserver(forName: AppDelegate.checkForUpdatesName, object: nil, queue: .main) { _ in AppUpdater.shared.checkForUpdates() }
         // Settings and Welcome belong to a program with no menu of its own: while one of them is key it gets the small menu (Edit,
@@ -542,7 +545,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
     /// The foot of the menu (Join, Refresh, Open, Updated, Check for Updates, Settings, the three links, Quit) is never cut: its height comes off the budget first.
     func footHeight() -> CGFloat {
-        var items = 1 + 1 + 1 + 1 + 3 + 1 + 1   // Refresh, Open, Updated (or the error line), Check for Updates, Settings, the three links, Quit
+        var items = 1 + 1 + 1 + 1 + 1 + 3 + 1 + 1   // Refresh, Open, Updated (or the error line), Check for Updates, Settings, Report a Problem, the three links, Quit
         if (current ?? next)?.joinURL != nil { items += 1 }
         if lastError != nil, Plain.action(for: lastError!) != nil { items += 1 }
         if passkeyMenuRow(PasskeyStatus.current) != nil { items += passkeyMenuDetail(PasskeyStatus.current) == nil ? 1 : 2 }
@@ -557,6 +560,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let settings = NSMenuItem(title: "Settings & More…", action: #selector(showSettings), keyEquivalent: ","); settings.target = self
         settings.image = symbol("gearshape")
         menu.addItem(settings)
+        let report = NSMenuItem(title: "Report a Problem…", action: #selector(showReport), keyEquivalent: ""); report.target = self
+        report.image = symbol("exclamationmark.bubble")
+        menu.addItem(report)
         // Manly Beach Labs: the website, X and the project on GitHub (a short section of its own, like the footer of other menu bar apps)
         menu.addItem(.separator())
         for (title, icon, url) in [("Visit Manly Beach Labs", "globe", BrandLinks.menuWebsite),
@@ -578,6 +584,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         NSApp.terminate(nil)
     }
     @objc func showSettings() { SettingsWindow.show() }
+    @objc func showReport() { ReportWindow.show() }
     @objc func signInAgain() { FirstRunWindow.show(forceSignIn: true) }   // always the sign-in, even when an old cookie is still on disk
     @objc func turnOnLive() { LiveSetting.set(true); poll(.setup) }
     @objc func statusTapped() {}   // the "Updated" line is a plain, readable row; a click only closes the menu
@@ -614,8 +621,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 /// What the event part of the menu lists when the screen is short. The foot is never cut; here only the events give way.
 /// Order of giving way: the documents of every meeting after the first, then the last meetings of tomorrow, then the last of today.
 enum MenuFit {
-    // Row heights in points, a little generous: a menu taller than the screen scrolls, one a little shorter does not.
-    static let item: CGFloat = 22, event: CGFloat = 28, header: CGFloat = 22, separator: CGFloat = 10, margin: CGFloat = 12
+    // Row heights in points, a little generous: a menu taller than the screen scrolls, one a little shorter does not. (A separator is about 8 pt tall; the margin was 12 and separators 10 before "Report a Problem…" took a row.)
+    static let item: CGFloat = 22, event: CGFloat = 28, header: CGFloat = 22, separator: CGFloat = 8, margin: CGFloat = 0
 
     struct Entry { let event: Event; var links: Int }
     struct Day { var entries: [Entry]; var cut = 0 }
@@ -712,6 +719,7 @@ enum MinimalMenu {
             item("About \(appName)", #selector(AppDelegate.showSettings), target: d),
             item(UpdateText.menuItem, #selector(AppUpdater.checkForUpdates), target: AppUpdater.shared),
             item("Settings & More…", #selector(AppDelegate.showSettings), ",", target: d),
+            item("Report a Problem…", #selector(AppDelegate.showReport), target: d),
             .separator(),
             item("Hide \(appName)", #selector(NSApplication.hide(_:)), "h"),
             .separator(),

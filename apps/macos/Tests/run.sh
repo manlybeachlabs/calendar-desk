@@ -678,7 +678,7 @@ check offline-rules            "$BIN" --offline-rules-test               # retry
 
 # REQ-ACC-06: Calendar Desk never writes to Google. No request in the code uses a method other than GET.
 acc_no_writes() {
-  grep -nE 'httpMethod *= *"(POST|PUT|PATCH|DELETE)"|"(POST|PUT|PATCH|DELETE)" *,? *forHTTPHeaderField|httpBody|uploadTask|\.upload\(' Sources/CalendarDesk/*.swift | grep -v "^Sources/CalendarDesk/ReminderPreview" || true
+  grep -nE 'httpMethod *= *"(POST|PUT|PATCH|DELETE)"|"(POST|PUT|PATCH|DELETE)" *,? *forHTTPHeaderField|httpBody|uploadTask|\.upload\(' Sources/CalendarDesk/*.swift | grep -v -e "^Sources/CalendarDesk/ReminderPreview" -e "^Sources/CalendarDesk/ReportWindow.swift" || true   # ReportWindow.swift: the one POST, a problem report to Calendar Desk's own report service when the person presses Send Report
   echo "writes to Google found above: none expected"
 }
 check acc-06-no-google-writes acc_no_writes
@@ -904,6 +904,89 @@ if rem_settings_text | grep -qE "OVER BUDGET"; then echo "FAILED   rem-14-settin
 check rem-14-settings-clipping      rem_settings_clipping
 if rem_settings_clipping | grep -q CLIPPED; then echo "FAILED   rem-14-settings-clipping-none-cut-off"; fail=1; else echo "ok       rem-14-settings-clipping-none-cut-off"; fi
 check rem-19-preview-pictures       rem_preview
+
+# Report a Problem… (docs/spec-report-problem.md): the filter and the report text give the same bytes as shared/tests/report_reference.py
+# (the C# core tests compare to the same goldens); the setup errors name the step; each step's test hook shows its own line.
+check report-filter         "$BIN" --report-filter "$FIXTURES/report-log.txt"
+check report-sample         "$BIN" --report-sample "$FIXTURES/report-log.txt"
+check setup-errors          "$BIN" --setup-errors
+# A guard per step: NEXTCAL_FAKE_SETUP_FAIL=<id> makes that step fail at its start. The early preparation runs twice (Sign In's retry
+# is the second run) with a fake firefoxpwa and scratch folders: no window, no engine; each run must show the step's own line, the log
+# line has the step id and no private detail, and the fake firefoxpwa never gets a command from the step that failed or after it.
+setup_fail_guard() {   # id
+  local t; t=$(mktemp -d); mkdir -p "$t/home" "$t/pwa/runtime/Firefox.app" "$t/apps"
+  cat > "$t/firefoxpwa" <<FAKE
+#!/bin/bash
+echo "\$*" >> "$t/calls.log"
+case "\$1 \$2" in
+  "profile create") echo "Profile created: P1" ;;
+  "site install") echo "Web app installed: S1" ;;
+esac
+FAKE
+  chmod +x "$t/firefoxpwa"
+  NEXTCAL_HOME="$t/home" NEXTCAL_PWA_DIR="$t/pwa" NEXTCAL_APPS_DIR="$t/apps" NEXTCAL_FIREFOXPWA="$t/firefoxpwa" NEXTCAL_FAKE_SETUP_FAIL="$1" \
+    NEXTCAL_NOW=2026-12-01T09:00:00+07:00 "$BIN" --prep-run
+  echo "log: $(grep -o 'setup failed: .*' "$t/home/manly-calendar.log" | head -1)"
+  echo "firefoxpwa commands: $(cut -d' ' -f1,2 "$t/calls.log" 2>/dev/null | sort -u | tr '\n' ';')"
+  rm -rf "$t"
+}
+for id in profile site settings first-start engine; do
+  check "setup-fail-$id"   setup_fail_guard "$id"
+done
+if setup_fail_guard site | grep -qE "someone@example|$HOME"; then echo "FAILED   setup-fail-log-is-filtered"; fail=1; else echo "ok       setup-fail-log-is-filtered"; fi
+
+# Send Report: the report goes to a fake local server (python3, recording the body); NEXTCAL_REPORT_URL points the binary at it.
+report_server() {   # status, body, dir: starts the fake service, writes its port to $dir/port; the request body goes to $dir/body.json
+  cat > "$3/server.py" <<'PY'
+import http.server, sys
+status, answer, d = int(sys.argv[1]), sys.argv[2], sys.argv[3]
+class H(http.server.BaseHTTPRequestHandler):
+    def do_POST(self):
+        n = int(self.headers.get('Content-Length', 0)); body = self.rfile.read(n)
+        open(d + '/body.json', 'wb').write(body)
+        open(d + '/headers.txt', 'w').write('%s\n%s\n%s\n' % (self.path, self.headers.get('Content-Type'), self.headers.get('User-Agent')))
+        self.send_response(status); self.send_header('Content-Type', 'application/json'); self.end_headers(); self.wfile.write(answer.encode())
+    def log_message(self, *a): pass
+s = http.server.HTTPServer(('127.0.0.1', 0), H)
+open(d + '/port', 'w').write(str(s.server_address[1]))
+s.serve_forever()
+PY
+  python3 -I "$3/server.py" "$1" "$2" "$3" & echo $! > "$3/pid"
+  for _ in $(seq 1 50); do [ -s "$3/port" ] && break; sleep 0.1; done
+}
+report_send() {   # status, answer, fixture, [note], [email]: one send; prints the result line, the request seen and what the JSON holds
+  local t; t=$(mktemp -d)
+  report_server "$1" "$2" "$t"
+  NEXTCAL_REPORT_URL="http://127.0.0.1:$(cat "$t/port")/v1/report" "$BIN" --report-send-check "$3" "${4:-}" "${5:-}"
+  kill "$(cat "$t/pid")" 2>/dev/null; wait "$(cat "$t/pid")" 2>/dev/null || true
+  [ -f "$t/headers.txt" ] && { cat "$t/headers.txt"; python3 -I - "$t/body.json" <<'PY'
+import json, sys
+d = json.load(open(sys.argv[1], encoding='utf-8'))
+print('fields:', ' '.join(sorted(d)))
+print('website key:', 'website' in d)
+print('os/arch/translated/free_gb/step:', d['os'], d['arch'], d['translated'], d['free_gb'], d['step'])
+print('message/email:', repr(d['message']), repr(d.get('email')))
+print('log bytes <= 49152:', sum(len(l.encode('utf-8')) for l in d['log']) <= 49152, '; lines:', len(d['log']))
+print('private data in the body:', any(x in open(sys.argv[1], encoding='utf-8').read() for x in ['jane.doe@gmail', 'jane@example', '/Users/jane', 'hunter2', 'very-secret', 'Dentist', 'Board review', 'Weekly sync']))
+PY
+  }
+  rm -rf "$t"
+}
+report_send_closed() {
+  local t port; t=$(mktemp -d); port=$(python3 -I -c 'import socket; s=socket.socket(); s.bind(("127.0.0.1",0)); print(s.getsockname()[1])')
+  NEXTCAL_REPORT_URL="http://127.0.0.1:$port/v1/report" "$BIN" --report-send-check "$FIXTURES/report-log.txt"; rm -rf "$t"
+}
+report_big_log() {
+  local t; t=$(mktemp -d); { echo "#user: jane"; for n in $(seq 1 3000); do echo "line $n $(printf 'word %.0s' $(seq 1 30))"; done; } > "$t/big.txt"
+  report_send 201 '{"id":"R-TEST-1"}' "$t/big.txt"; rm -rf "$t"
+}
+check report-send-created   report_send 201 '{"id":"R-TEST-1"}' "$FIXTURES/report-log.txt" "it broke after Sign In" "me@example.com"
+check report-send-again     report_send 200 '{"id":"R-TEST-1"}' "$FIXTURES/report-log.txt"
+check report-send-limited   report_send 429 '{"error":"Too many reports. Try again in an hour."}' "$FIXTURES/report-log.txt"
+check report-send-error-500 report_send 500 '{"error":"boom"}' "$FIXTURES/report-log.txt"
+check report-send-no-id     report_send 201 '{}' "$FIXTURES/report-log.txt"
+check report-send-closed-port report_send_closed
+check report-send-big-log   report_big_log
 
 # Nothing in the suite touched the scratch HOME (every command ran with NEXTCAL_HOME set or its own home)
 if [ -z "$(find "$HOME" -mindepth 1 2>/dev/null | head -1)" ]; then echo "ok       suite-leaves-home-empty"; else echo "FAILED   suite-leaves-home-empty"; find "$HOME" | head; fail=1; fi

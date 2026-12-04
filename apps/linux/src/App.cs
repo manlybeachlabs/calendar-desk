@@ -322,14 +322,16 @@ public sealed class CalendarDeskApp
         if (_settingsWin == null)
         {
             _settingsWin = SettingsWindow.Build(_app, _ctx, _settings, () => _rem, r => { _rem = r; ReminderSettingsStore.Save(_ctx, r); }, _registry, _ui.Mode, () => _keys.BackendKnown ? _keys.Backend : ShortcutBackend.Unavailable, SetRecording,
-                () => { ApplyTicks(); if (_lastLive != _settings.LiveUpdates) { _lastLive = _settings.LiveUpdates; Refresh(true); } }, OpenUri, () => ShowWelcome(), ShowUpdateInfo);
+                () => { ApplyTicks(); if (_lastLive != _settings.LiveUpdates) { _lastLive = _settings.LiveUpdates; Refresh(true); } }, OpenUri, () => ShowWelcome(), ShowUpdateInfo, ShowReport);
             _settingsWin.OnCloseRequest += (_, _) => { _settingsWin = null; SetRecording(false); return false; };
         }
         _settingsWin.Present();
     }
+    void ShowReport() => ReportWindow.Show(_app, () => _settings.SetupDone, () => _events.Select(e => e.Title));
+
     void ShowWelcome()
     {
-        _welcome ??= new WelcomeWindow(_app, _settings, () => OpenCalendar());
+        _welcome ??= new WelcomeWindow(_app, _settings, () => OpenCalendar(), ShowReport);
         _welcome.Show();
     }
 
@@ -396,6 +398,7 @@ public sealed class CalendarDeskApp
             case MenuAction.SignIn: case MenuAction.TurnOnLive: ShowWelcome(); break;
             case MenuAction.CheckForUpdates: ShowUpdateInfo(); break;
             case MenuAction.Settings: ShowSettings(); break;
+            case MenuAction.ReportProblem: ShowReport(); break;
             case MenuAction.Quit: _app.Quit(); break;
         }
     }

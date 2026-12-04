@@ -9,6 +9,7 @@ import Cocoa
 //   CalendarDesk --open-calendar [url]   exercise the "open in the Calendar app" logic, then exit
 //   CalendarDesk --setup-calendar-app [--dry-run]   set up the Calendar app (--dry-run only prints the steps and commands), then exit
 //   CalendarDesk --check-requirements     say whether Homebrew, firefoxpwa and its runtime are there (looks only), then exit
+//   CalendarDesk --report-filter <file>, --report-sample <file>, --setup-errors, --prep-run   Report a Problem… (the filter, the report text, the setup error per step, the preparation run twice)
 //   CalendarDesk --first-run-text         print every visible string of the Welcome window per stage, with word counts, then exit
 //   CalendarDesk --status-lines           print every status sentence of the menu with its length, then exit
 //   CalendarDesk --clipping               measure every text of the Welcome and Settings windows against its box (CLIPPED = cut off), then exit
@@ -214,6 +215,12 @@ if CommandLine.arguments.contains("--week-view-table") { BrowseTables.weekViews(
 if CommandLine.arguments.contains("--join-table") { BrowseTables.joinTable().forEach { print($0) }; exit(0) }
 if CommandLine.arguments.contains("--link-routes") { BrowseTables.linkRoutes().forEach { print($0) }; exit(0) }
 if CommandLine.arguments.contains("--prep-table") { CalendarPrep.table().forEach { print($0) }; exit(0) }   // the early preparation of the Calendar window
+// Report a Problem… (docs/spec-report-problem.md): the filter and the report text against the shared goldens, and the setup errors
+if let i = CommandLine.arguments.firstIndex(of: "--report-filter"), let f = CommandLine.arguments.dropFirst(i + 1).first { print(ProblemReport.filterMode(f)); exit(0) }
+if let i = CommandLine.arguments.firstIndex(of: "--report-sample"), let f = CommandLine.arguments.dropFirst(i + 1).first { print(ProblemReport.sampleMode(f)); exit(0) }
+if let i = CommandLine.arguments.firstIndex(of: "--report-send-check") { print(reportSendCheck(Array(CommandLine.arguments.dropFirst(i + 1)))); exit(0) }
+if CommandLine.arguments.contains("--setup-errors") { SetupErrorTables.lines().forEach { print($0) }; exit(0) }
+if CommandLine.arguments.contains("--prep-run") { SetupErrorTables.prepRun().forEach { print($0) }; exit(0) }   // runs the early preparation twice (no window); use with NEXTCAL_FIREFOXPWA and NEXTCAL_FAKE_SETUP_FAIL
 if CommandLine.arguments.contains("--launch-table") { CalendarWindowFlowTables.launchTable().forEach { print($0) }; exit(0) }
 if CommandLine.arguments.contains("--rename-table") { CalendarWindowFlowTables.renameTable().forEach { print($0) }; exit(0) }
 if CommandLine.arguments.contains("--open-table") { BrowseTables.openTable().forEach { print($0) }; exit(0) }

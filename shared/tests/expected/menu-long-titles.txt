@@ -17,6 +17,7 @@ ICON:calendar-desk
   ------
   Check for Updates…
   Settings & More…   [⌘,]
+  Report a Problem…
   ------
   Visit Manly Beach Labs
   Follow Manly Beach Labs on X
@@ -41,6 +42,7 @@ ICON:calendar-desk
   ------
   Check for Updates…
   Settings & More…   [⌘,]
+  Report a Problem…
   ------
   Visit Manly Beach Labs
   Follow Manly Beach Labs on X

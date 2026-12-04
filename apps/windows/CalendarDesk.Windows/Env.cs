@@ -31,8 +31,9 @@ public static class Env
 
     public static string? OpenLog => Get("NEXTCAL_OPEN_LOG");
 
+    /// <summary>Every line goes through the problem report's filter before it reaches the disk (an error text can carry an email address, the home folder or a link).</summary>
     public static void Log(string line)
     {
-        try { Directory.CreateDirectory(SettingsDir); File.AppendAllText(Path.Combine(SettingsDir, "manly-calendar.log"), $"{DateTimeOffset.Now:u} {line}\n"); } catch (IOException) { }
+        try { Directory.CreateDirectory(SettingsDir); File.AppendAllText(Path.Combine(SettingsDir, "manly-calendar.log"), $"{DateTimeOffset.Now:u} {CalendarDesk.Core.ProblemReport.Filter(line, Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), Environment.UserName, Array.Empty<string>())}\n"); } catch (IOException) { }
     }
 }

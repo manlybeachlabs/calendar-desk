@@ -4,7 +4,7 @@ namespace CalendarDesk.Linux;
 /// <summary>Settings &amp; More: reminders, calendars and accounts, general (open at login, live updates), links. GNOME style (libadwaita preferences).</summary>
 public sealed class SettingsWindow
 {
-    public static Adw.PreferencesWindow Build(Adw.Application app, CoreContext ctx, AppSettings s, Func<ReminderSettings> getRem, Action<ReminderSettings> setRem, CalendarRegistry registry, string reminderMode, Func<ShortcutBackend> backend, Action<bool> recording, Action onChanged, Action<string> openUri, Action signIn, Action checkForUpdates)
+    public static Adw.PreferencesWindow Build(Adw.Application app, CoreContext ctx, AppSettings s, Func<ReminderSettings> getRem, Action<ReminderSettings> setRem, CalendarRegistry registry, string reminderMode, Func<ShortcutBackend> backend, Action<bool> recording, Action onChanged, Action<string> openUri, Action signIn, Action checkForUpdates, Action reportProblem)
     {
         var rs = getRem();
         var win = Adw.PreferencesWindow.New(); win.SetApplication(app); win.SetTitle("Settings"); win.SetDefaultSize(560, 720); win.SetSearchEnabled(false);
@@ -47,6 +47,9 @@ public sealed class SettingsWindow
         gen.Add(Toggle("Open at login", null, Autostart.Enabled, v => Autostart.Set(v)));
         gen.Add(Toggle("Live updates", "Your next meetings in the tray. Off: no meetings in the menu.", s.LiveUpdates, v => { s.LiveUpdates = v; s.Save(); onChanged(); }));
         gen.Add(Toggle("Links with utm tags", "Links to Manly Beach Labs carry utm tags so we can see what helps. Off: plain links.", s.UtmTags, v => { s.UtmTags = v; s.Save(); }));
+        var problems = Adw.ActionRow.New(); problems.SetTitle("Report a Problem…"); problems.SetSubtitle("Shows what would be sent, with private details removed. Nothing is sent until you choose to."); problems.SetName("report-a-problem");
+        problems.SetActivatable(true); problems.AddSuffix(Gtk.Image.NewFromIconName("go-next-symbolic")); problems.OnActivated += (_, _) => reportProblem();
+        gen.Add(problems);
         page.Add(gen);
 
         // Made by

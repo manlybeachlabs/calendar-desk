@@ -133,7 +133,31 @@ enum Strings {
     static let stillWaiting = "Window closed? Click Sign In to Google again."
     static let done = "You're all set. Calendar Desk is in your Dock, your next meeting in the menu bar."
     // errors: one plain line, never a path or a technical word
-    static let errorOpen = "Couldn't open the Calendar Desk window. Please try again."
+    static let errorOpen = "Couldn't open the Calendar Desk window."
+    /// The step of the Calendar window's setup that failed (docs/spec-report-problem.md): the Welcome window says which.
+    static let setupErrorProfile = "Couldn't set up the Calendar Desk window's profile."
+    static let setupErrorSite = "Couldn't install the Calendar Desk window."
+    static let setupErrorSettings = "Couldn't save the Calendar Desk window's settings."
+    static let setupErrorFirstStart = "The Calendar Desk window couldn't start for the first time."
+    static let setupErrorEngine = "Couldn't download the browser engine for the Calendar Desk window. Check your internet connection."
+    /// The error line for a failed run of the background work (a step's own line, else the plain one).
+    static func setupError(_ f: SetupStepFailure?) -> String { f?.step.errorLine ?? errorOpen }
+    static let tryAgainButton = "Try Again"
+    static let reportLink = "Report a Problem…"
+    // the report window (ReportWindow.swift)
+    static let reportTitle = "Report a Problem"
+    static let reportLine = "Check the details below. Nothing is sent until you choose to."
+    static let reportSend = "Send Report"
+    static let reportOpenIssue = "Open GitHub Issue…"
+    static let reportCopy = "Copy"
+    static let reportCopied = "Copied"
+    static let reportPaste = "Paste the details into the issue"
+    static let reportNoteHint = "What happened? (optional)"
+    static let reportEmailHint = "Your email, if you'd like an answer (optional)"
+    static let reportSending = "Sending…"
+    static let reportBadEmail = "That email address doesn't look right."
+    static func reportSent(_ id: String) -> String { "Sent. Thank you. Report \(id)" }
+    static let reportFailed = "Couldn't send the report. Copy it or open a GitHub issue instead."
     static let errorInstaller = "Couldn't prepare the installer. Please try again."
     /// First line the Terminal window prints.
     static let terminalWelcome = "Setting up Calendar Desk. This takes a while. You can leave it running."

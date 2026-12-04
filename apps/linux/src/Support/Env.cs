@@ -22,6 +22,13 @@ public static class Env
         try { File.AppendAllText(log, line + "\n"); } catch (IOException) { }
     }
 
+    /// <summary>The app's log file (one line per event, private details already removed by the writer).</summary>
+    public static string LogFile => Path.Combine(DataDir, "calendar-desk.log");
+    /// <summary>Every line goes through the problem report's filter before it reaches the disk (an error text can carry an email address, the home folder or a link).</summary>
+    public static void Log(string line)
+    {
+        try { Directory.CreateDirectory(DataDir); File.AppendAllText(LogFile, $"{DateTimeOffset.Now:u} {CalendarDesk.Core.ProblemReport.Filter(line, Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), Environment.UserName, Array.Empty<string>())}\n"); } catch (IOException) { } catch (UnauthorizedAccessException) { }
+    }
     public static string Home => Environment.GetEnvironmentVariable("HOME") ?? "/";
 
     /// <summary>KDE (and other Wayland desktops that allow it) without libgtk4-layer-shell: the app runs on XWayland so that its notice window can be placed at the top right (GTK 4 cannot place Wayland windows). GNOME keeps Wayland and a desktop notification.</summary>

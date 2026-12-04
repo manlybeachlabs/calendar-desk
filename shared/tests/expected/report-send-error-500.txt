@@ -1,0 +1,10 @@
+Couldn't send the report. Copy it or open a GitHub issue instead.
+/v1/report
+application/json
+CalendarDesk/0.0.0 (macos)
+fields: app arch build free_gb log message os os_version stage step translated version
+website key: False
+os/arch/translated/free_gb/step: macos arm64 False 12.3 site
+message/email: '' None
+log bytes <= 49152: True ; lines: 20
+private data in the body: False

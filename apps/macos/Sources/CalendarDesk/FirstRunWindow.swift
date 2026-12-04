@@ -44,7 +44,10 @@ enum ConnectFlow {
 
 /// Technical detail for people who debug: goes to a log file in the settings folder, never into a window.
 private var lastLoggedDetail = ""
-func logDetail(_ text: String) {
+func logDetail(_ raw: String) {
+    // every line goes through the problem report's filter before it reaches the disk: an error text can carry an email
+    // address, the home folder or a link (seen: the early preparation's failure)
+    let text = ReportFilter.apply(raw, home: NSHomeDirectory(), user: NSUserName(), known: [NSFullUserName()])
     if text == lastLoggedDetail { return }   // the same failure every few minutes is logged once
     lastLoggedDetail = text
     let f = Config.dir.appendingPathComponent("manly-calendar.log")
@@ -89,6 +92,7 @@ final class FirstRunWindow: NSObject, NSWindowDelegate {
     private var noteRow = NSStackView()
     private var noteBox = NSView()          // the pill behind an error note
     private var errorIcon = NSImageView()
+    private var reportButton = NSButton(title: Strings.reportLink, target: nil, action: nil)   // "Report a Problem…" under every error row
     private var lastRenderedStage: WelcomeStage?
     private var noteArea = NSStackView()   // the quiet lines under the button: the note (with its spinner) and the password explanation
     private var whyLabel = NSTextField(wrappingLabelWithString: "")
@@ -191,6 +195,7 @@ final class FirstRunWindow: NSObject, NSWindowDelegate {
     // MARK: Window
 
     private func present(forceSignIn: Bool = false) {
+        ProblemReport.welcomeStage = { [weak self] in self?.panel == nil ? nil : self?.stage.rawValue }
         if panel == nil { panel = build() }
         errorText = nil; failureReason = nil
         let running = FileManager.default.fileExists(atPath: Requirements.runningMarker.path)
@@ -301,7 +306,11 @@ final class FirstRunWindow: NSObject, NSWindowDelegate {
 
         whyLabel.alignment = .center; whyLabel.preferredMaxLayoutWidth = 420; whyLabel.isSelectable = false
         whyLabel.font = .systemFont(ofSize: 12); whyLabel.textColor = NSColor.white.withAlphaComponent(0.88); whyLabel.setAccessibilityIdentifier("why")
-        noteArea = NSStackView(views: [noteBox, whyLabel]); noteArea.orientation = .vertical; noteArea.alignment = .centerX; noteArea.spacing = 6
+        reportButton.target = self; reportButton.action = #selector(reportClicked); reportButton.isBordered = false
+        reportButton.attributedTitle = NSAttributedString(string: Strings.reportLink, attributes: [.font: NSFont.systemFont(ofSize: 12), .foregroundColor: NSColor.white.withAlphaComponent(0.92),
+                                                                                              .underlineStyle: NSUnderlineStyle.single.rawValue])
+        reportButton.setAccessibilityIdentifier("report-problem"); reportButton.isHidden = true
+        noteArea = NSStackView(views: [noteBox, whyLabel, reportButton]); noteArea.orientation = .vertical; noteArea.alignment = .centerX; noteArea.spacing = 6
         noteArea.setAccessibilityIdentifier("note")
 
         let made = LinkButton(title: "Made by \(Brand.name)", url: BrandLinks.firstRunWebsite, id: "made", size: 11, quiet: true); made.quietColor = NSColor.white.withAlphaComponent(0.88)
@@ -425,7 +434,7 @@ final class FirstRunWindow: NSObject, NSWindowDelegate {
         }
         tileRow.isHidden = look.tiles.isEmpty
         smallLabel.stringValue = look.smallPrint ?? ""; smallLabel.isHidden = look.smallPrint == nil
-        if let b = look.button { primary.title = b; primary.isEnabled = look.buttonEnabled; primary.isHidden = false } else { primary.isHidden = true }
+        if let b = look.button { primary.title = (errorText != nil || stage == .installFailed) ? Strings.tryAgainButton : b; primary.isEnabled = look.buttonEnabled; primary.isHidden = false } else { primary.isHidden = true }
         note.stringValue = errorText ?? look.note ?? ""
         note.setAccessibilityLabel(errorText.map { "Error: " + $0 })   // VoiceOver says it is an error
         note.textColor = .white
@@ -434,7 +443,8 @@ final class FirstRunWindow: NSObject, NSWindowDelegate {
         if look.busy && errorText == nil { spinner.startAnimation(nil) } else { spinner.stopAnimation(nil) }
         noteRow.isHidden = note.stringValue.isEmpty; noteBox.isHidden = noteRow.isHidden
         whyLabel.stringValue = look.why ?? ""; whyLabel.isHidden = look.why == nil
-        noteArea.isHidden = noteRow.isHidden && whyLabel.isHidden
+        reportButton.isHidden = !(errorText != nil || stage == .installFailed)   // every error row can be reported
+        noteArea.isHidden = noteRow.isHidden && whyLabel.isHidden && reportButton.isHidden
         mainStack.setCustomSpacing(noteArea.isHidden ? 12 : 14, after: primary)
         if stage == .installing {
             renderInstalling(force: true)
@@ -455,6 +465,8 @@ final class FirstRunWindow: NSObject, NSWindowDelegate {
     }
 
     private func fail(_ text: String) { errorText = text; render() }
+
+    @objc private func reportClicked() { ReportWindow.show() }
 
     // MARK: Every 2 seconds
 
@@ -499,6 +511,7 @@ final class FirstRunWindow: NSObject, NSWindowDelegate {
     }
 
     private func signedIn() {
+        ProblemReport.clearSetupFailure()
         forcedSignIn = false; staleSession = nil
         FirstRun.markDone()   // the set-up is finished: from now on the Welcome window only opens on request
         stage = .done; errorText = nil; render()
@@ -603,13 +616,14 @@ final class FirstRunWindow: NSObject, NSWindowDelegate {
         }
         if failed {
             logDetail("sign-in: could not set up the Calendar app (see the line before)")
-            stage = .signIn; fail(Strings.errorOpen); return
+            stage = .signIn; fail(Strings.setupError(CalendarPrep.shared.failedStep)); return
         }
         openSignInWindow()
     }
 
     /// Everything is made: open the Calendar window on Google's sign-in page.
     private func openSignInWindow() {
+        ProblemReport.clearSetupFailure()
         onChanged()
         ConnectFlow.openSignIn()
         watchStarted = Date()

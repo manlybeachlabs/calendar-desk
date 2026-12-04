@@ -59,6 +59,7 @@ welcome[installFailed] "Welcome to Calendar Desk!": needs 35 pt, box 35 pt
 welcome[installFailed] "That did not finish. Try ag…": needs 19 pt, box 19 pt
 welcome[installFailed] "The setup log in the settin…": needs 16 pt, box 16 pt
 welcome[installFailed] "macOS asks for your Mac pas…": needs 30 pt, box 30 pt
+welcome[installFailed] "Report a Problem…": needs 15 pt, box 15 pt
 welcome[installFailed] "Apple Developer Tools": needs 28 pt, box 28 pt
 welcome[installFailed] "Homebrew": needs 14 pt, box 28 pt
 welcome[installFailed] "Firefox PWA": needs 14 pt, box 28 pt

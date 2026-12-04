@@ -2,6 +2,7 @@ Calendar Desk
   About Calendar Desk
   Check for Updates…
   Settings & More…   [⌘,]
+  Report a Problem…
   ------
   Hide Calendar Desk   [⌘h]
   ------

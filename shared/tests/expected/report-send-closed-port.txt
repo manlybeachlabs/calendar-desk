@@ -1,0 +1,1 @@
+Couldn't send the report. Copy it or open a GitHub issue instead.

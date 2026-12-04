@@ -1,0 +1,29 @@
+== step profile
+window: Couldn't set up the Calendar Desk window's profile.
+stage: Couldn't set up the Calendar Desk window's profile (firefoxpwa profile create, exit status 1)
+log: setup failed: step=profile command="firefoxpwa profile create --name Calendar" exit=1 output: simulated failure (NEXTCAL_FAKE_SETUP_FAIL): signed in as <email>, see ~/log.txt
+== step site
+window: Couldn't install the Calendar Desk window.
+stage: Couldn't install the Calendar Desk window (firefoxpwa site install, exit status 1)
+log: setup failed: step=site command="firefoxpwa site install --name Calendar" exit=1 output: simulated failure (NEXTCAL_FAKE_SETUP_FAIL): signed in as <email>, see ~/log.txt
+== step settings
+window: Couldn't save the Calendar Desk window's settings.
+stage: Couldn't save the Calendar Desk window's settings (write user.js, exit status 1)
+log: setup failed: step=settings command="write user.js" exit=1 output: simulated failure (NEXTCAL_FAKE_SETUP_FAIL): signed in as <email>, see ~/log.txt
+== step first-start
+window: The Calendar Desk window couldn't start for the first time.
+stage: The Calendar Desk window couldn't start for the first time (firefoxpwa site launch, exit status 1)
+log: setup failed: step=first-start command="firefoxpwa site launch --direct-launch" exit=1 output: simulated failure (NEXTCAL_FAKE_SETUP_FAIL): signed in as <email>, see ~/log.txt
+== step engine
+window: Couldn't download the browser engine for the Calendar Desk window. Check your internet connection.
+stage: Couldn't download the browser engine for the Calendar Desk window (firefoxpwa runtime install, exit status 1)
+log: setup failed: step=engine command="firefoxpwa runtime install" exit=1 output: simulated failure (NEXTCAL_FAKE_SETUP_FAIL): signed in as <email>, see ~/log.txt
+== unknown
+window: Couldn't open the Calendar Desk window.
+== no command (a file that could not be written)
+window: Couldn't save the Calendar Desk window's settings.
+stage: Couldn't save the Calendar Desk window's settings
+log: setup failed: step=settings command="" exit=none output: The file “user.js” could not be saved
+== a real command
+stage: Couldn't install the Calendar Desk window (firefoxpwa site install, exit status 1)
+log: setup failed: step=site command="/A/firefoxpwa site install data:… --document-url https://calendar.google.com/… --name Calendar --profile P1" exit=1 output: line 3 | line 4 | line 5 | line 6 | line 7 | line 8 | line 9 | line 10 | line 11 | line 12
