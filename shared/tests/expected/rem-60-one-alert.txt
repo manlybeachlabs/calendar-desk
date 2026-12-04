@@ -237,7 +237,7 @@ plan: 5 events, settings lead=2 animate=on cover=on mic=on sound=No sound
     notice: -
     bar: none (usual title)   full: -
     sound: -   next: -
-== five at 14:00 and F at 14:01: the 14:00 card never takes F; Snooze of 14:00 shows F's own card; after Dismiss All of 14:00, F's card (with its Snooze) is still due
+== five at 14:00 and F at 14:01: +2 counts only the 14:00 meetings; Dismiss All of the 14:00 alert leaves F's own reminder
 plan: 6 events, settings lead=2 animate=on cover=on mic=on sound=No sound
 09:00:00 settings cover=on
     settings saved and read back: lead=2 animate=on cover=on mic=on sound=No sound
@@ -286,23 +286,22 @@ plan: 6 events, settings lead=2 animate=on cover=on mic=on sound=No sound
     why: full screen closed: Meeting F one minute later (full screen shows)
 14:01:05 key esc@1.0
     key esc: Dismiss All
-    notice: -
-    bar: nowBreathing "Meeting F one … · now"   full: STARTING NOW: return=Join Google Meet Meeting F one minute later; esc=Dismiss, s=Snooze 1 minute
+    notice: Meeting F one minute later (14:01 – 14:30) "now" [Join Google Meet]   [Dismiss]
+    bar: nowBreathing "Meeting F one … · now"   full: -
     sound: -   next: 14:02:00 started 1 min
     why: full screen closed: Meeting A (acted on)
     why: full screen closed: Meeting B (acted on)
     why: full screen closed: Meeting C (acted on)
 14:01:06
-    notice: -
-    bar: nowBreathing "Meeting F one … · now"   full: STARTING NOW: return=Join Google Meet Meeting F one minute later; esc=Dismiss, s=Snooze 1 minute
+    notice: Meeting F one minute later (14:01 – 14:30) "now" [Join Google Meet]   [Dismiss]
+    bar: nowBreathing "Meeting F one … · now"   full: -
     sound: -   next: 14:02:00 started 1 min
 14:01:06 key esc@1.0
-    key esc: Dismiss
-    notice: -
-    bar: none (usual title)   full: -
-    sound: -   next: -
-    why: full screen closed: Meeting F one minute later (acted on)
+    key esc: no full-screen card (ignored)
+    notice: Meeting F one minute later (14:01 – 14:30) "now" [Join Google Meet]   [Dismiss]
+    bar: nowBreathing "Meeting F one … · now"   full: -
+    sound: -   next: 14:02:00 started 1 min
 14:01:10
-    notice: -
-    bar: none (usual title)   full: -
-    sound: -   next: -
+    notice: Meeting F one minute later (14:01 – 14:30) "now" [Join Google Meet]   [Dismiss]
+    bar: nowBreathing "Meeting F one … · now"   full: -
+    sound: -   next: 14:02:00 started 1 min
