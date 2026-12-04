@@ -265,19 +265,19 @@ final class FirstRunWindow: NSObject, NSWindowDelegate {
         iconView = NSImageView(image: welcomeIcon()); iconView.imageScaling = .scaleProportionallyUpOrDown
         iconView.widthAnchor.constraint(equalToConstant: 72).isActive = true
         iconView.heightAnchor.constraint(equalToConstant: 72).isActive = true
-        iconView.setAccessibilityIdentifier("icon"); iconView.setAccessibilityElement(false)
+        iconView.setAccessibilityIdentifier("icon"); iconView.setAccessibilityElement(false); iconView.cell?.setAccessibilityElement(false)   // decorative: VoiceOver starts at the welcome line
         iconView.wantsLayer = true
         let shadow = NSShadow(); shadow.shadowColor = NSColor.black.withAlphaComponent(0.25); shadow.shadowBlurRadius = 16; shadow.shadowOffset = NSSize(width: 0, height: -4)
         iconView.shadow = shadow
         titleLabel = label(Strings.welcomeTitle, size: 30, weight: .bold, color: .white, wrap: true)
         titleLabel.preferredMaxLayoutWidth = 460; titleLabel.setAccessibilityIdentifier("title")
-        lineLabel.font = .systemFont(ofSize: 15); lineLabel.textColor = NSColor.white.withAlphaComponent(0.82); lineLabel.alignment = .center
+        lineLabel.font = .systemFont(ofSize: 15); lineLabel.textColor = .white; lineLabel.alignment = .center
         lineLabel.preferredMaxLayoutWidth = 420; lineLabel.isSelectable = false; lineLabel.setAccessibilityIdentifier("line")
 
         tileRow.orientation = .horizontal; tileRow.spacing = 4; tileRow.alignment = .top; tileRow.setAccessibilityIdentifier("tiles")
         tileRow.setHuggingPriority(.required, for: .horizontal)
         smallLabel.alignment = .center; smallLabel.preferredMaxLayoutWidth = 420; smallLabel.isSelectable = false
-        smallLabel.font = .systemFont(ofSize: 12); smallLabel.textColor = NSColor.white.withAlphaComponent(0.7); smallLabel.setAccessibilityIdentifier("small")
+        smallLabel.font = .systemFont(ofSize: 12); smallLabel.textColor = NSColor.white.withAlphaComponent(0.88); smallLabel.setAccessibilityIdentifier("small")
 
         primary.bezelColor = nil; primary.keyEquivalent = "\r"   // the focus ring stays on (default)
         primary.translatesAutoresizingMaskIntoConstraints = false
@@ -286,7 +286,7 @@ final class FirstRunWindow: NSObject, NSWindowDelegate {
         spinner.style = .spinning; spinner.controlSize = .small; spinner.isDisplayedWhenStopped = false
         let warn = NSImage(systemSymbolName: "exclamationmark.triangle.fill", accessibilityDescription: nil)?.withSymbolConfiguration(.init(pointSize: 12, weight: .regular).applying(.init(paletteColors: [.white])))
         errorIcon = NSImageView(image: warn ?? NSImage()); errorIcon.setAccessibilityElement(false); errorIcon.cell?.setAccessibilityElement(false); errorIcon.isHidden = true
-        note.font = .systemFont(ofSize: 13); note.textColor = NSColor.white.withAlphaComponent(0.78); note.alignment = .center
+        note.font = .systemFont(ofSize: 13); note.textColor = .white; note.alignment = .center
         note.preferredMaxLayoutWidth = 420; note.isSelectable = false
         note.setAccessibilityIdentifier("note-text")
         noteRow = NSStackView(views: [spinner, errorIcon, note]); noteRow.orientation = .horizontal; noteRow.spacing = 6; noteRow.alignment = .centerY
@@ -300,11 +300,11 @@ final class FirstRunWindow: NSObject, NSWindowDelegate {
         ])
 
         whyLabel.alignment = .center; whyLabel.preferredMaxLayoutWidth = 420; whyLabel.isSelectable = false
-        whyLabel.font = .systemFont(ofSize: 12); whyLabel.textColor = NSColor.white.withAlphaComponent(0.7); whyLabel.setAccessibilityIdentifier("why")
+        whyLabel.font = .systemFont(ofSize: 12); whyLabel.textColor = NSColor.white.withAlphaComponent(0.88); whyLabel.setAccessibilityIdentifier("why")
         noteArea = NSStackView(views: [noteBox, whyLabel]); noteArea.orientation = .vertical; noteArea.alignment = .centerX; noteArea.spacing = 6
         noteArea.setAccessibilityIdentifier("note")
 
-        let made = LinkButton(title: "Made by \(Brand.name)", url: BrandLinks.firstRunWebsite, id: "made", size: 11, quiet: true)
+        let made = LinkButton(title: "Made by \(Brand.name)", url: BrandLinks.firstRunWebsite, id: "made", size: 11, quiet: true); made.quietColor = NSColor.white.withAlphaComponent(0.88)
         madeLink = made
 
         buildInstallingView()
@@ -374,7 +374,7 @@ final class FirstRunWindow: NSObject, NSWindowDelegate {
             square.layer?.masksToBounds = false
         }
         let name = label(r.name, size: 11, weight: .semibold, color: .white, wrap: true); name.preferredMaxLayoutWidth = 108; name.alignment = .center
-        let cap = label(r.caption, size: 11, color: NSColor.white.withAlphaComponent(0.7), wrap: true); cap.preferredMaxLayoutWidth = 108; cap.alignment = .center
+        let cap = label(r.caption, size: 11, color: NSColor.white.withAlphaComponent(0.85), wrap: true); cap.preferredMaxLayoutWidth = 108; cap.alignment = .center
         name.heightAnchor.constraint(equalToConstant: 28).isActive = true   // room for two lines in every tile, so the row lines up
         cap.setContentCompressionResistancePriority(.required, for: .vertical)
         name.setContentCompressionResistancePriority(.required, for: .vertical)
@@ -410,7 +410,11 @@ final class FirstRunWindow: NSObject, NSWindowDelegate {
         titleLabel.stringValue = look.title ?? Strings.welcomeTitle
         installingView.isHidden = stage != .installing
         lineLabel.stringValue = look.line ?? ""
-        lineLabel.isHidden = look.line == nil || (look.busy && errorText == nil)   // at most one small line: the spinner note is it
+        // At most one small line: a spinner note, an error or the "window closed?" nudge (all under the button) takes the line's place.
+        // The line keeps its space (invisible), so the button never moves between steps.
+        let noteTakesLine = look.line != nil && (errorText != nil || look.busy || stage == .stillWaiting)
+        lineLabel.isHidden = look.line == nil
+        lineLabel.alphaValue = noteTakesLine ? 0 : 1; lineLabel.setAccessibilityElement(!noteTakesLine)
         let current = marker.flatMap { Requirement(rawValue: $0) }.flatMap { items.firstIndex(of: $0) }
         for v in tileRow.views { tileRow.removeView(v) }
         for (i, r) in look.tiles.enumerated() {
@@ -423,7 +427,8 @@ final class FirstRunWindow: NSObject, NSWindowDelegate {
         smallLabel.stringValue = look.smallPrint ?? ""; smallLabel.isHidden = look.smallPrint == nil
         if let b = look.button { primary.title = b; primary.isEnabled = look.buttonEnabled; primary.isHidden = false } else { primary.isHidden = true }
         note.stringValue = errorText ?? look.note ?? ""
-        note.textColor = errorText != nil ? .white : NSColor.white.withAlphaComponent(0.78)
+        note.setAccessibilityLabel(errorText.map { "Error: " + $0 })   // VoiceOver says it is an error
+        note.textColor = .white
         noteBox.layer?.backgroundColor = errorText != nil ? NSColor.white.withAlphaComponent(0.16).cgColor : nil
         errorIcon.isHidden = errorText == nil
         if look.busy && errorText == nil { spinner.startAnimation(nil) } else { spinner.stopAnimation(nil) }
@@ -618,7 +623,7 @@ final class FirstRunWindow: NSObject, NSWindowDelegate {
 // MARK: - The installing stage
 extension FirstRunWindow {
     fileprivate func buildInstallingView() {
-        let soft = NSColor.white.withAlphaComponent(0.82)
+        let soft = NSColor.white
         checklist = NSStackView(); checklist.orientation = .vertical; checklist.alignment = .leading; checklist.spacing = 5
         checklist.setAccessibilityIdentifier("checklist")
         bar = WelcomeProgressBar(); bar.translatesAutoresizingMaskIntoConstraints = false
@@ -636,7 +641,8 @@ extension FirstRunWindow {
         paneText.isVerticallyResizable = true; paneText.isHorizontallyResizable = false; paneText.autoresizingMask = [.width]
         paneText.textContainer?.widthTracksTextView = true
         paneText.setAccessibilityLabel("Setup terminal")
-        paneScroll = NSScrollView(); paneScroll.documentView = paneText; paneScroll.hasVerticalScroller = true; paneScroll.drawsBackground = false
+        paneScroll = NSScrollView(); paneScroll.documentView = paneText; paneScroll.hasVerticalScroller = true
+        paneScroll.drawsBackground = true; paneScroll.backgroundColor = NSColor.black.withAlphaComponent(0.32)   // the clip view draws the veil (a layer colour alone was drawn over)
         paneScroll.borderType = .noBorder; paneScroll.wantsLayer = true; paneScroll.layer?.cornerRadius = 10; paneScroll.layer?.masksToBounds = true
         paneScroll.layer?.backgroundColor = NSColor.black.withAlphaComponent(0.35).cgColor
         paneScroll.translatesAutoresizingMaskIntoConstraints = false; paneScroll.setAccessibilityIdentifier("details")
@@ -659,7 +665,7 @@ extension FirstRunWindow {
 
     fileprivate func styleLinks() {
         for b in [detailsToggle, terminalLink, cancelButton] {
-            b.attributedTitle = NSAttributedString(string: b.title, attributes: [.font: NSFont.systemFont(ofSize: 12), .foregroundColor: NSColor.white.withAlphaComponent(0.65),
+            b.attributedTitle = NSAttributedString(string: b.title, attributes: [.font: NSFont.systemFont(ofSize: 12), .foregroundColor: NSColor.white.withAlphaComponent(0.92),
                                                                               .underlineStyle: NSUnderlineStyle.single.rawValue])
         }
     }

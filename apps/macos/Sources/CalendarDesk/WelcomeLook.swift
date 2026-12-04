@@ -28,7 +28,7 @@ final class WelcomeBackdropView: NSView {
         let dark = Brand.isDark(NSApplication.shared.effectiveAppearance)
         let (from, to, glowA, glowB) = dark
             ? (Self.rgb(0x4B37B8), Self.rgb(0x1C1446), Self.rgb(0x8C78F0, 0.40), Self.rgb(0xB05FC0, 0.22))
-            : (Self.rgb(0x7B66E8), Self.rgb(0x4A35C2), Self.rgb(0xB8A9FF, 0.55), Self.rgb(0xE08BE0, 0.30))
+            : (Self.rgb(0x5E49D4), Self.rgb(0x3E2AB0), Self.rgb(0xB8A9FF, 0.22), Self.rgb(0xE08BE0, 0.22))
         NSGradient(starting: from, ending: to)?.draw(in: bounds, angle: -45)   // top-left to bottom-right
         NSGraphicsContext.saveGraphicsState()
         bounds.clip()
@@ -57,12 +57,12 @@ final class WelcomeButton: NSButton {
     private var pill: NSBezierPath { NSBezierPath(roundedRect: bounds, xRadius: 20, yRadius: 20) }
 
     override func draw(_ dirtyRect: NSRect) {
-        NSColor.white.withAlphaComponent(!isEnabled ? 0.55 : (isHighlighted ? 0.85 : 1)).setFill()
+        NSColor.white.withAlphaComponent(!isEnabled ? 0.8 : (isHighlighted ? 0.85 : 1)).setFill()   // disabled: still a clear pill, its label paler
         pill.fill()
         let para = NSMutableParagraphStyle(); para.alignment = .center
         let text = NSAttributedString(string: title, attributes: [
             .font: NSFont.systemFont(ofSize: 15, weight: .semibold),
-            .foregroundColor: Self.labelColor.withAlphaComponent(isEnabled ? 1 : 0.6), .paragraphStyle: para])
+            .foregroundColor: Self.labelColor.withAlphaComponent(isEnabled ? 1 : 0.5), .paragraphStyle: para])
         let h = text.size().height
         text.draw(in: NSRect(x: 8, y: (bounds.height - h) / 2, width: bounds.width - 16, height: h))
     }
@@ -95,6 +95,7 @@ final class WelcomeProgressBar: NSView {
         layer?.addSublayer(fill)
         setAccessibilityElement(true)
         setAccessibilityRole(.progressIndicator)
+        setAccessibilityEnabled(true)   // a progress bar is never "dimmed"
         setAccessibilityLabel("Setup progress")
         setAccessibilityValue(NSNumber(value: 0))
         setAccessibilityMinValue(NSNumber(value: 0)); setAccessibilityMaxValue(NSNumber(value: 100))   // VoiceOver says "40 percent"
