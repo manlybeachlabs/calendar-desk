@@ -504,8 +504,8 @@ enum DockIcon {
       } catch (_) { return null; }
     }
     // tabs: [{ url, selected, fresh }] in tab order; `fresh` is true for a tab that is new at this start. Returns the indices to close.
-    // Step 1: exact duplicates (same account and page) lose all but one: the first that is not fresh, else the selected one, else
-    // the first (a tab the person already had is kept over a new one).
+    // Step 1: exact duplicates (same account and page) lose all but one: a tab that is not fresh first, the selected one next, else
+    // the first (a tab the person already had is kept over a new one; between two copies of one page the one on screen stays).
     // Step 2: firefoxpwa's extra start tab (a bare start page) is closed only when it is fresh, it survived step 1, and the same
     // account has another remaining calendar view that is not a bare start page. Google keeps the bare address for the default week,
     // so the address alone cannot tell the person's tab from the start tab: only a new tab may be taken for the start tab.
@@ -526,17 +526,21 @@ enum DockIcon {
     // Which tabs are new at this start: a tab is "known" when Calendar Desk marked it in an earlier pass or start (the mark is a
     // custom tab value of the session, so it comes back with the restored tab; firefoxpwa's start tab has none).
     const KNOWN = "calendarDeskKnown";
-    const sessionStore = () => ChromeUtils.importESModule("resource:///modules/sessionstore/SessionStore.sys.mjs").SessionStore;
-    function isKnown(tab) { try { return sessionStore().getCustomTabValue(tab, KNOWN) === "1"; } catch (_) { return false; } }
-    function markKnown(tab) { try { sessionStore().setCustomTabValue(tab, KNOWN, "1"); } catch (_) {} }
+    // The window's own SessionStore (this script cannot load SessionStore.sys.mjs itself in Firefox 161: "Failed to load", seen on
+    // the test Mac 4 Dec); the module is the fallback for other setups.
+    const sessionStore = (win) => (win && win.SessionStore) || ChromeUtils.importESModule("resource:///modules/sessionstore/SessionStore.sys.mjs").SessionStore;
+    function isKnown(win, tab) { try { return sessionStore(win).getCustomTabValue(tab, KNOWN) === "1"; } catch (_) { return false; } }
+    function markKnown(win, tab) { try { sessionStore(win).setCustomTabValue(tab, KNOWN, "1"); } catch (_) {} }
+    // In a real window nothing is judged before the session restore has put the earlier tabs in (they are inserted before
+    // firefoxpwa's start tab, which is the window's first tab: measured 4 Dec). Without a SessionStore (tests) there is no wait.
+    let restoreDone = false;
     // A restored tab that is not loaded yet shows about:blank; its address is then read from the session data.
-    function tabUrl(tab) {
+    function tabUrl(win, tab) {
       let url = "";
       try { url = (tab.linkedBrowser && tab.linkedBrowser.currentURI && tab.linkedBrowser.currentURI.spec) || ""; } catch (_) {}
       if (url && url !== "about:blank") return url;
       try {
-        const { SessionStore } = ChromeUtils.importESModule("resource:///modules/sessionstore/SessionStore.sys.mjs");
-        const state = JSON.parse(SessionStore.getTabState(tab));
+        const state = JSON.parse(sessionStore(win).getTabState(tab));
         const entries = state.entries || [];
         const entry = entries[(state.index || entries.length) - 1];
         if (entry && entry.url) return entry.url;
@@ -550,17 +554,18 @@ enum DockIcon {
         if (!gb) return;
         if (!win.calendarDeskStartedAt) win.calendarDeskStartedAt = Date.now();
         if (Date.now() - win.calendarDeskStartedAt > START_WINDOW_MS) return;   // only while the window starts
+        if (win.SessionStore && !restoreDone) return;   // the earlier tabs are not in yet
         const tabs = Array.from(gb.tabs || []);
-        // With no mark on any tab (the first start with this version) only the last tab is new: firefoxpwa adds its start tab at the end.
-        const known = tabs.map(isKnown);
+        // With no mark on any tab (the first start with this version) no tab counts as new: only exact copies close this time.
+        const known = tabs.map((tab) => isKnown(win, tab));
         const anyKnown = known.some(Boolean);
-        const info = tabs.map((tab, i) => ({ url: tabUrl(tab), selected: tab === gb.selectedTab || tab.selected === true,
-          fresh: anyKnown ? !known[i] : i === tabs.length - 1 }));
+        const info = tabs.map((tab, i) => ({ url: tabUrl(win, tab), selected: tab === gb.selectedTab || tab.selected === true,
+          fresh: anyKnown && !known[i] }));
         const gone = new Set();
         for (const i of calendarTabsToClose(info)) {
           try { gb.removeTab(tabs[i], { animate: false }); gone.add(i); } catch (_) {}
         }
-        tabs.forEach((tab, i) => { if (!gone.has(i)) markKnown(tab); });   // what is still open is known from now on
+        tabs.forEach((tab, i) => { if (!gone.has(i)) markKnown(win, tab); });   // what is still open is known from now on
       } catch (_) {}
     }
     // A window's start: a pass now and again 2, 5 and 10 s later (the start tab and the restored tabs arrive in either order), and
@@ -572,6 +577,7 @@ enum DockIcon {
         oneCalendarTab(win);
         if (!first) return;
         for (const ms of [2000, 5000, 10000]) setTimeout(() => oneCalendarTab(win), ms);
+        try { win.SessionStore.promiseAllWindowsRestored.then(() => { restoreDone = true; oneCalendarTab(win); }); } catch (_) {}
         if (win.gBrowser && typeof win.gBrowser.addTabsProgressListener === "function" && !win.calendarDeskTabWatch) {
           win.calendarDeskTabWatch = true;
           win.gBrowser.addTabsProgressListener({ onLocationChange() { setTimeout(() => oneCalendarTab(win), 0); } });
@@ -580,7 +586,7 @@ enum DockIcon {
         const strip = win.gBrowser && win.gBrowser.tabContainer;
         if (strip && !win.calendarDeskTabOpenWatch) {
           win.calendarDeskTabOpenWatch = true;
-          strip.addEventListener("TabOpen", (e) => { if (Date.now() - win.calendarDeskStartedAt > START_WINDOW_MS) markKnown(e.target); });
+          strip.addEventListener("TabOpen", (e) => { if (Date.now() - win.calendarDeskStartedAt > START_WINDOW_MS) markKnown(win, e.target); });
         }
       } catch (_) {}
     }
@@ -594,7 +600,7 @@ enum DockIcon {
         if (topic === "domwindowopened") subject.addEventListener("DOMContentLoaded", () => { if (!closeFirefoxAbout(subject)) tweak(subject); }, { once: true });
       },
     });
-    Services.obs.addObserver({ observe() { try { for (const win of Services.wm.getEnumerator("navigator:browser")) startPasses(win); } catch (_) {} } }, "sessionstore-windows-restored");
+    Services.obs.addObserver({ observe() { restoreDone = true; try { for (const win of Services.wm.getEnumerator("navigator:browser")) startPasses(win); } catch (_) {} } }, "sessionstore-windows-restored");
     Services.obs.addObserver({ observe(subject) { startPasses(subject); guardPreferences(subject); brandWindow(subject); passkeyHint(subject); applyDockIcon(); setTimeout(() => { tweak(subject); guardPreferences(subject); brandWindow(subject); passkeyHint(subject); dockMenu(); startTimers(); if (!PREPARING) startCalendarDesk(); }, 1500); } }, "browser-delayed-startup-finished");
     Services.obs.addObserver({ observe() { if (!PREPARING) quitCalendarDesk(); } }, "quit-application-granted");
     for (const win of Services.wm.getEnumerator("navigator:browser")) { startPasses(win); setTimeout(() => { tweak(win); guardPreferences(win); brandWindow(win); passkeyHint(win); startTimers(); }, 500); }

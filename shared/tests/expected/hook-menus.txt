@@ -99,15 +99,15 @@ ok       after a pass every tab still open is marked as known
 ok       a pass after the start window (more than 15 s) removes nothing
 ok       a window opened later gets its own start-time pass
 ok       a tab with no readable address (no session data) is left alone and nothing fails
-ok       no marks on any tab (first start with this version): the real failure [/r, Month, /r new] closes only the last tab, week and Month stay
+ok       no marks on any tab (first start with this version): the real failure [/r, Month, /r new] closes one copy of /r (the one not on screen), one /r and Month stay
 ok       with marks (the first two marked, the start tab not): the start tab closes, week and Month stay
 ok       a marked restored /r/week/2026/12/8 and a new /r: the /r closes
-ok       7 identical /r, none marked: 6 close (the first stays)
+ok       7 identical /r, none marked: 6 close (the selected one stays)
 ok       7 identical /r, 6 marked and 1 unmarked: the unmarked closes with 5 marked duplicates, a marked one stays
 ok       a marked /r and a marked Month tab (a pass before firefoxpwa's tab arrives): nothing closes
 ok       marks are set on the tabs that survive a pass
 ok       when the session is restored, duplicate start tabs of an open window are closed (one stays)
-ok       when a window finishes starting, its extra start tab is closed at once
+ok       when a window finishes starting, its extra start tab (not marked) is closed at once
 ok       and again 2, 5 and 10 s after the window's start (once each)
 ok       tabs progress listeners are added to the window (one of them is the tab pass)
 ok       a window that already started gets no second set of timers or listeners

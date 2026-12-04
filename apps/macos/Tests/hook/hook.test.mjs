@@ -360,14 +360,14 @@ check("the script has no js-ctypes callback (AppKit cannot call a js-ctypes call
   // oneCalendarTab with and without marks
   const run = (urls, marked, sel) => { const t = urls.map((u, i) => { const x = mkTab(u); if (marked.includes(i)) x.custom = { calendarDeskKnown: "1" }; return x; }); const gone = [];
     const w = { gBrowser: { tabs: t, selectedTab: t[sel === undefined ? t.length - 1 : sel], removeTab: (x) => gone.push(t.indexOf(x)) } }; api.oneCalendarTab(w); return { gone, t }; };
-  check("no marks on any tab (first start with this version): the real failure [/r, Month, /r new] closes only the last tab, week and Month stay", JSON.stringify(run([start, month, start], []).gone) === "[2]");
+  check("no marks on any tab (first start with this version): the real failure [/r, Month, /r new] closes one copy of /r (the one not on screen), one /r and Month stay", JSON.stringify(run([start, month, start], []).gone) === "[0]");
   check("with marks (the first two marked, the start tab not): the start tab closes, week and Month stay", JSON.stringify(run([start, month, start], [0, 1]).gone) === "[2]");
   check("a marked restored /r/week/2026/12/8 and a new /r: the /r closes", JSON.stringify(run([week8, start], [0]).gone) === "[1]");
-  check("7 identical /r, none marked: 6 close (the first stays)", JSON.stringify(run(Array(7).fill(start), []).gone) === "[1,2,3,4,5,6]");
+  check("7 identical /r, none marked: 6 close (the selected one stays)", JSON.stringify(run(Array(7).fill(start), []).gone) === "[0,1,2,3,4,5]");
   check("7 identical /r, 6 marked and 1 unmarked: the unmarked closes with 5 marked duplicates, a marked one stays", JSON.stringify(run(Array(7).fill(start), [0, 1, 2, 3, 4, 5]).gone) === "[1,2,3,4,5,6]");
   check("a marked /r and a marked Month tab (a pass before firefoxpwa's tab arrives): nothing closes", run([start, month], [0, 1]).gone.length === 0);
   { const r = run([start, month, start], []);
-    check("marks are set on the tabs that survive a pass", r.t[0].custom && r.t[0].custom.calendarDeskKnown === "1" && r.t[1].custom && r.t[1].custom.calendarDeskKnown === "1" && !r.t[2].custom); }
+    check("marks are set on the tabs that survive a pass", r.t[1].custom && r.t[1].custom.calendarDeskKnown === "1" && r.t[2].custom && r.t[2].custom.calendarDeskKnown === "1" && !r.t[0].custom); }
 
   // the wiring: the observers that Firefox calls, fired on fake windows
   const fireTopic = (topic, subject) => registered.filter((r) => r.topic === topic).forEach((r) => r.obs.observe(subject));
@@ -375,9 +375,10 @@ check("the script has no js-ctypes callback (AppKit cannot call a js-ctypes call
   const w1 = fakeWin([start, start, start], 2);
   navWindows.push(w1); fireTopic("sessionstore-windows-restored");
   check("when the session is restored, duplicate start tabs of an open window are closed (one stays)", w1.gBrowser.tabs.length === 1 && w1.removed === 2, String(w1.gBrowser.tabs.length));
-  const w2 = fakeWin([week, start], 1); const t0 = timers.length;
+  const w2 = fakeWin([week, start], 1); w2.gBrowser.tabs[0].custom = { calendarDeskKnown: "1" };   // the restored tab carries its mark from the earlier session
+  const t0 = timers.length;
   fireTopic("browser-delayed-startup-finished", w2);
-  check("when a window finishes starting, its extra start tab is closed at once", w2.gBrowser.tabs.length === 1 && w2.gBrowser.tabs[0].lazyUrl === week);
+  check("when a window finishes starting, its extra start tab (not marked) is closed at once", w2.gBrowser.tabs.length === 1 && w2.gBrowser.tabs[0].lazyUrl === week);
   const mine = timers.slice(t0).filter((t) => t.once && [2000, 5000, 10000].includes(t.ms)).map((t) => t.ms).sort((x, y) => x - y);
   check("and again 2, 5 and 10 s after the window's start (once each)", JSON.stringify(mine) === "[2000,5000,10000]", JSON.stringify(mine));
   const nListeners = w2.listeners.length;
