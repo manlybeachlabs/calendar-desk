@@ -3,11 +3,11 @@
 #known: Weekly sync with Jane Doe
 2026-12-04T07:20:01Z calendar window: the early preparation failed (firefoxpwa stopped with an error)
 2026-12-04T07:20:02Z setup failed: step=site command="/Users/jane/Applications/Calendar Desk.app/Contents/Helpers/firefoxpwa site install data:application/manifest+json;base64,eyJuYW1lIjoiQ2FsZW5kYXIgRGVzayJ9 --document-url https://calendar.google.com/calendar/u/0/r" exit=1
-output: Error: profile is locked by jane.doe@gmail.com | see C:\Users\jane\AppData\Roaming\firefoxpwa\log.txt
+output: Error: profile is locked by jane.doe@example.com | see C:\Users\jane\AppData\Roaming\firefoxpwa\log.txt
 /home/jane/.local/share/firefoxpwa/profiles/01HZY3K9V8Q2W5T7R4N6M1B0CD/user.js
-/Users/Shared/firefoxpwa stays as it is
+/Users/Shared stays as it is
 reminder: next meeting "weekly SYNC with jane doe" at 10:00, join https://meet.google.com/abc-defg-hij?authuser=jane@example.com
-mail to someone.else+tag@corp.example.co.uk failed
+mail to someone.else+tag@example.org failed
 event title="Board review: Q4 numbers" calendar=work
 SUMMARY:Dentist with Dr. Smith
 ATTENDEE;CN=Jane Doe:mailto:jane@example.com

@@ -116,7 +116,9 @@ scan claims "$TMP/md.txt" 'with''out (opening|using|a|the) (a )?(browser|tab)|sk
 
 # ---------------------------------------------------------------- personal data and secrets
 before=$FAILS
-scan personal-data "$TMP/text.txt" '/Users/[A-Za-z0-9._-]+/|/home/[a-z][A-Za-z0-9._-]+/|C:\\Users\\'
+# the problem report's filter is tested on made-up home folders: only that one input file may hold them
+grep -vxF 'shared/tests/fixtures/report-log.txt' "$TMP/text.txt" > "$TMP/text-paths.txt" || true
+scan personal-data "$TMP/text-paths.txt" '/Users/[A-Za-z0-9._-]+/|/home/[a-z][A-Za-z0-9._-]+/|C:\\Users\\'
 # emails (examples and noreply addresses are fine)
 tr '\n' '\0' < "$TMP/text.txt" | xargs -0 -r grep -HnIE -e '[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}' 2>/dev/null \
   | grep -vE '@(example\.(com|org|net)|group\.v\.calendar\.google\.com|users\.noreply\.github\.com)|noreply@' > "$TMP/emails.txt" || true

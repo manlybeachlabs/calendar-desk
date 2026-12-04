@@ -2,7 +2,7 @@
 2026-12-04T07:20:02Z setup failed: step=site command="~/Applications/Calendar Desk.app/Contents/Helpers/firefoxpwa site install data:… --document-url https://calendar.google.com/…" exit=1
 output: Error: profile is locked by <email> | see ~\AppData\Roaming\firefoxpwa\log.txt
 ~/.local/share/firefoxpwa/profiles/01HZY3K9V8Q2W5T7R4N6M1B0CD/user.js
-/Users/Shared/firefoxpwa stays as it is
+/Users/Shared stays as it is
 reminder: next meeting "<meeting>" at 10:00, join https://meet.google.com/…
 mail to <email> failed
 event title=<hidden> calendar=work
