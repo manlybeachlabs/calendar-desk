@@ -511,6 +511,7 @@ final class FirstRunWindow: NSObject, NSWindowDelegate {
     }
 
     private func signedIn() {
+        ProblemReport.clearSetupFailure()
         forcedSignIn = false; staleSession = nil
         FirstRun.markDone()   // the set-up is finished: from now on the Welcome window only opens on request
         stage = .done; errorText = nil; render()
@@ -622,6 +623,7 @@ final class FirstRunWindow: NSObject, NSWindowDelegate {
 
     /// Everything is made: open the Calendar window on Google's sign-in page.
     private func openSignInWindow() {
+        ProblemReport.clearSetupFailure()
         onChanged()
         ConnectFlow.openSignIn()
         watchStarted = Date()

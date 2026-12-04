@@ -121,11 +121,11 @@ final class CalendarPrep {
         var said: [String] = []   // the setup's own lines for step 4 ("already prepared", "already running"), for the log
         let setup = CalendarSetup(log: { line in if line.hasPrefix("  already") { said.append(line.trimmingCharacters(in: .whitespaces)) } })
         do {
+            if SetupStep.fake == .engine { throw SetupStepFailure.fake(.engine) }   // the engine's download is the install's; tests fail it first, before any command runs
             if !CalendarPrep.isReady() || SetupStep.fake != nil {
                 if waitFor(.app) {
                     setPart(.app); var t = Date()
                     let made = try setup.makeApp(); lap("web app and profile", t)
-                    if SetupStep.fake == .engine { throw SetupStepFailure.fake(.engine) }   // the engine's download is the install's; tests fail it here, before anything starts
                     if waitFor(.firstStart) {
                         setPart(.firstStart); t = Date()
                         // Developer only (evidence pictures): NEXTCAL_FAKE_PREP_FAIL=1 makes every background run fail here until Sign In
@@ -136,17 +136,14 @@ final class CalendarPrep {
                         try setup.firstStart(made); lap("first start without a window", t)
                         setPart(.finish); t = Date()
                         try setup.finish(); lap("icon and starter", t)
-                    } else {
-                        times.append("Firefox not in place: the install did not finish")
-                        // the engine's download is the install script's: when it ended without the engine, the log says which step it was
-                        SetupStepFailure(step: .engine, command: "firefoxpwa runtime install", status: nil, output: "the browser engine is not in place after the install ended").record()
-                    }
+                    } else { times.append("Firefox not in place: the install did not finish") }
                 } else { times.append("firefoxpwa not there: the install did not finish") }
             }
         } catch {
             failed = error.localizedDescription
             if let f = error as? SetupStepFailure { f.record(); stepFailure = f }
         }
+        if failed == nil { ProblemReport.clearSetupFailure() }   // setup worked (or had nothing to do): an earlier failure is old news
         if let f = failed { logDetail("calendar window: the early preparation failed (\(f)); Sign In prepares it again") }
         else if !times.isEmpty {
             let notes = (said + (CalendarSetup.stopEarly.isSet ? ["Sign In asked it to hurry"] : [])).map { "; " + $0 }.joined()

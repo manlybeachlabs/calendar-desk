@@ -28,12 +28,12 @@ enum ReportPayload {
         var d: [String: Any] = [
             "app": "Calendar Desk", "version": f.version, "build": cut(f.build, 40), "os": "macos",
             "os_version": f.system.hasPrefix("macOS ") ? String(f.system.dropFirst(6)) : f.system, "arch": f.arch,
-            "translated": f.translated.hasPrefix("yes"), "free_gb": (Double(f.freeBytes) / 1e8).rounded() / 10,
+            "translated": f.translated.hasPrefix("yes"), "free_gb": f.freeBytes > 0 ? ((Double(f.freeBytes) / 1e8).rounded() / 10) as Any : NSNull(),
             "stage": cut(f.stage, 80), "step": f.step.map { cut($0, 80) } as Any? ?? NSNull(),
             "message": cut(note, 4000), "log": fit(log),
         ]
         let e = email.trimmingCharacters(in: .whitespacesAndNewlines)
-        if !e.isEmpty { d["email"] = e }
+        if !e.isEmpty { d["email"] = cut(e, 320) }
         return (try? JSONSerialization.data(withJSONObject: d, options: [.sortedKeys, .withoutEscapingSlashes])) ?? Data()
     }
 }
@@ -44,11 +44,17 @@ enum ReportService {
     static let failureLine = Strings.reportFailed
     static var address: URL? { URL(string: ProcessInfo.processInfo.environment["NEXTCAL_REPORT_URL"].flatMap { $0.isEmpty ? nil : $0 } ?? url) }
 
+    /// A string or a number, as the core takes it; null, a boolean, empty and anything else is no id.
+    private static func idText(_ v: Any?) -> String? {
+        if let s = v as? String { return s.isEmpty ? nil : s }
+        if let n = v as? NSNumber, CFGetTypeID(n) != CFBooleanGetTypeID() { return n.stringValue }
+        return nil
+    }
     /// Pure. The line for an answer (status nil: no answer at all).
     static func outcome(status: Int?, body: Data?) -> ReportOutcome {
         let j = body.flatMap { try? JSONSerialization.jsonObject(with: $0) as? [String: Any] }
         if let s = status {
-            if s == 200 || s == 201, let id = j?["id"].map({ "\($0)" }), !id.isEmpty { return ReportOutcome(line: Strings.reportSent(id), sent: true) }
+            if s == 200 || s == 201, let id = idText(j?["id"]) { return ReportOutcome(line: Strings.reportSent(id), sent: true) }
             if [400, 413, 429, 503].contains(s), let m = j?["error"] as? String, !m.isEmpty { return ReportOutcome(line: m, sent: false) }
         }
         return ReportOutcome(line: failureLine, sent: false)
@@ -91,7 +97,8 @@ enum ReportClipboard {
 struct ServiceSender: ReportSender {
     let title = Strings.reportSend
     func send(_ r: ReportDraft, done: @escaping (ReportOutcome) -> Void) {
-        if !r.email.isEmpty, !r.email.contains("@") { done(ReportOutcome(line: Strings.reportBadEmail, sent: false)); return }
+        let email = r.email.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !email.isEmpty, !email.contains("@") { done(ReportOutcome(line: Strings.reportBadEmail, sent: false)); return }
         ReportService.send(ReportPayload.json(r.facts, log: r.log, note: r.note, email: r.email)) { o in DispatchQueue.main.async { done(o) } }
     }
 }
@@ -120,32 +127,38 @@ enum ReportSenders {
     static let copy: ReportSender = CopySender()
 }
 
-/// A small white pill with a purple label (the Welcome window's button, smaller).
+/// One button of the report window's row: all the same height and corner style. The main one is a white pill with a purple label;
+/// the others are translucent white with a white label.
 final class ReportPill: NSButton {
+    var isMain = false
     override var intrinsicContentSize: NSSize {
         let w = NSAttributedString(string: title, attributes: [.font: NSFont.systemFont(ofSize: 13, weight: .semibold)]).size().width
         return NSSize(width: ceil(w) + 36, height: 30)
     }
     override var alignmentRectInsets: NSEdgeInsets { NSEdgeInsets() }
     private var pill: NSBezierPath { NSBezierPath(roundedRect: bounds, xRadius: 15, yRadius: 15) }
+    override var isEnabled: Bool { didSet { needsDisplay = true } }
     override func draw(_ dirtyRect: NSRect) {
-        NSColor.white.withAlphaComponent(isHighlighted ? 0.85 : 1).setFill(); pill.fill()
+        let dim: CGFloat = isEnabled ? 1 : 0.6
+        (isMain ? NSColor.white.withAlphaComponent((isHighlighted ? 0.85 : 1) * dim) : NSColor.white.withAlphaComponent(isHighlighted ? 0.34 : 0.22)).setFill(); pill.fill()
         let para = NSMutableParagraphStyle(); para.alignment = .center
-        let t = NSAttributedString(string: title, attributes: [.font: NSFont.systemFont(ofSize: 13, weight: .semibold), .foregroundColor: WelcomeButton.labelColor, .paragraphStyle: para])
+        let t = NSAttributedString(string: title, attributes: [.font: NSFont.systemFont(ofSize: 13, weight: .semibold),
+                                                               .foregroundColor: (isMain ? WelcomeButton.labelColor : NSColor.white).withAlphaComponent(dim), .paragraphStyle: para])
         t.draw(in: NSRect(x: 6, y: (bounds.height - t.size().height) / 2, width: bounds.width - 12, height: t.size().height))
     }
     override func drawFocusRingMask() { pill.fill() }
     override var focusRingMaskBounds: NSRect { bounds }
 }
 
-final class ReportWindow: NSObject, NSWindowDelegate {
+final class ReportWindow: NSObject, NSWindowDelegate, NSTextViewDelegate {
     static var current: ReportWindow?
     private var window: NSWindow?
     private let facts: ReportFacts
     private let report: String
     private let log: [String]
-    private let noteField = NSTextField(), emailField = NSTextField()
-    private let status = NSTextField(labelWithString: "")
+    private let noteView = NSTextView(), emailField = NSTextField()
+    private let notePlaceholder = NSTextField(labelWithString: Strings.reportNoteHint)
+    private let status = NSTextField(wrappingLabelWithString: "")
     private var buttons: [(NSButton, ReportSender)] = []
 
     static func show() {
@@ -173,28 +186,44 @@ final class ReportWindow: NSObject, NSWindowDelegate {
         scroll.translatesAutoresizingMaskIntoConstraints = false; scroll.setAccessibilityIdentifier("report-text")
         scroll.heightAnchor.constraint(equalToConstant: 200).isActive = true; scroll.widthAnchor.constraint(equalToConstant: 480).isActive = true
 
-        for (f, hint, id) in [(noteField, Strings.reportNoteHint, "report-note"), (emailField, Strings.reportEmailHint, "report-email")] {
-            f.placeholderString = hint; f.bezelStyle = .roundedBezel; f.isEditable = true; f.font = .systemFont(ofSize: 13)
-            f.translatesAutoresizingMaskIntoConstraints = false; f.widthAnchor.constraint(equalToConstant: 480).isActive = true; f.setAccessibilityIdentifier(id)
-            f.setAccessibilityLabel(hint)
+        // the note: a small text area (Return adds a line there, so it never sends by accident)
+        noteView.isEditable = true; noteView.isRichText = false; noteView.drawsBackground = false; noteView.font = .systemFont(ofSize: 13); noteView.textColor = .white
+        noteView.insertionPointColor = .white; noteView.textContainerInset = NSSize(width: 6, height: 6); noteView.delegate = self
+        noteView.isVerticallyResizable = true; noteView.isHorizontallyResizable = false; noteView.autoresizingMask = [.width]; noteView.textContainer?.widthTracksTextView = true
+        noteView.setAccessibilityLabel(Strings.reportNoteHint); noteView.setAccessibilityIdentifier("report-note")
+        let noteScroll = NSScrollView(); noteScroll.documentView = noteView; noteScroll.hasVerticalScroller = true; noteScroll.borderType = .noBorder
+        noteScroll.drawsBackground = true; noteScroll.backgroundColor = NSColor.white.withAlphaComponent(0.16)
+        noteScroll.wantsLayer = true; noteScroll.layer?.cornerRadius = 8; noteScroll.layer?.masksToBounds = true
+        noteScroll.translatesAutoresizingMaskIntoConstraints = false
+        noteScroll.heightAnchor.constraint(equalToConstant: 56).isActive = true; noteScroll.widthAnchor.constraint(equalToConstant: 480).isActive = true
+        notePlaceholder.font = .systemFont(ofSize: 13); notePlaceholder.textColor = NSColor.white.withAlphaComponent(0.6); notePlaceholder.translatesAutoresizingMaskIntoConstraints = false
+        notePlaceholder.setAccessibilityElement(false)
+        noteScroll.addSubview(notePlaceholder)
+        NSLayoutConstraint.activate([notePlaceholder.leadingAnchor.constraint(equalTo: noteScroll.leadingAnchor, constant: 11), notePlaceholder.topAnchor.constraint(equalTo: noteScroll.topAnchor, constant: 6)])
+        emailField.placeholderString = Strings.reportEmailHint; emailField.bezelStyle = .roundedBezel; emailField.isEditable = true; emailField.font = .systemFont(ofSize: 13)
+        emailField.translatesAutoresizingMaskIntoConstraints = false; emailField.widthAnchor.constraint(equalToConstant: 480).isActive = true
+        emailField.setAccessibilityIdentifier("report-email"); emailField.setAccessibilityLabel(Strings.reportEmailHint)
+
+        func pill(_ sender: ReportSender, id: String, main: Bool = false) -> ReportPill {
+            let b = ReportPill(title: sender.title, target: self, action: #selector(clicked(_:))); b.isBordered = false; b.isMain = main
+            b.setAccessibilityIdentifier(id); buttons.append((b, sender)); return b
         }
-        let primary = WelcomeButton(title: ReportSenders.primary.title, target: self, action: #selector(clicked(_:))); primary.setAccessibilityIdentifier("report-primary")
-        primary.keyEquivalent = "\r"; primary.translatesAutoresizingMaskIntoConstraints = false
-        buttons.append((primary, ReportSenders.primary))
-        let second = ReportPill(title: ReportSenders.secondary.title, target: self, action: #selector(clicked(_:))); second.isBordered = false; second.setAccessibilityIdentifier("report-secondary")
-        let copy = ReportPill(title: ReportSenders.copy.title, target: self, action: #selector(clicked(_:))); copy.isBordered = false; copy.setAccessibilityIdentifier("report-copy")
-        buttons.append((second, ReportSenders.secondary)); buttons.append((copy, ReportSenders.copy))
-        let row = NSStackView(views: [copy, second]); row.orientation = .horizontal; row.spacing = 12
-
-        status.font = .systemFont(ofSize: 13); status.textColor = .white; status.alignment = .center; status.setAccessibilityIdentifier("report-status")
+        let copy = pill(ReportSenders.copy, id: "report-copy"), second = pill(ReportSenders.secondary, id: "report-secondary")
+        let primary = pill(ReportSenders.primary, id: "report-primary", main: true); primary.keyEquivalent = "\r"   // the default button: Return in the email field sends
+        status.font = .systemFont(ofSize: 13); status.textColor = .white; status.alignment = .right; status.setAccessibilityIdentifier("report-status")
         status.stringValue = " "   // keeps its line, so nothing moves when it speaks
+        status.preferredMaxLayoutWidth = 480; status.isSelectable = false
+        let spacer = NSView(); spacer.setContentHuggingPriority(.defaultLow, for: .horizontal)
+        let row = NSStackView(views: [spacer, copy, second, primary]); row.orientation = .horizontal; row.spacing = 10; row.alignment = .centerY
+        row.translatesAutoresizingMaskIntoConstraints = false; row.widthAnchor.constraint(equalToConstant: 480).isActive = true
+        status.translatesAutoresizingMaskIntoConstraints = false; status.widthAnchor.constraint(equalToConstant: 480).isActive = true
 
-        let stack = NSStackView(views: [title, line, scroll, noteField, emailField, primary, row, status])
+        let stack = NSStackView(views: [title, line, scroll, noteScroll, emailField, status, row])
         stack.orientation = .vertical; stack.alignment = .centerX; stack.spacing = 14
-        stack.setCustomSpacing(6, after: title); stack.setCustomSpacing(18, after: line); stack.setCustomSpacing(10, after: scroll); stack.setCustomSpacing(10, after: noteField); stack.setCustomSpacing(18, after: emailField)
+        stack.setCustomSpacing(6, after: title); stack.setCustomSpacing(18, after: line); stack.setCustomSpacing(14, after: scroll); stack.setCustomSpacing(10, after: noteScroll); stack.setCustomSpacing(8, after: emailField); stack.setCustomSpacing(8, after: status)
         stack.edgeInsets = NSEdgeInsets(top: 44, left: 40, bottom: 22, right: 40); stack.translatesAutoresizingMaskIntoConstraints = false
 
-        let w = AppWindow(contentRect: NSRect(x: 0, y: 0, width: 560, height: 640), styleMask: [.titled, .closable, .fullSizeContentView], backing: .buffered, defer: false)
+        let w = AppWindow(contentRect: NSRect(x: 0, y: 0, width: 560, height: 560), styleMask: [.titled, .closable, .fullSizeContentView], backing: .buffered, defer: false)
         w.title = Strings.reportTitle; w.titleVisibility = .hidden; w.titlebarAppearsTransparent = true; w.isMovableByWindowBackground = true
         w.appearance = NSAppearance(named: .darkAqua); w.isReleasedWhenClosed = false; w.delegate = self
         let content = WelcomeBackdropView(); content.addSubview(stack)
@@ -207,9 +236,11 @@ final class ReportWindow: NSObject, NSWindowDelegate {
         window = w
     }
 
+    func textDidChange(_ notification: Notification) { notePlaceholder.isHidden = !noteView.string.isEmpty }
+
     @objc private func clicked(_ b: NSButton) {
         guard let sender = buttons.first(where: { $0.0 === b })?.1 else { return }
-        let draft = ReportDraft(facts: facts, text: report, log: log, note: noteField.stringValue, email: emailField.stringValue)
+        let draft = ReportDraft(facts: facts, text: report, log: log, note: noteView.string, email: emailField.stringValue)
         if sender is ServiceSender { status.stringValue = Strings.reportSending; b.isEnabled = false }
         sender.send(draft) { [weak self, weak b] o in
             guard let self else { return }

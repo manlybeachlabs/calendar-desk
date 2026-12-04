@@ -155,7 +155,17 @@ enum ProblemReport {
     }
 
     /// The last failed setup step (this run of the app), for "Setup stage".
-    static var lastSetupFailure: SetupStepFailure?
+    private static let failureLock = NSLock()
+    private static var _lastSetupFailure: SetupStepFailure?
+    static var lastSetupFailure: SetupStepFailure? { failureLock.lock(); defer { failureLock.unlock() }; return _lastSetupFailure }
+    static func setSetupFailure(_ f: SetupStepFailure) { failureLock.lock(); _lastSetupFailure = f; failureLock.unlock() }
+    /// Setup worked later: the report no longer blames the old failure.
+    static func clearSetupFailure() {
+        let work = { failureLock.lock(); _lastSetupFailure = nil; failureLock.unlock() }
+        if Thread.isMainThread || !mainLoopRuns { work() } else { DispatchQueue.main.async(execute: work) }
+    }
+    /// True once the app's main loop runs (set at launch): the background work then hands its records over to the main thread.
+    static var mainLoopRuns = false
     /// Set by the Welcome window: the stage it shows now, nil when it is closed.
     static var welcomeStage: () -> String? = { nil }
 

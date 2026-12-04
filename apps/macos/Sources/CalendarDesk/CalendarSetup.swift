@@ -104,6 +104,13 @@ enum SetupStep: String, CaseIterable {
         case .engine: return Strings.setupErrorEngine
         }
     }
+    /// The line up to its first sentence, without the final full stop (the report's stage text; the same as the core's SetupStep.Short).
+    var short: String {
+        let l = errorLine
+        let s = l.range(of: ". ").map { String(l[..<$0.lowerBound]) } ?? l
+        var t = Substring(s); while t.hasSuffix(".") { t = t.dropLast() }
+        return String(t)
+    }
     /// `NEXTCAL_FAKE_SETUP_FAIL=<id>` (tests, evidence pictures): that step fails at its start, before it runs anything.
     static var fake: SetupStep? { ProcessInfo.processInfo.environment["NEXTCAL_FAKE_SETUP_FAIL"].flatMap { SetupStep(rawValue: $0) } }
 }
@@ -119,11 +126,11 @@ struct SetupStepFailure: LocalizedError {
         let rest = words.dropFirst().prefix { !$0.hasPrefix("-") && !$0.contains(":") && !$0.contains("/") && !$0.hasPrefix("\"") }.prefix(2)
         return ([URL(fileURLWithPath: first).lastPathComponent] + rest).joined(separator: " ")
     }
-    /// The step's plain line, then "(command, exit status N)": the "Setup stage" of the report.
+    /// The step's short line (no full stop), then "(command, exit status N)": the "Setup stage" of the report.
     var stageText: String {
         let c = shortCommand
-        if c.isEmpty { return step.errorLine }
-        return step.errorLine + " (" + c + (status.map { ", exit status \($0)" } ?? "") + ")"
+        if c.isEmpty { return step.short }
+        return step.short + " (" + c + (status.map { ", exit status \($0)" } ?? "") + ")"
     }
     /// `setup failed: step=<id> command="…" exit=<n|none> output: <last 10 lines joined with " | ">`, before the filter.
     var logLine: String {
@@ -135,10 +142,14 @@ struct SetupStepFailure: LocalizedError {
         SetupStepFailure(step: step, command: ["firefoxpwa profile create --name Calendar", "firefoxpwa site install --name Calendar", "write user.js", "firefoxpwa site launch --direct-launch", "firefoxpwa runtime install"][SetupStep.allCases.firstIndex(of: step) ?? 0], status: 1,
                          output: "simulated failure (NEXTCAL_FAKE_SETUP_FAIL): signed in as someone@example.com, see \(NSHomeDirectory())/log.txt")
     }
-    /// Writes the line to manly-calendar.log, passed through the report filter, and remembers it for the report.
+    /// Writes the line to manly-calendar.log, passed through the report filter, and remembers it for the report. Runs on the main thread
+    /// (the meeting titles for the filter and the remembered failure belong to it); a test mode with no main loop does it at once.
     func record() {
-        ProblemReport.lastSetupFailure = self
-        logDetail(ReportFilter.apply(logLine, home: NSHomeDirectory(), user: NSUserName(), known: [NSFullUserName()] + ProblemReport.knownTitles()))
+        let work = {
+            ProblemReport.setSetupFailure(self)
+            logDetail(ReportFilter.apply(self.logLine, home: NSHomeDirectory(), user: NSUserName(), known: [NSFullUserName()] + ProblemReport.knownTitles()))
+        }
+        if Thread.isMainThread || !ProblemReport.mainLoopRuns { work() } else { DispatchQueue.main.async(execute: work) }
     }
 }
 

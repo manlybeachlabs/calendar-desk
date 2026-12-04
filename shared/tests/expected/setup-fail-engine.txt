@@ -1,4 +1,4 @@
 run 1: failed=true shows: Couldn't download the browser engine for the Calendar Desk window. Check your internet connection.
 run 2: failed=true shows: Couldn't download the browser engine for the Calendar Desk window. Check your internet connection.
 log: setup failed: step=engine command="firefoxpwa runtime install" exit=1 output: simulated failure (NEXTCAL_FAKE_SETUP_FAIL): signed in as <email>, see ~/log.txt
-firefoxpwa commands: profile create;site install;
+firefoxpwa commands: 
