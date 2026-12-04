@@ -221,6 +221,18 @@ func engineOpenArguments(app: String, siteID: String, profile: String, url: URL?
     ["-n", "-a", app, "--args"] + engineArguments(siteID: siteID, profile: profile, url: url)
 }
 
+/// Pure. The arguments of `open` for the set-up's windowless first start on the engine (CalendarSetup.prepareProfile).
+/// Through LaunchServices, never as Calendar Desk's child: macOS 27 counts a child as Calendar Desk itself, and Firefox reads its
+/// own folder (~/Library/Application Support/Firefox: the crash reporter's "Crash Reports" and the list of profiles) at every
+/// start. That folder is Firefox's data, so macOS blocked the read and showed "Calendar Desk tried to access your data from other
+/// apps" (measured 4 Dec on macOS 27). Started by `open`, Firefox is its own app and reads its own folder; nothing is blocked.
+/// `--env` gives the engine what the old child got from Calendar Desk's environment: no window, and the mark that tells the boot
+/// script this start neither starts nor quits the menu bar part. The crash reporter stays off for this short start (nothing to report).
+func enginePrepareOpenArguments(app: String, siteID: String, profile: String) -> [String] {
+    ["-n", "-g", "-j", "--env", "MOZ_HEADLESS=1", "--env", "CALENDAR_DESK_PREPARE=1", "--env", "MOZ_CRASHREPORTER_DISABLE=1", "-a", app, "--args"]
+        + engineArguments(siteID: siteID, profile: profile, url: nil)
+}
+
 func engineArguments(siteID: String, profile: String, url: URL?) -> [String] {
     ["--class", "FFPWA-\(siteID)", "--name", "FFPWA-\(siteID)", "--profile", profile, "--pwa", siteID] + (url.map { ["--url", $0.absoluteString] } ?? [])
 }

@@ -64,8 +64,57 @@ ok       a new title relabels the tab on TabAttrModified
 ok       with no title function and no tab strip nothing fails (Google's own title stays)
 ok       a normal start starts the menu bar part and its quit quits it
 ok       the set-up's windowless start neither starts nor quits the menu bar part
+ok       the script has no js-ctypes callback (AppKit cannot call a js-ctypes callback: it crashes Firefox)
 ok       the application menu gets Check for Updates… right under About Calendar Desk
-ok       the new item has no key equivalent and a target that answers checkForUpdates:
-ok       choosing it (the callback) runs open with --check-for-updates
-ok       later passes never add a second one
-ok       when Firefox rebuilds the menu the item comes back once, with the same target (no second class)
+ok       the new item has no key equivalent, the action addObject: and the one array as its target
+ok       a click (the item in the array) then one pass runs open with --check-for-updates exactly once and empties the array
+ok       two queued clicks give one request
+ok       a pass with an empty array opens nothing
+ok       later passes never add a second item
+ok       when Firefox rebuilds the menu the item comes back once, with the same target array (only one array ever made)
+ok       a click is answered even when the menu cannot be found (the array is read before the menu)
+ok       7 identical start-page tabs, the last selected: 0..5 close, the selected one stays
+ok       a restored week tab and a new start tab (selected): the start tab is closed
+ok       a Month tab, a week tab of another week and the start tab: only the start tab is closed
+ok       two identical week tabs: one is closed (the selected stays)
+ok       two different weeks are both kept (the person opened them)
+ok       a trailing slash, a query and a hash do not make a page different
+ok       two accounts, each with its start tab: none closed
+ok       a start tab of account 1 is not closed because account 0 has a week tab
+ok       an event tab, Meet, Docs and settings next to 3 start tabs: only 2 start tabs are closed
+ok       a single tab: nothing closed
+ok       the selected tab is not a calendar view: the first of the copies stays
+ok       a path without /u/ is account 0 and the authuser parameter counts
+ok       Google's sign-in pages are never closed, not even identical ones (the sign-in page is never changed)
+ok       a Google sign-in that does not lead to Calendar is left alone
+ok       never all tabs: every group keeps one
+ok       restored [/r (week), Month] and firefoxpwa's start tab /r last: the new rule closes only the last (no step 2 against a kept /r)
+ok       a restored bare /r (known) and a known Month tab with no new tab: nothing closes
+ok       a fresh bare /r next to a known Month tab (and no known /r): it is closed
+ok       step 1 keeps a known tab over a fresh selected one
+ok       a fresh bare tab that is the only calendar view is kept
+ok       oneCalendarTab (a lazy tab read from the session data) closes the second copy of the start tab, without animation, and nothing else
+ok       the window is marked with its start time
+ok       after a pass every tab still open is marked as known
+ok       a pass after the start window (more than 15 s) removes nothing
+ok       a window opened later gets its own start-time pass
+ok       a tab with no readable address (no session data) is left alone and nothing fails
+ok       no marks on any tab (first start with this version): the real failure [/r, Month, /r new] closes one copy of /r (the one not on screen), one /r and Month stay
+ok       with marks (the first two marked, the start tab not): the start tab closes, week and Month stay
+ok       a marked restored /r/week/2026/12/8 and a new /r: the /r closes
+ok       7 identical /r, none marked: 6 close (the selected one stays)
+ok       7 identical /r, 6 marked and 1 unmarked: the unmarked closes with 5 marked duplicates, a marked one stays
+ok       a marked /r and a marked Month tab (a pass before firefoxpwa's tab arrives): nothing closes
+ok       marks are set on the tabs that survive a pass
+ok       a tab that has not loaded yet (about:blank) is not marked by a pass
+ok       when that start tab later shows the start page, it is closed (the Month tab stays)
+ok       a loading tab is read from the address it is going to (userTypedValue)
+ok       when the session is restored, duplicate start tabs of an open window are closed (one stays)
+ok       when a window finishes starting, its extra start tab (not marked) is closed at once
+ok       and again 2, 5 and 10 s after the window's start (once each)
+ok       tabs progress listeners are added to the window (one of them is the tab pass)
+ok       a window that already started gets no second set of timers or listeners
+ok       a late start page (a location change during the first 15 s) is closed too
+ok       a tab that opens during the first 15 s is not marked by TabOpen (it may be firefoxpwa's start tab)
+ok       a tab that opens after the first 15 s is marked at once
+ok       after the first 15 s a location change closes nothing

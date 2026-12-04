@@ -1,0 +1,4 @@
+the item is enabled (AppKit validates the target): yes
+click lands in the array: yes
+a second click adds a second entry: yes
+removeAllObjects empties it: yes

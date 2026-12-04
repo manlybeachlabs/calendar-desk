@@ -49,16 +49,17 @@ function menuBar() {   // the parts of Firefox's menu bar that the script touche
 }
 const visible = (el) => el.querySelector("menupopup").children.filter((c) => !c.hidden).map((c) => (c.localName === "menuseparator" ? "-" : c.id));
 
-const launched = [], timers = [], registered = [];
+const launched = [], timers = [], registered = [], navWindows = [];
 const Services = {
-  ww: { registerNotification: (o) => registered.push(o) }, obs: { addObserver: (o, t) => registered.push({ topic: t }) },
-  wm: { getEnumerator: () => [] }, appShell: { hiddenDOMWindow: { document: null } },
+  ww: { registerNotification: (o) => registered.push(o) }, obs: { addObserver: (o, t) => registered.push({ topic: t, obs: o }) },
+  wm: { getEnumerator: () => navWindows }, appShell: { hiddenDOMWindow: { document: null } },
   dirsvc: { get: () => ({ path: "/profile" }) },
 };
 const Cc = { "@mozilla.org/file/local;1": { createInstance: () => ({ initWithPath(p) { this.path = p; } }) },
   "@mozilla.org/process/util;1": { createInstance: () => ({ init(f) { this.file = f; }, runAsync(args, n, observer) { launched.push({ file: this.file.path, args, n, observer, proc: this }); } }) } };
-const ChromeUtils = { importESModule: () => ({ setInterval: (f, ms) => timers.push({ f, ms }), setTimeout: (f, ms) => { timers.push({ f, ms, once: true }); return 0; } }) };
-const api = new Function("ChromeUtils", "Services", "PathUtils", "IOUtils", "Cc", "Ci", source + "\nreturn { trim, hideMenu, tweak, guardPreferences, dockMenu, settingsOpenArgs, updatesOpenArgs, openUpdates, calendarDeskArgs, openSettings, startCalendarDesk, quitArgs, quitCalendarDesk, startTimers, fixAppMenu, brandWindow, windowTitleFor, tabLabelFor, signInInsteadOf, ourAbout, closeFirefoxAbout };")(
+let fakeTabState = () => { throw new Error("no session data"); };   // what SessionStore.getTabState answers (set by the tab checks)
+const ChromeUtils = { importESModule: () => ({ setInterval: (f, ms) => timers.push({ f, ms }), setTimeout: (f, ms) => { timers.push({ f, ms, once: true }); return 0; }, SessionStore: { getTabState: (t) => fakeTabState(t), getCustomTabValue: (t, k) => (t.custom && t.custom[k]) || "", setCustomTabValue: (t, k, v) => { (t.custom ||= {})[k] = v; } } }) };
+const api = new Function("ChromeUtils", "Services", "PathUtils", "IOUtils", "Cc", "Ci", source + "\nreturn { trim, hideMenu, tweak, guardPreferences, dockMenu, settingsOpenArgs, updatesOpenArgs, openUpdates, calendarDeskArgs, openSettings, startCalendarDesk, quitArgs, quitCalendarDesk, startTimers, fixAppMenu, calendarTabsToClose, oneCalendarTab, brandWindow, windowTitleFor, tabLabelFor, signInInsteadOf, ourAbout, closeFirefoxAbout };")(
   ChromeUtils, Services, { join: (...p) => p.join("/") }, { stat: async () => ({ lastModified: 1 }) }, Cc, { nsIFile: {} });
 
 // ---- checks ------------------------------------------------------------------------------------------------------
@@ -235,14 +236,17 @@ check("quit asks the menu bar part to quit (when the window app's quit is grante
 }
 
 // ---- the native application menu: "Check for Updates…" under About, through a fake Cocoa (js-ctypes) ---------------------------
+// AppKit cannot call a js-ctypes callback (no JavaScript runs when it dispatches a click: Firefox crashes), so the item's target is
+// a plain NSMutableArray and its action addObject:; the script reads the array on its own timer.
+check("the script has no js-ctypes callback (AppKit cannot call a js-ctypes callback: it crashes Firefox)", !["FunctionType", "objc_allocateClassPair", "class_addMethod", "class_replaceMethod"].some((w) => source.includes(w)));
 {
   const NULLP = { isNull: () => true }, ptr = (o) => Object.assign(o, { isNull: () => false });
-  const mkItem = (title, keq = "", mask = 0) => ptr({ kind: "item", title, keq, mask, hidden: false, target: null });
+  const mkItem = (title, keq = "", mask = 0, action = "") => ptr({ kind: "item", title, keq, mask, action, hidden: false, target: null });
   const sub = ptr({ kind: "menu", items: [mkItem("About Firefox"), mkItem("Settings…", ",", 0x100000), mkItem("Hide Firefox"), mkItem("Quit Firefox")] });
   const appItem = ptr({ kind: "item", submenu: sub });
   const mainMenu = ptr({ kind: "menu", items: [appItem] });
   const app = ptr({ kind: "app" });
-  const classes = {}, added = [], registered = [];
+  const classes = {}, arrays = [];
   const str = (x) => ptr({ str: x });
   const send = (recv, selName, ...a) => {
     switch (selName) {
@@ -250,7 +254,7 @@ check("quit asks the menu bar part to quit (when the window app's quit is grante
       case "UTF8String": return { readString: () => recv.str };
       case "sharedApplication": return app;
       case "mainMenu": return mainMenu;
-      case "numberOfItems": return recv.items.length;
+      case "numberOfItems": case "count": return recv.items.length;
       case "itemAtIndex:": return recv.items[a[0]] || NULLP;
       case "submenu": return recv.submenu;
       case "title": return str(recv.title);
@@ -260,39 +264,154 @@ check("quit asks the menu bar part to quit (when the window app's quit is grante
       case "setHidden:": recv.hidden = !!a[0]; return;
       case "setTitle:": recv.title = a[0].str; return;
       case "alloc": return ptr({ kind: "alloc", cls: recv });
-      case "init": return recv.cls && recv.cls.name === "CalendarDeskMenuTarget" ? (recv.cls.instance ||= ptr({ kind: "target", cls: recv.cls })) : recv;
-      case "initWithTitle:action:keyEquivalent:": return mkItem(a[0].str, a[2].str);
+      case "init":
+        if (recv.cls && recv.cls.name === "NSMutableArray") { const arr = ptr({ kind: "array", items: [] }); arrays.push(arr); return arr; }
+        return recv;
+      case "addObject:": recv.items.push(a[0]); return;           // what AppKit does when the item is clicked
+      case "removeAllObjects": recv.items.length = 0; return;
+      case "initWithTitle:action:keyEquivalent:": return mkItem(a[0].str, a[2].str, 0, a[1]);
       case "setTarget:": recv.target = a[0]; return;
       case "insertItem:atIndex:": recv.items.splice(a[1], 0, a[0]); return;
       default: throw new Error("unexpected selector " + selName);
     }
   };
-  const lib = { declare: (name, ...sig) => {
+  const lib = { declare: (name) => {
     switch (name) {
-      case "objc_getClass": return (n) => (classes[n] || (["NSApplication", "NSString", "NSMenuItem", "NSObject", "NSImage"].includes(n) ? (classes[n] = ptr({ name: n })) : NULLP));
+      case "objc_getClass": return (n) => (classes[n] || (["NSApplication", "NSString", "NSMenuItem", "NSMutableArray", "NSImage"].includes(n) ? (classes[n] = ptr({ name: n })) : NULLP));
       case "sel_registerName": return (n) => n;
       case "objc_msgSend": return send;
-      case "objc_allocateClassPair": return (sup, n) => (classes[n] = ptr({ name: n, superclass: sup }));
-      case "objc_registerClassPair": return (c) => { registered.push(c.name); };
-      case "class_addMethod": return (c, sl, cb, types) => { added.push({ c, sl, cb, types }); c.method = cb; return 1; };
-      case "class_replaceMethod": return (c, sl, cb) => { c.method = cb; return NULLP; };
       default: return () => NULLP;
     }
   } };
-  const fakeCtypes = { default_abi: 0, voidptr_t: "P", char: { ptr: "cp" }, int8_t: "i8", long: "l", size_t: "sz", void_t: "v", int32_t: "i32", uint32_t: "u32", int: "i",
-    open: () => lib, FunctionType: () => ({ ptr: class { constructor(fn) { this.fn = fn; } } }) };
+  const fakeCtypes = { default_abi: 0, voidptr_t: "P", char: { ptr: "cp" }, int8_t: "i8", long: "l", size_t: "sz", void_t: "v", int32_t: "i32", uint32_t: "u32", int: "i", open: () => lib };
   const cocoaApi = new Function("ChromeUtils", "Services", "PathUtils", "IOUtils", "Cc", "Ci", "ctypes", source + "\nreturn { fixAppMenu };")(
     ChromeUtils, Services, { join: (...p) => p.join("/") }, { stat: async () => ({ lastModified: 1 }) }, Cc, { nsIFile: {} }, fakeCtypes);
   const titles = () => sub.items.map((i) => i.title);
+  const updatesArgs = JSON.stringify(["-n", "-b", "com.manlybeachlabs.calendar", "--args", "--check-for-updates"]);
+  const requests = () => launched.filter((l) => JSON.stringify(l.args) === updatesArgs).length;
   cocoaApi.fixAppMenu();
   check("the application menu gets Check for Updates… right under About Calendar Desk", JSON.stringify(titles()) === JSON.stringify(["About Calendar Desk", "Check for Updates…", "Settings & More…", "Hide Calendar Desk", "Quit Calendar Desk"]), JSON.stringify(titles()));
   const made = sub.items[1];
-  check("the new item has no key equivalent and a target that answers checkForUpdates:", made.keq === "" && made.target && made.target.cls.name === "CalendarDeskMenuTarget" && registered.length === 1 && added.length === 1 && added[0].types === "v@:@");
-  const nLaunched = launched.length; made.target.cls.method.fn(null, null, null);
-  check("choosing it (the callback) runs open with --check-for-updates", launched.length === nLaunched + 1 && JSON.stringify(launched[nLaunched].args) === JSON.stringify(["-n", "-b", "com.manlybeachlabs.calendar", "--args", "--check-for-updates"]));
+  check("the new item has no key equivalent, the action addObject: and the one array as its target", made.keq === "" && made.action === "addObject:" && arrays.length === 1 && made.target === arrays[0], JSON.stringify([made.keq, made.action, arrays.length]));
+  const array = arrays[0], before = requests();
+  array.items.push(made);   // a click: AppKit runs [array addObject:item]
+  cocoaApi.fixAppMenu();
+  check("a click (the item in the array) then one pass runs open with --check-for-updates exactly once and empties the array", requests() === before + 1 && array.items.length === 0, requests() + " " + array.items.length);
+  array.items.push(made, made); cocoaApi.fixAppMenu();
+  check("two queued clicks give one request", requests() === before + 2 && array.items.length === 0, String(requests()));
   cocoaApi.fixAppMenu(); cocoaApi.fixAppMenu();
-  check("later passes never add a second one", titles().filter((t) => t === "Check for Updates…").length === 1 && sub.items.length === 5, JSON.stringify(titles()));
+  check("a pass with an empty array opens nothing", requests() === before + 2);
+  check("later passes never add a second item", titles().filter((t) => t === "Check for Updates…").length === 1 && sub.items.length === 5, JSON.stringify(titles()));
   sub.items.splice(1, 1); cocoaApi.fixAppMenu();
-  check("when Firefox rebuilds the menu the item comes back once, with the same target (no second class)", JSON.stringify(titles().slice(0, 3)) === JSON.stringify(["About Calendar Desk", "Check for Updates…", "Settings & More…"]) && registered.length === 1 && sub.items[1].target === made.target);
+  check("when Firefox rebuilds the menu the item comes back once, with the same target array (only one array ever made)", JSON.stringify(titles().slice(0, 3)) === JSON.stringify(["About Calendar Desk", "Check for Updates…", "Settings & More…"]) && arrays.length === 1 && sub.items[1].target === array);
+  array.items.push(sub.items[1]); mainMenu.items.length = 0; cocoaApi.fixAppMenu();
+  check("a click is answered even when the menu cannot be found (the array is read before the menu)", requests() === before + 3 && array.items.length === 0);
+}
+
+// ---- one calendar tab: the extra copies of the start page are closed while a window starts ---------------------------------------
+{
+  const close = (list) => api.calendarTabsToClose(list.map(([url, selected, fresh = true]) => ({ url, selected: !!selected, fresh })));   // fresh: new at this start (default: yes)
+  const c = "https://calendar.google.com/calendar/u/";
+  const start = c + "0/r", week = c + "0/r/week/2026/12/1", week8 = c + "0/r/week/2026/12/8", month = c + "0/r/month/2026/12/1";
+  const seven = Array.from({ length: 7 }, (_, i) => [start, i === 6]);
+  check("7 identical start-page tabs, the last selected: 0..5 close, the selected one stays", JSON.stringify(close(seven)) === "[0,1,2,3,4,5]", JSON.stringify(close(seven)));
+  check("a restored week tab and a new start tab (selected): the start tab is closed", JSON.stringify(close([[week, false], [start, true]])) === "[1]", JSON.stringify(close([[week, false], [start, true]])));
+  check("a Month tab, a week tab of another week and the start tab: only the start tab is closed", JSON.stringify(close([[month, false], [week8, true], [start, false]])) === "[2]", JSON.stringify(close([[month, false], [week8, true], [start, false]])));
+  check("two identical week tabs: one is closed (the selected stays)", JSON.stringify(close([[week, false], [week, true]])) === "[0]");
+  check("two different weeks are both kept (the person opened them)", close([[week, true], [week8, false]]).length === 0);
+  check("a trailing slash, a query and a hash do not make a page different", JSON.stringify(close([[week + "/", false], [week + "?foo=1#x", true]])) === "[0]");
+  check("two accounts, each with its start tab: none closed", close([[start, true], [c + "1/r", false]]).length === 0);
+  check("a start tab of account 1 is not closed because account 0 has a week tab", close([[week, true], [c + "1/r", false]]).length === 0);
+  const mixed = [[start, false], [c + "0/r/eventedit/abc", false], [start, true], ["https://meet.google.com/abc-defg-hij", false], ["https://docs.google.com/document/d/1/edit", false], [c + "0/r/settings", false], [start, false]];
+  check("an event tab, Meet, Docs and settings next to 3 start tabs: only 2 start tabs are closed", JSON.stringify(close(mixed)) === "[0,6]", JSON.stringify(close(mixed)));
+  check("a single tab: nothing closed", close([[start, true]]).length === 0 && close([]).length === 0);
+  check("the selected tab is not a calendar view: the first of the copies stays", JSON.stringify(close([[start, false], [start, false], ["https://meet.google.com/x", true]])) === "[1]");
+  check("a path without /u/ is account 0 and the authuser parameter counts", close([["https://calendar.google.com/calendar/r/week/2026/12/1", false], [start, true]]).length === 1 && close([["https://calendar.google.com/calendar/r?authuser=1", true], [start, false]]).length === 0);
+  const signIn = "https://accounts.google.com/ServiceLogin?service=cl&continue=https%3A%2F%2Fcalendar.google.com%2Fcalendar%2Fu%2F0%2Fr&followup=https%3A%2F%2Fcalendar.google.com%2Fcalendar%2Fu%2F0%2Fr";
+  check("Google's sign-in pages are never closed, not even identical ones (the sign-in page is never changed)", close([[signIn, false], [signIn + "#a", false], [signIn, true]]).length === 0);
+  check("a Google sign-in that does not lead to Calendar is left alone", close([["https://accounts.google.com/signin/v2", false], ["https://accounts.google.com/signin/v2", false]]).length === 0);
+  check("never all tabs: every group keeps one", close([[start, false], [start, false]]).length === 1);
+
+  // which tab is new (fresh): the real failure on the test Mac, and the rule around it
+  check("restored [/r (week), Month] and firefoxpwa's start tab /r last: the new rule closes only the last (no step 2 against a kept /r)", JSON.stringify(close([[start, false, false], [month, false, false], [start, true, true]])) === "[2]");
+  check("a restored bare /r (known) and a known Month tab with no new tab: nothing closes", close([[start, false, false], [month, true, false]]).length === 0);
+  check("a fresh bare /r next to a known Month tab (and no known /r): it is closed", JSON.stringify(close([[month, false, false], [start, true, true]])) === "[1]");
+  check("step 1 keeps a known tab over a fresh selected one", JSON.stringify(close([[week, false, false], [week, true, true]])) === "[1]");
+  check("a fresh bare tab that is the only calendar view is kept", close([[start, true, true], ["https://meet.google.com/x", false, true]]).length === 0);
+
+  const mkTab = (url, lazy) => ({ linkedBrowser: { currentURI: { spec: lazy ? "about:blank" : url } }, lazyUrl: url });
+  const removed = [];
+  const tabs = [mkTab(start), mkTab(start, true), mkTab(week, true), mkTab("https://meet.google.com/abc"), mkTab(c + "0/r/settings", true)];
+  fakeTabState = (t) => JSON.stringify({ index: 2, entries: [{ url: "https://example.com/old" }, { url: t.lazyUrl }] });
+  const gb = { tabs, selectedTab: tabs[3], removeTab: (t, o) => removed.push([tabs.indexOf(t), o && o.animate]) };
+  const win = { gBrowser: gb };
+  api.oneCalendarTab(win);
+  check("oneCalendarTab (a lazy tab read from the session data) closes the second copy of the start tab, without animation, and nothing else", JSON.stringify(removed) === "[[1,false]]", JSON.stringify(removed));
+  check("the window is marked with its start time", typeof win.calendarDeskStartedAt === "number");
+  check("after a pass every tab still open is marked as known", tabs.filter((t) => t !== tabs[1]).every((t) => t.custom && t.custom.calendarDeskKnown === "1") && !(tabs[1].custom));
+  removed.length = 0; gb.tabs = [mkTab(start), mkTab(start)]; gb.selectedTab = gb.tabs[0]; win.calendarDeskStartedAt = Date.now() - 16000; api.oneCalendarTab(win);
+  check("a pass after the start window (more than 15 s) removes nothing", removed.length === 0);
+  const fresh = { gBrowser: { tabs: [mkTab(start), mkTab(start)], removeTab: (t) => removed.push(t) } }; fresh.gBrowser.selectedTab = fresh.gBrowser.tabs[1];
+  api.oneCalendarTab(fresh);
+  check("a window opened later gets its own start-time pass", removed.length === 1);
+  fakeTabState = () => { throw new Error("no session data"); };
+  check("a tab with no readable address (no session data) is left alone and nothing fails", (() => { try { api.oneCalendarTab({ gBrowser: { tabs: [mkTab("x", true), mkTab("x", true)], removeTab() { throw new Error("no"); } } }); return true; } catch (_) { return false; } })());
+
+  // oneCalendarTab with and without marks
+  const run = (urls, marked, sel) => { const t = urls.map((u, i) => { const x = mkTab(u); if (marked.includes(i)) x.custom = { calendarDeskKnown: "1" }; return x; }); const gone = [];
+    const w = { gBrowser: { tabs: t, selectedTab: t[sel === undefined ? t.length - 1 : sel], removeTab: (x) => gone.push(t.indexOf(x)) } }; api.oneCalendarTab(w); return { gone, t }; };
+  check("no marks on any tab (first start with this version): the real failure [/r, Month, /r new] closes one copy of /r (the one not on screen), one /r and Month stay", JSON.stringify(run([start, month, start], []).gone) === "[0]");
+  check("with marks (the first two marked, the start tab not): the start tab closes, week and Month stay", JSON.stringify(run([start, month, start], [0, 1]).gone) === "[2]");
+  check("a marked restored /r/week/2026/12/8 and a new /r: the /r closes", JSON.stringify(run([week8, start], [0]).gone) === "[1]");
+  check("7 identical /r, none marked: 6 close (the selected one stays)", JSON.stringify(run(Array(7).fill(start), []).gone) === "[0,1,2,3,4,5]");
+  check("7 identical /r, 6 marked and 1 unmarked: the unmarked closes with 5 marked duplicates, a marked one stays", JSON.stringify(run(Array(7).fill(start), [0, 1, 2, 3, 4, 5]).gone) === "[1,2,3,4,5,6]");
+  check("a marked /r and a marked Month tab (a pass before firefoxpwa's tab arrives): nothing closes", run([start, month], [0, 1]).gone.length === 0);
+  { const r = run([start, month, start], []);
+    check("marks are set on the tabs that survive a pass", r.t[1].custom && r.t[1].custom.calendarDeskKnown === "1" && r.t[2].custom && r.t[2].custom.calendarDeskKnown === "1" && !r.t[0].custom); }
+
+  { // slow network: the start tab still reads about:blank at the first pass; it must not be marked, so a later pass can close it
+    fakeTabState = () => JSON.stringify({ index: 1, entries: [{ url: "about:blank" }] });
+    const t = [mkTab(month), mkTab("about:blank")]; t[0].custom = { calendarDeskKnown: "1" }; const gone = [];
+    const w = { gBrowser: { tabs: t, selectedTab: t[1], removeTab: (x) => gone.push(t.indexOf(x)) } };
+    api.oneCalendarTab(w);
+    check("a tab that has not loaded yet (about:blank) is not marked by a pass", !t[1].custom && gone.length === 0);
+    t[1].linkedBrowser.currentURI.spec = start; api.oneCalendarTab(w);
+    check("when that start tab later shows the start page, it is closed (the Month tab stays)", JSON.stringify(gone) === "[1]");
+    const typed = mkTab("about:blank"); typed.linkedBrowser.userTypedValue = start;
+    check("a loading tab is read from the address it is going to (userTypedValue)", api.calendarTabsToClose([{ url: month }, { url: start, fresh: true }]).length === 1 && (() => { const w2 = { gBrowser: { tabs: [mkTab(month), typed], selectedTab: typed, removeTab: () => {} } }; w2.gBrowser.tabs[0].custom = { calendarDeskKnown: "1" }; let closed = 0; w2.gBrowser.removeTab = () => { closed++; }; api.oneCalendarTab(w2); return closed === 1; })());
+    fakeTabState = () => { throw new Error("no session data"); };
+  }
+
+  // the wiring: the observers that Firefox calls, fired on fake windows
+  const fireTopic = (topic, subject) => registered.filter((r) => r.topic === topic).forEach((r) => r.obs.observe(subject));
+  const fakeWin = (urls, selected) => { const t = urls.map((u) => mkTab(u)); const w = { gBrowser: { tabContainer: { addEventListener: (n, f) => { if (n === "TabOpen") w.tabOpen = f; } }, tabs: t, selectedTab: t[selected], removeTab: (x) => { w.gBrowser.tabs = w.gBrowser.tabs.filter((y) => y !== x); w.removed = (w.removed || 0) + 1; }, addTabsProgressListener: (l) => { (w.listeners ||= []).push(l); } } }; return w; };
+  const w1 = fakeWin([start, start, start], 2);
+  navWindows.push(w1); fireTopic("sessionstore-windows-restored");
+  check("when the session is restored, duplicate start tabs of an open window are closed (one stays)", w1.gBrowser.tabs.length === 1 && w1.removed === 2, String(w1.gBrowser.tabs.length));
+  const w2 = fakeWin([week, start], 1); w2.gBrowser.tabs[0].custom = { calendarDeskKnown: "1" };   // the restored tab carries its mark from the earlier session
+  const t0 = timers.length;
+  fireTopic("browser-delayed-startup-finished", w2);
+  check("when a window finishes starting, its extra start tab (not marked) is closed at once", w2.gBrowser.tabs.length === 1 && w2.gBrowser.tabs[0].lazyUrl === week);
+  const mine = timers.slice(t0).filter((t) => t.once && [2000, 5000, 10000].includes(t.ms)).map((t) => t.ms).sort((x, y) => x - y);
+  check("and again 2, 5 and 10 s after the window's start (once each)", JSON.stringify(mine) === "[2000,5000,10000]", JSON.stringify(mine));
+  const nListeners = w2.listeners.length;
+  check("tabs progress listeners are added to the window (one of them is the tab pass)", nListeners >= 1);
+  fireTopic("sessionstore-windows-restored");   // the same window again: no second set of passes
+  navWindows.length = 0; navWindows.push(w2); const t1 = timers.length; fireTopic("sessionstore-windows-restored");
+  check("a window that already started gets no second set of timers or listeners", timers.slice(t1).filter((t) => t.ms === 2000).length === 0 && w2.listeners.length === nListeners);
+  // slow network: the start page arrives late, a location change runs a pass
+  w2.gBrowser.tabs.push(mkTab(start));
+  const t2 = timers.length; w2.listeners.forEach((l) => { try { l.onLocationChange(); } catch (_) {} });
+  timers.slice(t2).filter((t) => t.ms === 0).forEach((t) => t.f());
+  check("a late start page (a location change during the first 15 s) is closed too", w2.gBrowser.tabs.length === 1 && w2.removed === 2, String(w2.gBrowser.tabs.length));
+  const early = mkTab(start); w2.tabOpen({ target: early });
+  check("a tab that opens during the first 15 s is not marked by TabOpen (it may be firefoxpwa's start tab)", !early.custom);
+  w2.calendarDeskStartedAt = Date.now() - 16000;
+  const later = mkTab(start); w2.tabOpen({ target: later });
+  check("a tab that opens after the first 15 s is marked at once", later.custom && later.custom.calendarDeskKnown === "1");
+  w2.gBrowser.tabs.push(mkTab(start));
+  w2.listeners.forEach((l) => { try { l.onLocationChange(); } catch (_) {} }); timers.slice(t2).filter((t) => t.ms === 0).forEach((t) => t.f());
+  check("after the first 15 s a location change closes nothing", w2.gBrowser.tabs.length === 2);
+  navWindows.length = 0;
 }
 process.exit(failed ? 1 : 0);

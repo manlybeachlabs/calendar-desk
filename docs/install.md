@@ -550,6 +550,8 @@ From 0.2.1 on, Calendar Desk updates itself, and only when you say so. Once a da
 
 Every update is signed with Calendar Desk's own update key, and so is the list of versions it reads: an update or a list that was changed or signed with another key is refused, and the version you have keeps running. Switch **Check for updates automatically** off in Settings & More to stop the daily check; nothing is sent then (what the check sends: [privacy](privacy.md#what-calendar-desk-sends-and-to-whom)).
 
+To update from a disk image (DMG) instead, quit Calendar Desk first (**Quit Calendar Desk** in its menu bar menu): while it runs, Finder refuses to replace it because it is in use. **Install Update** quits and reopens it by itself.
+
 Version 0.2.0 and earlier cannot update themselves: download the new DMG from the [releases page](https://github.com/manlybeachlabs/calendar-desk/releases) and drag **Calendar Desk** onto **Applications** again (choose **Replace**). Your settings stay. What 0.2.1 does with a 0.2.0 install: [Updating from 0.2.0](#updating-from-020).
 
 ## Uninstall
