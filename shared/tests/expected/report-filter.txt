@@ -1,13 +1,13 @@
 2026-12-04T07:20:01Z calendar window: the early preparation failed (firefoxpwa stopped with an error)
 2026-12-04T07:20:02Z setup failed: step=site command="~/Applications/Calendar Desk.app/Contents/Helpers/firefoxpwa site install data:application/manifest+json;base64,eyJuYW1lIjoiQ2FsZW5kYXIgRGVzayJ9 --document-url https://calendar.google.com/calendar/u/0/r" exit=1
-output: Error: profile is locked by [user][email] | see ~\AppData\Roaming\firefoxpwa\log.txt
+output: Error: profile is locked by [email] | see ~\AppData\Roaming\firefoxpwa\log.txt
 ~/.local/share/firefoxpwa/profiles/01HZY3K9V8Q2W5T7R4N6M1B0CD/user.js
 ~ stays as it is
-reminder: next meeting "[title]" at 10:00, join [meeting link]]@example.com
+reminder: next meeting "[title]" at 10:00, join [meeting link]
 mail to [email] failed
 event title="Board review: Q4 numbers" calendar=work
 SUMMARY:Dentist with Dr. Smith
-ATTENDEE;CN=[user] Doe:mailto:[user]@example.com
+ATTENDEE;CN=[user] Doe:mailto:[email]
 Cookie: [token]
 Authorization: Bearer [token]
 refresh_token=[token]&client_id=123.apps.googleusercontent.com

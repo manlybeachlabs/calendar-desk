@@ -50,7 +50,7 @@
    "text": "2026-12-04 08:58:01 setup start (version 0.3.1)\n2026-12-04 08:58:01 run step=profile command=\"~/Applications/Calendar Desk.app/Contents/Helpers/firefoxpwa profile create --name Calendar Desk\"\n2026-12-04 08:58:02 done step=profile exit=0 output: Profile created | id 01HZY3K9V8Q2W5T7R4N6M1B0CD\n2026-12-04 08:58:03 run step=site command=\"~/Applications/Calendar Desk.app/Contents/Helpers/firefoxpwa site install https://calendar.google.com/calendar/u/0/r\"\n2026-12-04 08:58:05 done step=site exit=0 output: Site installed\n2026-12-04 08:58:05 setup finished\n",
    "removed": {
     "emails": 0,
-    "names": 4,
+    "names": 2,
     "paths": 0,
     "links": 0,
     "tokens": 0,
@@ -60,10 +60,10 @@
   {
    "name": "app.log",
    "kind": "app-log",
-   "text": "2026-12-04 08:59:58 Calendar Desk 0.3.1 (301) started on [host]\n2026-12-04 08:59:58 home ~/Library/Application Support/CalendarDesk, temp /var/folders/[temp]/T/calendar-desk\n2026-12-04 08:59:59 account [user] signed in as [user]@example.com\n2026-12-04 09:00:00 calendar refresh: 6 events from [meeting link]]%40example.com/private-0a1b2c/basic.ics?authuser=0\n2026-12-04 09:00:01 next meeting [title] at 10:00, join [meeting link]\n2026-12-04 09:00:01 reminder armed for [title] with [name]\n2026-12-04 09:00:06 quit unexpectedly: signal 11 in ~/Applications/Calendar Desk.app\n",
+   "text": "2026-12-04 08:59:58 Calendar Desk 0.3.1 (301) started on [host]\n2026-12-04 08:59:58 home ~/Library/Application Support/CalendarDesk, temp /var/folders/[temp]/T/calendar-desk\n2026-12-04 08:59:59 account [user] signed in as [email]\n2026-12-04 09:00:00 calendar refresh: 6 events from [meeting link]\n2026-12-04 09:00:01 next meeting [title] at 10:00, join [meeting link]\n2026-12-04 09:00:01 reminder armed for [title] with [name]\n2026-12-04 09:00:06 quit unexpectedly: signal 11 in ~/Applications/Calendar Desk.app\n",
    "removed": {
-    "emails": 0,
-    "names": 9,
+    "emails": 1,
+    "names": 5,
     "paths": 1,
     "links": 2,
     "tokens": 0,

@@ -1,6 +1,6 @@
 [x] about.txt | 221 bytes | nothing to remove
-[ ] setup.log | 554 bytes | removed: 4 names
-[ ] app.log | 837 bytes | removed: 11 names, 2 paths, 2 links, 3 tokens, 2 titles
+[ ] setup.log | 554 bytes | removed: 2 names
+[ ] app.log | 775 bytes | removed: 1 email, 7 names, 2 paths, 2 links, 3 tokens, 2 titles
 ---
 Calendar Desk feedback
 App: Calendar Desk 0.3.1 (build 301)
