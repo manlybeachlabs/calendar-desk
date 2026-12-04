@@ -893,6 +893,7 @@ rem_join_shortcut() {   # CASE-REM-61: the join shortcut is held only while a re
 }
 check rem-61-join-shortcut         rem_join_shortcut
 check join-shortcut-mac-table      "$BIN" --join-shortcut-table
+check join-shortcut-mac-stored     "$BIN" --join-shortcut-stored
 check rem-03-labels                 rem_labels
 check rem-50-log-line               rem_log_line
 check rem-02-notice-corners-clear  "$BIN" --notice-corner-check           # REQ-REM-02: the window behind the rounded card is clear (owner, 3 Dec)

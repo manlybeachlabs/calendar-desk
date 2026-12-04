@@ -129,13 +129,22 @@ final class ReminderSettingsPane: NSObject {
         keyNote.isHidden = true
         keyButton.title = ReminderText.shortcutRecording
         if persist { ReminderCenter.shared.recordingShortcut = true }
+        // Settings closed (or left for another window) while it waits for keys: stop waiting, so the shortcut is held again and no key is eaten
+        if let w = keyButton.window {
+            for name in [NSWindow.willCloseNotification, NSWindow.didResignKeyNotification] {
+                closeWatch.append(NotificationCenter.default.addObserver(forName: name, object: w, queue: .main) { [weak self] _ in self?.cancelRecording() })
+            }
+        }
         recorder = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] e in
             guard let self = self else { return e }
             self.finishRecording(keyCode: e.keyCode, flags: e.modifierFlags)
             return nil
         }
     }
+    private var lastShortcut: Shortcut?
+    private var closeWatch: [NSObjectProtocol] = []
     private func stopRecording() {
+        closeWatch.forEach { NotificationCenter.default.removeObserver($0) }; closeWatch = []
         if let r = recorder { NSEvent.removeMonitor(r); recorder = nil; if persist { ReminderCenter.shared.recordingShortcut = false } }
     }
     private func finishRecording(keyCode: UInt16, flags: NSEvent.ModifierFlags) {
@@ -150,7 +159,13 @@ final class ReminderSettingsPane: NSObject {
     private func showKeyNote(_ t: String) { keyNote.stringValue = t; keyNote.isHidden = false }
     @objc func toggleKeyOff() {
         keyNote.isHidden = true
-        saveShortcut(keyOff.state == .on ? nil : JoinShortcut.defaultShortcut)
+        if let s = settings.joinShortcut { lastShortcut = s }
+        saveShortcut(keyOff.state == .on ? nil : (lastShortcut ?? JoinShortcut.defaultShortcut))   // On again: the last combination, not the default
+    }
+    /// Settings closed while it waited for keys: stop waiting, so the shortcut is held again and no key is eaten.
+    func cancelRecording() {
+        guard recorder != nil else { return }
+        stopRecording(); keyButton.title = settings.joinShortcut?.macLabel ?? "—"
     }
     private func saveShortcut(_ sc: Shortcut?) {
         var s = settings; s.joinShortcut = sc; s.joinShortcutChosen = true; settings = s

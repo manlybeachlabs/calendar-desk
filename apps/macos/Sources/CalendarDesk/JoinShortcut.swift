@@ -46,7 +46,10 @@ enum JoinShortcut {
     static func fromStored(_ value: Any?) -> Shortcut? {
         guard let s = value as? String else { return defaultShortcut }
         if s.lowercased() == "off" { return nil }
-        return Shortcut.parse(s) ?? defaultShortcut
+        // a hand-edited value must still be a real combination (two modifiers and a letter or digit), else the default: a plain "shift+j"
+        // would otherwise take a typed capital J from every app while a reminder shows
+        guard let p = Shortcut.parse(s), p.modifierCount >= 2 else { return defaultShortcut }
+        return p
     }
     static func toStored(_ s: Shortcut?) -> String { s?.stored ?? "off" }
 
