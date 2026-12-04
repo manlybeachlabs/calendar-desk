@@ -3,11 +3,11 @@ using System.Runtime.InteropServices;
 using CalendarDesk.Core;
 namespace CalendarDesk.Linux;
 
-/// <summary>The facts and text of a problem report (docs/spec-report-problem.md): the text is built from the facts and the last 60 filtered log lines.</summary>
+/// <summary>What Linux hands over when the report form opens (docs/spec-report-form.md section 2). Nothing here is sent before Send.</summary>
 public static class ReportInfo
 {
-    /// <summary>The Welcome stage or the last setup failure, as the report names it. "finished" once the set-up is done.</summary>
-    public static string? WelcomeStage { get; set; }
+    /// <summary>The setup step that failed in this run (set by the Welcome window), or null.</summary>
+    public static SetupFailureInfo? Failure { get; set; }
 
     /// <summary>The person's full name from the passwd file (the GECOS field before its first comma), or "".</summary>
     public static string FullName()
@@ -39,93 +39,92 @@ public static class ReportInfo
         return null;
     }
 
-    public static string System() => (OsRelease("PRETTY_NAME") ?? "Linux") + ", Linux " + RuntimeInformation.OSDescription.Split(' ').Skip(1).FirstOrDefault();
+    public static string SystemName() => OsRelease("PRETTY_NAME") ?? "Linux";
+    public static string Arch => RuntimeInformation.OSArchitecture == Architecture.Arm64 ? "arm64" : RuntimeInformation.OSArchitecture == Architecture.X64 ? "x64" : RuntimeInformation.OSArchitecture.ToString().ToLowerInvariant();
 
-    public static string Arch => RuntimeInformation.OSArchitecture.ToString().ToLowerInvariant();
-
-    public static string Chip()
+    public static string ProcessorName()
     {
-        string name = "";
         try
         {
             foreach (var l in File.ReadLines("/proc/cpuinfo"))
-                if (l.StartsWith("model name") || l.StartsWith("Model") || l.StartsWith("Hardware")) { name = l[(l.IndexOf(':') + 1)..].Trim(); break; }
+                if (l.StartsWith("model name") || l.StartsWith("Model") || l.StartsWith("Hardware")) { var n = l[(l.IndexOf(':') + 1)..].Trim(); if (n.Length > 0) return n; }
         }
         catch (IOException) { }
-        return (name.Length > 0 ? name : "unknown processor") + " (" + Arch + ")";
+        return "unknown processor";
     }
 
-    public static string Translated() => RuntimeInformation.ProcessArchitecture == Architecture.X64 && RuntimeInformation.OSArchitecture == Architecture.Arm64 ? "yes (x64 on Arm)" : "no";
-
-    public static long FreeBytes()
+    /// <summary>Free space of the home volume in GB (bytes / 10^9), one decimal; null when unknown.</summary>
+    public static double? FreeGb()
     {
         foreach (var path in new[] { Env.Home, "/" })
-            try { return new DriveInfo(path).AvailableFreeSpace; } catch (Exception e) when (e is IOException or ArgumentException or UnauthorizedAccessException) { }
-        return 0;
+            try { return Math.Round(new DriveInfo(path).AvailableFreeSpace / 1e9, 1, MidpointRounding.AwayFromZero); } catch (Exception e) when (e is IOException or ArgumentException or UnauthorizedAccessException) { }
+        return null;
     }
 
-    /// <summary>The setup step that failed (an id of <see cref="ProblemReport.Steps"/>), or null. Set by the Welcome window.</summary>
-    public static string? Step { get; set; }
+    static string? Read(string file) { try { return File.Exists(file) ? File.ReadAllText(file) : null; } catch (IOException) { return null; } }
 
-    public static ReportFacts Facts(bool setupDone) =>
-        new(Version, Build, System(), Chip(), Translated(), FreeBytes(), setupDone ? "finished" : WelcomeStage ?? "Welcome not finished", ProblemReport.FormatTime(DateTimeOffset.Now));
+    public static ScrubLiterals Literals(IEnumerable<string>? titles) => new(titles?.Where(t => !string.IsNullOrEmpty(t)).Distinct().ToList(), FullName(), Environment.MachineName, Environment.UserName);
 
-    public static ReportMeta Meta(bool setupDone)
+    static string WebTool()
     {
-        var rel = RuntimeInformation.OSDescription.Split(' ').Skip(1).FirstOrDefault() ?? "";
-        return new ReportMeta("linux", (OsRelease("PRETTY_NAME") ?? "Linux") + ", Linux " + rel, Arch, Translated() != "no", setupDone ? null : Step);
+        var bin = CalendarSetup.FirefoxPwa; if (bin == null) return "not installed";
+        try
+        {
+            var psi = new ProcessStartInfo(bin, "--version") { RedirectStandardOutput = true, RedirectStandardError = true, UseShellExecute = false };
+            using var p = Process.Start(psi)!;
+            var o = p.StandardOutput.ReadToEnd(); if (!p.WaitForExit(5000)) { try { p.Kill(); } catch { } return "installed"; }
+            var l = o.Split('\n', StringSplitOptions.RemoveEmptyEntries).FirstOrDefault()?.Trim();
+            return p.ExitCode == 0 && !string.IsNullOrEmpty(l) ? l : "installed";
+        }
+        catch (Exception e) when (e is System.ComponentModel.Win32Exception or InvalidOperationException or IOException) { return "installed"; }
     }
 
-    public static IReadOnlyList<string> Lines(IEnumerable<string>? known = null)
+    static string Engine()
     {
-        string log = "";
-        try { if (File.Exists(Env.LogFile)) log = File.ReadAllText(Env.LogFile); } catch (IOException) { }
-        return ProblemReport.LastLines(log, Env.Home, Environment.UserName, (known ?? Enumerable.Empty<string>()).Append(FullName()).Where(t => !string.IsNullOrEmpty(t)).Distinct().ToList());
+        if (!CalendarSetup.RuntimeInstalled) return "not installed";
+        try
+        {
+            var ini = Directory.EnumerateFiles(CalendarSetup.RuntimeDir, "application.ini", SearchOption.AllDirectories).FirstOrDefault();
+            var v = ini == null ? null : File.ReadLines(ini).FirstOrDefault(l => l.StartsWith("Version="))?[8..].Trim();
+            return string.IsNullOrEmpty(v) ? "Firefox" : "Firefox " + v;
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return "Firefox"; }
     }
 
-    public static string Text(bool setupDone, IEnumerable<string>? known = null) => ProblemReport.Text(Facts(setupDone), Lines(known));
-
-    public static ReportRequest Request(bool setupDone, IEnumerable<string>? known = null, string note = "", string email = "")
+    /// <summary>Reads the facts, the failed step and the logs once. It runs a tool: call it off the UI thread. <paramref name="titles"/> are the meeting titles the app holds.</summary>
+    public static (ReportInputs Inputs, DetectInfo Detect) Collect(string trigger, IEnumerable<string>? titles, bool setUpDone, bool crashed = false)
     {
-        var facts = Facts(setupDone); var lines = Lines(known);
-        return new ReportRequest(facts, Meta(setupDone), lines, ProblemReport.Text(facts, lines), note, email);
+        var fail = Failure; var webTool = WebTool(); var engine = Engine();
+        var inputs = new ReportInputs(trigger, Version, Build, "linux", SystemName(), Arch, null, FreeGb(), SystemName(), ProcessorName(),
+            fail != null ? "setup" : setUpDone ? "running" : "welcome", fail != null ? ReportForm.StepName(ProblemReport.IsStep(fail.Step) ? fail.Step : "unknown") : "none",
+            fail != null ? ProblemReport.Step(fail.Step).Line : setUpDone ? "finished" : "welcome", webTool, engine,
+            Read(Env.SetupLogFile), Read(Env.LogFile), Literals(titles));
+        return (inputs, new DetectInfo(trigger == "feedback" ? null : fail, crashed, engine == "not installed" || webTool == "not installed"));
     }
-}
 
-/// <summary>One way to send a report. The kinds are chosen in <see cref="ReportSenders"/>, the only place that knows them, so another way can replace one later.</summary>
-public interface IReportSender
-{
-    string Label { get; }
-    /// <summary>Sends (opens) the report and says what happened, in words for the window. <paramref name="copy"/> puts text on the clipboard (call it before the first await).</summary>
-    Task<string> Send(ReportRequest request, Action<string> copy);
+    public static ReportForm Form(string trigger, IEnumerable<string>? titles, bool setUpDone, bool crashed = false)
+    {
+        var (i, d) = Collect(trigger, titles, setUpDone, crashed);
+        return ReportForm.Build(i, d);
+    }
+
+    /// <summary>The address for Send Feedback…'s GitHub choice: needs only the app and system lines.</summary>
+    public static string FeedbackUrl() => ReportForm.FeedbackUrl(new[] { $"App: Calendar Desk {Version} (build {Build})", "System: " + SystemName() });
 }
 
 public static class ReportSenders
 {
-    public static readonly IReportSender Primary = new ServiceSender();
-    public static readonly IReportSender Secondary = new GitHubIssueSender();
-
     public static string? UrlOut => Environment.GetEnvironmentVariable("NEXTCAL_REPORT_URL_OUT") is { Length: > 0 } f ? f : null;
+
+    /// <summary>NEXTCAL_REPORT_URL (a test server) or the real address.</summary>
+    public static string? ServiceUrl => Environment.GetEnvironmentVariable("NEXTCAL_REPORT_URL") is { Length: > 0 } u ? u : null;
 
     /// <summary>NEXTCAL_REPORT_URL_OUT=&lt;file&gt;: the address that would open is written there instead (tests).</summary>
     public static void Open(string url)
     {
-        if (UrlOut is { } f) { try { File.WriteAllText(f, url + "\n"); } catch (IOException) { } return; }
+        if (UrlOut is { } f) { try { File.AppendAllText(f, url + "\n"); } catch (IOException) { } return; }
         var psi = new ProcessStartInfo("xdg-open") { UseShellExecute = false };
         psi.ArgumentList.Add(url);
         try { Process.Start(psi)?.Dispose(); } catch (Exception e) when (e is System.ComponentModel.Win32Exception or InvalidOperationException) { Env.Log("report: could not start xdg-open"); }
-    }
-
-    sealed class GitHubIssueSender : IReportSender
-    {
-        public string Label => "Open GitHub Issue…";
-        public Task<string> Send(ReportRequest r, Action<string> copy) { copy(r.Report); Open(ProblemReport.IssueUrl(r.Facts)); return Task.FromResult("Paste the details into the issue"); }
-    }
-
-    /// <summary>Posts the shown report to the report service (NEXTCAL_REPORT_URL overrides the address).</summary>
-    sealed class ServiceSender : IReportSender
-    {
-        public string Label => "Send Report";
-        public async Task<string> Send(ReportRequest r, Action<string> copy) => (await ReportService.SendAsync(r, Environment.GetEnvironmentVariable("NEXTCAL_REPORT_URL"))).Text;
     }
 }

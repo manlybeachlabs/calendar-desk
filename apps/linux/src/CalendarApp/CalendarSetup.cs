@@ -72,8 +72,18 @@ public static class CalendarSetup
     public static void FailIfFakeAny() { foreach (var s in ProblemReport.Steps) FailIfFake(s.Id); }
 
     /// <summary>Writes the failure to the log file in the spec's format, filtered of private data (docs/spec-report-problem.md).</summary>
-    public static void LogFailure(SetupFailure f) =>
-        Env.Log(ProblemReport.LogLine(f.Step, f.Command, f.Exit, f.Output, Env.Home, Environment.UserName));
+    public static void LogFailure(SetupFailure f)
+    {
+        var l = ProblemReport.LogLine(f.Step, f.Command, f.Exit, f.Output);
+        Env.Log(l); SetupLogger?.Failed(l);
+    }
+
+    /// <summary>The detailed setup log of the current setup run (docs/spec-report-form.md section 3), or null outside a run.</summary>
+    public static SetupLog? SetupLogger { get; set; }
+    public static bool SetupLogFinished { get; private set; }
+    public static void StartSetupLog() { SetupLogFinished = false; SetupLogger = new SetupLog(Env.SetupLogFile); SetupLogger.Start(SettingsWindow.Version); }
+    public static void FinishSetupLog() { SetupLogger?.Finished(); SetupLogFinished = true; }
+    public static string ShortCommand(string c) => c.Length > 400 ? c[..400] + "…" : c;
 
     static string Run(string step, string exe, string[] args, Action<string>? log = null, IDictionary<string, string>? env = null)
     {
@@ -82,12 +92,14 @@ public static class CalendarSetup
         if (env != null) foreach (var kv in env) psi.Environment[kv.Key] = kv.Value;
         var command = Path.GetFileName(exe) + " " + string.Join(" ", args);
         Process p;
-        try { p = Process.Start(psi)!; } catch (Exception e) when (e is System.ComponentModel.Win32Exception or InvalidOperationException) { throw new SetupFailure(step, command, null, e.Message); }
+        SetupLogger?.Run(step, ShortCommand(command));
+        try { p = Process.Start(psi)!; } catch (Exception e) when (e is System.ComponentModel.Win32Exception or InvalidOperationException) { SetupLogger?.Done(step, null, e.Message); throw new SetupFailure(step, command, null, e.Message); }
         using var _ = p;
         var sb = new StringBuilder();
         void Line(string? l) { if (l == null) return; lock (sb) sb.AppendLine(l); log?.Invoke(l); }
         p.OutputDataReceived += (_, e) => Line(e.Data); p.ErrorDataReceived += (_, e) => Line(e.Data);
         p.BeginOutputReadLine(); p.BeginErrorReadLine(); p.WaitForExit();
+        SetupLogger?.Done(step, p.ExitCode, sb.ToString());
         if (p.ExitCode != 0) throw new SetupFailure(step, command, p.ExitCode, sb.ToString());
         return sb.ToString();
     }
@@ -161,10 +173,12 @@ public static class CalendarSetup
         foreach (var a in new[] { "site", "launch", site.Id }) psi.ArgumentList.Add(a);
         psi.Environment["MOZ_HEADLESS"] = "1";
         Process p;
+        SetupLogger?.Run("first-start", "firefoxpwa site launch " + site.Id);
         try { p = Process.Start(psi)!; } catch (Exception e) when (e is System.ComponentModel.Win32Exception or InvalidOperationException) { throw new SetupFailure("first-start", "firefoxpwa site launch " + site.Id, null, e.Message); }
         using var _ = p;
         for (int i = 0; i < 200 && !File.Exists(cookies); i++) { if (p.HasExited && p.ExitCode != 0) break; Thread.Sleep(100); }
         if (!File.Exists(cookies) && p.HasExited && p.ExitCode != 0) throw new SetupFailure("first-start", "firefoxpwa site launch " + site.Id, p.ExitCode, "the browser engine stopped before it finished starting");
+        SetupLogger?.Done("first-start", p.HasExited ? p.ExitCode : null, File.Exists(cookies) ? "profile created" : "no profile data yet");
         Thread.Sleep(3000);
         StopProfile(profileDir);
         try { if (!p.HasExited) p.Kill(); } catch { }
@@ -223,7 +237,7 @@ public sealed class SetupFailure : Exception
     {
         if (e is SetupFailure f) return f;
         var first = (e.Message ?? "").Split('\n')[0].Trim();
-        var line = first.Length > 0 && first.Length < 90 ? ProblemReport.Filter(first, home, user, null) : "That did not finish. Try again.";
+        var line = first.Length > 0 && first.Length < 90 ? ProblemReport.Filter(first) : "That did not finish. Try again.";
         return new SetupFailure("unknown", "", null, e.Message ?? "", line);
     }
     public string Stage => ProblemReport.StageText(Step, Command, Exit);

@@ -4,7 +4,7 @@ namespace CalendarDesk.Linux;
 /// <summary>Settings &amp; More: reminders, calendars and accounts, general (open at login, live updates), links. GNOME style (libadwaita preferences).</summary>
 public sealed class SettingsWindow
 {
-    public static Adw.PreferencesWindow Build(Adw.Application app, CoreContext ctx, AppSettings s, Func<ReminderSettings> getRem, Action<ReminderSettings> setRem, CalendarRegistry registry, string reminderMode, Func<ShortcutBackend> backend, Action<bool> recording, Action onChanged, Action<string> openUri, Action signIn, Action checkForUpdates, Action reportProblem)
+    public static Adw.PreferencesWindow Build(Adw.Application app, CoreContext ctx, AppSettings s, Func<ReminderSettings> getRem, Action<ReminderSettings> setRem, CalendarRegistry registry, string reminderMode, Func<ShortcutBackend> backend, Action<bool> recording, Action onChanged, Action<string> openUri, Action signIn, Action checkForUpdates, Action reportProblem, Action sendFeedback)
     {
         var rs = getRem();
         var win = Adw.PreferencesWindow.New(); win.SetApplication(app); win.SetTitle("Settings"); win.SetDefaultSize(560, 720); win.SetSearchEnabled(false);
@@ -50,6 +50,9 @@ public sealed class SettingsWindow
         var problems = Adw.ActionRow.New(); problems.SetTitle("Report a Problem…"); problems.SetSubtitle("Shows what would be sent, with private details removed. Nothing is sent until you choose to."); problems.SetName("report-a-problem");
         problems.SetActivatable(true); problems.AddSuffix(Gtk.Image.NewFromIconName("go-next-symbolic")); problems.OnActivated += (_, _) => reportProblem();
         gen.Add(problems);
+        var feedbackRow = Adw.ActionRow.New(); feedbackRow.SetTitle("Send Feedback…"); feedbackRow.SetSubtitle("Tell us what you think, on GitHub or in a message."); feedbackRow.SetName("send-feedback");
+        feedbackRow.SetActivatable(true); feedbackRow.AddSuffix(Gtk.Image.NewFromIconName("go-next-symbolic")); feedbackRow.OnActivated += (_, _) => sendFeedback();
+        gen.Add(feedbackRow);
         page.Add(gen);
 
         // Made by

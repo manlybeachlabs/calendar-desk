@@ -26,65 +26,98 @@ public class ReportLinuxTests
         finally { Environment.SetEnvironmentVariable("NEXTCAL_FAKE_SETUP_FAIL", null); }
     }
 
+    static string Temp(string name) => Path.Combine(Path.GetTempPath(), name + Guid.NewGuid().ToString("N"));
+
     [Fact]
-    public void FailureIsLoggedFilteredInTheSpecFormat()
+    public void FailureIsLoggedScrubbedInTheSpecFormat()
     {
-        var dir = Path.Combine(Path.GetTempPath(), "cdesk-lr-" + Guid.NewGuid().ToString("N"));
+        var dir = Temp("cdesk-lr-");
         Environment.SetEnvironmentVariable("XDG_DATA_HOME", dir);
         try
         {
-            CalendarSetup.LogFailure(new SetupFailure("profile", "firefoxpwa profile create", 2, "Error: bad jane.doe@example.com in /home/x/y\nlast"));
+            CalendarSetup.LogFailure(new SetupFailure("profile", "firefoxpwa profile create", 2, "Error: bad bob@example.com in /home/x/y\nlast"));
             var log = File.ReadAllText(Env.LogFile);
-            Assert.Contains("setup failed: step=profile command=\"firefoxpwa profile create\" exit=2 output: Error: bad <email> in ~/y | last", log);
-            Assert.DoesNotContain("jane.doe", log);
+            Assert.Contains("setup failed: step=profile command=\"firefoxpwa profile create\" exit=2 output: Error: bad [email] in ~/y | last", log);
+            Assert.DoesNotContain("bob@", log);
         }
         finally { Environment.SetEnvironmentVariable("XDG_DATA_HOME", null); try { Directory.Delete(dir, true); } catch (IOException) { } }
     }
 
     [Fact]
-    public async Task GitHubSenderWritesTheAddressWhenAskedTo()
+    public void TheSetupLogHasOneLinePerCommandAndIsScrubbed()
     {
-        var file = Path.Combine(Path.GetTempPath(), "cdesk-url-" + Guid.NewGuid().ToString("N") + ".txt");
-        Environment.SetEnvironmentVariable("NEXTCAL_REPORT_URL_OUT", file);
-        string? copied = null;
+        var dir = Temp("cdesk-sl-");
+        Environment.SetEnvironmentVariable("XDG_DATA_HOME", dir);
+        var fake = Path.Combine(dir, "fakepwa.sh"); Directory.CreateDirectory(dir);
+        File.WriteAllText(fake, "#!/bin/sh\necho \"Profile created: 01ABC\"\necho mail bob@example.org\nexit 1\n");
+        File.SetUnixFileMode(fake, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+        Environment.SetEnvironmentVariable("CALDESK_FIREFOXPWA", fake);
         try
         {
-            var r = ReportInfo.Request(false);
-            var said = await ReportSenders.Secondary.Send(r, t => copied = t);
-            Assert.StartsWith("https://github.com/manlybeachlabs/calendar-desk/issues/new?title=", File.ReadAllText(file));
-            Assert.Equal(r.Report, copied); Assert.Equal("Paste the details into the issue", said);
+            CalendarSetup.StartSetupLog();
+            var f = Assert.Throws<SetupFailure>(() => CalendarSetup.Setup());
+            CalendarSetup.LogFailure(f); CalendarSetup.FinishSetupLog();
+            var lines = File.ReadAllLines(Env.SetupLogFile);
+            Assert.Contains("setup start (version", lines[0]);
+            Assert.Contains(lines, l => l.Contains("run step=profile command=\"fakepwa.sh profile create --name Calendar Desk\""));
+            Assert.Contains(lines, l => l.Contains("done step=profile exit=1 output: Profile created: 01ABC | mail [email]"));
+            Assert.Contains(lines, l => l.Contains("setup failed: step=profile"));
+            Assert.EndsWith("setup finished", lines[^1]);
+            Assert.DoesNotContain("bob@", string.Join("\n", lines));
         }
+        finally { CalendarSetup.SetupLogger = null; Environment.SetEnvironmentVariable("CALDESK_FIREFOXPWA", null); Environment.SetEnvironmentVariable("XDG_DATA_HOME", null); try { Directory.Delete(dir, true); } catch (IOException) { } }
+    }
+
+    [Fact]
+    public void TheFormHasTheFactsAndFiles()
+    {
+        var dir = Temp("cdesk-rf-"); Directory.CreateDirectory(Path.Combine(dir, "calendar-desk"));
+        Environment.SetEnvironmentVariable("XDG_DATA_HOME", dir);
+        try
+        {
+            File.WriteAllText(Env.LogFile, "one\ntwo\n");
+            ReportInfo.Failure = new SetupFailureInfo("site", "firefoxpwa site install", 1);
+            var f = ReportInfo.Form("error", new[] { "Weekly Sync" }, false);
+            Assert.Equal(new[] { "about.txt", "app.log" }, f.Files.ConvertAll(x => x.Name));
+            foreach (var s in new[] { "App: Calendar Desk ", "System: ", "Chip: ", "Runs translated: unknown", "Free disk space: ", "Setup stage: Couldn't install the Calendar Desk window.", "Web app tool: ", "Browser engine: " }) Assert.Contains(s, f.Files[0].Text);
+            Assert.Equal("one\ntwo\n", f.Files[1].Text);
+            var json = System.Text.Json.Nodes.JsonNode.Parse(f.BuildJson(ReportForm.TestChallenge, "1"))!;
+            Assert.Equal("linux", (string)json["os"]!); Assert.Equal("setup", (string)json["stage"]!); Assert.Equal("install web app", (string)json["step"]!);
+            Assert.Null(json["translated"]); Assert.Equal("setup.site_failed", (string)json["issues"]![0]!["code"]!);
+        }
+        finally { ReportInfo.Failure = null; Environment.SetEnvironmentVariable("XDG_DATA_HOME", null); try { Directory.Delete(dir, true); } catch (IOException) { } }
+    }
+
+    [Fact]
+    public void FeedbackHasNoIssuesAndOnlyAboutTicked()
+    {
+        var f = ReportInfo.Form("feedback", null, true);
+        Assert.Empty(f.Issues); Assert.True(f.Files[0].Included); Assert.All(f.Files.Skip(1), x => Assert.False(x.Included));
+        Assert.StartsWith("https://github.com/manlybeachlabs/calendar-desk/issues/new?labels=feedback&title=Feedback%3A%20&body=", ReportInfo.FeedbackUrl());
+    }
+
+    [Fact]
+    public void OpenWritesTheAddressWhenAskedTo()
+    {
+        var file = Temp("cdesk-url-") + ".txt";
+        Environment.SetEnvironmentVariable("NEXTCAL_REPORT_URL_OUT", file);
+        try { ReportSenders.Open(ReportInfo.FeedbackUrl()); Assert.StartsWith("https://github.com/manlybeachlabs/calendar-desk/issues/new?labels=feedback", File.ReadAllText(file)); }
         finally { Environment.SetEnvironmentVariable("NEXTCAL_REPORT_URL_OUT", null); try { File.Delete(file); } catch (IOException) { } }
     }
 
     [Fact]
-    public async Task SendReportPostsToTheOverriddenAddress()
+    public async Task SendAgainstTheFakeServerChecksTheProofOfWorkAndSchema()
     {
-        var port = new Func<int>(() => { var t = new System.Net.Sockets.TcpListener(System.Net.IPAddress.Loopback, 0); t.Start(); var p = ((System.Net.IPEndPoint)t.LocalEndpoint).Port; t.Stop(); return p; })();
-        using var l = new System.Net.HttpListener(); l.Prefixes.Add($"http://127.0.0.1:{port}/"); l.Start();
-        string? got = null;
-        var serve = Task.Run(async () =>
-        {
-            var c = await l.GetContextAsync(); using (var rd = new StreamReader(c.Request.InputStream)) got = await rd.ReadToEndAsync();
-            var b = System.Text.Encoding.UTF8.GetBytes("{\"id\":\"l-1\"}"); await c.Response.OutputStream.WriteAsync(b); c.Response.Close();
-        });
-        Environment.SetEnvironmentVariable("NEXTCAL_REPORT_URL", $"http://127.0.0.1:{port}/v1/report");
+        using var server = new CalendarDesk.Core.Tests.FakeReportServer();
+        Environment.SetEnvironmentVariable("NEXTCAL_REPORT_URL", server.Url);
         try
         {
-            var said = await ReportSenders.Primary.Send(ReportInfo.Request(false, null, "note", "a@b.c"), _ => { });
-            await serve;
-            Assert.Equal("Sent. Thank you. Report l-1", said);
-            Assert.Contains("\"os\":\"linux\"", got); Assert.Contains("\"message\":\"note\"", got); Assert.Contains("\"email\":\"a@b.c\"", got);
+            var f = ReportInfo.Form("menu", null, true); f.Note = "note"; f.Email = "a@b.co";
+            var ses = new ReportSession(f, ReportSenders.ServiceUrl); await ses.SendAsync();
+            Assert.Equal("Sent. Report number r-123", ses.Status); Assert.Empty(server.Problems);
+            Assert.Contains("\"os\":\"linux\"", server.Body); Assert.Contains("\"message\":\"note\"", server.Body); Assert.Contains("\"email\":\"a@b.co\"", server.Body);
         }
         finally { Environment.SetEnvironmentVariable("NEXTCAL_REPORT_URL", null); }
-    }
-
-    [Fact]
-    public void TheReportHasEveryFact()
-    {
-        var t = ReportInfo.Text(false);
-        foreach (var s in new[] { "App: Calendar Desk ", "System: ", "Chip: ", "Runs translated: no", "Free disk space: ", "Setup stage: ", "Time: ", "Last log lines:" }) Assert.Contains(s, t);
-        Assert.Matches("Chip: .* \\((x64|arm64)\\)", t);
     }
 
     [Fact]

@@ -51,8 +51,8 @@ public static class Requirements
             }
             log("Installing Firefox PWA (your password may be asked)…");
             var tool = rpm ? new[] { "dnf", "install", "-y", file } : new[] { "apt-get", "install", "-y", file };
-            var sudoOk = Run("sudo", new[] { "-n", "true" }, null) == 0;
-            var code = sudoOk ? Run("sudo", new[] { "-n" }.Concat(tool).ToArray(), null) : Run("pkexec", tool, null);
+            var sudoOk = Run("sudo", new[] { "-n", "true" }, null, null) == 0;
+            var code = sudoOk ? Run("sudo", new[] { "-n" }.Concat(tool).ToArray(), null, "tool") : Run("pkexec", tool, null, "tool");
             try { Directory.Delete(dir, true); } catch { }
             if (code != 0) throw new InvalidOperationException("Couldn't install Firefox PWA.");
         }
@@ -63,7 +63,16 @@ public static class Requirements
         }
     }
 
-    static int Run(string exe, string[] args, Action<string>? log)
+    static int Run(string exe, string[] args, Action<string>? log, string? step)
+    {
+        if (step != null) CalendarSetup.SetupLogger?.Run(step, CalendarSetup.ShortCommand(Path.GetFileName(exe) + " " + string.Join(" ", args)));
+        var sb = new System.Text.StringBuilder();
+        var code = RunCore(exe, args, l => { lock (sb) sb.AppendLine(l); log?.Invoke(l); });
+        if (step != null) CalendarSetup.SetupLogger?.Done(step, code, sb.ToString());
+        return code;
+    }
+
+    static int RunCore(string exe, string[] args, Action<string>? log)
     {
         var psi = new ProcessStartInfo(exe) { RedirectStandardOutput = true, RedirectStandardError = true, UseShellExecute = false };
         foreach (var a in args) psi.ArgumentList.Add(a);
