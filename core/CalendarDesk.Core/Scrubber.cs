@@ -95,7 +95,7 @@ public static class Scrubber
             if (lit.Length < 3) return t;
             int n = 0;
             var p = Regex.Escape(lit);
-            if (word) p = "(?<![A-Za-z0-9_])" + p + "(?![A-Za-z0-9_])";
+            if (word) p = "(?<!\\w)" + p + "(?!\\w)";
             var r = Regex.Replace(t, p, _ => { n++; return repl; }, LiteralOptions);
             removed = removed.Plus(cat, n);
             return r;

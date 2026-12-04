@@ -8,13 +8,13 @@ namespace CalendarDesk.Core.Tests;
 /// <summary>Send against a fake report service on localhost, and the form model's payload and limits (docs/spec-report-form.md).</summary>
 public class ReportServiceTests
 {
-    public static ReportInputs Inputs(string trigger = "error", string? appLog = "line1\nline2", string? setupLog = null, SetupFailureInfo? failure = null, double? free = 12.34, ScrubLiterals? lit = null) =>
-        new(trigger, "0.3.1", "301", "windows", "10.0.26100", "x64", false, free, "Intel Core", trigger == "feedback" ? "running" : failure != null ? "setup" : "running", failure,
-            failure != null ? ProblemReport.Step(failure.Step).Short : "finished", trigger == "after-crash", false, "firefoxpwa 2.12.0", "Firefox 130", setupLog, appLog, lit ?? ScrubLiterals.None);
+    public static ReportInputs Inputs(string trigger = "error", string? appLog = "line1\nline2\n", string? setupLog = null, SetupFailureInfo? failure = null, double? free = 12.3, ScrubLiterals? lit = null) =>
+        new(trigger, "0.3.1", "301", "windows", "10.0.26100", "x64", false, free, "Windows 10.0.26100", "Intel Core", failure != null ? "setup" : "running",
+            failure != null ? ReportForm.StepName(failure.Step) : "none", failure != null ? ProblemReport.Step(failure.Step).Line : "finished", "firefoxpwa 2.12.0", "Firefox 130", setupLog, appLog, lit ?? ScrubLiterals.None);
 
-    static ReportForm Form(string trigger = "error", string note = "It broke", string email = "", string? appLog = "line1\nline2", string? setupLog = null, SetupFailureInfo? failure = null)
+    static ReportForm Form(string trigger = "error", string note = "It broke", string email = "", string? appLog = "line1\nline2\n", string? setupLog = null, SetupFailureInfo? failure = null)
     {
-        var f = ReportForm.Build(Inputs(trigger, appLog, setupLog, failure)); f.Note = note; f.Email = email; return f;
+        var f = ReportForm.Build(Inputs(trigger, appLog, setupLog, failure), new DetectInfo(failure, trigger == "after-crash")); f.Note = note; f.Email = email; return f;
     }
 
     static async Task<SendResult> Send(FakeReportServer s, ReportForm f) => await ReportService.SendAsync(f, s.Url);
@@ -166,8 +166,8 @@ public class ReportServiceTests
     [Fact]
     public void AfterCrashAndOtherIssuesAndAnswers()
     {
-        var i = Inputs("after-crash", free: 3.04) with { Translated = true, EngineMissing = true };
-        var f = ReportForm.Build(i);
+        var i = Inputs("after-crash", free: 3.04) with { Translated = true };
+        var f = ReportForm.Build(i, new DetectInfo(null, true, true));
         Assert.Equal(new[] { "app.quit_unexpectedly", "system.translated", "disk.low", "engine.missing" }, f.Issues.Select(x => x.Code));
         Assert.Equal("Calendar Desk runs translated (x64 emulation on Arm).", f.Issues[1].Title); Assert.Equal("Only 3.0 GB of disk space is free.", f.Issues[2].Title);
         f.Issues[0].Answer = Answer.No; f.Issues[1].Answer = Answer.NotSure;
@@ -188,9 +188,9 @@ public class ReportServiceTests
     [Fact]
     public void FactsAreMadeToFitTheSchema()
     {
-        Assert.Equal("unknown", ReportForm.Fit("", 40)); Assert.Equal("a b", ReportForm.Fit("  a***b ", 40)); Assert.Equal(40, ReportForm.Fit(new string('x', 99), 40).Length);
+        Assert.Equal("unknown", ReportForm.Fit("", "[^A-Za-z0-9 ._+-]", 40)); Assert.Equal("a b", ReportForm.Fit("  a***b ", "[^A-Za-z0-9 ._+-]", 40)); Assert.Equal(40, ReportForm.Fit(new string('x', 99), "[^A-Za-z0-9 ._+-]", 40).Length);
         var i = Inputs() with { Build = "3.0.1 (rc/2)", Arch = "x64!" };
-        var o = JsonNode.Parse(ReportForm.Build(i).BuildJson("v1.8.1764838800000." + new string('a', 32) + "." + new string('b', 64), "1"))!;
+        var o = JsonNode.Parse(ReportForm.Build(i, new DetectInfo()).BuildJson("v1.8.1764838800000." + new string('a', 32) + "." + new string('b', 64), "1"))!;
         Assert.Equal("3.0.1 rc 2", (string)o["build"]!); Assert.Equal("x64", (string)o["arch"]!);
     }
 
@@ -217,7 +217,7 @@ public class ReportServiceTests
     public void A40000LineLogLosesItsOldestLinesToFit()
     {
         var log = string.Join("\n", Enumerable.Range(1, 40000).Select(i => $"2026-12-04 10:00:00 line number {i} with some text to make it long enough"));
-        var f = ReportForm.Build(Inputs(setupLog: log, appLog: log));
+        var f = ReportForm.Build(Inputs(setupLog: log, appLog: log), new DetectInfo());
         var setup = f.Files.First(x => x.Name == "setup.log"); var app = f.Files.First(x => x.Name == "app.log");
         Assert.True(setup.Bytes <= 262144); Assert.True(setup.OmittedLines > 0); Assert.EndsWith("line number 40000 with some text to make it long enough", setup.Text);
         Assert.Equal(200, app.Text.Split('\n').Length); Assert.Equal(0, app.OmittedLines);   // the app log keeps its last 200 lines
@@ -228,9 +228,9 @@ public class ReportServiceTests
     [Fact]
     public void OneHugeLineIsCutAtACharacterBoundary()
     {
-        var (t, n) = ReportForm.FitBytes("old\n" + new string('é', 200000), 262144);
+        var (t, n) = ReportForm.LimitFile("old\n" + new string('é', 200000), 262144);
         Assert.Equal(1, n); Assert.True(System.Text.Encoding.UTF8.GetByteCount(t) <= 262144); Assert.Equal(131072, t.Length);
-        var (e, _) = ReportForm.FitBytes(string.Concat(Enumerable.Repeat("😀", 100000)), 262144); Assert.True(System.Text.Encoding.UTF8.GetByteCount(e) <= 262144); Assert.False(char.IsHighSurrogate(e[^1]));
+        var (e, _) = ReportForm.LimitFile(string.Concat(Enumerable.Repeat("😀", 100000)), 262144); Assert.True(System.Text.Encoding.UTF8.GetByteCount(e) <= 262144); Assert.False(char.IsHighSurrogate(e[^1]));
     }
 
     [Fact]
@@ -238,7 +238,7 @@ public class ReportServiceTests
     {
         // quotes are two bytes each in JSON: two files at their limit are over 1 000 000 bytes together
         var text = string.Join("\n", Enumerable.Range(0, 2000).Select(_ => new string('"', 130)));
-        var f = ReportForm.Build(Inputs(setupLog: text, appLog: string.Join("\n", Enumerable.Range(0, 200).Select(_ => new string('"', 1300)))));
+        var f = ReportForm.Build(Inputs(setupLog: text, appLog: string.Join("\n", Enumerable.Range(0, 200).Select(_ => new string('"', 1300)))), new DetectInfo());
         var all = f.Files.Where(x => x.Kind != "diagnostic").ToList();
         Assert.Contains(all, x => x.OmittedLines > 0);
         Assert.True(f.BuildJson("v1.8.1764838800000." + new string('a', 32) + "." + new string('b', 64), "1").Length <= 1_000_000);
@@ -247,7 +247,7 @@ public class ReportServiceTests
     }
 
     [Fact]
-    public void AtMostTwelveFiles() => Assert.True(ReportForm.MaxFiles == 12 && ReportForm.Build(Inputs()).Files.Count <= 12);
+    public void AtMostTwelveFiles() => Assert.True(ReportForm.MaxFiles == 12 && ReportForm.Build(Inputs(), new DetectInfo()).Files.Count <= 12);
 
     // ---- rows and text ----
     [Theory]

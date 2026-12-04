@@ -101,13 +101,13 @@ public static class ProblemReport
 
     // ---- addresses ----
     /// <summary>Cuts to n characters (code points) with "…" as the last one.</summary>
-    public static string Cap(string s, int n = 120)
+    public static string Cap(string s, int n = 120, bool ellipsis = true)
     {
         var runes = s.EnumerateRunes().ToList();
         if (runes.Count <= n) return s;
         var sb = new StringBuilder();
-        foreach (var r in runes.Take(n - 1)) sb.Append(r.ToString());
-        return sb.Append('…').ToString();
+        foreach (var r in runes.Take(ellipsis ? n - 1 : n)) sb.Append(r.ToString());
+        return ellipsis ? sb.Append('…').ToString() : sb.ToString();
     }
 
     /// <summary>Percent-encodes UTF-8; only A-Z a-z 0-9 - . _ ~ stay.</summary>
@@ -131,12 +131,15 @@ public static class ProblemReport
         "Free disk space: " + GB(f.FreeBytes), "Setup stage: " + f.Stage,
     };
 
-    public static string IssueUrl(ReportFacts f)
+    public static string IssueUrl(ReportFacts f) => IssueUrl(Facts(f), f.Stage);
+
+    /// <summary>Step 1 rules: title "Problem: &lt;stage&gt;", six short facts, the log never in the address.</summary>
+    public static string IssueUrl(string[] facts, string stage)
     {
         const string head = "**What happened?**\n(Describe what you did and what you saw.)\n\n";
         const string tail = "\nThe full report is on your clipboard: paste it below.\n\n";
-        var title = Encode(IssueTitle(f));
-        var body = head + "**Details**\n" + string.Join("\n", Facts(f).Select(x => Cap(x))) + "\n" + tail;
+        var title = Encode(Cap(string.IsNullOrEmpty(stage) ? "Problem report" : "Problem: " + stage));
+        var body = head + "**Details**\n" + string.Join("\n", facts.Select(x => Cap(x))) + "\n" + tail;
         var u = IssueBase + "?title=" + title + "&body=" + Encode(body);
         if (u.Length > MaxAddress) u = IssueBase + "?title=" + title + "&body=" + Encode(head + tail.TrimStart('\n'));
         return u;

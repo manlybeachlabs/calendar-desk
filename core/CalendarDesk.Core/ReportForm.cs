@@ -39,22 +39,24 @@ public sealed class ReportFile
 /// <summary>The setup step that failed in this run.</summary>
 public sealed record SetupFailureInfo(string? Step, string Command, int? Exit);
 
-/// <summary>What a system hands over when the form opens: the facts, the failed setup step, the logs and the literals to scrub. Nothing here is sent before Send.</summary>
+/// <summary>What a system hands over when the form opens (docs/spec-report-form.md section 2). Texts are what about.txt shows; nothing here is sent before Send.</summary>
 public sealed record ReportInputs(
     string Trigger,                    // error | menu | after-crash | feedback
     string Version, string Build, string Os, string OsVersion, string Arch, bool? Translated, double? FreeGb,
-    string Chip,                       // "Apple M2" / the processor name
-    string Stage,                      // setup | welcome | running
-    SetupFailureInfo? Failure,
-    string SetupStageLine,             // the failed step's error line, "welcome" or "finished"
-    bool Crashed, bool EngineMissing, string? WebAppTool, string? Engine,
+    string System, string Chip,        // "System:" and "Chip:" in about.txt ("macOS 15.1.1 (24B91)", "Apple M2")
+    string Stage, string Step,         // payload: setup | welcome | running; the failed step's plain name or "none" (left out for feedback)
+    string SetupStage,                 // "Setup stage:" in about.txt: the failed step's error line, "welcome" or "finished"
+    string WebTool, string Engine,     // "firefoxpwa 2.12.0" / "not installed"
     string? SetupLog, string? AppLog, ScrubLiterals Literals);
+
+/// <summary>What the issues of "What we noticed" are found from.</summary>
+public sealed record DetectInfo(SetupFailureInfo? Failure = null, bool Crashed = false, bool EngineMissing = false);
 
 /// <summary>The problem report form's model: its issues, files, texts and addresses, and the JSON body. Pure; it must give the same text as shared/tests/report_reference.py.</summary>
 public sealed class ReportForm
 {
-    public const int MaxFiles = 12, MaxFileBytes = 262144, MaxBodyBytes = 1_000_000, AppLogLines = 200, MaxNote = 4000;
-    const int BodyReserve = 30_000;   // room for what the person types (the note and an email, escaped)
+    public const int MaxFiles = 12, MaxFileBytes = 262144, MaxBodyBytes = 1_000_000, AppLogLines = 200, MaxNote = 4000, DefaultReserve = 30_000;
+    public const string TestChallenge = "v1.16.1764838800000.00000000000000000000000000000000.0000000000000000000000000000000000000000000000000000000000000000";
 
     public ReportInputs Inputs { get; }
     public bool IsFeedback => Inputs.Trigger == "feedback";
@@ -66,107 +68,138 @@ public sealed class ReportForm
     ReportForm(ReportInputs i) { Inputs = i; }
 
     // ---------------- building ----------------
-    /// <summary>Reads the inputs once: the issues found, the files scrubbed and fitted to the limits.</summary>
-    public static ReportForm Build(ReportInputs i)
+    /// <summary>Finds the issues from what the system noticed, then <see cref="Create"/>.</summary>
+    public static ReportForm Build(ReportInputs i, DetectInfo d, int reserve = DefaultReserve) => Create(i, Detect(i, d), null, reserve);
+
+    public static IEnumerable<Issue> Detect(ReportInputs i, DetectInfo d)
+    {
+        if (i.Trigger == "feedback") yield break;
+        if (d.Failure is { } fail)
+        {
+            var id = ProblemReport.IsStep(fail.Step) ? fail.Step! : "unknown";
+            yield return new Issue("setup." + id + "_failed", ProblemReport.Step(id).Line,
+                "command: " + fail.Command + (fail.Exit != null ? ", exit status " + fail.Exit.Value.ToString(CultureInfo.InvariantCulture) : ""));
+        }
+        if (d.Crashed) yield return new Issue("app.quit_unexpectedly", "Calendar Desk quit unexpectedly last time.");
+        if (i.Translated == true) yield return new Issue("system.translated", "Calendar Desk runs translated " + (i.Os == "windows" ? "(x64 emulation on Arm)." : "(Rosetta)."));
+        if (i.FreeGb is { } g && g < 5) yield return new Issue("disk.low", "Only " + g.ToString("0.0", CultureInfo.InvariantCulture) + " GB of disk space is free.");
+        if (d.EngineMissing) yield return new Issue("engine.missing", "The browser engine is not installed.");
+    }
+
+    /// <summary>The form with these issues; files scrubbed and fitted to the limits. <paramref name="ticked"/> null: the default (feedback: only about.txt). <paramref name="reserve"/> is room kept for the note and email (-1: do not fit the body yet).</summary>
+    public static ReportForm Create(ReportInputs i, IEnumerable<Issue> issues, IEnumerable<string>? ticked = null, int reserve = DefaultReserve)
     {
         var f = new ReportForm(i);
-        if (!f.IsFeedback)
-        {
-            if (i.Failure is { } fail)
-            {
-                var id = ProblemReport.IsStep(fail.Step) ? fail.Step! : "unknown";
-                var cmd = (Scrubber.Scrub("command: " + fail.Command + (fail.Exit != null ? ", exit status " + fail.Exit.Value.ToString(CultureInfo.InvariantCulture) : ""), i.Literals).Text);
-                f.Issues.Add(new Issue("setup." + id + "_failed", ProblemReport.Step(id).Line, ProblemReport.Cap(cmd, 2000)));
-            }
-            if (i.Crashed) f.Issues.Add(new Issue("app.quit_unexpectedly", "Calendar Desk quit unexpectedly last time."));
-            if (i.Translated == true) f.Issues.Add(new Issue("system.translated", "Calendar Desk runs translated " + (i.Os == "windows" ? "(x64 emulation on Arm)." : "(Rosetta).")));
-            if (i.FreeGb is { } g && g < 5) f.Issues.Add(new Issue("disk.low", "Only " + g.ToString("0.0", CultureInfo.InvariantCulture) + " GB of disk space is free."));
-            if (i.EngineMissing) f.Issues.Add(new Issue("engine.missing", "The browser engine is not installed."));
-        }
-        var files = new List<(string name, string kind, string text)> { ("about.txt", "diagnostic", AboutText(i)) };
-        if (i.SetupLog != null) files.Add(("setup.log", "setup", i.SetupLog));
-        if (i.AppLog != null) files.Add(("app.log", "app-log", LastLines(i.AppLog, AppLogLines)));
-        foreach (var (name, kind, text) in files)
+        f.Issues.AddRange(issues);
+        var raw = new List<(string name, string kind, string text)> { ("about.txt", "diagnostic", AboutText(i)) };
+        if (i.SetupLog != null) raw.Add(("setup.log", "setup", i.SetupLog));
+        if (i.AppLog != null) raw.Add(("app.log", "app-log", string.Concat(SplitLines(i.AppLog).TakeLast(AppLogLines))));
+        foreach (var (name, kind, text) in raw)
         {
             var (t, removed) = Scrubber.Scrub(text, i.Literals);
-            var (fit, omitted) = FitBytes(t, MaxFileBytes);
-            f.Files.Add(new ReportFile(name, kind, fit, removed, omitted) { Included = !(f.IsFeedback && kind != "diagnostic") });
+            var (fit, omitted) = LimitFile(t);
+            f.Files.Add(new ReportFile(name, kind, fit, removed, omitted) { Included = ticked != null ? ticked.Contains(name) : !(f.IsFeedback && kind != "diagnostic") });
         }
-        f.FitBody(BodyReserve);
+        if (reserve >= 0) f.FitBody(reserve);
         return f;
     }
 
-    public static string LastLines(string text, int count)
-    {
-        var lines = Scrubber.Clean(text).TrimEnd('\n').Split('\n');
-        return string.Join("\n", lines.Skip(Math.Max(0, lines.Length - count)));
-    }
+    public static string TranslatedText(string os, bool? t) => t switch { null => "unknown", false => "no", true => os switch { "macos" => "yes (Rosetta)", "windows" => "yes (x64 emulation on Arm)", _ => "yes" } };
 
-    public static string TranslatedText(ReportInputs i) => i.Translated switch { null => "unknown", false => "no", true => i.Os == "windows" ? "yes (x64 emulation on Arm)" : "yes (Rosetta)" };
-
-    public static string SystemText(ReportInputs i) => (i.Os switch { "macos" => "macOS", "windows" => "Windows", _ => "" }) is { Length: > 0 } n ? n + " " + i.OsVersion : i.OsVersion;
-
-    public static string AboutText(ReportInputs i) => string.Join("\n", new[]
-    {
-        $"App: Calendar Desk {i.Version} (build {i.Build})",
-        "System: " + SystemText(i),
-        $"Chip: {i.Chip} ({i.Arch})",
-        "Runs translated: " + TranslatedText(i),
-        "Free disk space: " + (i.FreeGb is { } g ? g.ToString("0.0", CultureInfo.InvariantCulture) + " GB" : "unknown"),
-        "Setup stage: " + i.SetupStageLine,
-        "Web app tool: " + (i.WebAppTool is { Length: > 0 } w ? w : "not installed"),
-        "Browser engine: " + (i.Engine is { Length: > 0 } e ? e : "not installed"),
-    });
+    public static string AboutText(ReportInputs i) =>
+        $"App: Calendar Desk {i.Version} (build {i.Build})\nSystem: {i.System}\nChip: {i.Chip} ({i.Arch})\nRuns translated: {TranslatedText(i.Os, i.Translated)}\n" +
+        $"Free disk space: {(i.FreeGb is { } g ? g.ToString("0.0", CultureInfo.InvariantCulture) + " GB" : "unknown")}\nSetup stage: {i.SetupStage}\nWeb app tool: {i.WebTool}\nBrowser engine: {i.Engine}\n";
 
     // ---------------- limits ----------------
-    /// <summary>A text over the limit loses its oldest lines first; one line over the limit is cut to it at a character boundary. Returns the text and the number of lines left out.</summary>
-    public static (string Text, int Omitted) FitBytes(string text, int max)
+    /// <summary>Lines with their "\n" kept (a last line without one stays as it is). Only "\n" separates lines.</summary>
+    public static List<string> SplitLines(string text)
     {
-        if (Encoding.UTF8.GetByteCount(text) <= max) return (text, 0);
-        var lines = text.Split('\n');
-        long bytes = Encoding.UTF8.GetByteCount(text);
-        int first = 0;
-        while (first < lines.Length - 1 && bytes > max) { bytes -= Encoding.UTF8.GetByteCount(lines[first]) + 1; first++; }
-        var kept = string.Join("\n", lines.Skip(first));
-        if (Encoding.UTF8.GetByteCount(kept) > max) kept = CutBytes(kept, max);
-        return (kept, first);
+        var parts = text.Split('\n'); var l = new List<string>();
+        for (int k = 0; k < parts.Length - 1; k++) l.Add(parts[k] + "\n");
+        if (parts[^1].Length > 0) l.Add(parts[^1]);
+        return l;
     }
 
-    public static string CutBytes(string s, int max)
+    public static int Utf8(string s) => Encoding.UTF8.GetByteCount(s);
+
+    /// <summary>At most <paramref name="limit"/> bytes, a character split at the end is dropped.</summary>
+    public static string CutBytes(string s, int limit)
     {
+        if (Utf8(s) <= limit) return s;
         int bytes = 0, i = 0;
         while (i < s.Length)
         {
-            int len = char.IsHighSurrogate(s[i]) && i + 1 < s.Length ? 2 : 1;
+            int len = char.IsHighSurrogate(s[i]) && i + 1 < s.Length && char.IsLowSurrogate(s[i + 1]) ? 2 : 1;
             int b = Encoding.UTF8.GetByteCount(s.AsSpan(i, len));
-            if (bytes + b > max) break;
+            if (bytes + b > limit) break;
             bytes += b; i += len;
         }
         return s[..i];
     }
 
-    /// <summary>When the JSON body (with <paramref name="reserve"/> bytes for the note and email) is over 1 000 000 bytes, the largest log file loses more of its oldest lines.</summary>
+    /// <summary>At most 262144 bytes: oldest lines first; one line over the limit is cut at a character boundary. Returns the text and the lines left out.</summary>
+    public static (string Text, int Omitted) LimitFile(string text, int limit = MaxFileBytes)
+    {
+        if (Utf8(text) <= limit) return (text, 0);
+        var lines = SplitLines(text);
+        long size = Utf8(text); int i = 0;
+        while (size > limit && lines.Count - i > 1) { size -= Utf8(lines[i]); i++; }
+        return (CutBytes(string.Concat(lines.Skip(i)), limit), i);
+    }
+
+    /// <summary>Whole body at most 1 000 000 bytes (plus <paramref name="reserve"/> kept for what the person types): while too big, the ticked log file with the most text loses its oldest line.</summary>
     public void FitBody(int reserve = 0)
     {
-        for (int guard = 0; guard < 50; guard++)
+        long size = BuildJson(TestChallenge, "121421").Length + reserve;
+        var lines = new Dictionary<string, List<string>>();
+        while (size > MaxBodyBytes)
         {
-            long over = BodySize() + reserve - MaxBodyBytes;
-            if (over <= 0) return;
-            var big = Files.Where(f => f.Included && f.Kind != "diagnostic").OrderByDescending(f => f.Bytes).FirstOrDefault();
-            if (big == null) return;
-            var (t, n) = FitBytes(big.Text, (int)Math.Max(0, big.Bytes - over - over / 20 - 64));
-            big.Text = t; big.OmittedLines += n;
+            ReportFile? f = null;
+            foreach (var c in Files) if (c.Included && c.Kind is "setup" or "app-log" && c.Text.Length > 0 && (f == null || c.Bytes > f.Bytes)) f = c;
+            if (f == null) break;
+            if (!lines.TryGetValue(f.Name, out var ls)) lines[f.Name] = ls = SplitLines(f.Text);
+            if (ls.Count <= 1)
+            {
+                f.Text = CutBytes(f.Text, (int)Math.Max(0, f.Bytes - (size - MaxBodyBytes)));
+                ls.Clear(); if (f.Text.Length > 0) ls.Add(f.Text);
+                size = BuildJson(TestChallenge, "121421").Length + reserve;
+                continue;
+            }
+            var gone = ls[0]; ls.RemoveAt(0);
+            f.OmittedLines++; f.Text = string.Concat(ls);
+            size -= EscapedLength(gone);
         }
     }
 
-    long BodySize() => BuildJson("v1.1.0000000000000.00000000000000000000000000000000.0000000000000000000000000000000000000000000000000000000000000000", "0").Length;
+    // ---------------- JSON (as Python's json.dumps(ensure_ascii=False, separators=(',', ':')) writes it) ----------------
+    static int EscapedLength(string s) => Utf8(Escape(s)) - 2;
+
+    public static string Escape(string s)
+    {
+        var sb = new StringBuilder(s.Length + 2).Append('"');
+        foreach (var c in s)
+            switch (c)
+            {
+                case '"': sb.Append("\\\""); break;
+                case '\\': sb.Append("\\\\"); break;
+                case '\n': sb.Append("\\n"); break;
+                case '\r': sb.Append("\\r"); break;
+                case '\t': sb.Append("\\t"); break;
+                case '\b': sb.Append("\\b"); break;
+                case '\f': sb.Append("\\f"); break;
+                default: if (c < 0x20) sb.Append("\\u").Append(((int)c).ToString("x4", CultureInfo.InvariantCulture)); else sb.Append(c); break;
+            }
+        return sb.Append('"').ToString();
+    }
 
     // ---------------- rows and text ----------------
-    public static string SizeText(long bytes)
+    public static string SizeText(long n)
     {
-        if (bytes < 1024) return bytes.ToString(CultureInfo.InvariantCulture) + " bytes";
-        if (bytes < 1024 * 1024) return Math.Round(bytes / 1024.0, MidpointRounding.AwayFromZero).ToString("0", CultureInfo.InvariantCulture) + " KB";
-        return (bytes / 1048576.0).ToString("0.0", CultureInfo.InvariantCulture) + " MB";
+        if (n < 1024) return n.ToString(CultureInfo.InvariantCulture) + " bytes";
+        long kb = (n + 512) / 1024;
+        if (kb < 1024) return kb.ToString(CultureInfo.InvariantCulture) + " KB";
+        long tenths = (n * 10 + 524288) / 1048576;
+        return (tenths / 10).ToString(CultureInfo.InvariantCulture) + "." + (tenths % 10).ToString(CultureInfo.InvariantCulture) + " MB";
     }
 
     public static string RemovedLine(Removed r, int omitted = 0)
@@ -178,35 +211,44 @@ public sealed class ReportForm
         return omitted > 0 ? s + "; " + omitted.ToString(CultureInfo.InvariantCulture) + " oldest lines left out to fit" : s;
     }
 
+    /// <summary>The rows of the file list as a test prints them: <c>[x] name | size | removed line</c>.</summary>
+    public string RowsText() => string.Concat(Files.Select(f => $"[{(f.Included ? "x" : " ")}] {f.Name} | {f.SizeText} | {f.RemovedLine}\n"));
+
+    static string Strip(string s) => s.Trim(' ', '\t', '\n');
+
+    /// <summary>The note as sent: cleaned, trimmed of spaces, tabs and line ends at both ends, at most 4000 characters.</summary>
+    public string NoteText => ProblemReport.Cap(Strip(Scrubber.Clean(Note)), MaxNote, false);
+
     public string ReportText()
     {
         var sb = new StringBuilder();
-        sb.Append(IsFeedback ? "Calendar Desk feedback" : "Calendar Desk problem report").Append('\n');
-        sb.Append(AboutText(Inputs)).Append("\n\n");
+        sb.Append(IsFeedback ? "Calendar Desk feedback\n" : "Calendar Desk problem report\n").Append(Files.First(f => f.Name == "about.txt").Text);
         if (!IsFeedback)
         {
-            sb.Append("What we noticed:\n");
+            sb.Append("\nWhat we noticed:\n");
             if (Issues.Count == 0) sb.Append("- Nothing unusual found.\n");
             foreach (var i in Issues) sb.Append("- ").Append(i.Title).Append(" — ").Append(i.AnswerText).Append('\n');
-            sb.Append('\n');
         }
-        sb.Append("What happened:\n").Append(Note.Trim().Length > 0 ? Scrubber.Clean(Note.Trim()) : "(no note)").Append('\n');
+        var note = Strip(Scrubber.Clean(Note));
+        sb.Append("\nWhat happened:\n").Append(note.Length > 0 ? note : "(no note)").Append('\n');
         foreach (var f in Files.Where(f => f.Included))
-            sb.Append("\n=== ").Append(f.Name).Append(" (").Append(f.RemovedLine).Append(") ===\n").Append(f.Text).Append('\n');
+        {
+            sb.Append("\n=== ").Append(f.Name).Append(" (").Append(f.RemovedLine).Append(") ===\n");
+            if (f.Text.Length > 0) sb.Append(f.Text).Append(f.Text.EndsWith('\n') ? "" : "\n");
+        }
         return sb.ToString();
     }
 
     // ---------------- addresses ----------------
-    ReportFacts Legacy() => new(Inputs.Version, Inputs.Build, SystemText(Inputs), Inputs.Chip + " (" + Inputs.Arch + ")", TranslatedText(Inputs),
-        Inputs.FreeGb is { } g ? (long)Math.Round(g * 1e9) : 0, Inputs.SetupStageLine == "finished" || Inputs.SetupStageLine == "welcome" ? "" : Inputs.SetupStageLine, "");
+    string[] AboutLines => Files.First(f => f.Name == "about.txt").Text.Split('\n');
 
-    public string IssueUrl() => IsFeedback ? FeedbackUrl(Inputs.Version, Inputs.Build, SystemText(Inputs)) : ProblemReport.IssueUrl(Legacy());
+    /// <summary>The GitHub issue of Open GitHub Issue…: for a problem the step 1 address (the first six lines of about.txt, titled by the setup stage); for feedback the feedback address.</summary>
+    public string IssueUrl() => IsFeedback ? FeedbackIssueUrl() : ProblemIssueUrl();
+    public string ProblemIssueUrl() => ProblemReport.IssueUrl(AboutLines.Take(6).ToArray(), AboutLines[5]["Setup stage: ".Length..]);
+    public string FeedbackIssueUrl() => FeedbackUrl(AboutLines);
 
-    public static string FeedbackUrl(string version, string build, string system)
-    {
-        var body = "**Your feedback**\n\n\n**Details**\n" + $"App: Calendar Desk {version} (build {build})\n" + "System: " + system + "\n";
-        return ProblemReport.IssueBase + "?labels=feedback&title=" + ProblemReport.Encode("Feedback: ") + "&body=" + ProblemReport.Encode(body);
-    }
+    public static string FeedbackUrl(string[] about) =>
+        ProblemReport.IssueBase + "?labels=feedback&title=" + ProblemReport.Encode("Feedback: ") + "&body=" + ProblemReport.Encode("**Your feedback**\n\n\n**Details**\n" + about[0] + "\n" + about[1] + "\n");
 
     // ---------------- checks before sending ----------------
     static readonly Regex LinkWord = new(@"(?:https?://|www\.)\S", RegexOptions.CultureInvariant | RegexOptions.IgnoreCase);
@@ -221,68 +263,60 @@ public sealed class ReportForm
         return null;
     }
 
-    public bool CanSend => !IsFeedback || Note.Trim().Length > 0;
+    public bool CanSend => !IsFeedback || Strip(Scrubber.Clean(Note)).Length > 0;
 
     // ---------------- the payload ----------------
-    public static string Fit(string s, int limit, string allowed = @"[^A-Za-z0-9 ._+-]")
+    /// <summary>Characters outside the set become <paramref name="replace"/>, runs of spaces become one, trimmed, cut to the limit; empty becomes "unknown".</summary>
+    public static string Fit(string s, string badChars, int limit, string replace = " ")
     {
-        var t = Regex.Replace(s ?? "", allowed, " ", RegexOptions.CultureInvariant);
-        t = Regex.Replace(t, " {2,}", " ", RegexOptions.CultureInvariant).Trim();
-        if (t.Length > limit) t = t[..limit].Trim();
+        var t = Regex.Replace(s ?? "", badChars, replace, RegexOptions.CultureInvariant);
+        t = Regex.Replace(t, " +", " ", RegexOptions.CultureInvariant).Trim(' ');
+        t = ProblemReport.Cap(t, limit, false).Trim(' ');
         return t.Length == 0 ? "unknown" : t;
     }
 
     public static string StepName(string? id) => id switch
     {
         "profile" => "create profile", "site" => "install web app", "settings" => "save settings", "first-start" => "first start", "engine" => "download engine",
-        null or "" => "none", _ => "unknown step",
+        null or "" or "none" => "none", _ => "unknown step",
     };
 
     public byte[] BuildJson(string challenge, string nonce)
     {
-        var i = Inputs;
-        using var ms = new MemoryStream();
-        using (var w = new Utf8JsonWriter(ms, new JsonWriterOptions { Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping }))
+        var i = Inputs; var sb = new StringBuilder();
+        void Str(string k, string v) => sb.Append(Escape(k)).Append(':').Append(Escape(v));
+        sb.Append('{');
+        Str("app", "calendar-desk"); sb.Append(','); Str("version", i.Version); sb.Append(','); Str("build", Fit(i.Build, "[^A-Za-z0-9 ._+-]", 40)); sb.Append(',');
+        Str("os", i.Os); sb.Append(','); Str("os_version", Fit(i.OsVersion, "[\\x00-\\x1f\\x7f]", 80)); sb.Append(',');
+        Str("arch", Fit(i.Arch, "[^A-Za-z0-9_.-]", 16, "")); sb.Append(',');
+        sb.Append("\"translated\":").Append(i.Translated is { } t ? (t ? "true" : "false") : "null").Append(',');
+        sb.Append("\"free_gb\":").Append(i.FreeGb is { } g ? Number(g) : "null").Append(',');
+        Str("trigger", i.Trigger); sb.Append(',');
+        if (!IsFeedback) { Str("stage", i.Stage); sb.Append(','); Str("step", i.Step); sb.Append(','); }
+        sb.Append("\"issues\":[");
+        bool first = true;
+        foreach (var s in IsFeedback ? Enumerable.Empty<Issue>() : Issues)
         {
-            w.WriteStartObject();
-            w.WriteString("app", "calendar-desk"); w.WriteString("version", i.Version);
-            w.WriteString("build", Fit(i.Build, 40)); w.WriteString("os", i.Os);
-            w.WriteString("os_version", Fit(i.OsVersion, 80, @"[^\p{L}\p{N} ._()+,/-]")); w.WriteString("arch", Fit(i.Arch, 16, @"[^A-Za-z0-9_.-]"));
-            if (i.Translated is { } t) w.WriteBoolean("translated", t); else w.WriteNull("translated");
-            if (i.FreeGb is { } g) w.WriteNumber("free_gb", Math.Round(g, 1, MidpointRounding.AwayFromZero)); else w.WriteNull("free_gb");
-            w.WriteString("trigger", i.Trigger);
-            if (!IsFeedback)
-            {
-                w.WriteString("stage", i.Stage);
-                w.WriteString("step", i.Failure == null ? "none" : StepName(ProblemReport.IsStep(i.Failure.Step) ? i.Failure.Step : "unknown"));
-            }
-            w.WriteStartArray("issues");
-            foreach (var s in IsFeedback ? Enumerable.Empty<Issue>() : Issues)
-            {
-                w.WriteStartObject(); w.WriteString("code", s.Code); w.WriteString("title", s.Title);
-                if (!string.IsNullOrEmpty(s.Detail)) w.WriteString("detail", s.Detail);
-                if (s.Confirmed is { } c) w.WriteBoolean("confirmed", c); else w.WriteNull("confirmed");
-                w.WriteEndObject();
-            }
-            w.WriteEndArray();
-            w.WriteStartObject("user");
-            w.WriteString("message", ProblemReport.Cap(Scrubber.Clean(Note).Trim(), MaxNote));
-            if (Email.Trim().Length > 0) w.WriteString("email", Email.Trim());
-            w.WriteEndObject();
-            w.WriteStartArray("files");
-            foreach (var f in Files.Where(f => f.Included).Take(MaxFiles))
-            {
-                w.WriteStartObject(); w.WriteString("name", f.Name); w.WriteString("kind", f.Kind); w.WriteString("text", f.Text);
-                w.WriteStartObject("removed");
-                w.WriteNumber("emails", f.Removed.Emails); w.WriteNumber("names", f.Removed.Names); w.WriteNumber("paths", f.Removed.Paths);
-                w.WriteNumber("links", f.Removed.Links); w.WriteNumber("tokens", f.Removed.Tokens); w.WriteNumber("titles", f.Removed.Titles);
-                w.WriteEndObject(); w.WriteEndObject();
-            }
-            w.WriteEndArray();
-            w.WriteString("scrubber_version", Scrubber.Version);
-            w.WriteStartObject("pow"); w.WriteString("challenge", challenge); w.WriteString("nonce", nonce); w.WriteEndObject();
-            w.WriteEndObject();
+            if (!first) sb.Append(','); first = false;
+            sb.Append('{'); Str("code", s.Code); sb.Append(','); Str("title", s.Title); sb.Append(',');
+            if (!string.IsNullOrEmpty(s.Detail)) { Str("detail", ProblemReport.Cap(Scrubber.Scrub(s.Detail, i.Literals).Text, 2000, false)); sb.Append(','); }
+            sb.Append("\"confirmed\":").Append(s.Confirmed is { } c ? (c ? "true" : "false") : "null").Append('}');
         }
-        return ms.ToArray();
+        sb.Append("],\"user\":{"); Str("message", NoteText);
+        var email = Strip(Email); if (email.Length > 0) { sb.Append(','); Str("email", email); }
+        sb.Append("},\"files\":[");
+        first = true;
+        foreach (var f in Files.Where(f => f.Included).Take(MaxFiles))
+        {
+            if (!first) sb.Append(','); first = false;
+            sb.Append('{'); Str("name", f.Name); sb.Append(','); Str("kind", f.Kind); sb.Append(','); Str("text", f.Text);
+            var r = f.Removed;
+            sb.Append($",\"removed\":{{\"emails\":{r.Emails},\"names\":{r.Names},\"paths\":{r.Paths},\"links\":{r.Links},\"tokens\":{r.Tokens},\"titles\":{r.Titles}}}}}");
+        }
+        sb.Append("],"); Str("scrubber_version", Scrubber.Version);
+        sb.Append(",\"pow\":{"); Str("challenge", challenge); sb.Append(','); Str("nonce", nonce); sb.Append("}}");
+        return Encoding.UTF8.GetBytes(sb.ToString());
     }
+
+    static string Number(double g) => g.ToString("R", CultureInfo.InvariantCulture);
 }
