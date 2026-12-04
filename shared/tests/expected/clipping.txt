@@ -9,9 +9,11 @@ welcome[signIn] "Welcome to Calendar Desk!": needs 35 pt, box 35 pt
 welcome[signIn] "One last step: sign in to G…": needs 19 pt, box 19 pt
 welcome[signIn] "Made by Manly Beach Labs": needs 14 pt, box 14 pt
 welcome[preparing] "Welcome to Calendar Desk!": needs 35 pt, box 35 pt
+welcome[preparing] "One last step: sign in to G…": needs 19 pt, box 19 pt
 welcome[preparing] "Preparing the Calendar wind…": needs 16 pt, box 16 pt
 welcome[preparing] "Made by Manly Beach Labs": needs 14 pt, box 14 pt
 welcome[watching] "Welcome to Calendar Desk!": needs 35 pt, box 35 pt
+welcome[watching] "One last step: sign in to G…": needs 19 pt, box 19 pt
 welcome[watching] "Waiting for you to sign in…": needs 16 pt, box 16 pt
 welcome[watching] "Made by Manly Beach Labs": needs 14 pt, box 14 pt
 welcome[stillWaiting] "Welcome to Calendar Desk!": needs 35 pt, box 35 pt
@@ -73,6 +75,7 @@ welcome[installing] "Open in Terminal instead": needs 15 pt, box 15 pt
 welcome[installing] "Cancel": needs 15 pt, box 15 pt
 welcome[installing] "Made by Manly Beach Labs": needs 14 pt, box 14 pt
 welcome[waiting] "Welcome to Calendar Desk!": needs 35 pt, box 35 pt
+welcome[waiting] "Installing in Terminal…": needs 19 pt, box 19 pt
 welcome[waiting] "Follow the steps in Termina…": needs 16 pt, box 16 pt
 welcome[waiting] "Apple Developer Tools": needs 28 pt, box 28 pt
 welcome[waiting] "From Apple": needs 14 pt, box 14 pt
