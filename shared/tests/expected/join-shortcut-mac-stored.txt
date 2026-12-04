@@ -1,0 +1,12 @@
+missing -> ctrl+shift+j
+off -> off
+OFF -> off
+ctrl+shift+j -> ctrl+shift+j
+alt+meta+k -> alt+meta+k
+shift+j -> ctrl+shift+j
+j -> ctrl+shift+j
+ctrl+j -> ctrl+shift+j
+ctrl+shift+ -> ctrl+shift+j
+ctrl+shift+jj -> ctrl+shift+j
+ctrl+shift+é -> ctrl+shift+j
+42 -> ctrl+shift+j

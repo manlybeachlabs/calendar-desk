@@ -1,3 +1,4 @@
+import SwiftUI
 import Cocoa
 
 // Calendar Desk: a menu bar companion for Google Calendar (see README.md).
@@ -464,6 +465,19 @@ if let i = CommandLine.arguments.firstIndex(of: "--reminder-preview"), i + 1 < C
 if CommandLine.arguments.contains("--reminder-plan") { exit(ReminderPlanMode.run(arguments: CommandLine.arguments)) }   // the reminder rules as text (tests), no window
 if CommandLine.arguments.contains("--notice-corner-check") { let r = NoticeController.cornerCheckReport(); r.lines.forEach { print($0) }; exit(r.failed ? 1 : 0) }   // the notice window is clear outside its rounded corners
 if CommandLine.arguments.contains("--reminder-screens") { _ = NSApplication.shared; ReminderPlanMode.screenTable().forEach { print($0) }; exit(0) }   // which screen the notice goes to, on made-up screens
+if CommandLine.arguments.contains("--join-keycap-lines") {   // the shortcut's key cap on the notice's first Join stays on one line, also for long combinations: the notice is no taller than with no key
+    let row = ReminderRow(key: "k", title: "Design review", timeText: "10:00 – 10:30", calendar: "", account: "", colorHex: nil, service: "Google Meet", pill: "in 2 min", urgent: false)
+    func height(_ key: String?) -> Int { Int(NSHostingView(rootView: ReminderNotice(rows: [row], shortcut: ShortcutHint(held: key, taken: nil))).fittingSize.height) }
+    let plain = height(nil)
+    for k in ["⌃⇧J", "⌃⌥⌘K", "⌃⌥⇧⌘K"] { let h = height(k); print("\(k): notice " + (h == plain ? "as tall as with no key" : "TALLER than with no key (\(plain) -> \(h) pt): the key cap wraps")) }
+    exit(0)
+}
+if CommandLine.arguments.contains("--join-shortcut-stored") {   // what a value of reminders.json becomes (missing, damaged, too weak: the default)
+    let cases: [Any?] = [nil, "off", "OFF", "ctrl+shift+j", "alt+meta+k", "shift+j", "j", "ctrl+j", "ctrl+shift+", "ctrl+shift+jj", "ctrl+shift+é", 42]
+    for c in cases { print("\(c.map { "\($0)" } ?? "missing") -> \(JoinShortcut.fromStored(c).map { $0.stored } ?? "off")") }
+    exit(0)
+}
+if CommandLine.arguments.contains("--join-shortcut-table") { ReminderPlanMode.joinShortcutTable().forEach { print($0) }; exit(0) }   // parse, labels, check and lease of the join shortcut
 if CommandLine.arguments.contains("--reminder-keys") { ReminderPlanMode.keyTable().forEach { print($0) }; exit(0) }   // the key table of the full-screen card
 if CommandLine.arguments.contains("--dock-hook-script") { print(DockIcon.script); exit(0) }
 // CalendarDesk --offline-rules-test: the pure rules behind the offline menu (retry schedule, one read at a time, network error codes, seeding), then exit

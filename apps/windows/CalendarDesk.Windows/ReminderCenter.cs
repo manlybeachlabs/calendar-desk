@@ -26,6 +26,16 @@ public sealed class ReminderCenter : IReminderActions
     public event Action? SignalChanged;
     public Action? OpenTrayMenu { get; set; }
     public Action? ShowSettings { get; set; }
+    readonly ShortcutLease _lease = new();
+    JoinShortcutHotKey? _hotKey;
+
+    bool _recording;
+    /// <summary>While Settings records a new combination the shortcut is let go, so pressing the current one is recorded, not used.</summary>
+    public void SetRecording(bool on) { if (_recording == on) return; _recording = on; Evaluate(); }
+
+    public string? ShortcutHeld => _lease.Held is { } h ? Label(h) : null;
+    public string? ShortcutTaken => _lease.Taken is { } t ? Label(t) : null;
+    static string Label(string stored) => Shortcut.Parse(stored)?.Label("windows") ?? stored;
 
     public ReminderCenter(AppModel m)
     {
@@ -60,6 +70,7 @@ public sealed class ReminderCenter : IReminderActions
         Save();
         if (o.Sound is { } s) PlaySound(s);
         foreach (var e in o.Shown) CalendarDesk.Windows.Env.Log(ReminderLog.Line(e.Kind, e.Key, e.Scheduled, now));   // a hash of the meeting, never its title
+        SyncShortcut(o);   // before the windows, so they show the shortcut when it is held and the quiet line when it is taken
         ShowNotice(o);
         ShowFull(o);
         // the extra reads (60 s before a lead mark, 45 s before a start): through the refresh gate
@@ -68,6 +79,34 @@ public sealed class ReminderCenter : IReminderActions
         SignalChanged?.Invoke();
         Schedule(o, now);
     }
+
+    /// <summary>REQ-KEY-01/04: hold the shortcut only while a reminder shows; never take it from another app.</summary>
+    void SyncShortcut(ReminderOutput o)
+    {
+        var act = _lease.Step(!_recording && JoinShortcut.ShouldHold(_settings, o), _settings.JoinShortcut);
+        if (act.Release) { _hotKey?.Release(); CalendarDesk.Windows.Env.Log("join shortcut: released"); }
+        if (act.Register is { } reg)
+        {
+            if (_hotKey == null) { _hotKey = new JoinShortcutHotKey(); _hotKey.Pressed += ShortcutPressed; }
+            var ok = _hotKey.Register(reg);
+            _lease.Result(ok);
+            CalendarDesk.Windows.Env.Log(ok ? "join shortcut: held " + Label(reg) : "join shortcut: taken by another app (not stolen)");
+        }
+    }
+
+    void ShortcutPressed()
+    {
+        if (_lease.Held == null || JoinShortcut.Target(Output) is not { } t) return;
+        if (_engine.Event(t.Key) is not { } e) return;
+        Open(e, true);   // Open falls back to the event page when there is no call link
+        CalendarDesk.Windows.Env.Log("join shortcut: pressed: joined " + ReminderLog.Hash(t.Key));
+        var cardKeys = Output.Full?.Rows.Select(r => r.Key).ToList() ?? new();
+        _engine.JoinedByShortcut(t.Key, cardKeys, _m.Ctx.Now);
+        Save(); Evaluate();
+    }
+
+    /// <summary>"Change…" on the quiet line: the same way out as the card's Settings button.</summary>
+    public void ShortcutChange() { if (Output.Full != null) FullSettings(); else ShowSettings?.Invoke(); }
 
     static void Env_Log(string s) => CalendarDesk.Windows.Env.Log("reminder: " + s);
     static class Core { public static void Log(string s) => CalendarDesk.Windows.Env.Log("reminder: " + s); }

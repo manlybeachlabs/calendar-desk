@@ -1,0 +1,45 @@
+default: ctrl+shift+j = ⌃⇧J
+parse and label:
+  "ctrl+alt+j" -> ctrl+alt+j ⌃⌥J
+  "CTRL+SHIFT+J" -> ctrl+shift+j ⌃⇧J
+  "meta+alt+shift+ctrl+9" -> ctrl+alt+shift+meta+9 ⌃⌥⇧⌘9
+  "alt+meta+j" -> alt+meta+j ⌥⌘J
+  "j" -> not a shortcut
+  "ctrl+j+k" -> not a shortcut
+  "ctrl+" -> not a shortcut
+  "hyper+j" -> not a shortcut
+  "ctrl+f5" -> not a shortcut
+  "ctrl+é" -> not a shortcut
+  "" -> not a shortcut
+stored value: missing/damaged -> default; "off" -> off
+  (missing) -> ctrl+shift+j
+  off -> off
+  OFF -> off
+  ctrl+shift+k -> ctrl+shift+k
+  garbage -> ctrl+shift+j
+  7 -> ctrl+shift+j
+validate (Mac):
+  ctrl+shift+j: ok
+  ctrl+alt+j: Used by VoiceOver
+  alt+meta+j: Used by Chrome and Firefox (console)
+  shift+meta+j: Used by Chrome (downloads)
+  ctrl+meta+m: Used by Zoom (mute all)
+  ctrl+meta+k: Used by Teams (join)
+  ctrl+alt+shift+meta+q: ok
+  meta+j: Use two modifier keys and a letter
+  shift+j: Use two modifier keys and a letter
+  ctrl+shift+9: ok
+  ctrl+alt+shift+k: ok
+lease (want, shortcut -> action; state):
+  want=false ctrl+shift+j -> none; free
+  want=true ctrl+shift+j -> register ctrl+shift+j; held ctrl+shift+j
+  want=true ctrl+shift+j -> none; held ctrl+shift+j
+  want=true ctrl+shift+k -> release, register ctrl+shift+k; held ctrl+shift+k
+  want=false ctrl+shift+k -> release; free
+  want=true ctrl+shift+j -> register ctrl+shift+j; taken by another app (not stolen): ctrl+shift+j
+  want=true ctrl+shift+j -> none; taken by another app (not stolen): ctrl+shift+j
+  want=true ctrl+shift+k -> register ctrl+shift+k; held ctrl+shift+k
+  want=false ctrl+shift+k -> release; free
+  want=true off -> none; free
+key codes (ANSI positions): a=0 j=38 k=40 m=46 0=29 5=23 9=25
+system shortcut list: ctrl+shift+j enabled -> taken; ctrl+shift+k disabled -> free

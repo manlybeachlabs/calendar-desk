@@ -356,6 +356,9 @@ final class ReminderEngine {
     func dismissCard(_ cardKeys: [String], at t: Date) { markActed(alertKeys(cardKeys), at: t) }
     /// Join on the card: the clicked meeting opens and the whole alert ends everywhere (the other meetings of that minute too).
     func joinedFromCard(_ key: String, cardKeys: [String], at t: Date) { markActed(alertKeys(cardKeys), at: t) }
+    /// REQ-KEY-03: the join shortcut ends the whole alert like Join on the card: the card's meetings (or, without a card, the meeting and every
+    /// other meeting of its minute) end everywhere.
+    func joinedByShortcut(_ key: String, cardKeys: [String], at t: Date) { markActed(alertKeys(cardKeys.isEmpty ? [key] : cardKeys), at: t) }
     /// Settings or a link on the card: the card closes and its meetings are in the corner notice (not acted on: Join is still there).
     func fullToNotice(_ keys: [String]) {
         // the person's own click, not a new reminder: no sound and no "shown" log line (whose `late` would be their reaction time)

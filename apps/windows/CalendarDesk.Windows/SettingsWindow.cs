@@ -75,7 +75,7 @@ public sealed class SettingsWindow : Window
         SourceInitialized += (_, _) => { Ui.DarkTitleBar(this, p.Dark); };
         Build(p);
         _m.Changed += OnModelChanged;
-        Closed += (_, _) => _m.Changed -= OnModelChanged;
+        Closed += (_, _) => { _m.Changed -= OnModelChanged; _rc.SetRecording(false); };
     }
 
     StackPanel? _calendarsHost;
@@ -109,6 +109,7 @@ public sealed class SettingsWindow : Window
             UiRows.Setting(p, "Animate the tray icon 1 minute before and at the start", new SwitchControl(p, s.AnimateBar, on => Save(x => x with { AnimateBar = on }), "Animate the tray icon"), "Stops when you click the tray icon. Works even with the notice off."),
             UiRows.Setting(p, "Cover the screen when a meeting starts", new SwitchControl(p, s.CoverScreen, on => Save(x => x with { CoverScreen = on, CoverChosen = true }), "Cover the screen"), "On unless you turn it off. Keys: Join (Enter), Dismiss (Esc), Snooze (S), Settings (,)."),
             UiRows.Setting(p, "Not while my microphone is in use (show the notice instead)", new SwitchControl(p, s.NotWhileMicInUse, on => Save(x => x with { NotWhileMicInUse = on }), "Not while my microphone is in use"), "Shows during Focus assist without notification permission. Dismiss ends all reminders of that meeting."),
+            JoinShortcutRow(p, s.JoinShortcut, v => Save(x => WithShortcut(x, v))),
             RowWithChips(p, "Sound", new Chips(p, ReminderSettings.Sounds, Math.Max(0, Array.IndexOf(ReminderSettings.Sounds, s.Sound)), i => Save(x => x with { Sound = ReminderSettings.Sounds[i] }), "Sound")),
         };
         root.Children.Add(UiRows.Section(p, "Reminders", rem.ToArray()));
@@ -138,6 +139,91 @@ public sealed class SettingsWindow : Window
         root.Children.Add(UiRows.Section(p, "Made by " + Brand.Name, Ui.Text("More free apps for your PC.", 12.5, p.Secondary), new Border { Height = 8 }, links));
 
         Content = new ScrollViewer { VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Content = root };
+    }
+
+    // ---- the join shortcut: shows the combination, records a new one (Esc cancels), or switches off ----
+
+    bool _recording;
+    Action<Key, ModifierKeys>? _onRecordKey;
+    /// <summary>The last combination that was not Off, kept for the life of the app so Off then On brings it back.</summary>
+    static string? s_lastCombo;
+
+    /// <summary>Saving a recorded combination or Off counts as the person's choice (so it is written to the file).</summary>
+    public static ReminderSettings WithShortcut(ReminderSettings x, string v) => x.WithShortcut(v);
+
+    void SetRecording(bool on) { _recording = on; _rc.SetRecording(on); }
+
+    protected override void OnPreviewKeyDown(KeyEventArgs e)
+    {
+        if (_recording && _onRecordKey != null)
+        {
+            var key = e.Key == Key.System ? e.SystemKey : e.Key;
+            if (key is Key.LeftCtrl or Key.RightCtrl or Key.LeftAlt or Key.RightAlt or Key.LeftShift or Key.RightShift or Key.LWin or Key.RWin or Key.None) { e.Handled = true; return; }   // wait for the real key
+            e.Handled = true;
+            _onRecordKey(key, Keyboard.Modifiers);
+            return;
+        }
+        base.OnPreviewKeyDown(e);
+    }
+
+    /// <summary>A letter or digit of a pressed key, else null.</summary>
+    public static char? KeyChar(Key k)
+    {
+        if (k >= Key.A && k <= Key.Z) return (char)('a' + (k - Key.A));
+        if (k >= Key.D0 && k <= Key.D9) return (char)('0' + (k - Key.D0));
+        if (k >= Key.NumPad0 && k <= Key.NumPad9) return (char)('0' + (k - Key.NumPad0));
+        return null;
+    }
+
+    UIElement JoinShortcutRow(Theme.Palette p, string stored, Action<string> save)
+    {
+        string current = stored;
+        if (stored != JoinShortcut.Off) s_lastCombo = stored;
+        string lastCombo() => s_lastCombo ?? JoinShortcut.Default;
+        string Label(string v) => v == JoinShortcut.Off ? "Off" : Shortcut.Parse(v)?.Label("windows") ?? v;
+        var cap = new TextBlock { FontFamily = Theme.Font, FontSize = 12.5, Foreground = Ui.Br(p.Text), VerticalAlignment = VerticalAlignment.Center };
+        var capBox = new Border { Padding = new Thickness(8, 3, 8, 4), CornerRadius = new CornerRadius(5), BorderThickness = new Thickness(1), BorderBrush = Ui.Br(p.Border), Child = cap, Margin = new Thickness(0, 0, 8, 0) };
+        var feedback = Ui.Text("", 12, p.Secondary); feedback.Margin = new Thickness(0, 2, 0, 0); feedback.Visibility = Visibility.Collapsed;
+        var off = new CheckBox { Content = "Off", IsChecked = stored == JoinShortcut.Off, VerticalAlignment = VerticalAlignment.Center, Foreground = Ui.Br(p.Text), Margin = new Thickness(10, 0, 0, 0) };
+        System.Windows.Automation.AutomationProperties.SetName(off, "Join shortcut off");
+        Button? change = null;
+        void Note(string? t) { feedback.Text = t ?? ""; feedback.Visibility = string.IsNullOrEmpty(t) ? Visibility.Collapsed : Visibility.Visible; }
+        void Refresh()
+        {
+            cap.Text = Label(current); capBox.Opacity = current == JoinShortcut.Off ? 0.5 : 1;
+            if (change != null) change.IsEnabled = current != JoinShortcut.Off;
+        }
+        void Stop() { SetRecording(false); _onRecordKey = null; SetChangeText("Change…"); }
+        void SetChangeText(string t) { if (change?.Content is Border b && b.Child is StackPanel sp && sp.Children[^1] is TextBlock tb) tb.Text = t; }
+        change = Ui.Btn("Change…", p.Text, p.Button, p.Hover, () =>
+        {
+            if (_recording) { Stop(); Note(null); return; }
+            SetRecording(true); Note(null); SetChangeText("Press keys…");
+            _onRecordKey = (key, mods) =>
+            {
+                if (key == Key.Escape) { Stop(); Note(null); return; }
+                var ch = KeyChar(key);
+                var sc = ch is { } c ? new Shortcut(mods.HasFlag(ModifierKeys.Control), mods.HasFlag(ModifierKeys.Alt), mods.HasFlag(ModifierKeys.Shift), mods.HasFlag(ModifierKeys.Windows), c) : null;
+                var check = JoinShortcut.Validate(sc, "windows");
+                if (!check.Ok || sc == null) { Note(check.Message); return; }   // the old one stays; keep listening
+                current = s_lastCombo = sc.Store; off.IsChecked = false; Refresh(); save(current);   // saved first: the hold then comes back with the new keys, never the old ones
+                Stop(); Note(null);
+            };
+        }, 12.5, null, null, 8, new Thickness(12, 5, 12, 6));
+        System.Windows.Automation.AutomationProperties.SetAutomationId(change, "join-shortcut-change");
+        off.Click += (_, _) =>
+        {
+            if (_recording) { Stop(); Note(null); }
+            current = off.IsChecked == true ? JoinShortcut.Off : lastCombo(); Refresh(); save(current);
+        };
+        Refresh();
+        Deactivated += (_, _) => { if (_recording) { Stop(); Note(null); } };   // left for another window while it waited for keys: stop waiting, the shortcut is held again
+        var controls = new StackPanel { Orientation = Orientation.Horizontal };
+        controls.Children.Add(capBox); controls.Children.Add(change); controls.Children.Add(off);
+        var host = new StackPanel();
+        host.Children.Add(UiRows.Setting(p, "Join shortcut", controls, "Only during reminders."));
+        host.Children.Add(feedback);
+        return host;
     }
 
     static UIElement RowWithChips(Theme.Palette p, string label, Chips chips)

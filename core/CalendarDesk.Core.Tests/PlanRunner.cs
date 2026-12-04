@@ -6,7 +6,7 @@ namespace CalendarDesk.Core.Tests;
 /// <summary>The reminder rules driven with a fake clock, printed as text (the Mac app's --reminder-plan --steps). Step language:
 /// HH:MM[:SS] | A..B/20s | notice join|open|dismiss [N] | notice dismiss-all | notice details [N] | full join|open [N] | full dismiss|snooze|settings|link |
 /// key return|2|3|esc|s[@secs] | click-bar | display-sleep|display-wake|lock|unlock | mic-on|mic-off | settings k=v... | settings-file damaged|delete |
-/// label calendar=X account=Y | reload FILE | relaunch. An action may end with @HH:MM:SS.</summary>
+/// label calendar=X account=Y | shortcut[@HH:MM:SS] | shortcut-taken | settings shortcut=KEYS|off | reload FILE | relaunch. An action may end with @HH:MM:SS.</summary>
 public static class PlanRunner
 {
     static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
@@ -24,6 +24,8 @@ public static class PlanRunner
         var env = new ReminderEnv();
         var events = new List<Event>();
         (string Calendar, string Account)? label = null;
+        var lease = new ShortcutLease();
+        bool shortcutLine = false, takenNext = false;
 
         string Tf(DateTimeOffset t) => ctx.ToLocal(t).ToString("HH:mm:ss", Inv);
 
@@ -59,6 +61,11 @@ public static class PlanRunner
                     + (c.More > 0 ? $", +{c.More} more · open the menu" : "") + "; esc=Dismiss" + (c.Rows.Count > 1 ? " All" : "") + (c.CanSnooze ? ", s=Snooze 1 minute" : "");
             }
             o.Add($"    bar: {bar}   full: {full}");
+            // the join shortcut: held only while a reminder shows (REQ-KEY-01); a registration another app blocks is Taken (REQ-KEY-04)
+            var act = lease.Step(JoinShortcut.ShouldHold(settings, outp), settings.JoinShortcut);
+            if (act.Register != null) { lease.Result(!takenNext); takenNext = false; }
+            if (shortcutLine)
+                o.Add("    shortcut: " + (lease.Held is { } h ? $"held {h}" : lease.Taken is { } tk ? $"taken by another app (not stolen): {tk}" : settings.JoinShortcut == JoinShortcut.Off ? "off" : "free"));
             o.Add($"    sound: {outp.Sound ?? "-"}   next: " + (outp.Next is { } n ? $"{Tf(n.Date)} {n.What}" : "-"));
             foreach (var w in outp.Why) o.Add($"    why: {w}");
             if (logLines) foreach (var e in outp.Shown) o.Add("    log: " + ReminderLog.Line(e.Kind, e.Key, e.Scheduled, clock));
@@ -162,6 +169,18 @@ public static class PlanRunner
                         else extra.Add($"key {key}: no full-screen card (ignored)");
                         break;
                     }
+                case "shortcut-taken": shortcutLine = true; takenNext = true; extra.Add("the next registration of the shortcut fails (another app holds it)"); break;
+                case "shortcut":
+                    {
+                        shortcutLine = true;
+                        var tg = lease.Held != null ? JoinShortcut.Target(engine.LastOutput) : null;
+                        if (tg == null) { extra.Add("shortcut pressed: not held, the keys go to the app in front"); break; }
+                        var cardKeys = tg.FromCard ? (engine.LastOutput.Full?.Rows ?? new()).Select(r => r.Key).ToList() : new List<string>();
+                        if (engine.Event(tg.Key) is { } ev) Open(ev, true);
+                        engine.JoinedByShortcut(tg.Key, cardKeys, clock);
+                        extra.AddRange(Opened());
+                        break;
+                    }
                 case "click-bar": engine.ClickedBar(clock); break;
                 case "display-sleep" or "lock": env = env with { DisplayAsleep = true }; break;
                 case "display-wake" or "unlock": env = env with { DisplayAsleep = false }; break;
@@ -180,6 +199,7 @@ public static class PlanRunner
                                 case "cover": st = st with { CoverScreen = p[1] == "on", CoverChosen = true }; break;
                                 case "mic": st = st with { NotWhileMicInUse = p[1] == "on" }; break;
                                 case "sound": st = st with { Sound = p[1] == "none" ? "No sound" : p[1] }; break;
+                                case "shortcut": st = st.WithShortcut(p[1]); shortcutLine = true; break;
                             }
                         }
                         ReminderSettingsStore.Save(ctx, st); settings = ReminderSettingsStore.Load(ctx);
@@ -206,7 +226,7 @@ public static class PlanRunner
                 case "relaunch":
                     settings = ReminderSettingsStore.Load(ctx);
                     engine = new ReminderEngine(ctx, s.Registry, ReminderStateStore.Load(ctx));
-                    env = new ReminderEnv();
+                    env = new ReminderEnv(); lease = new ShortcutLease();
                     Load(); extra.Add($"relaunched: settings {settings.Summary}, acted on {engine.State.Acted.Count}");
                     break;
                 default: extra.Add($"unknown step \"{head}\""); break;

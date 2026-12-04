@@ -59,6 +59,11 @@ public sealed record ReminderSettings
     public bool CoverChosen { get; init; }
     public bool NotWhileMicInUse { get; init; } = true;
     public string Sound { get; init; } = "No sound";
+    /// <summary>The join shortcut in its stored form (<c>ctrl+alt+j</c>) or "off" (docs/spec-join-shortcut.md).</summary>
+    public string JoinShortcut { get; init; } = CalendarDesk.Core.JoinShortcut.Default;
+    /// <summary>Only a choice the person made is written to the file (so the file stays the same until then, and the default can differ per system).</summary>
+    public bool JoinShortcutChosen { get; init; }
+    public ReminderSettings WithShortcut(string stored) => this with { JoinShortcut = CalendarDesk.Core.JoinShortcut.Normalize(stored), JoinShortcutChosen = true };
 
     public static readonly (string Title, int? Minutes)[] LeadChoices =
         { ("Off", null), ("When it starts", 0), ("1 minute before", 1), ("2 minutes before", 2), ("5 minutes before", 5), ("10 minutes before", 10) };
@@ -85,6 +90,7 @@ public static class ReminderSettingsStore
                 s = s with { CoverScreen = cb, CoverChosen = true };
             if (o["notWhileMicInUse"] is JsonValue n && n.TryGetValue<bool>(out var nb)) s = s with { NotWhileMicInUse = nb };
             if (o["sound"] is JsonValue sv && sv.TryGetValue<string>(out var sn) && ReminderSettings.Sounds.Contains(sn)) s = s with { Sound = sn };
+            if (o["joinShortcut"] is JsonValue js && js.TryGetValue<string>(out var jsv)) s = s.WithShortcut(jsv);
         }
         catch (Exception e) when (e is IOException or System.Text.Json.JsonException or InvalidOperationException) { }
         return s;
@@ -99,6 +105,7 @@ public static class ReminderSettingsStore
         sb.Append($"  \"animateMenuBar\" : {B(s.AnimateBar)},\n");
         sb.Append($"  \"coverScreen\" : {B(s.CoverScreen)},\n");
         sb.Append($"  \"coverScreenChosen\" : {B(s.CoverChosen)},\n");
+        if (s.JoinShortcutChosen) sb.Append("  \"joinShortcut\" : \"").Append(JoinShortcut.Normalize(s.JoinShortcut)).Append("\",\n");
         sb.Append($"  \"notWhileMicInUse\" : {B(s.NotWhileMicInUse)},\n");
         sb.Append($"  \"remindMinutes\" : {(s.LeadMinutes ?? -1).ToString(CultureInfo.InvariantCulture)},\n");
         sb.Append("  \"sound\" : \"").Append(s.Sound.Replace("\\", "\\\\").Replace("\"", "\\\"")).Append("\"\n");
@@ -461,6 +468,14 @@ public sealed class ReminderEngine
 
     /// <summary>Join on the card: the clicked meeting opens and the whole alert ends everywhere (the other meetings of that minute too).</summary>
     public void JoinedFromCard(string key, IEnumerable<string> cardKeys, DateTimeOffset t) => MarkActed(AlertKeys(cardKeys), t);
+
+    /// <summary>The join shortcut (REQ-KEY-03): the whole alert ends. With a card showing, the card's alert; else the alert of the meeting
+    /// (the meeting and every other meeting that starts in the same minute).</summary>
+    public void JoinedByShortcut(string key, IEnumerable<string> cardKeys, DateTimeOffset t)
+    {
+        var card = cardKeys.ToList();
+        MarkActed(AlertKeys(card.Count > 0 ? card : new List<string> { key }), t);
+    }
 
     /// <summary>Settings or a link on the card: the card closes and its meetings are in the corner notice (not acted on: Join is still there).</summary>
     public void FullToNotice(IEnumerable<string> keys)

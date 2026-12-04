@@ -13,7 +13,7 @@ fullscreen-two-at-once-1920-light.png 1920 x 1080
 fullscreen-more-1920-light.png 1920 x 1080
 fullscreen-more-1280x800-light.png 1280 x 800
 fullscreen-3440x1440-light.png 3440 x 1440
-settings-light.png 460 x 642
+settings-light.png 460 x 694
 notice-dark.png 520 x 170
 notice-two-at-once-dark.png 520 x 250
 notice-no-call-dark.png 520 x 170
@@ -29,10 +29,10 @@ fullscreen-two-at-once-1920-dark.png 1920 x 1080
 fullscreen-more-1920-dark.png 1920 x 1080
 fullscreen-more-1280x800-dark.png 1280 x 800
 fullscreen-3440x1440-dark.png 3440 x 1440
-settings-dark.png 460 x 642
+settings-dark.png 460 x 694
 menu-two-accounts-light.png 460 x 205
 menu-same-short-name-light.png 460 x 144
 menu-two-accounts-dark.png 460 x 205
 menu-same-short-name-dark.png 460 x 144
-early-look-side-by-side.png 1500 x 1108
+early-look-side-by-side.png 1500 x 1114
 37 pictures
