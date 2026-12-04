@@ -49,3 +49,11 @@ menu-docs.png
 # the menu bar menu: shared/tests/expected/menu-* unchanged; Check for Updates… was already in its footer; MenuBar.swift changed only the hand-over and the small app menu
 dmg.png
 # build-release.sh changed only the codesign lines (--keychain); the disk image's layout and background are unchanged
+first-run.png
+settings.png
+hero.png
+hero-top.png
+menu-docs.png
+# checked 4 Dec 09:20 after the passkey words: Strings.swift only added PasskeyQuestion and PasskeyRows (used by the passkey question
+# and the passkey menu row, in no picture: the menu pictures show no passkey row); MenuBar.swift changed one line (the passkey row asks
+# before restarting); the first-run and Settings windows use none of it; menu-*, settings-text and first-run-text goldens unchanged
