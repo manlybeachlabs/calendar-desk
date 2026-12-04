@@ -337,6 +337,13 @@ public class ReportSessionTests
         var f = ReportForm.Build(ReportServiceTests.Inputs(trigger), new DetectInfo()); f.Note = note; return f;
     }
 
+    [Theory]
+    [InlineData(1040, 780)]   // a 1080p screen less the taskbar: the full 780
+    [InlineData(2000, 780)]
+    [InlineData(700, 630)]    // a small screen: 90 % of it, so the buttons stay on screen
+    [InlineData(0, 780)]      // unknown screen
+    public void TheFormFitsItsContentUpToALimit(double workArea, double limit) => Assert.Equal(limit, ReportSession.FormHeightLimit(workArea));
+
     [Fact]
     public async Task SendingGoesThroughSendingToSentAndStaysOff()
     {

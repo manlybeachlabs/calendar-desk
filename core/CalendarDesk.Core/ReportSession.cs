@@ -25,6 +25,12 @@ public sealed class ReportSession
     public const string NoIssues = "Nothing unusual found.";
     public const string EmailNote = "Only used to answer this report.";
 
+    /// <summary>The form's window fits its content, as on the Mac, up to this height; a longer form scrolls.</summary>
+    public const double FormMaxHeight = 780;
+
+    /// <summary>The tallest the form's window may grow on a screen whose work area is this high: 780, or 90 % of a smaller screen.</summary>
+    public static double FormHeightLimit(double workAreaHeight) => workAreaHeight > 0 ? Math.Min(FormMaxHeight, Math.Floor(workAreaHeight * 0.9)) : FormMaxHeight;
+
     /// <summary>Send (Try Again) is on when nothing is going on, nothing was sent, and a feedback has text.</summary>
     public bool CanPressSend => !Sending && !Sent && Form.CanSend;
 

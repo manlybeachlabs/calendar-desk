@@ -219,7 +219,8 @@ public sealed class ReportWindow : Window
     ReportWindow(ReportSession session, bool? dark)
     {
         _s = session; _f = session.Form; _p = Theme.Current(dark); var p = _p;
-        Title = _s.Title; Width = 640; Height = 780; MinWidth = 520; MinHeight = 560;
+        // fits its content like the Mac form (no empty area above the buttons); a long form stops at the limit and scrolls
+        Title = _s.Title; Width = 640; SizeToContent = SizeToContent.Height; MaxHeight = ReportSession.FormHeightLimit(SystemParameters.WorkArea.Height); MinWidth = 520; MinHeight = 360;
         WindowStartupLocation = WindowStartupLocation.CenterScreen; Background = Ui.Br(p.Window); FontFamily = Theme.Font;
         Icon = new BitmapImage(new Uri("pack://application:,,,/Assets/CalendarDesk.ico"));
         SourceInitialized += (_, _) => Ui.DarkTitleBar(this, p.Dark);

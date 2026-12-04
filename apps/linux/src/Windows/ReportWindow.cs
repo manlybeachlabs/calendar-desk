@@ -86,12 +86,19 @@ public sealed class ReportWindow
         win.Present();
     }
 
+    /// <summary>The first monitor's height (0 when unknown).</summary>
+    static double ScreenHeight()
+    {
+        var d = Gdk.Display.GetDefault(); if (d?.GetMonitors().GetObject(0) is not Gdk.Monitor m) return 0;
+        m.GetGeometry(out var g); return g.Height;
+    }
+
     static Gtk.Label Dim(string t) { var l = Gtk.Label.New(t); l.AddCssClass("dim-label"); l.SetHalign(Gtk.Align.Start); l.SetWrap(true); l.SetXalign(0); return l; }
 
     static void Build(Adw.Application app, ReportSession session)
     {
         var f = session.Form;
-        var win = Adw.Window.New(); win.SetApplication(app); win.SetTitle(session.Title); win.SetDefaultSize(640, 780);
+        var win = Adw.Window.New(); win.SetApplication(app); win.SetTitle(session.Title); win.SetDefaultSize(640, -1);   // fits its content like the Mac form
         var root = Adw.ToolbarView.New(); root.AddTopBar(Adw.HeaderBar.New());
         var outer = Gtk.Box.New(Gtk.Orientation.Vertical, 8); outer.SetMarginTop(6); outer.SetMarginBottom(20); outer.SetMarginStart(24); outer.SetMarginEnd(24);
         var title = Gtk.Label.New(session.Title); title.AddCssClass("title-2"); title.SetHalign(Gtk.Align.Start); outer.Append(title);
@@ -140,7 +147,8 @@ public sealed class ReportWindow
             var view = Gtk.Button.NewWithLabel("View"); view.SetValign(Gtk.Align.Center); view.SetName("view-" + file.Name); view.OnClicked += (_, _) => ViewFile(app, file); row.Append(view);
             body.Append(row);
         }
-        var scroll = Gtk.ScrolledWindow.New(); scroll.SetChild(body); scroll.SetVexpand(true); scroll.SetPropagateNaturalHeight(false); outer.Append(scroll);
+        // the body takes its natural height (no empty area above the buttons) up to the limit, then scrolls; 260 is what is around it (header bar, title, status, buttons)
+        var scroll = Gtk.ScrolledWindow.New(); scroll.SetChild(body); scroll.SetVexpand(true); scroll.SetPropagateNaturalHeight(true); scroll.SetMaxContentHeight((int)ReportSession.FormHeightLimit(ScreenHeight()) - 260); outer.Append(scroll);
 
         var statusRow = Gtk.Box.New(Gtk.Orientation.Horizontal, 8); statusRow.SetSizeRequest(-1, 28);
         var status = Dim(""); status.SetName("report-status"); status.SetVexpand(false); statusRow.Append(status);
