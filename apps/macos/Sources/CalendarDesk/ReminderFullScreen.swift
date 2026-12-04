@@ -19,7 +19,7 @@ struct FullScreenActions {
 struct KeyCap: View {
     var label: String; var size: CGFloat; var color: Color = .primary
     var body: some View {
-        Text(label).font(.system(size: size, weight: .medium)).foregroundColor(color.opacity(0.75))
+        Text(label).font(.system(size: size, weight: .medium)).lineLimit(1).fixedSize().foregroundColor(color.opacity(0.75))
             .padding(.horizontal, size * 0.4).padding(.vertical, size * 0.1)
             .background(RoundedRectangle(cornerRadius: size * 0.3).strokeBorder(color.opacity(0.4), lineWidth: 1))
     }

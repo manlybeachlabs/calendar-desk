@@ -43,7 +43,7 @@ struct PillButton: View {
         HStack(spacing: 5) {
             if let s = symbol { Image(systemName: s).font(.system(size: big ? 15 : 11, weight: .semibold)) }
             Text(title).font(.system(size: big ? 15 : 12, weight: prominent ? .semibold : .medium))
-            if let k = key { Text(k).font(.system(size: big ? 12 : 10, weight: .medium)).opacity(0.65)
+            if let k = key { Text(k).font(.system(size: big ? 12 : 10, weight: .medium)).lineLimit(1).fixedSize().opacity(0.65)   // ⌃⌥⌘K stays on one line
                 .padding(.horizontal, 5).padding(.vertical, 1)
                 .background(RoundedRectangle(cornerRadius: 4).strokeBorder((prominent ? Color.white : Color.primary).opacity(0.35), lineWidth: 0.7)) }
         }
@@ -140,10 +140,10 @@ struct ReminderNotice: View {
                 }
                 Text(m.detail).font(.system(size: 11)).foregroundColor(.secondary).lineLimit(1)
                 HStack(spacing: 6) {
-                    if let c = m.service { PillButton(title: "Join", symbol: "video.fill", prominent: true, key: key, action: actions.map { a in { a.join(m.key) } }); Text(c).font(.system(size: 11)).foregroundColor(.secondary) }
-                    else { PillButton(title: "Open Event", symbol: "calendar", key: key, action: actions.map { a in { a.join(m.key) } }); Text("No call link").font(.system(size: 11)).foregroundColor(.secondary) }
+                    if let c = m.service { PillButton(title: "Join", symbol: "video.fill", prominent: true, key: key, action: actions.map { a in { a.join(m.key) } }).fixedSize(); Text(c).font(.system(size: 11)).foregroundColor(.secondary).lineLimit(1) }
+                    else { PillButton(title: "Open Event", symbol: "calendar", key: key, action: actions.map { a in { a.join(m.key) } }).fixedSize(); Text("No call link").font(.system(size: 11)).foregroundColor(.secondary).lineLimit(1) }
                     Spacer()
-                    if single { PillButton(title: "Dismiss", action: actions.map { a in { a.dismiss(m.key) } }) }
+                    if single { PillButton(title: "Dismiss", action: actions.map { a in { a.dismiss(m.key) } }).fixedSize() }
                 }.padding(.top, 5)
             }
         }
