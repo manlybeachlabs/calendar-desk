@@ -20,14 +20,14 @@ grep -q "^exe_machine=$MACH " <<<"$I" || fail "CalendarDesk.exe is not a $MACH p
 if [ "$INSTALL" = --install ]; then
   APPDIR="$LOCALAPPDATA/Programs/Calendar Desk"; T=$(mktemp -d); TW=$(cygpath -w "$T")
   if [ -d "$APPDIR" ] || [ -d "$APPDATA/CalendarDesk" ]; then fail "Calendar Desk is installed or set up on this computer already: not touched"; kv result fail; exit 1; fi
+  sm() { ls "$APPDATA/Microsoft/Windows/Start Menu/Programs" | grep -ci 'Calendar Desk'; }; sm_before=$(sm)
   ffpwa_before=$([ -d "$LOCALAPPDATA/Programs/FirefoxPWA" ] && echo present || echo absent)
   msiexec /i "$(cygpath -w "$MSI")" /qn /norestart LAUNCH_AFTER_INSTALL=0; rc=$?; kv install_exit $rc; [ $rc = 0 ] || fail "msiexec /i exit $rc"
   I2=$(info -Exe "$(cygpath -w "$APPDIR/CalendarDesk.exe")"); echo "$I2" | sed 's/^/installed_/'
   grep -q "^exe_machine=$MACH " <<<"$I2" || fail "the installed program is not a $MACH program"
   grep -q "^exe_version=$VERSION" <<<"$I2" || fail "the installed program is not version $VERSION"
-  arp=$(reg query 'HKCU\Software\Microsoft\Windows\CurrentVersion\Uninstall' /s /f 'Calendar Desk' /d 2>/dev/null | tr -d '\r')
-  key=$(grep -m1 '^HKEY' <<<"$arp"); dv=$([ -n "$key" ] && reg query "$key" /v DisplayVersion 2>/dev/null | tr -d '\r' | awk '/DisplayVersion/ {print $3}')
-  kv apps_list_version "${dv:-none}"; [ "${dv:-}" = "$VERSION" ] || fail "the Apps list does not show Calendar Desk $VERSION"
+  dv=$(info -Installed | sed -n 's/^installed=//p')
+  kv apps_list_version "${dv:-none}"; [ "${dv:-}" = "$VERSION" ] || fail "Windows Installer does not list Calendar Desk $VERSION for this user"
   kv start_menu_entry "$(ls "$APPDATA/Microsoft/Windows/Start Menu/Programs/Calendar Desk" 2>/dev/null | grep -c 'Calendar Desk.lnk')"
   # the app itself, isolated: its own settings and Calendar window folders in the throw-away folder, no open-at-login entry
   export NEXTCAL_HOME="$TW\\settings" NEXTCAL_PWA_DIR="$TW\\pwa" FFPWA_USERDATA="$TW\\pwa" NEXTCAL_NO_LOGIN_ITEM=1
@@ -42,7 +42,8 @@ if [ "$INSTALL" = --install ]; then
   msiexec /x "$(cygpath -w "$MSI")" /qn /norestart; rc=$?; kv uninstall_exit $rc; [ $rc = 0 ] || fail "msiexec /x exit $rc"
   sleep 5
   kv app_folder_after "$([ -d "$APPDIR" ] && echo LEFT || echo gone)"; [ ! -d "$APPDIR" ] || fail "the app folder is left"
-  kv start_menu_after "$(ls "$APPDATA/Microsoft/Windows/Start Menu/Programs" | grep -ci 'Calendar Desk')"
+  kv start_menu_entries "$sm_before before, $(sm) after"; [ "$(sm)" -le "$sm_before" ] || fail "a Start menu entry is left"
+  dv=$(info -Installed | sed -n 's/^installed=//p'); kv installed_after "${dv:-none}"; [ "${dv:-none}" = none ] || fail "Windows Installer still lists Calendar Desk"
   reg query 'HKCU\Software\Manly Beach Labs' >/dev/null 2>&1 && fail "the registry key is left"
   kv run_entry_after "$(reg query 'HKCU\Software\Microsoft\Windows\CurrentVersion\Run' 2>/dev/null | grep -c CalendarDesk)"
   kv firefoxpwa_program "$ffpwa_before -> $([ -d "$LOCALAPPDATA/Programs/FirefoxPWA" ] && echo present || echo absent)"

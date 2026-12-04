@@ -1,4 +1,4 @@
-# Calendar Desk for Linux (x86_64 and aarch64; Fedora and openSUSE): the files are staged by build-rpm.sh (a NativeAOT build), this spec only packs them.
+# Calendar Desk for Linux (x86_64 and aarch64; Fedora and openSUSE; the CPU comes from rpmbuild --target): the files are staged by build-rpm.sh (a NativeAOT build), this spec only packs them.
 %global debug_package %{nil}
 %global __strip /bin/true
 %global _build_id_links none
@@ -8,7 +8,6 @@ Release:        1
 Summary:        Google Calendar as a desktop app, with your next meeting in the tray
 License:        MIT
 URL:            https://github.com/manlybeachlabs/calendar-desk
-BuildArch:      @ARCH@
 AutoReqProv:    no
 # Library names (sonames) rather than package names: Fedora and openSUSE call the packages differently (gtk4 / libgtk-4-1,
 # sqlite-libs / libsqlite3-0, openssl-libs / libopenssl3) but both provide these. ICU: Fedora's libicu, openSUSE's icu (which pulls

@@ -2,7 +2,8 @@
 #   msi_template  the package's platform (Template summary property: "x64;1033" or "Arm64;1033")
 #   exe_machine   the PE machine type of the program: x64 (0x8664), arm64 (0xAA64), x86 (0x014C)
 #   exe_version   the program's file version
-param([string]$Msi, [string]$Exe)
+#   installed     -Installed: the version of Calendar Desk Windows Installer has for this user (Apps list), or none
+param([string]$Msi, [string]$Exe, [switch]$Installed)
 $ErrorActionPreference = 'Stop'
 if ($Msi) {
   $i = New-Object -ComObject WindowsInstaller.Installer
@@ -20,4 +21,13 @@ if ($Exe) {
   $name = switch ($m) { 0x8664 { 'x64' } 0xAA64 { 'arm64' } 0x014C { 'x86' } default { 'unknown' } }
   'exe_machine=' + $name + (' (0x{0:X4})' -f $m)
   'exe_version=' + (Get-Item $Exe).VersionInfo.FileVersion
+}
+if ($Installed) {
+  $i = New-Object -ComObject WindowsInstaller.Installer; $found = 'none'
+  foreach ($p in $i.GetType().InvokeMember('ProductsEx', 'GetProperty', $null, $i, @('', '', 7))) {
+    $code = $p.GetType().InvokeMember('ProductCode', 'GetProperty', $null, $p, $null)
+    $name = $p.GetType().InvokeMember('InstallProperty', 'GetProperty', $null, $p, @('ProductName'))
+    if ($name -eq 'Calendar Desk') { $found = $p.GetType().InvokeMember('InstallProperty', 'GetProperty', $null, $p, @('VersionString')) }
+  }
+  'installed=' + $found
 }

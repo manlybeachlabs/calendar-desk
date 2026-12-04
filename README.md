@@ -88,12 +88,19 @@ Calendar Desk is an **early release**, not affiliated with Google. Its live mode
 
 ## Download
 
-| Your computer | Download | Then |
-|---|---|---|
-| **Mac**, macOS 13 (Ventura) or later, Apple silicon or Intel | [CalendarDesk-0.3.0.dmg](https://github.com/manlybeachlabs/calendar-desk/releases/download/v0.3.0/CalendarDesk-0.3.0.dmg) | Drag it onto Applications and open it. [Mac install guide](docs/install.md) |
-| **Windows** 10 or 11, 64-bit (x64) | [CalendarDesk-0.3.0-windows-x64.msi](https://github.com/manlybeachlabs/calendar-desk/releases/download/v0.3.0/CalendarDesk-0.3.0-windows-x64.msi) | Double-click it. [Windows install guide](docs/install-windows.md) |
-| **Ubuntu** 24.04 or later, Linux Mint 22, Debian 13 (64-bit) | [CalendarDesk-0.3.0-linux-x86_64.deb](https://github.com/manlybeachlabs/calendar-desk/releases/download/v0.3.0/CalendarDesk-0.3.0-linux-x86_64.deb) | `sudo apt install ./CalendarDesk-0.3.0-linux-x86_64.deb`. [Linux install guide](docs/install-linux.md) |
-| **Fedora** 40 or later (64-bit) | [CalendarDesk-0.3.0-linux-x86_64.rpm](https://github.com/manlybeachlabs/calendar-desk/releases/download/v0.3.0/CalendarDesk-0.3.0-linux-x86_64.rpm) | `sudo dnf install ./CalendarDesk-0.3.0-linux-x86_64.rpm`. [Linux install guide](docs/install-linux.md) |
+Pick your system, then your processor. Not sure which processor? Windows: **Settings > System > About**, "System type". Linux: run `uname -m` (`x86_64` or `aarch64`). Every Mac uses the same file.
+
+| Your computer | Processor | Download | Then |
+|---|---|---|---|
+| **Mac**, macOS 13 (Ventura) or later | Apple silicon or Intel | [CalendarDesk-0.3.0.dmg](https://github.com/manlybeachlabs/calendar-desk/releases/download/v0.3.0/CalendarDesk-0.3.0.dmg) | Drag it onto Applications and open it. [Mac guide](docs/install-macos.md) |
+| **Windows** 10 or 11 | x64 (Intel, AMD) | [CalendarDesk-0.3.0-windows-x64.msi](https://github.com/manlybeachlabs/calendar-desk/releases/download/v0.3.0/CalendarDesk-0.3.0-windows-x64.msi) | Double-click it. [Windows guide](docs/install-windows.md) |
+| **Windows** 11 | ARM64 (Snapdragon) | `CalendarDesk-<version>-windows-arm64.msi` (coming in 0.3.1) | Double-click it. [Windows guide](docs/install-windows.md#which-file) |
+| **Ubuntu** 24.04+, **Debian** 13, **Linux Mint** 22 | x86_64 (Intel, AMD) | [CalendarDesk-0.3.0-linux-x86_64.deb](https://github.com/manlybeachlabs/calendar-desk/releases/download/v0.3.0/CalendarDesk-0.3.0-linux-x86_64.deb) | `sudo apt install ./CalendarDesk-0.3.0-linux-x86_64.deb`. [Linux guide](docs/install-linux.md) |
+| **Ubuntu** 24.04+, **Debian** 13 | aarch64 (ARM) | `CalendarDesk-<version>-linux-aarch64.deb` (coming in 0.3.1) | `sudo apt install ./<file>`. [Linux guide](docs/install-linux.md#which-file) |
+| **Fedora** 41, 42, **openSUSE** Tumbleweed | x86_64 (Intel, AMD) | [CalendarDesk-0.3.0-linux-x86_64.rpm](https://github.com/manlybeachlabs/calendar-desk/releases/download/v0.3.0/CalendarDesk-0.3.0-linux-x86_64.rpm) (openSUSE: coming in 0.3.1) | `sudo dnf install ./CalendarDesk-0.3.0-linux-x86_64.rpm`. [Linux guide](docs/install-linux.md) |
+| **Fedora** 41, 42, **openSUSE** Tumbleweed | aarch64 (ARM) | `CalendarDesk-<version>-linux-aarch64.rpm` (coming in 0.3.1) | `sudo dnf install ./<file>`. [Linux guide](docs/install-linux.md#which-file) |
+| **Other Linux** (Arch, Manjaro, others with GTK 4) | x86_64 (Intel, AMD) | `CalendarDesk-<version>-linux-x86_64.tar.gz` (coming in 0.3.1) | Unpack it, run `./install.sh`. [Linux guide](docs/install-linux.md#other-linux-systems-the-targz) |
+| **Other Linux** (Arch, Manjaro, others with GTK 4) | aarch64 (ARM) | `CalendarDesk-<version>-linux-aarch64.tar.gz` (coming in 0.3.1) | Unpack it, run `./install.sh`. [Linux guide](docs/install-linux.md#other-linux-systems-the-targz) |
 
 Install takes about a minute: a welcome window downloads what live mode needs, Mozilla's Firefox engine, and helps you sign in to Google.
 
@@ -109,7 +116,7 @@ Checksums for every file: `SHA256SUMS` on the [release page](https://github.com/
 
 ## More
 
-[FAQ, settings and limits](docs/faq.md) · Install guides for [Mac](docs/install.md), [Windows](docs/install-windows.md) and [Linux](docs/install-linux.md) · [Privacy](docs/privacy.md) · [Troubleshooting](docs/troubleshooting.md) · [Report a problem](https://github.com/manlybeachlabs/calendar-desk/issues/new/choose)
+[FAQ, settings and limits](docs/faq.md) · Install guides for [Mac](docs/install-macos.md), [Windows](docs/install-windows.md) and [Linux](docs/install-linux.md) · [Privacy](docs/privacy.md) · [Troubleshooting](docs/troubleshooting.md) · [Report a problem](https://github.com/manlybeachlabs/calendar-desk/issues/new/choose)
 
 ## For developers
 
