@@ -60,3 +60,38 @@ menu-docs.png
 # checked 4 Dec 14:00 after the offline words: Strings.swift only added offlineUpdated and offlineUpdatedOn (the status row when the
 # network is down and a saved list is shown: no picture shows an offline menu); MenuBar.swift reads the saved list at launch and
 # retries while offline, nothing in the online menu changed; menu-*, settings-text and first-run-text goldens unchanged
+accounts.png
+calendar-window.png
+fullscreen-dark.png
+fullscreen-light.png
+hero-top.png
+hero.png
+menu-docs.png
+menubar-signal.png
+notice-dark.png
+notice-light.png
+settings.png
+# checked 4 Dec 12:20 after the Welcome window redesign: FirstRunWindow.swift and the new WelcomeLook.swift draw only the Welcome
+# window; Strings.swift changed only the Welcome install line and its look (no menu, Settings, notice or reminder string); the
+# menu-*, settings-text and reminder goldens are unchanged; first-run.png was retaken
+accounts.png
+calendar-window.png
+fullscreen-dark.png
+fullscreen-light.png
+menubar-signal.png
+notice-dark.png
+notice-light.png
+settings.png
+# checked 4 Dec 13:05 after the Welcome window's second round: FirstRunWindow.swift and WelcomeLook.swift draw only the Welcome
+# window; SettingsWindow.swift only gave LinkButton a quietColor whose default is the old secondaryLabelColor (the Settings page's
+# links look the same); the menu-*, settings-text and reminder goldens are unchanged; first-run.png was retaken
+accounts.png
+calendar-window.png
+first-run.png
+fullscreen-dark.png
+fullscreen-light.png
+menubar-signal.png
+notice-dark.png
+notice-light.png
+# checked 4 Dec 13:15 after 72c473c: it changed only what VoiceOver reads in the Welcome window (one accessibility flag), nothing drawn;
+# first-run.png was taken from the same look in 33a9b9e

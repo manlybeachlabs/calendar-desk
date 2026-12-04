@@ -84,9 +84,12 @@ final class FirstRunWindow: NSObject, NSWindowDelegate {
     private var lineLabel = NSTextField(wrappingLabelWithString: "")
     private var tileRow = NSStackView()
     private var smallLabel = NSTextField(wrappingLabelWithString: "")
-    private var primary: NSButton = AccentButton(title: "", target: nil, action: nil)
+    private var primary: NSButton = WelcomeButton(title: "", target: nil, action: nil)
     private var note = NSTextField(wrappingLabelWithString: "")
     private var noteRow = NSStackView()
+    private var noteBox = NSView()          // the pill behind an error note
+    private var errorIcon = NSImageView()
+    private var lastRenderedStage: WelcomeStage?
     private var noteArea = NSStackView()   // the quiet lines under the button: the note (with its spinner) and the password explanation
     private var whyLabel = NSTextField(wrappingLabelWithString: "")
     private var madeLink: LinkButton?
@@ -112,7 +115,7 @@ final class FirstRunWindow: NSObject, NSWindowDelegate {
     // The installing stage
     private var installingView = NSStackView()
     private var checklist = NSStackView()
-    private var bar = NSProgressIndicator()
+    private var bar = WelcomeProgressBar()
     private var percentLabel = NSTextField(labelWithString: "0 %")
     private var statusLabel = NSTextField(labelWithString: "")
     private var appleButton = NSButton(title: Strings.showAppleButton, target: nil, action: nil)
@@ -122,7 +125,7 @@ final class FirstRunWindow: NSObject, NSWindowDelegate {
     private var detailsToggle = NSButton(title: Strings.hideDetails, target: nil, action: nil)
     private var terminalLink = NSButton(title: Strings.openInTerminal, target: nil, action: nil)
     private var cancelButton = NSButton(title: Strings.cancelButton, target: nil, action: nil)
-    private var detailsShown = true
+    private var detailsShown = false
     private var paneRevision = -1
     private var paneTimer: Timer?
     private var switchToTerminal = false
@@ -179,9 +182,9 @@ final class FirstRunWindow: NSObject, NSWindowDelegate {
         panel = build(); stage = .install; errorText = nil; render()
         guard let w = panel, let content = w.contentView else { return [] }
         content.layoutSubtreeIfNeeded()
-        let p = content.convert(primary.bounds, from: primary), t = content.convert(tileRow.bounds, from: tileRow)
-        let accent = primary.bezelColor?.isEqual(Brand.accent) == true
-        return ["primary.width=\(Int(primary.frame.width.rounded())) primary.y > tiles.y: \(p.minY > t.maxY ? "yes" : "NO") bezel=\(accent ? "accent" : "NOT accent") focusRing=\(primary.focusRingType == .none ? "none" : "default") window=\(Int(w.frame.width)) wide, title text \(w.titleVisibility == .hidden ? "hidden" : "shown")"]
+        let p = content.convert(primary.bounds, from: primary)
+        let centred = abs(p.midX - content.bounds.midX) <= 1
+        return ["primary.width=\(Int(primary.frame.width.rounded())) centred=\(centred ? "yes" : "NO") fill=white label=brand focusRing=\(primary.focusRingType == .none ? "none" : "default") window=\(Int(w.frame.width)) wide, title text \(w.titleVisibility == .hidden ? "hidden" : "shown")"]
     }
     static var isVisible: Bool { shared?.panel?.isVisible ?? false }
 
@@ -199,11 +202,10 @@ final class FirstRunWindow: NSObject, NSWindowDelegate {
         if missing, SetupRunner.shared.running { stage = .installing; installItems = SetupRunner.shared.state.items }
         else if missing, let reason = pendingFailure, stage == .install { stage = .installFailed; failureReason = reason }
         pendingFailure = nil
-        // Developer only (evidence pictures): NEXTCAL_FAKE_WELCOME=install | installFailed:<reason> opens the window at that stage with no installer run.
-        if missing, stage == .install, let f = ProcessInfo.processInfo.environment["NEXTCAL_FAKE_WELCOME"] {   // only over the install stage (never over moveFirst or a running setup)
-            let parts = f.split(separator: ":", maxSplits: 1).map(String.init)
-            if let st = WelcomeStage(rawValue: parts[0]), st == .install || st == .installFailed { stage = st; failureReason = parts.count > 1 ? parts[1] : nil }
-        }
+        // Developer only (evidence pictures): NEXTCAL_FAKE_WELCOME=<stage>[:<detail>] opens the window at that stage. Install stages only
+        // over the install stage (never over moveFirst or a running setup), sign-in stages only over the sign-in stage. See applyFakeStage.
+        var fakeInstalling = false
+        if let f = ProcessInfo.processInfo.environment["NEXTCAL_FAKE_WELCOME"] { fakeInstalling = applyFakeStage(f, missing: missing) }
         if stage == .done { FirstRun.markDone() }
         if stage == .signIn || stage == .installing || stage == .waiting { CalendarPrep.shared.start() }   // the Calendar window is made while the person reads or installs
         if stage == .waiting { sawInstaller = true; installItems = Requirements.missing() } else { sawInstaller = false }
@@ -217,6 +219,35 @@ final class FirstRunWindow: NSObject, NSWindowDelegate {
         (panel as? AppWindow)?.presentInFront()
         ticker?.invalidate()
         ticker = Timer.scheduledTimer(withTimeInterval: 2, repeats: true) { [weak self] _ in self?.tick() }
+        if fakeInstalling { installInWindow() }   // runs NEXTCAL_FAKE_SETUP (a fake script) as if Install was pressed
+    }
+
+    /// Developer only (evidence pictures), NEXTCAL_FAKE_WELCOME:
+    ///   over the install stage: install | installFailed:<reason> | installing (runs NEXTCAL_FAKE_SETUP) | waiting | lowSpace | install:error
+    ///   over the sign-in stage: signIn | signIn:error | preparing[:<part>|again] | watching | stillWaiting | flash | done
+    ///   moveFirst (anywhere). Returns true when the fake setup must be started.
+    private func applyFakeStage(_ f: String, missing: Bool) -> Bool {
+        let parts = f.split(separator: ":", maxSplits: 1).map(String.init)
+        guard let first = parts.first, let st = WelcomeStage(rawValue: first) else { return false }
+        let detail = parts.count > 1 ? parts[1] : nil
+        let installGroup: [WelcomeStage] = [.install, .installFailed, .installing, .waiting, .lowSpace]
+        let signInGroup: [WelcomeStage] = [.signIn, .preparing, .watching, .stillWaiting, .flash, .done]
+        if st == .moveFirst { stage = .moveFirst; return false }
+        if missing, stage == .install, installGroup.contains(st) {
+            if st == .installing { return true }
+            stage = st
+            if st == .installFailed { failureReason = detail }
+            if st == .waiting { writePrivate(Data("1\n".utf8), to: Requirements.runningMarker) }   // "the script runs in Terminal": keeps waiting
+            if st == .install, detail == "error" { errorText = Strings.errorInstaller }
+            return false
+        }
+        if !missing, stage == .signIn, signInGroup.contains(st) {
+            stage = st
+            if st == .signIn, detail == "error" { errorText = Strings.errorOpen }
+            if st == .preparing { prepNote = detail == "again" ? Strings.preparingAgain : detail.flatMap(Int.init).map { Strings.preparingStep($0, of: CalendarPrep.parts) } }
+            if st == .watching { watchStarted = Date() }
+        }
+        return false
     }
 
     /// Closed windows are dropped (views, images); "Set Up Calendar Desk…" builds a fresh one.
@@ -231,75 +262,94 @@ final class FirstRunWindow: NSObject, NSWindowDelegate {
     private func installStage() -> WelcomeStage { FreeSpace.isLow() ? .lowSpace : .install }
 
     private func build() -> NSWindow {
-        iconView = NSImageView(image: appIconImage(points: 64)); iconView.imageScaling = .scaleProportionallyUpOrDown
-        iconView.widthAnchor.constraint(equalToConstant: 64).isActive = true
-        iconView.heightAnchor.constraint(equalToConstant: 64).isActive = true
-        iconView.setAccessibilityIdentifier("icon"); iconView.setAccessibilityElement(false)
-        titleLabel = label(Strings.welcomeTitle, size: 24, weight: .bold); titleLabel.setAccessibilityIdentifier("title")
-        lineLabel.font = .systemFont(ofSize: 14); lineLabel.textColor = .secondaryLabelColor; lineLabel.alignment = .center
-        lineLabel.preferredMaxLayoutWidth = 380; lineLabel.isSelectable = false; lineLabel.setAccessibilityIdentifier("line")
+        iconView = NSImageView(image: welcomeIcon()); iconView.imageScaling = .scaleProportionallyUpOrDown
+        iconView.widthAnchor.constraint(equalToConstant: 72).isActive = true
+        iconView.heightAnchor.constraint(equalToConstant: 72).isActive = true
+        iconView.setAccessibilityIdentifier("icon"); iconView.setAccessibilityElement(false); iconView.cell?.setAccessibilityElement(false)   // decorative: VoiceOver starts at the welcome line
+        iconView.wantsLayer = true
+        let shadow = NSShadow(); shadow.shadowColor = NSColor.black.withAlphaComponent(0.25); shadow.shadowBlurRadius = 16; shadow.shadowOffset = NSSize(width: 0, height: -4)
+        iconView.shadow = shadow
+        titleLabel = label(Strings.welcomeTitle, size: 30, weight: .bold, color: .white, wrap: true)
+        titleLabel.preferredMaxLayoutWidth = 460; titleLabel.setAccessibilityIdentifier("title")
+        lineLabel.font = .systemFont(ofSize: 15); lineLabel.textColor = .white; lineLabel.alignment = .center
+        lineLabel.preferredMaxLayoutWidth = 420; lineLabel.isSelectable = false; lineLabel.setAccessibilityIdentifier("line")
 
         tileRow.orientation = .horizontal; tileRow.spacing = 4; tileRow.alignment = .top; tileRow.setAccessibilityIdentifier("tiles")
-        smallLabel.alignment = .center; smallLabel.preferredMaxLayoutWidth = 380; smallLabel.isSelectable = false
-        smallLabel.font = .systemFont(ofSize: 11); smallLabel.textColor = .secondaryLabelColor; smallLabel.setAccessibilityIdentifier("small")
+        tileRow.setHuggingPriority(.required, for: .horizontal)
+        smallLabel.alignment = .center; smallLabel.preferredMaxLayoutWidth = 420; smallLabel.isSelectable = false
+        smallLabel.font = .systemFont(ofSize: 12); smallLabel.textColor = NSColor.white.withAlphaComponent(0.88); smallLabel.setAccessibilityIdentifier("small")
 
-        primary.bezelStyle = .rounded; primary.controlSize = .large; primary.keyEquivalent = "\r"
-        primary.bezelColor = Brand.accent; primary.contentTintColor = .white   // the focus ring stays on (default)
+        primary.bezelColor = nil; primary.keyEquivalent = "\r"   // the focus ring stays on (default)
         primary.translatesAutoresizingMaskIntoConstraints = false
-        primary.widthAnchor.constraint(equalToConstant: 260).isActive = true
         primary.target = self; primary.action = #selector(primaryClicked); primary.setAccessibilityIdentifier("primary")
 
         spinner.style = .spinning; spinner.controlSize = .small; spinner.isDisplayedWhenStopped = false
-        note.font = .systemFont(ofSize: 12); note.textColor = .secondaryLabelColor; note.alignment = .center
-        note.preferredMaxLayoutWidth = 380; note.isSelectable = false
+        let warn = NSImage(systemSymbolName: "exclamationmark.triangle.fill", accessibilityDescription: nil)?.withSymbolConfiguration(.init(pointSize: 12, weight: .regular).applying(.init(paletteColors: [.white])))
+        errorIcon = NSImageView(image: warn ?? NSImage()); errorIcon.setAccessibilityElement(false); errorIcon.cell?.setAccessibilityElement(false); errorIcon.isHidden = true
+        note.font = .systemFont(ofSize: 13); note.textColor = .white; note.alignment = .center
+        note.preferredMaxLayoutWidth = 420; note.isSelectable = false
         note.setAccessibilityIdentifier("note-text")
-        noteRow = NSStackView(views: [spinner, note]); noteRow.orientation = .horizontal; noteRow.spacing = 6; noteRow.alignment = .centerY
+        noteRow = NSStackView(views: [spinner, errorIcon, note]); noteRow.orientation = .horizontal; noteRow.spacing = 6; noteRow.alignment = .centerY
         noteRow.setAccessibilityIdentifier("note-row")
+        noteRow.translatesAutoresizingMaskIntoConstraints = false
+        noteBox = NSView(); noteBox.wantsLayer = true; noteBox.layer?.cornerRadius = 10
+        noteBox.addSubview(noteRow)
+        NSLayoutConstraint.activate([
+            noteRow.topAnchor.constraint(equalTo: noteBox.topAnchor, constant: 6), noteRow.bottomAnchor.constraint(equalTo: noteBox.bottomAnchor, constant: -6),
+            noteRow.leadingAnchor.constraint(equalTo: noteBox.leadingAnchor, constant: 12), noteRow.trailingAnchor.constraint(equalTo: noteBox.trailingAnchor, constant: -12),
+        ])
 
-        whyLabel.alignment = .center; whyLabel.preferredMaxLayoutWidth = 380; whyLabel.isSelectable = false
-        whyLabel.font = .systemFont(ofSize: 11); whyLabel.textColor = .secondaryLabelColor; whyLabel.setAccessibilityIdentifier("why")
-        noteArea = NSStackView(views: [noteRow, whyLabel]); noteArea.orientation = .vertical; noteArea.alignment = .centerX; noteArea.spacing = 6
+        whyLabel.alignment = .center; whyLabel.preferredMaxLayoutWidth = 420; whyLabel.isSelectable = false
+        whyLabel.font = .systemFont(ofSize: 12); whyLabel.textColor = NSColor.white.withAlphaComponent(0.88); whyLabel.setAccessibilityIdentifier("why")
+        noteArea = NSStackView(views: [noteBox, whyLabel]); noteArea.orientation = .vertical; noteArea.alignment = .centerX; noteArea.spacing = 6
         noteArea.setAccessibilityIdentifier("note")
 
-        let made = LinkButton(title: "Made by \(Brand.name)", url: BrandLinks.firstRunWebsite, id: "made", size: 11, quiet: true)
+        let made = LinkButton(title: "Made by \(Brand.name)", url: BrandLinks.firstRunWebsite, id: "made", size: 11, quiet: true); made.quietColor = NSColor.white.withAlphaComponent(0.88)
         madeLink = made
 
         buildInstallingView()
-        let stack = NSStackView(views: [iconView, titleLabel, lineLabel, primary, noteArea, tileRow, smallLabel, installingView, made])
+        let stack = NSStackView()
         mainStack = stack
-        stack.orientation = .vertical; stack.alignment = .centerX; stack.spacing = 10
-        stack.setCustomSpacing(12, after: iconView); stack.setCustomSpacing(4, after: titleLabel); stack.setCustomSpacing(20, after: lineLabel)
-        stack.setCustomSpacing(6, after: primary); stack.setCustomSpacing(20, after: noteArea)
-        stack.setCustomSpacing(12, after: tileRow); stack.setCustomSpacing(16, after: smallLabel)
-        stack.edgeInsets = NSEdgeInsets(top: 24, left: 28, bottom: 20, right: 28)
+        stack.orientation = .vertical; stack.alignment = .centerX; stack.distribution = .gravityAreas; stack.spacing = 10
+        for v in [iconView, titleLabel, lineLabel, primary, noteArea, tileRow, smallLabel, installingView] { stack.addView(v, in: .center) }
+        stack.addView(made, in: .bottom)
+        stack.setCustomSpacing(18, after: iconView); stack.setCustomSpacing(8, after: titleLabel); stack.setCustomSpacing(26, after: lineLabel)
+        stack.setCustomSpacing(14, after: primary); stack.setCustomSpacing(18, after: noteArea)
+        stack.setCustomSpacing(12, after: tileRow); stack.setCustomSpacing(12, after: smallLabel)
+        stack.edgeInsets = NSEdgeInsets(top: 44, left: 40, bottom: 18, right: 40)
         stack.translatesAutoresizingMaskIntoConstraints = false
 
-        let w = AppWindow(contentRect: NSRect(x: 0, y: 0, width: 520, height: 400), styleMask: [.titled, .closable], backing: .buffered, defer: false)
+        let w = AppWindow(contentRect: NSRect(x: 0, y: 0, width: 560, height: 400), styleMask: [.titled, .closable, .fullSizeContentView], backing: .buffered, defer: false)
         w.title = Strings.welcomeTitle           // stays for the Window menu and VoiceOver
         w.titleVisibility = .hidden              // the heading below says it
+        w.titlebarAppearsTransparent = true
+        w.isMovableByWindowBackground = true
+        w.appearance = NSAppearance(named: .darkAqua)   // the background is always saturated purple: text, spinners and scrollers draw light on it
         w.initialFirstResponder = primary
         w.isReleasedWhenClosed = false
         w.delegate = self
-        let content = NSView()
+        let content = WelcomeBackdropView()
         content.addSubview(stack)
         NSLayoutConstraint.activate([
             stack.leadingAnchor.constraint(equalTo: content.leadingAnchor), stack.trailingAnchor.constraint(equalTo: content.trailingAnchor),
             stack.topAnchor.constraint(equalTo: content.topAnchor), stack.bottomAnchor.constraint(equalTo: content.bottomAnchor),
-            content.widthAnchor.constraint(equalToConstant: 520),
+            content.widthAnchor.constraint(equalToConstant: 560),
         ])
         w.contentView = content
-        w.setContentSize(NSSize(width: 520, height: stack.fittingSize.height))
+        w.setContentSize(NSSize(width: 560, height: max(400, stack.fittingSize.height)))
         return w
     }
 
-    /// The window follows its content; the top edge stays where it was.
+    /// The window follows its content (never under 400 pt); the top edge stays where it was. The height change is animated unless Reduce Motion is on.
     private func fit() {
-        guard let w = panel, let stack = w.contentView?.subviews.first else { return }
-        w.contentView?.layoutSubtreeIfNeeded()
+        guard let w = panel, let content = w.contentView else { return }
+        content.layoutSubtreeIfNeeded()
         let old = w.frame
-        w.setContentSize(NSSize(width: 520, height: stack.fittingSize.height))
-        var f = w.frame; f.origin.x = old.origin.x; f.origin.y = old.maxY - f.height
-        w.setFrame(f, display: true, animate: false)
+        let chrome = old.height - content.frame.height   // 0 with a full-size content view
+        let height = max(400, mainStack.fittingSize.height) + chrome
+        let f = NSRect(x: old.origin.x, y: old.maxY - height, width: 560, height: height)
+        if abs(height - old.height) < 0.5 && old.width == 560 { return }
+        w.setFrame(f, display: true, animate: w.isVisible && abs(height - old.height) >= 0.5 && !reduceMotionOn)
     }
 
     /// One tile: a 32 pt coloured rounded square with a symbol drawn by us (never a real logo), the tool's name and a one-line caption.
@@ -323,8 +373,8 @@ final class FirstRunWindow: NSObject, NSWindowDelegate {
             NSLayoutConstraint.activate([tv.centerXAnchor.constraint(equalTo: square.trailingAnchor, constant: -1), tv.centerYAnchor.constraint(equalTo: square.topAnchor, constant: 1)])
             square.layer?.masksToBounds = false
         }
-        let name = label(r.name, size: 11, weight: .semibold, wrap: true); name.preferredMaxLayoutWidth = 108; name.alignment = .center
-        let cap = label(r.caption, size: 11, color: .secondaryLabelColor, wrap: true); cap.preferredMaxLayoutWidth = 108; cap.alignment = .center
+        let name = label(r.name, size: 11, weight: .semibold, color: .white, wrap: true); name.preferredMaxLayoutWidth = 108; name.alignment = .center
+        let cap = label(r.caption, size: 11, color: NSColor.white.withAlphaComponent(0.85), wrap: true); cap.preferredMaxLayoutWidth = 108; cap.alignment = .center
         name.heightAnchor.constraint(equalToConstant: 28).isActive = true   // room for two lines in every tile, so the row lines up
         cap.setContentCompressionResistancePriority(.required, for: .vertical)
         name.setContentCompressionResistancePriority(.required, for: .vertical)
@@ -338,37 +388,54 @@ final class FirstRunWindow: NSObject, NSWindowDelegate {
     }
 
     /// Shows the current stage: the strings come from `Strings.look` (one table, word-counted by the tests).
+    /// The app icon that matches the app's light or dark look (the window itself is always drawn dark, so appIconImage would always pick the dark one).
+    private func welcomeIcon() -> NSImage {
+        let dark = Brand.isDark(NSApp.effectiveAppearance)
+        guard let rep = Brand.bitmap(dark: dark, points: 72) else { return appIconImage(points: 72) }
+        let img = NSImage(size: NSSize(width: 72, height: 72)); img.addRepresentation(rep); return img
+    }
+
     private func render() {
+        iconView.image = welcomeIcon()
         let missing = Requirements.missing()
         let items = (stage == .waiting || stage == .installing) ? installItems : missing
         let marker = (try? String(contentsOf: Requirements.stepMarker, encoding: .utf8))?.trimmingCharacters(in: .whitespacesAndNewlines)
         let look = Strings.look(stage, missing: items, step: waitingStepNote(marker: marker, items: items), appleStep: marker == "clt-window", failure: failureReason, returning: FirstRun.isDone,
                               prepNote: stage == .preparing ? prepNote : nil)
+        if let w = panel, w.isVisible, let last = lastRenderedStage, last != stage, !reduceMotionOn {   // cross-fade between steps
+            let t = CATransition(); t.type = .fade; t.duration = 0.22; t.timingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
+            w.contentView?.layer?.add(t, forKey: "stage-fade")
+        }
+        lastRenderedStage = stage
         titleLabel.stringValue = look.title ?? Strings.welcomeTitle
-        iconView.isHidden = stage == .installing
         installingView.isHidden = stage != .installing
-        lineLabel.stringValue = look.line ?? ""; lineLabel.isHidden = look.line == nil
+        lineLabel.stringValue = look.line ?? ""
+        // At most one small line: a spinner note, an error or the "window closed?" nudge (all under the button) takes the line's place.
+        // The line keeps its space (invisible), so the button never moves between steps.
+        let noteTakesLine = look.line != nil && (errorText != nil || look.busy || stage == .stillWaiting)
+        lineLabel.isHidden = look.line == nil
+        lineLabel.alphaValue = noteTakesLine ? 0 : 1; lineLabel.cell?.setAccessibilityElement(!noteTakesLine)   // the cell carries the text for VoiceOver
         let current = marker.flatMap { Requirement(rawValue: $0) }.flatMap { items.firstIndex(of: $0) }
-        tileRow.arrangedSubviews.forEach { tileRow.removeArrangedSubview($0); $0.removeFromSuperview() }
+        for v in tileRow.views { tileRow.removeView(v) }
         for (i, r) in look.tiles.enumerated() {
             let installed = stage == .waiting && !missing.contains(r)
             let reached = i <= (current ?? 0)
             let dim = stage == .waiting && !installed && !reached
-            tileRow.addArrangedSubview(tileView(r, installed: installed, dim: dim, caption: look.tileCaptions))
+            tileRow.addView(tileView(r, installed: installed, dim: dim, caption: look.tileCaptions), in: .center)
         }
         tileRow.isHidden = look.tiles.isEmpty
         smallLabel.stringValue = look.smallPrint ?? ""; smallLabel.isHidden = look.smallPrint == nil
         if let b = look.button { primary.title = b; primary.isEnabled = look.buttonEnabled; primary.isHidden = false } else { primary.isHidden = true }
         note.stringValue = errorText ?? look.note ?? ""
-        note.textColor = errorText != nil ? .systemRed : .secondaryLabelColor
-        note.font = .systemFont(ofSize: 12)
-        lineLabel.font = stage == .done ? .systemFont(ofSize: 15, weight: .medium) : .systemFont(ofSize: 14)
-        lineLabel.textColor = stage == .done ? .labelColor : .secondaryLabelColor
+        note.setAccessibilityLabel(errorText.map { "Error: " + $0 })   // VoiceOver says it is an error
+        note.textColor = .white
+        noteBox.layer?.backgroundColor = errorText != nil ? NSColor.white.withAlphaComponent(0.16).cgColor : nil
+        errorIcon.isHidden = errorText == nil
         if look.busy && errorText == nil { spinner.startAnimation(nil) } else { spinner.stopAnimation(nil) }
-        noteRow.isHidden = note.stringValue.isEmpty
+        noteRow.isHidden = note.stringValue.isEmpty; noteBox.isHidden = noteRow.isHidden
         whyLabel.stringValue = look.why ?? ""; whyLabel.isHidden = look.why == nil
         noteArea.isHidden = noteRow.isHidden && whyLabel.isHidden
-        mainStack.setCustomSpacing(noteArea.isHidden ? 12 : 6, after: primary)
+        mainStack.setCustomSpacing(noteArea.isHidden ? 12 : 14, after: primary)
         if stage == .installing {
             renderInstalling(force: true)
             if paneTimer == nil { paneTimer = Timer.scheduledTimer(withTimeInterval: 0.25, repeats: true) { [weak self] _ in self?.renderInstalling() } }
@@ -556,51 +623,49 @@ final class FirstRunWindow: NSObject, NSWindowDelegate {
 // MARK: - The installing stage
 extension FirstRunWindow {
     fileprivate func buildInstallingView() {
+        let soft = NSColor.white
         checklist = NSStackView(); checklist.orientation = .vertical; checklist.alignment = .leading; checklist.spacing = 5
         checklist.setAccessibilityIdentifier("checklist")
-        bar = NSProgressIndicator(); bar.style = .bar; bar.isIndeterminate = false; bar.minValue = 0; bar.maxValue = 100; bar.doubleValue = 0; bar.setAccessibilityLabel("Setup progress")
-        bar.translatesAutoresizingMaskIntoConstraints = false; bar.setAccessibilityIdentifier("progress")
-        bar.setAccessibilityLabel("Setup progress")
-        percentLabel = NSTextField(labelWithString: "0 %"); percentLabel.font = .monospacedDigitSystemFont(ofSize: 12, weight: .medium)
-        percentLabel.alignment = .right; percentLabel.setContentHuggingPriority(.required, for: .horizontal)
-        percentLabel.widthAnchor.constraint(equalToConstant: 44).isActive = true
-        let barRow = NSStackView(views: [bar, percentLabel]); barRow.orientation = .horizontal; barRow.spacing = 8; barRow.alignment = .centerY
-        statusLabel = NSTextField(wrappingLabelWithString: ""); statusLabel.font = .systemFont(ofSize: 12); statusLabel.textColor = .secondaryLabelColor
-        statusLabel.isSelectable = false; statusLabel.preferredMaxLayoutWidth = 300; statusLabel.setAccessibilityIdentifier("status")
+        bar = WelcomeProgressBar(); bar.translatesAutoresizingMaskIntoConstraints = false
+        bar.widthAnchor.constraint(equalToConstant: 320).isActive = true; bar.heightAnchor.constraint(equalToConstant: 8).isActive = true
+        percentLabel = NSTextField(labelWithString: "0 %"); percentLabel.isHidden = true   // the status line says the percent
+        statusLabel = NSTextField(wrappingLabelWithString: ""); statusLabel.font = .systemFont(ofSize: 15); statusLabel.textColor = soft; statusLabel.alignment = .center
+        statusLabel.isSelectable = false; statusLabel.preferredMaxLayoutWidth = 420; statusLabel.setAccessibilityIdentifier("status")
         appleButton = NSButton(title: Strings.showAppleButton, target: self, action: #selector(showAppleClicked))
         appleButton.bezelStyle = .rounded; appleButton.controlSize = .small; appleButton.isHidden = true
-        let statusRow = NSStackView(views: [statusLabel, appleButton]); statusRow.orientation = .horizontal; statusRow.spacing = 8; statusRow.alignment = .centerY
-        // the pane: read-only, dark, monospaced, about 10 lines
+        // the status line sits straight in the vertical stack: a wrapping label inside a horizontal stack had no reliable height
+        // the pane: read-only, monospaced, about 10 lines, on a dark veil over the purple
         paneText = TerminalPaneView(); paneText.isEditable = false; paneText.isSelectable = true; paneText.isRichText = false
-        paneText.drawsBackground = true; paneText.backgroundColor = NSColor(white: 0.09, alpha: 1); paneText.textColor = NSColor(white: 0.88, alpha: 1)
-        paneText.font = .monospacedSystemFont(ofSize: 11, weight: .regular); paneText.textContainerInset = NSSize(width: 6, height: 6)
+        paneText.drawsBackground = false; paneText.textColor = NSColor.white.withAlphaComponent(0.88)
+        paneText.font = .monospacedSystemFont(ofSize: 11, weight: .regular); paneText.textContainerInset = NSSize(width: 8, height: 8)
         paneText.isVerticallyResizable = true; paneText.isHorizontallyResizable = false; paneText.autoresizingMask = [.width]
         paneText.textContainer?.widthTracksTextView = true
         paneText.setAccessibilityLabel("Setup terminal")
-        paneScroll = NSScrollView(); paneScroll.documentView = paneText; paneScroll.hasVerticalScroller = true; paneScroll.drawsBackground = true
-        paneScroll.backgroundColor = paneText.backgroundColor; paneScroll.borderType = .noBorder; paneScroll.wantsLayer = true; paneScroll.layer?.cornerRadius = 6
+        paneScroll = NSScrollView(); paneScroll.documentView = paneText; paneScroll.hasVerticalScroller = true
+        paneScroll.drawsBackground = true; paneScroll.backgroundColor = NSColor.black.withAlphaComponent(0.32)   // the clip view draws the veil (a layer colour alone was drawn over)
+        paneScroll.borderType = .noBorder; paneScroll.wantsLayer = true; paneScroll.layer?.cornerRadius = 10; paneScroll.layer?.masksToBounds = true
+        paneScroll.layer?.backgroundColor = NSColor.black.withAlphaComponent(0.35).cgColor
         paneScroll.translatesAutoresizingMaskIntoConstraints = false; paneScroll.setAccessibilityIdentifier("details")
-        paneScroll.heightAnchor.constraint(equalToConstant: 170).isActive = true
-        for (b, sel, id) in [(detailsToggle, #selector(toggleDetails), "details-toggle"), (terminalLink, #selector(openInTerminalClicked), "terminal-link")] {
-            b.target = self; b.action = sel; b.isBordered = false; b.focusRingType = .none; b.setAccessibilityIdentifier(id)
-            b.attributedTitle = NSAttributedString(string: b.title, attributes: [.font: NSFont.systemFont(ofSize: 11), .foregroundColor: NSColor.secondaryLabelColor,
-                                                                              .underlineStyle: NSUnderlineStyle.single.rawValue])
+        paneScroll.heightAnchor.constraint(equalToConstant: 150).isActive = true
+        cancelButton = NSButton(title: Strings.cancelButton, target: self, action: #selector(cancelClicked))
+        // three quiet links in one row; Tab reaches each of them and shows the focus ring
+        for (b, sel, id) in [(detailsToggle, #selector(toggleDetails), "details-toggle"), (terminalLink, #selector(openInTerminalClicked), "terminal-link"), (cancelButton, #selector(cancelClicked), "cancel")] {
+            b.target = self; b.action = sel; b.isBordered = false; b.setAccessibilityIdentifier(id)
         }
         detailsToggle.title = detailsShown ? Strings.hideDetails : Strings.showDetails; styleLinks()
-        cancelButton = NSButton(title: Strings.cancelButton, target: self, action: #selector(cancelClicked)); cancelButton.bezelStyle = .rounded
-        cancelButton.setAccessibilityIdentifier("cancel")
-        let spacer = NSView(); spacer.setContentHuggingPriority(.defaultLow, for: .horizontal)
-        let bottom = NSStackView(views: [detailsToggle, spacer, terminalLink, cancelButton]); bottom.orientation = .horizontal; bottom.spacing = 12; bottom.alignment = .centerY
-        installingView = NSStackView(views: [checklist, barRow, statusRow, paneScroll, bottom])
-        installingView.orientation = .vertical; installingView.alignment = .centerX; installingView.spacing = 10
-        installingView.setCustomSpacing(16, after: checklist); installingView.setAccessibilityIdentifier("installing")
+        let left = NSView(), right = NSView()
+        let bottom = NSStackView(views: [left, detailsToggle, terminalLink, cancelButton, right]); bottom.orientation = .horizontal; bottom.spacing = 14; bottom.alignment = .centerY
+        left.widthAnchor.constraint(equalTo: right.widthAnchor).isActive = true
+        installingView = NSStackView(views: [statusLabel, appleButton, bar, checklist, paneScroll, bottom])
+        installingView.orientation = .vertical; installingView.alignment = .centerX; installingView.spacing = 16
+        installingView.setCustomSpacing(18, after: bar); installingView.setCustomSpacing(18, after: checklist); installingView.setAccessibilityIdentifier("installing")
         installingView.isHidden = true
-        for v in [barRow, paneScroll, bottom] { v.translatesAutoresizingMaskIntoConstraints = false; v.widthAnchor.constraint(equalToConstant: 464).isActive = true }
+        for v in [paneScroll, bottom] { v.translatesAutoresizingMaskIntoConstraints = false; v.widthAnchor.constraint(equalToConstant: 464).isActive = true }
     }
 
     fileprivate func styleLinks() {
-        for b in [detailsToggle, terminalLink] {
-            b.attributedTitle = NSAttributedString(string: b.title, attributes: [.font: NSFont.systemFont(ofSize: 11), .foregroundColor: NSColor.secondaryLabelColor,
+        for b in [detailsToggle, terminalLink, cancelButton] {
+            b.attributedTitle = NSAttributedString(string: b.title, attributes: [.font: NSFont.systemFont(ofSize: 12), .foregroundColor: NSColor.white.withAlphaComponent(0.92),
                                                                               .underlineStyle: NSUnderlineStyle.single.rawValue])
         }
     }
@@ -612,7 +677,7 @@ extension FirstRunWindow {
             let sp = NSProgressIndicator(); sp.style = .spinning; sp.controlSize = .small; sp.startAnimation(nil); mark = sp
         default:
             let name = state == .done ? "checkmark.circle.fill" : (state == .failed ? "xmark.circle.fill" : "circle")
-            let color: NSColor = state == .done ? .systemGreen : (state == .failed ? .systemRed : .tertiaryLabelColor)
+            let color: NSColor = state == .waiting ? NSColor.white.withAlphaComponent(0.4) : .white
             let img = NSImage(systemSymbolName: name, accessibilityDescription: nil)?.withSymbolConfiguration(.init(pointSize: 14, weight: .regular).applying(.init(paletteColors: [color])))
             mark = NSImageView(image: img ?? NSImage())
         }
@@ -620,7 +685,7 @@ extension FirstRunWindow {
         mark.setAccessibilityElement(false); (mark as? NSImageView)?.cell?.setAccessibilityElement(false)   // the row says "Homebrew, done"
         mark.widthAnchor.constraint(equalToConstant: 16).isActive = true; mark.heightAnchor.constraint(equalToConstant: 16).isActive = true
         let t = NSTextField(labelWithString: r.name); t.font = .systemFont(ofSize: 13, weight: state == .working ? .semibold : .regular)
-        t.textColor = state == .waiting ? .secondaryLabelColor : .labelColor
+        t.textColor = state == .waiting ? NSColor.white.withAlphaComponent(0.6) : .white
         let row = NSStackView(views: [mark, t]); row.orientation = .horizontal; row.spacing = 8; row.alignment = .centerY
         let words = [SetupState.ItemState.waiting: "waiting", .working: "working", .done: "done", .failed: "failed"][state] ?? ""
         row.setAccessibilityLabel("\(r.name), \(words)")
@@ -639,6 +704,7 @@ extension FirstRunWindow {
             for r in st.items { checklist.addArrangedSubview(checklistRow(r, st.state(of: r))) }
             changedLayout = true
         }
+        if checklist.isHidden != (st.items.count <= 1) { checklist.isHidden = st.items.count <= 1; changedLayout = true }
         let overall = st.overallPercent
         bar.doubleValue = Double(overall); percentLabel.stringValue = "\(overall) %"
         let appleOpen = st.current == .clt && Requirements.appleInstallerApp() != nil
@@ -653,7 +719,7 @@ extension FirstRunWindow {
                 panel?.makeFirstResponder(paneText)
             }
             paneScroll.layer?.borderWidth = wantsPassword ? 2 : 0
-            paneScroll.layer?.borderColor = NSColor.controlAccentColor.cgColor
+            paneScroll.layer?.borderColor = NSColor.white.withAlphaComponent(0.8).cgColor
         }
         if paneScroll.isHidden == detailsShown { paneScroll.isHidden = !detailsShown; changedLayout = true }
         if paneRevision != runner.console.revision {

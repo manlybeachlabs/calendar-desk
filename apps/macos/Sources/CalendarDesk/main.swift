@@ -38,7 +38,7 @@ import Cocoa
 //                      NEXTCAL_HOME=<folder> keeps settings there instead of ~/.config/manly-calendar,
 //                      NEXTCAL_OPEN_LOG=<file> appends the URL of every page the app would open instead of opening it, NEXTCAL_ALLOW_CAPTURE=1 lets screenshots see the reminder panels,
 //                      NEXTCAL_FAKE_DEPS=ready|missing|missing:brew,clt,firefoxpwa,runtime forces the requirements check, NEXTCAL_FAKE_SESSION=<file> fakes a Google sign-in while the file exists,
-//                      NEXTCAL_FAKE_WELCOME=install|installFailed:<reason, e.g. admin-cancelled> opens the Welcome window at that stage (with NEXTCAL_FAKE_DEPS=missing:...; runs no installer), NEXTCAL_FAKE_ADMIN=cancel|sudo answers macOS's password window,
+//                      NEXTCAL_FAKE_WELCOME=<stage>[:<detail>] opens the Welcome window at that stage (see FirstRunWindow.applyFakeStage; runs no real installer), NEXTCAL_FAKE_ADMIN=cancel|sudo answers macOS's password window,
 //                      NEXTCAL_FAKE_HTTP_STATUS=401,401,200 gives each live poll a fake answer (no network), NEXTCAL_NO_LOGIN_ITEM=1 never registers the app as a login item, NEXTCAL_PWA_DIR=<folder> / NEXTCAL_APPS_DIR=<folder> / NEXTCAL_ENGINE_DIR=<folder> (NEXTCAL_ENGINE_FETCH=1 allows the background fetch with NEXTCAL_HOME set) / NEXTCAL_FIREFOXPWA=<path> / NEXTCAL_BREW=<path> point the Calendar app code at scratch folders.
 
 NativeArch.relaunchNativelyIfTranslated()   // on Apple silicon, never through Rosetta: its Calendar window would be too (NativeArch.swift)

@@ -50,14 +50,14 @@ xattr -dr com.apple.quarantine "/Applications/Calendar Desk.app"
 
 ## The welcome window
 
-![The welcome window: a welcome line, one tile for the Firefox engine, and one Install button](images/first-run.png)
+![The welcome window: Calendar Desk's purple, "Welcome to Calendar Desk!", one line about the free Firefox download from Mozilla, and one Install button](images/first-run.png)
 
-One window, one button. The button changes by itself:
+One window in Calendar Desk's purple, one big welcome line, one button. The button changes by itself:
 
-1. **Welcome, button and tile.** Shown only when something is missing. On a new Mac that is one thing: the window says "First, one free download." and shows one tile, **Firefox engine** ("From Mozilla"), above the big **Install** button. A note under it says "Takes a minute or two." and the small print says "Free and open source, straight from Mozilla." There is no Apple Developer Tools, no Homebrew, no administrator account and no Mac password: a standard (non-administrator) account can install it.
+1. **Welcome and button.** Shown only when something is missing. On a new Mac that is one thing: under "Welcome to Calendar Desk!" the window says "First, one free download: Firefox, from Mozilla." above the white **Install** button (Return presses it). There is no Apple Developer Tools, no Homebrew, no administrator account and no Mac password: a standard (non-administrator) account can install it.
    **Install** switches the same window to the **installing stage**, like a classic setup program, with no Terminal window:
-   - a title, "Setting up Calendar Desk", the tile with a spinner while it works and a tick when it is done, and a progress bar with a percent that follows the download, with one plain status line such as "Downloading the Firefox engine… 42 %";
-   - a small console below, read-only, that shows what the setup prints, live. **Hide details** folds it away and **Show details** brings it back;
+   - a title, "Setting up Calendar Desk", one plain status line such as "Downloading the Firefox engine… 42 %" and a slim progress bar under it that follows the download;
+   - **Show details** opens a small read-only console that shows what the setup prints, live, and **Hide details** folds it away (it opens by itself when the setup asks for a password, on a developer build);
    - **Cancel** asks "Stop the setup?" once, then stops the setup and everything it started. The window says "The setup was stopped. Press Install to start again.";
    - **Open in Terminal instead** stops the run and runs the same setup in a Terminal window. The window then says "Installing in Terminal…" and the button is **Show Terminal**.
 

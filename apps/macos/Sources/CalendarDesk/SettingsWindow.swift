@@ -36,6 +36,8 @@ func scheduleMemoryRelief() {
 final class LinkButton: NSButton {
     private var url: URL?
     private var quiet = false
+    /// The colour of a quiet link (the Welcome window sets a light one for its purple background).
+    var quietColor: NSColor = .secondaryLabelColor { didSet { showTitle(underlined: false) } }
     private var linkSize: CGFloat = 13
     private var tracking: NSTrackingArea?
     convenience init(title: String, url: URL, id: String, size: CGFloat = 13, quiet: Bool = false) {
@@ -56,7 +58,7 @@ final class LinkButton: NSButton {
         self.setAccessibilityLabel(title)
     }
     private func showTitle(underlined: Bool) {
-        var attrs: [NSAttributedString.Key: Any] = [.font: NSFont.systemFont(ofSize: linkSize), .foregroundColor: quiet ? NSColor.secondaryLabelColor : Brand.accentText]
+        var attrs: [NSAttributedString.Key: Any] = [.font: NSFont.systemFont(ofSize: linkSize), .foregroundColor: quiet ? quietColor : Brand.accentText]
         if underlined { attrs[.underlineStyle] = NSUnderlineStyle.single.rawValue }
         attributedTitle = NSAttributedString(string: title, attributes: attrs)
     }

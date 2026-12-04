@@ -169,18 +169,14 @@ ORDER: icon title line primary note tiles small made
    visible words: 15 (BUDGET moveFirst ≤ 20)
 -- install
    title: Welcome to Calendar Desk!
-   line: First, one free download.
+   line: First, one free download: Firefox, from Mozilla.
    button: Install
-   note: Takes a minute or two.
-   tile: Firefox engine | From Mozilla | icon globe
-   small print: Free and open source, straight from Mozilla.
-   visible words: 24 (BUDGET install ≤ 45)
+   visible words: 11 (BUDGET install ≤ 45)
 -- installFailed
    title: Welcome to Calendar Desk!
    line: That did not finish. Try again.
    button: Install
    note: The setup log in the settings folder shows what went wrong.
-   tile: Firefox engine | (no caption) | icon globe
    reason admin: This needs a Mac administrator account.
    reason admin-cancelled: macOS's password window was cancelled. Press Install to try again.
    reason network: No internet connection. Connect and try again.
@@ -192,8 +188,8 @@ ORDER: icon title line primary note tiles small made
    reason mozilla: Mozilla's download site did not answer. Try again later.
    reason disk: Your Mac is out of space. Free some space and try again.
    reason stopped: The setup was stopped. Press Install to start again.
-   visible words, the most with any failure reason (Apple silicon or Intel): 25 (BUDGET installFailed ≤ 45)
-   visible words: 23 (BUDGET installFailed ≤ 45)
+   visible words, the most with any failure reason (Apple silicon or Intel): 23 (BUDGET installFailed ≤ 45)
+   visible words: 21 (BUDGET installFailed ≤ 45)
 -- lowSpace
    title: Welcome to Calendar Desk!
    line: Your Mac is almost out of space.
@@ -208,8 +204,7 @@ ORDER: icon title line primary note tiles small made
    line: Installing in Terminal…
    button: Show Terminal
    note: Follow the steps in Terminal. (spinner)
-   tile: Firefox engine | From Mozilla | icon globe
-   visible words: 16 (BUDGET waiting ≤ 45)
+   visible words: 12 (BUDGET waiting ≤ 45)
 == NEXTCAL_FAKE_DEPS=missing:brew,clt,firefoxpwa,runtime NEXTCAL_FAKE_FREE_SPACE=low
 requirements missing: clt,brew,firefoxpwa,runtime
 free space: low (the window starts at lowSpace)
