@@ -215,8 +215,167 @@ public class OfflineTests
     public void NeverStoresTheAddressOrCookies()
     {
         using var s = new Scenario(); var st = new MeetingState(s.Ctx);
-        st.Apply(Read(s, Good(s, Ev(s.Ctx, "a", "Standup", 10))), s.Ctx.Now);
+        var folder = Path.Combine(s.Home, "secretmarker-folder"); Directory.CreateDirectory(folder);
+        var path = Path.Combine(folder, "secretmarker.ics");
+        File.Copy(MacTests.Fixture("sample.ics"), path);
+        var (a, b) = s.Window;
+        var r = Loader.Load(s.Ctx, s.Registry, new IEventProvider[] { new IcsProvider(path) }, a, b);
+        Assert.NotNull(r.Events); Assert.NotEmpty(r.Raw ?? r.Events!);
+        st.Apply(r, s.Ctx.Now);
+        Assert.NotEmpty(st.Raw);
         var text = File.ReadAllText(Path.Combine(s.Home, SavedMeetings.FileName));
-        Assert.DoesNotContain("SAPISID", text); Assert.DoesNotContain("webcal", text);
+        Assert.Contains("\"uid\"", text);
+        Assert.DoesNotContain("secretmarker", text); Assert.DoesNotContain("SAPISID", text); Assert.DoesNotContain("webcal", text);
+    }
+
+    [Fact]
+    public void OfflineBackoffIs30ThenEvery60Seconds()
+    {
+        Assert.Equal(TimeSpan.FromSeconds(30), OfflineBackoff.Delay(0));
+        Assert.Equal(TimeSpan.FromSeconds(30), OfflineBackoff.Delay(1));   // after the first offline read: still 30 s
+        for (int n = 2; n <= 5; n++) Assert.Equal(TimeSpan.FromSeconds(60), OfflineBackoff.Delay(n));
+    }
+
+    [Fact]
+    public void RetriesFollowTheBackoffAndStartOverAfterAGoodRead()
+    {
+        using var s = new Scenario(); var st = new MeetingState(s.Ctx);
+        var t0 = s.Ctx.Now;
+        Assert.False(st.RetryDue(t0));
+        st.Apply(Read(s, Failing(new HttpRequestException("down"))), t0);
+        Assert.True(st.Offline);
+        Assert.False(st.RetryDue(t0.AddSeconds(29))); Assert.True(st.RetryDue(t0.AddSeconds(30)));
+        var t1 = t0.AddSeconds(30);
+        st.Apply(Read(s, Failing(new HttpRequestException("down"))), t1);
+        Assert.False(st.RetryDue(t1.AddSeconds(59))); Assert.True(st.RetryDue(t1.AddSeconds(60)));
+        var t2 = t1.AddSeconds(60);
+        st.Apply(Read(s, Failing(new HttpRequestException("down"))), t2);
+        Assert.False(st.RetryDue(t2.AddSeconds(59))); Assert.True(st.RetryDue(t2.AddSeconds(60)));
+        var t3 = t2.AddSeconds(60);
+        st.Apply(Read(s, Good(s, Ev(s.Ctx, "a", "Standup", 10))), t3);
+        Assert.False(st.Offline); Assert.Equal(0, st.OfflineReads); Assert.False(st.RetryDue(t3.AddHours(1)));
+        var t4 = t3.AddMinutes(5);
+        st.Apply(Read(s, Failing(new HttpRequestException("down"))), t4);
+        Assert.False(st.RetryDue(t4.AddSeconds(29))); Assert.True(st.RetryDue(t4.AddSeconds(30)));
+    }
+
+    static Discovery Discover(Func<AccountAnswer> pastFirst) =>
+        AccountDiscovery.Discover(i => i == 0 ? new AccountAnswer(200, "first@example.com") : AccountDiscovery.Ask(pastFirst));
+
+    [Fact]
+    public void AccountSearchStopsOnANetworkFailureButNotOnAMissingAccount()
+    {
+        foreach (var e in new Exception[] { new LiveException(LiveErrorKind.Http, 401), new LiveException(LiveErrorKind.Http, 403), new HttpRequestException("x", null, HttpStatusCode.Forbidden), new InvalidDataException("bad"), new IOException("disk") })
+        {
+            var d = Discover(() => throw e);
+            Assert.Equal(new[] { (0, "first@example.com") }, d.Accounts); Assert.Equal(1, d.StoppedAt);
+        }
+        var second = AccountDiscovery.Discover(i => i switch
+        {
+            0 => new AccountAnswer(200, "first@example.com"),
+            1 => AccountDiscovery.Ask(() => new AccountAnswer(200, "second@example.org")),
+            _ => AccountDiscovery.Ask(() => throw new LiveException(LiveErrorKind.Http, 401)),
+        });
+        Assert.Equal(2, second.Accounts.Count); Assert.Equal(2, second.StoppedAt);
+        foreach (var e in new Exception[] { new LiveException(LiveErrorKind.Offline, 0, "x"), new HttpRequestException("no route"), new LiveException(LiveErrorKind.Http, 429) })
+            Assert.Same(e, Assert.ThrowsAny<Exception>(() => Discover(() => throw e)));
+    }
+
+    [Fact]
+    public void NoProviderAtAllClearsTheListAndTheFile()
+    {
+        using var s = new Scenario(); var st = new MeetingState(s.Ctx); var (a, b) = s.Window;
+        st.Apply(Read(s, Good(s, Ev(s.Ctx, "a", "Standup", 10))), s.Ctx.Now);
+        var file = Path.Combine(s.Home, SavedMeetings.FileName);
+        Assert.True(File.Exists(file));
+        var r = Loader.Load(s.Ctx, s.Registry, Array.Empty<IEventProvider>(), a, b);
+        Assert.Null(r.Events); Assert.False(r.Offline);
+        st.Apply(r, s.Ctx.Now.AddMinutes(1));
+        Assert.Empty(st.Raw); Assert.Null(st.LastUpdated); Assert.False(st.Offline); Assert.False(File.Exists(file));
+    }
+
+    static Event AccEv(CoreContext ctx, string uid, string title, int hour, string account, string calId, string calName, string color) =>
+        Ev(ctx, uid, title, hour, account) with { Origin = new EventOrigin { Account = account, CalendarId = calId, CalendarName = calName, CalendarColor = color, Response = Response.Accepted } };
+
+    static List<(string Title, string? Who, string? Color)> Rows(Scenario s, MeetingState st) =>
+        MenuBuilder.Build(s.Ctx, s.Registry, Input(s, st)).Where(m => m.IsEventRow).Select(m => (m.Title, m.Who, m.ColorHex)).ToList();
+
+    [Fact]
+    public void OfflineRestartWithTwoAccountsKeepsTheDotsAndLabels()
+    {
+        using var s = new Scenario(); var st = new MeetingState(s.Ctx);
+        var events = new[]
+        {
+            AccEv(s.Ctx, "a", "Standup", 10, "first@example.com", "w1", "Work", "#112233"),
+            AccEv(s.Ctx, "b", "Review", 12, "second@example.org", "p1", "Home", "#445566"),
+            AccEv(s.Ctx, "c", "Planning", 14, "first@example.com", "w2", "Team", "#778899"),
+        };
+        s.Registry.SetAccounts(new()
+        {
+            new AccountInfo("first@example.com", new() { new("w1", "Work", "#112233", true), new("w2", "Team", "#778899", true) }),
+            new AccountInfo("second@example.org", new() { new("p1", "Home", "#445566", true) }),
+        });
+        st.Apply(Read(s, Good(s, events)), s.Ctx.Now);
+        var onlineRows = Rows(s, st);
+        Assert.Equal(3, onlineRows.Count); Assert.All(onlineRows, r => Assert.NotNull(r.Color));
+        Assert.Contains(onlineRows, r => r.Title.Contains("● ") && r.Who == "  · first");
+
+        var s2 = new Scenario();   // a restart: new objects, a folder with only the saved meetings in it
+        File.Copy(Path.Combine(s.Home, SavedMeetings.FileName), Path.Combine(s2.Home, SavedMeetings.FileName));
+        var st2 = new MeetingState(s2.Ctx);
+        var saved = SavedMeetings.Load(s2.Ctx);
+        st2.Restore(saved, s2.Registry);
+        Assert.Equal(new[] { "first@example.com", "second@example.org" }, s2.Registry.Accounts.Select(a => a.Address));
+        Assert.Equal(new[] { "w1", "w2" }, s2.Registry.Accounts[0].Calendars.Select(c => c.Id).OrderBy(x => x));
+        Assert.Equal(new[] { "Work", "Team" }.OrderBy(x => x), s2.Registry.Accounts[0].Calendars.Select(c => c.Name).OrderBy(x => x));
+        Assert.Equal("#445566", s2.Registry.Accounts[1].Calendars.Single().Color);
+        Assert.Empty(s2.Registry.Choices.KeptAccounts(Array.Empty<string>(), s2.Ctx.Now));   // seeding registers no ticks
+        Assert.False(File.Exists(Path.Combine(s2.Home, "calendars.json")));
+
+        st2.Apply(Read(s2, Failing(new HttpRequestException("down"))), s2.Ctx.Now.AddMinutes(1));
+        Assert.True(st2.Offline);
+        Assert.Equal(onlineRows, Rows(s2, st2));
+        var lines = MenuLines(s2, st2);
+        Assert.Contains("Offline · updated 09:00", lines);
+
+        // seeding is not a read: the next live read still sets the accounts, and a second seed changes nothing
+        s2.Registry.SeedFromSaved(new[] { AccEv(s2.Ctx, "z", "Other", 9, "third@example.net", "x", "X", "#000000") });
+        Assert.Equal(2, s2.Registry.Accounts.Count);
+        s2.Registry.SetAccounts(new() { new AccountInfo("first@example.com", new() { new("w1", "Work", "#112233", true) }) });
+        Assert.Equal(new[] { "first@example.com" }, s2.Registry.Accounts.Select(a => a.Address));
+        s2.Dispose();
+    }
+
+    [Fact]
+    public void SeedingDoesNotTouchTheTicks()
+    {
+        using var s = new Scenario();
+        var reg = new CalendarRegistry(s.Ctx);
+        reg.SeedFromSaved(new[] { AccEv(s.Ctx, "a", "Standup", 10, "first@example.com", "w1#holiday@group.v.calendar.google.com", "Holidays", "#112233") }, new[] { "first@example.com" });
+        Assert.Single(reg.Accounts);
+        Assert.False(File.Exists(Path.Combine(s.Home, "calendars.json")));   // nothing registered, nothing written
+        Assert.Empty(reg.Choices.KeptAccounts(Array.Empty<string>(), s.Ctx.Now));
+        Assert.False(reg.Choices.IsTicked("first@example.com", "w1#holiday@group.v.calendar.google.com"));   // the default for a holiday calendar, not a seeded tick
+    }
+
+    [Fact]
+    public void SavedFileIsWrittenAtomicallyAndPrivate()
+    {
+        using var s = new Scenario();
+        var dir = Path.Combine(s.Home, "sub"); var path = Path.Combine(dir, "file.json");
+        PrivateFile.Write(s.Ctx, path, "{\"one\":1}");
+        Assert.Equal("{\"one\":1}", File.ReadAllText(path));
+        if (!OperatingSystem.IsWindows()) Assert.Equal(UnixFileMode.UserRead | UnixFileMode.UserWrite, File.GetUnixFileMode(path));
+        Assert.Equal(new[] { path }, Directory.GetFileSystemEntries(dir));
+        PrivateFile.Write(s.Ctx, path, "{\"two\":2}");
+        Assert.Equal("{\"two\":2}", File.ReadAllText(path));
+        if (!OperatingSystem.IsWindows()) Assert.Equal(UnixFileMode.UserRead | UnixFileMode.UserWrite, File.GetUnixFileMode(path));
+        Assert.Equal(new[] { path }, Directory.GetFileSystemEntries(dir));
+
+        var st = new MeetingState(s.Ctx);
+        st.Apply(Read(s, Good(s, Ev(s.Ctx, "a", "Standup", 10))), s.Ctx.Now);
+        st.Apply(Read(s, Good(s, Ev(s.Ctx, "b", "Review", 11))), s.Ctx.Now);
+        Assert.Equal(new[] { Path.Combine(s.Home, SavedMeetings.FileName) }, Directory.GetFiles(s.Home).Where(f => !f.EndsWith("calendars.json")));
+        Assert.Equal(new[] { "b" }, SavedMeetings.Load(s.Ctx)!.Events.Select(e => e.Uid));
     }
 }
