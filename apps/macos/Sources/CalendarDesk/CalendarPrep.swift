@@ -54,9 +54,9 @@ final class CalendarPrep {
 
     /// Firefox is in place: the engine (the usual way since 0.3.0), or firefoxpwa's own copy once the install script has ended
     /// (its last way out, `firefoxpwa runtime install`, fills that folder in place).
-    static func firefoxInPlace() -> Bool {
+    static func firefoxInPlace(installing: Bool) -> Bool {
         if FileManager.default.fileExists(atPath: Config.engineApp.path), Engine.coldRouteUsesEngine() { return true }
-        return FileManager.default.fileExists(atPath: Requirements.runtimeApp.path) && !installRunning()
+        return FileManager.default.fileExists(atPath: Requirements.runtimeApp.path) && !installing
     }
 
     /// The install script runs (in the window or in Terminal). Its marker is removed when the script ends; one left behind by a
@@ -96,8 +96,9 @@ final class CalendarPrep {
     /// Waits (every 0.3 s) until the part can start; false when the install ended without what the part needs.
     private func waitFor(_ p: PrepPart) -> Bool {
         while true {
-            let can = prepCanStart(p, hasFirefoxPWA: firefoxPWAPath() != nil, firefoxInPlace: p == .app || CalendarPrep.firefoxInPlace())
-            switch prepWait(canStart: can, installRunning: CalendarPrep.installRunning()) {
+            let installing = CalendarPrep.installRunning()   // read once: the script may end between two reads
+            let can = prepCanStart(p, hasFirefoxPWA: firefoxPWAPath() != nil, firefoxInPlace: p == .app || CalendarPrep.firefoxInPlace(installing: installing))
+            switch prepWait(canStart: can, installRunning: installing) {
             case .go: return true
             case .giveUp: return false
             case .wait: Thread.sleep(forTimeInterval: 0.3)

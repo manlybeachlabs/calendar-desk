@@ -27,7 +27,7 @@ enum ConnectFlow {
     static let timeout: TimeInterval = 600
 
     /// Shows the user where to sign in (the Calendar window on Google's sign-in page).
-    static func openSignIn() { openInCalendarApp(signInURL) }
+    static func openSignIn() { openInCalendarApp(signInURL, prepChecked: true) }   // only after the preparation ended (FirstRunWindow.signIn)
     /// Which session is on disk (the SAPISID cookie value, or the content of the test file); nil when there is none.
     static func fingerprint() -> String? {
         if let f = Config.envPath("NEXTCAL_FAKE_SESSION") { return try? String(contentsOf: f, encoding: .utf8) }
