@@ -484,33 +484,40 @@ enum DockIcon {
     // ---- one calendar tab
     // Why tabs piled up: the profile restores the last tabs (browser.startup.page = 3), and firefoxpwa's start code adds the
     // site's start page (the calendar) as one more tab on every start, so each start left one more identical tab behind.
-    // The rule: among the tabs that show the main calendar view of one account (day, week, month, year, agenda...) exactly one is
-    // kept, the selected one, else the first. Pages the person opened on purpose (an event, settings, search, Meet, Docs) and the
-    // tabs of other accounts are never closed, and the last tab is never closed. It only runs while a window starts, never later,
+    // The rule: exact duplicates of one calendar page are cut to one, and firefoxpwa's bare start tab goes when the same account has
+    // another calendar view. Other weeks, Month, events, settings, search, Meet, Docs and other accounts are never closed, and the last tab is never closed. It only runs while a window starts, never later,
     // so a tab opened during the session is left alone.
     const CALENDAR_VIEW = /^\/calendar(\/u\/\d+)?(\/r)?(\/(day|week|month|year|agenda|schedule|customday|customweek|custom|\d+day)(\/\d+){0,3})?\/?$/;
-    // The account of a calendar view (the /u/N number, else the authuser parameter, else 0), or null when the page is no calendar view.
-    function calendarViewAccount(url) {
+    // What a tab is for this rule: { kind: "view", account, key } for a calendar view, or null for any other page (Google's sign-in
+    // pages included: they are never touched). `key` is what makes two tabs exact duplicates: the account and the path without a
+    // trailing slash (the query is ignored except authuser, the hash always).
+    function calendarTabKind(url) {
       try {
         const u = new URL(String(url));
         if (u.hostname !== CALENDAR_HOST || !CALENDAR_VIEW.test(u.pathname)) return null;
-        const m = /\/u\/(\d+)/.exec(u.pathname);
+        const path = u.pathname.replace(/\/+$/, "");
+        const m = /\/u\/(\d+)/.exec(path);
         const q = u.searchParams.get("authuser");
-        return m ? m[1] : (q && /^\d+$/.test(q) ? q : "0");
+        const account = m ? m[1] : (q && /^\d+$/.test(q) ? q : "0");
+        return { kind: "view", account, key: "view|" + account + "|" + path, bare: /^\/calendar(\/u\/\d+)?(\/r)?$/.test(path) };
       } catch (_) { return null; }
     }
     // tabs: [{ url, selected }] in tab order. Returns the indices to close.
+    // Step 1: exact duplicates (same account and page) lose all but one: the selected one, else the first.
+    // Step 2: firefoxpwa's extra start tab (the bare start page) is closed when the same account has another calendar view that is
+    // not a bare start page (that is what the person was looking at), even when the start tab is the selected one.
+    // Another week, a Month tab or an event page is never a duplicate.
     function calendarTabsToClose(tabs) {
-      const keep = {}, accountOf = [];
-      (tabs || []).forEach((t, i) => {
-        const account = calendarViewAccount(t && t.url);
-        accountOf[i] = account;
-        if (account === null) return;
-        if (!(account in keep) || (t.selected && !tabs[keep[account]].selected)) keep[account] = i;
-      });
-      const close = [];
-      accountOf.forEach((account, i) => { if (account !== null && keep[account] !== i) close.push(i); });
-      return close.length < (tabs || []).length ? close : [];
+      tabs = tabs || [];
+      const kinds = tabs.map((t) => calendarTabKind(t && t.url));
+      const keep = {};
+      kinds.forEach((k, i) => { if (k && (!(k.key in keep) || (tabs[i].selected && !tabs[keep[k.key]].selected))) keep[k.key] = i; });
+      const close = new Set();
+      kinds.forEach((k, i) => { if (k && keep[k.key] !== i) close.add(i); });
+      const hasOther = {};
+      kinds.forEach((k, i) => { if (k && k.kind === "view" && !k.bare && !close.has(i)) hasOther[k.account] = true; });
+      kinds.forEach((k, i) => { if (k && k.kind === "view" && k.bare && !close.has(i) && hasOther[k.account]) close.add(i); });
+      return close.size < tabs.length ? Array.from(close).sort((x, y) => x - y) : [];
     }
     // A restored tab that is not loaded yet shows about:blank; its address is then read from the session data.
     function tabUrl(tab) {
@@ -540,13 +547,19 @@ enum DockIcon {
         }
       } catch (_) {}
     }
-    // A window's start: a pass now and again 2, 5 and 10 s later (the start tab and the restored tabs arrive in either order).
+    // A window's start: a pass now and again 2, 5 and 10 s later (the start tab and the restored tabs arrive in either order), and
+    // one more each time a tab in this window changes address during the first 15 s (a slow network loads the start page late).
     function startPasses(win) {
       try {
         if (!win) return;
         const first = !win.calendarDeskStartedAt;
         oneCalendarTab(win);
-        if (first) for (const ms of [2000, 5000, 10000]) setTimeout(() => oneCalendarTab(win), ms);
+        if (!first) return;
+        for (const ms of [2000, 5000, 10000]) setTimeout(() => oneCalendarTab(win), ms);
+        if (win.gBrowser && typeof win.gBrowser.addTabsProgressListener === "function" && !win.calendarDeskTabWatch) {
+          win.calendarDeskTabWatch = true;
+          win.gBrowser.addTabsProgressListener({ onLocationChange() { setTimeout(() => oneCalendarTab(win), 0); } });
+        }
       } catch (_) {}
     }
 
@@ -562,7 +575,7 @@ enum DockIcon {
     Services.obs.addObserver({ observe() { try { for (const win of Services.wm.getEnumerator("navigator:browser")) startPasses(win); } catch (_) {} } }, "sessionstore-windows-restored");
     Services.obs.addObserver({ observe(subject) { startPasses(subject); guardPreferences(subject); brandWindow(subject); passkeyHint(subject); applyDockIcon(); setTimeout(() => { tweak(subject); guardPreferences(subject); brandWindow(subject); passkeyHint(subject); dockMenu(); startTimers(); if (!PREPARING) startCalendarDesk(); }, 1500); } }, "browser-delayed-startup-finished");
     Services.obs.addObserver({ observe() { if (!PREPARING) quitCalendarDesk(); } }, "quit-application-granted");
-    for (const win of Services.wm.getEnumerator("navigator:browser")) setTimeout(() => { tweak(win); guardPreferences(win); brandWindow(win); passkeyHint(win); startTimers(); }, 500);
+    for (const win of Services.wm.getEnumerator("navigator:browser")) { startPasses(win); setTimeout(() => { tweak(win); guardPreferences(win); brandWindow(win); passkeyHint(win); startTimers(); }, 500); }
     setTimeout(dockMenu, 8000);
     let timersStarted = false;
     function startTimers() {   // not before the window is up: the menu bar does not exist yet

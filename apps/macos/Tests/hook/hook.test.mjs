@@ -49,10 +49,10 @@ function menuBar() {   // the parts of Firefox's menu bar that the script touche
 }
 const visible = (el) => el.querySelector("menupopup").children.filter((c) => !c.hidden).map((c) => (c.localName === "menuseparator" ? "-" : c.id));
 
-const launched = [], timers = [], registered = [];
+const launched = [], timers = [], registered = [], navWindows = [];
 const Services = {
-  ww: { registerNotification: (o) => registered.push(o) }, obs: { addObserver: (o, t) => registered.push({ topic: t }) },
-  wm: { getEnumerator: () => [] }, appShell: { hiddenDOMWindow: { document: null } },
+  ww: { registerNotification: (o) => registered.push(o) }, obs: { addObserver: (o, t) => registered.push({ topic: t, obs: o }) },
+  wm: { getEnumerator: () => navWindows }, appShell: { hiddenDOMWindow: { document: null } },
   dirsvc: { get: () => ({ path: "/profile" }) },
 };
 const Cc = { "@mozilla.org/file/local;1": { createInstance: () => ({ initWithPath(p) { this.path = p; } }) },
@@ -311,27 +311,35 @@ check("the script has no js-ctypes callback (AppKit cannot call a js-ctypes call
 // ---- one calendar tab: the extra copies of the start page are closed while a window starts ---------------------------------------
 {
   const close = (list) => api.calendarTabsToClose(list.map(([url, selected]) => ({ url, selected: !!selected })));
-  const start = "https://calendar.google.com/calendar/u/0/r";
-  const six = Array.from({ length: 6 }, (_, i) => [start, i === 5]);
-  check("6 identical start-page tabs, the last selected: 0..4 close, the selected one stays", JSON.stringify(close(six)) === "[0,1,2,3,4]", JSON.stringify(close(six)));
-  check("a restored week tab and a new start tab: one is closed", close([["https://calendar.google.com/calendar/u/0/r/week/2026/12/1", true], [start, false]]).length === 1);
-  check("two accounts (/u/0/r and /u/1/r): none closed", close([[start, true], ["https://calendar.google.com/calendar/u/1/r", false]]).length === 0);
-  const mixed = [[start, false], ["https://calendar.google.com/calendar/u/0/r/eventedit/abc", false], [start, true], ["https://meet.google.com/abc-defg-hij", false], ["https://docs.google.com/document/d/1/edit", false],
-    ["https://calendar.google.com/calendar/u/0/r/settings", false], [start, false]];
-  check("an event tab, Meet, Docs and settings next to 3 calendar copies: only the 2 copies are closed", JSON.stringify(close(mixed)) === "[0,6]", JSON.stringify(close(mixed)));
+  const c = "https://calendar.google.com/calendar/u/";
+  const start = c + "0/r", week = c + "0/r/week/2026/12/1", week8 = c + "0/r/week/2026/12/8", month = c + "0/r/month/2026/12/1";
+  const seven = Array.from({ length: 7 }, (_, i) => [start, i === 6]);
+  check("7 identical start-page tabs, the last selected: 0..5 close, the selected one stays", JSON.stringify(close(seven)) === "[0,1,2,3,4,5]", JSON.stringify(close(seven)));
+  check("a restored week tab and a new start tab (selected): the start tab is closed", JSON.stringify(close([[week, false], [start, true]])) === "[1]", JSON.stringify(close([[week, false], [start, true]])));
+  check("a Month tab, a week tab of another week and the start tab: only the start tab is closed", JSON.stringify(close([[month, false], [week8, true], [start, false]])) === "[2]", JSON.stringify(close([[month, false], [week8, true], [start, false]])));
+  check("two identical week tabs: one is closed (the selected stays)", JSON.stringify(close([[week, false], [week, true]])) === "[0]");
+  check("two different weeks are both kept (the person opened them)", close([[week, true], [week8, false]]).length === 0);
+  check("a trailing slash, a query and a hash do not make a page different", JSON.stringify(close([[week + "/", false], [week + "?foo=1#x", true]])) === "[0]");
+  check("two accounts, each with its start tab: none closed", close([[start, true], [c + "1/r", false]]).length === 0);
+  check("a start tab of account 1 is not closed because account 0 has a week tab", close([[week, true], [c + "1/r", false]]).length === 0);
+  const mixed = [[start, false], [c + "0/r/eventedit/abc", false], [start, true], ["https://meet.google.com/abc-defg-hij", false], ["https://docs.google.com/document/d/1/edit", false], [c + "0/r/settings", false], [start, false]];
+  check("an event tab, Meet, Docs and settings next to 3 start tabs: only 2 start tabs are closed", JSON.stringify(close(mixed)) === "[0,6]", JSON.stringify(close(mixed)));
   check("a single tab: nothing closed", close([[start, true]]).length === 0 && close([]).length === 0);
-  check("the selected tab is not a calendar view: the first calendar view stays", JSON.stringify(close([[start, false], [start, false], ["https://meet.google.com/x", true]])) === "[1]");
-  check("a path without /u/ is account 0 and the authuser parameter counts", close([["https://calendar.google.com/calendar/r", true], [start, false]]).length === 1 && close([["https://calendar.google.com/calendar/r?authuser=1", true], [start, false]]).length === 0);
+  check("the selected tab is not a calendar view: the first of the copies stays", JSON.stringify(close([[start, false], [start, false], ["https://meet.google.com/x", true]])) === "[1]");
+  check("a path without /u/ is account 0 and the authuser parameter counts", close([["https://calendar.google.com/calendar/r/week/2026/12/1", false], [start, true]]).length === 1 && close([["https://calendar.google.com/calendar/r?authuser=1", true], [start, false]]).length === 0);
+  const signIn = "https://accounts.google.com/ServiceLogin?service=cl&continue=https%3A%2F%2Fcalendar.google.com%2Fcalendar%2Fu%2F0%2Fr&followup=https%3A%2F%2Fcalendar.google.com%2Fcalendar%2Fu%2F0%2Fr";
+  check("Google's sign-in pages are never closed, not even identical ones (the sign-in page is never changed)", close([[signIn, false], [signIn + "#a", false], [signIn, true]]).length === 0);
+  check("a Google sign-in that does not lead to Calendar is left alone", close([["https://accounts.google.com/signin/v2", false], ["https://accounts.google.com/signin/v2", false]]).length === 0);
   check("never all tabs: every group keeps one", close([[start, false], [start, false]]).length === 1);
 
   const mkTab = (url, lazy) => ({ linkedBrowser: { currentURI: { spec: lazy ? "about:blank" : url } }, lazyUrl: url });
   const removed = [];
-  const tabs = [mkTab(start), mkTab(start, true), mkTab("https://calendar.google.com/calendar/u/0/r/week/2026/12/1", true), mkTab("https://meet.google.com/abc"), mkTab("https://calendar.google.com/calendar/u/0/r/settings", true)];
+  const tabs = [mkTab(start), mkTab(start, true), mkTab(week, true), mkTab("https://meet.google.com/abc"), mkTab(c + "0/r/settings", true)];
   fakeTabState = (t) => JSON.stringify({ index: 2, entries: [{ url: "https://example.com/old" }, { url: t.lazyUrl }] });
   const gb = { tabs, selectedTab: tabs[3], removeTab: (t, o) => removed.push([tabs.indexOf(t), o && o.animate]) };
   const win = { gBrowser: gb };
   api.oneCalendarTab(win);
-  check("oneCalendarTab (with a lazy tab read from the session data) closes the other calendar views, without animation, and nothing else", JSON.stringify(removed) === "[[1,false],[2,false]]", JSON.stringify(removed));
+  check("oneCalendarTab (a lazy tab read from the session data) closes the duplicate start tabs, without animation, and nothing else", JSON.stringify(removed) === "[[0,false],[1,false]]", JSON.stringify(removed));
   check("the window is marked with its start time", typeof win.calendarDeskStartedAt === "number");
   removed.length = 0; gb.tabs = [mkTab(start), mkTab(start)]; gb.selectedTab = gb.tabs[0]; win.calendarDeskStartedAt = Date.now() - 16000; api.oneCalendarTab(win);
   check("a pass after the start window (more than 15 s) removes nothing", removed.length === 0);
@@ -340,6 +348,31 @@ check("the script has no js-ctypes callback (AppKit cannot call a js-ctypes call
   check("a window opened later gets its own start-time pass", removed.length === 1);
   fakeTabState = () => { throw new Error("no session data"); };
   check("a tab with no readable address (no session data) is left alone and nothing fails", (() => { try { api.oneCalendarTab({ gBrowser: { tabs: [mkTab("x", true), mkTab("x", true)], removeTab() { throw new Error("no"); } } }); return true; } catch (_) { return false; } })());
-  check("the script closes tabs only at the start of a window (restore notification and each window's start-up)", registered.some((r) => r.topic === "sessionstore-windows-restored") && source.includes("[2000, 5000, 10000]"));
+
+  // the wiring: the observers that Firefox calls, fired on fake windows
+  const fireTopic = (topic, subject) => registered.filter((r) => r.topic === topic).forEach((r) => r.obs.observe(subject));
+  const fakeWin = (urls, selected) => { const t = urls.map((u) => mkTab(u)); const w = { gBrowser: { tabs: t, selectedTab: t[selected], removeTab: (x) => { w.gBrowser.tabs = w.gBrowser.tabs.filter((y) => y !== x); w.removed = (w.removed || 0) + 1; }, addTabsProgressListener: (l) => { (w.listeners ||= []).push(l); } } }; return w; };
+  const w1 = fakeWin([start, start, start], 2);
+  navWindows.push(w1); fireTopic("sessionstore-windows-restored");
+  check("when the session is restored, duplicate start tabs of an open window are closed (one stays)", w1.gBrowser.tabs.length === 1 && w1.removed === 2, String(w1.gBrowser.tabs.length));
+  const w2 = fakeWin([week, start], 1); const t0 = timers.length;
+  fireTopic("browser-delayed-startup-finished", w2);
+  check("when a window finishes starting, its extra start tab is closed at once", w2.gBrowser.tabs.length === 1 && w2.gBrowser.tabs[0].lazyUrl === week);
+  const mine = timers.slice(t0).filter((t) => t.once && [2000, 5000, 10000].includes(t.ms)).map((t) => t.ms).sort((x, y) => x - y);
+  check("and again 2, 5 and 10 s after the window's start (once each)", JSON.stringify(mine) === "[2000,5000,10000]", JSON.stringify(mine));
+  const nListeners = w2.listeners.length;
+  check("tabs progress listeners are added to the window (one of them is the tab pass)", nListeners >= 1);
+  fireTopic("sessionstore-windows-restored");   // the same window again: no second set of passes
+  navWindows.length = 0; navWindows.push(w2); const t1 = timers.length; fireTopic("sessionstore-windows-restored");
+  check("a window that already started gets no second set of timers or listeners", timers.slice(t1).filter((t) => t.ms === 2000).length === 0 && w2.listeners.length === nListeners);
+  // slow network: the start page arrives late, a location change runs a pass
+  w2.gBrowser.tabs.push(mkTab(start));
+  const t2 = timers.length; w2.listeners.forEach((l) => { try { l.onLocationChange(); } catch (_) {} });
+  timers.slice(t2).filter((t) => t.ms === 0).forEach((t) => t.f());
+  check("a late start page (a location change during the first 15 s) is closed too", w2.gBrowser.tabs.length === 1 && w2.removed === 2, String(w2.gBrowser.tabs.length));
+  w2.calendarDeskStartedAt = Date.now() - 16000; w2.gBrowser.tabs.push(mkTab(start));
+  w2.listeners.forEach((l) => { try { l.onLocationChange(); } catch (_) {} }); timers.slice(t2).filter((t) => t.ms === 0).forEach((t) => t.f());
+  check("after the first 15 s a location change closes nothing", w2.gBrowser.tabs.length === 2);
+  navWindows.length = 0;
 }
 process.exit(failed ? 1 : 0);

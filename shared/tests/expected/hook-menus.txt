@@ -73,17 +73,30 @@ ok       a pass with an empty array opens nothing
 ok       later passes never add a second item
 ok       when Firefox rebuilds the menu the item comes back once, with the same target array (only one array ever made)
 ok       a click is answered even when the menu cannot be found (the array is read before the menu)
-ok       6 identical start-page tabs, the last selected: 0..4 close, the selected one stays
-ok       a restored week tab and a new start tab: one is closed
-ok       two accounts (/u/0/r and /u/1/r): none closed
-ok       an event tab, Meet, Docs and settings next to 3 calendar copies: only the 2 copies are closed
+ok       7 identical start-page tabs, the last selected: 0..5 close, the selected one stays
+ok       a restored week tab and a new start tab (selected): the start tab is closed
+ok       a Month tab, a week tab of another week and the start tab: only the start tab is closed
+ok       two identical week tabs: one is closed (the selected stays)
+ok       two different weeks are both kept (the person opened them)
+ok       a trailing slash, a query and a hash do not make a page different
+ok       two accounts, each with its start tab: none closed
+ok       a start tab of account 1 is not closed because account 0 has a week tab
+ok       an event tab, Meet, Docs and settings next to 3 start tabs: only 2 start tabs are closed
 ok       a single tab: nothing closed
-ok       the selected tab is not a calendar view: the first calendar view stays
+ok       the selected tab is not a calendar view: the first of the copies stays
 ok       a path without /u/ is account 0 and the authuser parameter counts
+ok       Google's sign-in pages are never closed, not even identical ones (the sign-in page is never changed)
+ok       a Google sign-in that does not lead to Calendar is left alone
 ok       never all tabs: every group keeps one
-ok       oneCalendarTab (with a lazy tab read from the session data) closes the other calendar views, without animation, and nothing else
+ok       oneCalendarTab (a lazy tab read from the session data) closes the duplicate start tabs, without animation, and nothing else
 ok       the window is marked with its start time
 ok       a pass after the start window (more than 15 s) removes nothing
 ok       a window opened later gets its own start-time pass
 ok       a tab with no readable address (no session data) is left alone and nothing fails
-ok       the script closes tabs only at the start of a window (restore notification and each window's start-up)
+ok       when the session is restored, duplicate start tabs of an open window are closed (one stays)
+ok       when a window finishes starting, its extra start tab is closed at once
+ok       and again 2, 5 and 10 s after the window's start (once each)
+ok       tabs progress listeners are added to the window (one of them is the tab pass)
+ok       a window that already started gets no second set of timers or listeners
+ok       a late start page (a location change during the first 15 s) is closed too
+ok       after the first 15 s a location change closes nothing

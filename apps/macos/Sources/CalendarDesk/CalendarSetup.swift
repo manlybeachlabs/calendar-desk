@@ -297,7 +297,7 @@ final class CalendarSetup {
         step(4, "preparing the app once, with no window (a profile is only complete after its first start)")
         let cookies = profileDir.appendingPathComponent("cookies.sqlite").path
         if dryRun {
-            log("  $ MOZ_HEADLESS=1 CALENDAR_DESK_PREPARE=1 \(pwa) site launch --direct-launch \(siteID)   (only for a new profile and when the app is not running; stopped once the profile is written, its saved tabs removed)")
+            log("  $ on Calendar Desk's engine: open -n -g -j --env MOZ_HEADLESS=1 --env CALENDAR_DESK_PREPARE=1 --env MOZ_CRASHREPORTER_DISABLE=1 -a <engine> --args …; otherwise: MOZ_HEADLESS=1 CALENDAR_DESK_PREPARE=1 \(pwa) site launch --direct-launch \(siteID)   (only for a new profile and when the app is not running; stopped once the profile is written, its saved tabs removed)")
         } else if let pid = runningPID(siteID: siteID) {
             log("  already running (process \(pid): \(executablePath(pid: pid) ?? "?"))")
         } else if FileManager.default.fileExists(atPath: cookies) {
