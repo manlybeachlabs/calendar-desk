@@ -121,7 +121,7 @@ public sealed class ReportWindow
         }
         body.Append(Head(session.MessageLabel + (f.IsFeedback ? "" : " (optional)")));
         var note = Gtk.TextView.New(); note.SetName("report-note"); note.SetWrapMode(Gtk.WrapMode.WordChar); note.SetLeftMargin(8); note.SetRightMargin(8); note.SetTopMargin(6); note.SetBottomMargin(6);
-        var noteScroll = Gtk.ScrolledWindow.New(); noteScroll.SetChild(note); noteScroll.SetMinContentHeight(96); noteScroll.SetMaxContentHeight(140); noteScroll.AddCssClass("card"); body.Append(noteScroll);
+        var noteScroll = Gtk.ScrolledWindow.New(); noteScroll.SetChild(note); noteScroll.SetMinContentHeight(96); noteScroll.SetMaxContentHeight(140); noteScroll.AddCssClass("cd-field"); body.Append(noteScroll);
         body.Append(Head("Your email (optional)"));
         var email = Gtk.Entry.New(); email.SetName("report-email"); email.SetMaxLength(254); body.Append(email);
         body.Append(Dim(ReportSession.EmailNote));

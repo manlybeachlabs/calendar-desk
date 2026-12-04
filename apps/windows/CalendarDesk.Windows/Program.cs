@@ -174,11 +174,11 @@ public static class Program
         t.Start();
     }
 
-    /// <summary>Once the app is up (after Welcome if Welcome is showing) a small window asks once about the crash.</summary>
+    /// <summary>About a second after start, also on top of Welcome, a small window asks once about the crash.</summary>
     static void AfterCrash(string[] args)
     {
-        var t = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
-        t.Tick += (_, _) => { if (WelcomeWindow.IsOpen) return; t.Stop(); ReportWindow.ShowCrashPrompt(_model); };   // after Welcome, if it is showing
+        var t = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(CrashMarker.PromptDelayMs) };
+        t.Tick += (_, _) => { t.Stop(); ReportWindow.ShowCrashPrompt(_model); };
         t.Start();
     }
 

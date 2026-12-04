@@ -40,6 +40,7 @@ enum ReportTestModes {
         out.append("start after a clean quit: prompt: \(CrashMarker.start(in: dir) ? "yes" : "no"); marker \(marker())")
         out.append("start after a crash (no clean quit): prompt: \(CrashMarker.start(in: dir) ? "yes" : "no"); new marker \(marker())")
         out.append("start again after the crash was answered by a clean quit: prompt: \({ CrashMarker.cleanQuit(in: dir); return CrashMarker.start(in: dir) ? "yes" : "no" }())")
+        out.append("the question shows \(Int(ReportFlow.crashPromptDelay)) s after start, also over Welcome")
         try? FileManager.default.removeItem(at: dir)
         return out.joined(separator: "\n")
     }

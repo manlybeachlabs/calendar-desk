@@ -116,10 +116,9 @@ public sealed class CalendarDeskApp
         if (Environment.GetEnvironmentVariable("NEXTCAL_OPEN_REPORT") is { Length: > 0 } what) GLib.Functions.TimeoutAdd(0, 800, () => { OpenReportState(what); return false; });
     }
 
-    /// <summary>Once the app is up (after Welcome if it is showing) a small window asks once about the crash.</summary>
-    void AfterCrash() => GLib.Functions.TimeoutAdd(0, 1000, () =>
+    /// <summary>About a second after start, also on top of Welcome, a small window asks once about the crash.</summary>
+    void AfterCrash() => GLib.Functions.TimeoutAdd(0, (uint)CalendarDesk.Core.CrashMarker.PromptDelayMs, () =>
     {
-        if (_welcome != null && _welcome.Window.GetVisible()) return true;
         ReportWindow.ShowCrashPrompt(_app, () => ReportWindow.Show(_app, () => _settings.SetupDone, () => _events.Select(e => e.Title), "after-crash"));
         return false;
     });

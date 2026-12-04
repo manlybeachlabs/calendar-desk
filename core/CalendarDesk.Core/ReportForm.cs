@@ -96,12 +96,30 @@ public sealed class ReportForm
         if (i.AppLog != null) raw.Add(("app.log", "app-log", string.Concat(SplitLines(i.AppLog).TakeLast(AppLogLines))));
         foreach (var (name, kind, text) in raw)
         {
-            var (t, removed) = Scrubber.Scrub(text, i.Literals);
+            var (t, _) = Scrubber.Scrub(text, i.Literals);
             var (fit, omitted) = LimitFile(t);
+            var removed = PlaceholderCounts(fit);
             f.Files.Add(new ReportFile(name, kind, fit, removed, omitted) { Included = ticked != null ? ticked.Contains(name) : !(f.IsFeedback && kind != "diagnostic") });
         }
         if (reserve >= 0) f.FitBody(reserve);
         return f;
+    }
+
+    static readonly (string Cat, Regex Rx)[] CountPatterns =
+    {
+        ("emails", new(@"\[email\]", Opts)), ("names", new(@"\[(?:host|user|name|ip|mac)\]", Opts)),
+        ("names", new(@"(?:^|(?<=[\s""'=(:/]))~(?=[/\\\s""']|$)", Opts)), ("paths", new(@"\[(?:temp|disk)\]", Opts)),
+        ("links", new(@"\[meeting link\]", Opts)), ("links", new(@"\?\[removed\]", Opts)),
+        ("tokens", new(@"\[token\]", Opts)), ("tokens", new(@"\[private key\]", Opts)), ("titles", new(@"\[title\]", Opts)),
+    };
+    const RegexOptions Opts = RegexOptions.Multiline | RegexOptions.CultureInvariant;
+
+    /// <summary>The counts of a report (spec: Counts in a report): the placeholders in a file's final text.</summary>
+    public static Removed PlaceholderCounts(string text)
+    {
+        var r = new Removed();
+        foreach (var (cat, rx) in CountPatterns) r = r.Plus(cat, rx.Matches(text).Count);
+        return r;
     }
 
     public static string TranslatedText(string os, bool? t) => t switch { null => "unknown", false => "no", true => os switch { "macos" => "yes (Rosetta)", "windows" => "yes (x64 emulation on Arm)", _ => "yes" } };

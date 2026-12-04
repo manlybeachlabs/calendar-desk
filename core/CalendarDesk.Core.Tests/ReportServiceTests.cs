@@ -290,6 +290,9 @@ public class ReportServiceTests
 
     // ---- crash marker and setup log ----
     [Fact]
+    public void CrashPromptShowsAboutOneSecondAfterStart() => Assert.Equal(1000, CrashMarker.PromptDelayMs);
+
+    [Fact]
     public void CrashMarkerLifecycle()
     {
         var dir = Path.Combine(Path.GetTempPath(), "cdesk-marker-" + Guid.NewGuid().ToString("N"));

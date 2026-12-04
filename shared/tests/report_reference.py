@@ -205,6 +205,27 @@ def about_text(fx):
         f['version'], f['build'], f['system'], f['chip'], f['arch'], tr, free, a['setup_stage'], a['web_tool'], a['engine'])
 
 
+COUNT_PATTERNS = [
+    ('emails', r'\[email\]'),
+    ('names', r'\[(?:host|user|name|ip|mac)\]'),
+    ('names', r'(?:^|(?<=[\s"\'=(:/]))~(?=[/\\\s"\']|$)'),
+    ('paths', r'\[(?:temp|disk)\]'),
+    ('links', r'\[meeting link\]'),
+    ('links', r'\?\[removed\]'),
+    ('tokens', r'\[token\]'),
+    ('tokens', r'\[private key\]'),
+    ('titles', r'\[title\]'),
+]
+
+
+def count_placeholders(text):
+    """The counts shown and sent for a file: the placeholders in its final text (spec: Counts in a report)."""
+    out = dict.fromkeys(CATEGORIES, 0)
+    for cat, pat in COUNT_PATTERNS:
+        out[cat] += len(re.findall(pat, text, re.M))
+    return out
+
+
 def build_files(fx):
     """The file list as the form shows it: [{name, kind, text, removed, left_out, ticked}] (scrubbed, per-file limits applied)."""
     lit = fx.get('literals') or {}
@@ -218,8 +239,9 @@ def build_files(fx):
     ticked = fx.get('ticked')
     files = []
     for name, kind, text in raw:
-        t, removed = scrub(text, lit)
+        t, _ = scrub(text, lit)
         t, left = limit_file(t)
+        removed = count_placeholders(t)
         files.append({'name': name, 'kind': kind, 'text': t, 'removed': removed, 'left_out': left,
                       'ticked': (name in ticked) if ticked is not None else True})
     return files
@@ -479,6 +501,7 @@ def run_tests():
         out, removed = scrub(rd('input.txt'))
         check(out == rd('expected.txt'), 'case %s text' % d)
         check(removed == json.loads(rd('removed.json')), 'case %s counts %s' % (d, removed))
+        check(count_placeholders(out) == removed, 'case %s placeholder counts %s' % (d, count_placeholders(out)))
         again, r2 = scrub(out)
         check(again == out and not any(r2.values()), 'case %s rescrub removes nothing' % d)
 

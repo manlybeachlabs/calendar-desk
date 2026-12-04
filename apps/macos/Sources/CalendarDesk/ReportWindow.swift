@@ -213,11 +213,19 @@ final class ReportWindow: NSObject, NSWindowDelegate, NSTextViewDelegate {
         noteView.isVerticallyResizable = true; noteView.isHorizontallyResizable = false; noteView.autoresizingMask = [.width]; noteView.textContainer?.widthTracksTextView = true
         noteView.setAccessibilityLabel(feedback ? Strings.feedbackMessage : Strings.reportWhatHappened); noteView.setAccessibilityIdentifier("report-note")
         let noteScroll = NSScrollView(); noteScroll.documentView = noteView; noteScroll.hasVerticalScroller = true; noteScroll.borderType = .noBorder
-        noteScroll.drawsBackground = true; noteScroll.backgroundColor = NSColor.white.withAlphaComponent(0.16)
-        noteScroll.wantsLayer = true; noteScroll.layer?.cornerRadius = 8; noteScroll.layer?.masksToBounds = true
+        // The same translucent veil as the email field, light or dark: the scroll view and its clip view draw nothing (a drawn
+        // background came out black in light mode); a layer behind them holds the veil and its hairline.
+        noteScroll.drawsBackground = false; noteScroll.contentView.drawsBackground = false
         noteScroll.translatesAutoresizingMaskIntoConstraints = false
-        noteScroll.heightAnchor.constraint(equalToConstant: 84).isActive = true; noteScroll.widthAnchor.constraint(equalToConstant: width).isActive = true
-        views.append(noteScroll)
+        let noteBox = NSView(); noteBox.wantsLayer = true
+        noteBox.layer?.backgroundColor = NSColor.white.withAlphaComponent(0.16).cgColor
+        noteBox.layer?.cornerRadius = 6; noteBox.layer?.borderWidth = 1; noteBox.layer?.borderColor = NSColor.white.withAlphaComponent(0.28).cgColor
+        noteBox.translatesAutoresizingMaskIntoConstraints = false
+        noteBox.addSubview(noteScroll)
+        NSLayoutConstraint.activate([noteScroll.leadingAnchor.constraint(equalTo: noteBox.leadingAnchor, constant: 1), noteScroll.trailingAnchor.constraint(equalTo: noteBox.trailingAnchor, constant: -1),
+                                     noteScroll.topAnchor.constraint(equalTo: noteBox.topAnchor, constant: 1), noteScroll.bottomAnchor.constraint(equalTo: noteBox.bottomAnchor, constant: -1)])
+        noteBox.heightAnchor.constraint(equalToConstant: 84).isActive = true; noteBox.widthAnchor.constraint(equalToConstant: width).isActive = true
+        views.append(noteBox)
 
         views.append(heading(Strings.reportEmailLabel))
         emailField.bezelStyle = .roundedBezel; emailField.isEditable = true; emailField.font = .systemFont(ofSize: 13)
@@ -377,13 +385,11 @@ enum ReportFlow {
     static func feedbackForm() { ReportWindow.show(trigger: .feedback) }
 
     private static var crashPromptShown = false
-    /// After a crash: asks once. Waits while the Welcome window is showing.
-    static func crashPrompt(whenReady: Bool = true) {
+    /// Seconds after start (the Welcome window may be showing).
+    static let crashPromptDelay: Double = 1
+    /// After a crash: asks once, about a second after start, also on top of Welcome (spec section 5).
+    static func crashPrompt() {
         guard !crashPromptShown else { return }
-        if whenReady, ProblemReport.welcomeStage() != nil {
-            DispatchQueue.main.asyncAfter(deadline: .now() + 2) { crashPrompt() }
-            return
-        }
         crashPromptShown = true
         let a = NSAlert()
         a.messageText = Strings.crashPromptTitle
@@ -403,7 +409,7 @@ enum ReportFlow {
                 problem(.error)
             case "feedback": feedbackForm()
             case "feedback-chooser": feedback()
-            case "after-crash-prompt": crashPrompt(whenReady: false)
+            case "after-crash-prompt": crashPrompt()
             case _ where v.hasPrefix("view:"): ReportWindow.show(trigger: .menu, view: String(v.dropFirst(5)))
             default: problem(.menu)   // "menu" (and the old "1")
             }

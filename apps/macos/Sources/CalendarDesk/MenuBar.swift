@@ -168,7 +168,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         ProblemReport.knownTitles = { [weak self] in (self?.data.loadedRaw ?? []).map(\.title) + (self?.data.events ?? []).map(\.title) }   // meeting titles are hidden in a report
         // After a crash (docs/spec-report-form.md, section 5): the marker of the last run was still there. The GUI only: the test modes never get here.
         CrashMarker.foundAtStart = CrashMarker.start()
-        if CrashMarker.foundAtStart { DispatchQueue.main.asyncAfter(deadline: .now() + 3) { ReportFlow.crashPrompt() } }
+        if CrashMarker.foundAtStart { DispatchQueue.main.asyncAfter(deadline: .now() + ReportFlow.crashPromptDelay) { ReportFlow.crashPrompt() } }
         ReportFlow.openFromEnvironment()   // developer only (evidence pictures): NEXTCAL_OPEN_REPORT
         DistributedNotificationCenter.default().addObserver(forName: AppDelegate.showSettingsName, object: nil, queue: .main) { _ in SettingsWindow.show() }
         DistributedNotificationCenter.default().addObserver(forName: AppDelegate.checkForUpdatesName, object: nil, queue: .main) { _ in AppUpdater.shared.checkForUpdates() }

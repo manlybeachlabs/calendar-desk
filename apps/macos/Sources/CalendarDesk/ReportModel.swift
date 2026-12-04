@@ -103,6 +103,21 @@ enum ReportBuilder {
 
     // MARK: building the files
 
+    /// The counts of a report (spec: Counts in a report): the placeholders in a file's final text.
+    private static let countPatterns: [(String, NSRegularExpression)] = [
+        ("emails", #"\[email\]"#), ("names", #"\[(?:host|user|name|ip|mac)\]"#),
+        ("names", #"(?:^|(?<=[\s"'=(:/]))~(?=[/\\\s"']|$)"#), ("paths", #"\[(?:temp|disk)\]"#),
+        ("links", #"\[meeting link\]"#), ("links", #"\?\[removed\]"#),
+        ("tokens", #"\[token\]"#), ("tokens", #"\[private key\]"#), ("titles", #"\[title\]"#),
+    ].map { ($0.0, try! NSRegularExpression(pattern: $0.1, options: [.anchorsMatchLines])) }
+
+    static func placeholderCounts(_ text: String) -> Removed {
+        var r = Removed()
+        let ns = text as NSString
+        for (kind, rx) in countPatterns { r[kind] += rx.numberOfMatches(in: text, options: [], range: NSRange(location: 0, length: ns.length)) }
+        return r
+    }
+
     /// about.txt, setup.log and app.log (the last 200 lines), each scrubbed once and within its limit.
     static func makeFiles(about: String, setupLog: String?, appLog: String?, ticked: [String]?, literals: ScrubLiterals) -> [ReportFile] {
         var raw: [(String, String, String)] = [("about.txt", "diagnostic", about)]
@@ -111,7 +126,7 @@ enum ReportBuilder {
         return raw.map { name, kind, text in
             let s = Scrubber.scrub(text, literals)
             let l = limitFile(s.text)
-            return ReportFile(name: name, kind: kind, text: l.text, removed: s.removed, omittedLines: l.omitted, ticked: ticked.map { $0.contains(name) } ?? true)
+            return ReportFile(name: name, kind: kind, text: l.text, removed: placeholderCounts(l.text), omittedLines: l.omitted, ticked: ticked.map { $0.contains(name) } ?? true)
         }
     }
 

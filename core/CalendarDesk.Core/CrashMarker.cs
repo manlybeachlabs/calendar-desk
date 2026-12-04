@@ -4,6 +4,8 @@ namespace CalendarDesk.Core;
 public sealed class CrashMarker
 {
     public const string FileName = "running";
+    /// <summary>The question after an unexpected quit shows this long after start, also on top of Welcome (spec section 5).</summary>
+    public const int PromptDelayMs = 1000;
     readonly string _path;
     public CrashMarker(string folder) { _path = Path.Combine(folder, FileName); }
 
