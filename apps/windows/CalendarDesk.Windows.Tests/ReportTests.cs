@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Linq;
 using CalendarDesk.Core;
 using CalendarDesk.Windows;
 using Xunit;
