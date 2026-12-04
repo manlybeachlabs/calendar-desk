@@ -49,7 +49,12 @@ public class HotKeyRegistrationTests
     {
         using var a = new JoinShortcutHotKey();
         using var b = new JoinShortcutHotKey();
-        if (!a.Register(Combo) && a.LastError == 1459) return;   // ERROR_REQUIRES_INTERACTIVE_WINDOWSTATION: a session without a desktop (ssh, a service) cannot hold hot keys; the check then proves nothing
+        if (!a.Register(Combo) && a.LastError == 1459)
+        {
+            // CALDESK_REQUIRE_DESKTOP=1 (a run inside the signed-in desktop session) turns this skip into a failure, so that run really proves it
+            Assert.True(Environment.GetEnvironmentVariable("CALDESK_REQUIRE_DESKTOP") != "1", "no desktop session: the hot key could not be registered at all");
+            return;
+        }   // ERROR_REQUIRES_INTERACTIVE_WINDOWSTATION: a session without a desktop (ssh, a service) cannot hold hot keys; the check then proves nothing
         Assert.True(a.IsHeld, "win32 error " + a.LastError); Assert.True(a.IsHeld);
         Assert.False(b.Register(Combo)); Assert.False(b.IsHeld);
         Assert.Equal(1409, b.LastError);                // ERROR_HOTKEY_ALREADY_REGISTERED: reported Taken, not stolen

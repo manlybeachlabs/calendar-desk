@@ -206,8 +206,8 @@ public sealed class SettingsWindow : Window
                 var sc = ch is { } c ? new Shortcut(mods.HasFlag(ModifierKeys.Control), mods.HasFlag(ModifierKeys.Alt), mods.HasFlag(ModifierKeys.Shift), mods.HasFlag(ModifierKeys.Windows), c) : null;
                 var check = JoinShortcut.Validate(sc, "windows");
                 if (!check.Ok || sc == null) { Note(check.Message); return; }   // the old one stays; keep listening
+                current = s_lastCombo = sc.Store; off.IsChecked = false; Refresh(); save(current);   // saved first: the hold then comes back with the new keys, never the old ones
                 Stop(); Note(null);
-                current = s_lastCombo = sc.Store; off.IsChecked = false; Refresh(); save(current);
             };
         }, 12.5, null, null, 8, new Thickness(12, 5, 12, 6));
         System.Windows.Automation.AutomationProperties.SetAutomationId(change, "join-shortcut-change");
@@ -217,6 +217,7 @@ public sealed class SettingsWindow : Window
             current = off.IsChecked == true ? JoinShortcut.Off : lastCombo(); Refresh(); save(current);
         };
         Refresh();
+        Deactivated += (_, _) => { if (_recording) { Stop(); Note(null); } };   // left for another window while it waited for keys: stop waiting, the shortcut is held again
         var controls = new StackPanel { Orientation = Orientation.Horizontal };
         controls.Children.Add(capBox); controls.Children.Add(change); controls.Children.Add(off);
         var host = new StackPanel();
