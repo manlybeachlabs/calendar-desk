@@ -160,7 +160,7 @@ public sealed class SettingsWindow : Window
     }
 
     /// <summary>A letter or digit of a pressed key, else null.</summary>
-    internal static char? KeyChar(Key k)
+    public static char? KeyChar(Key k)
     {
         if (k >= Key.A && k <= Key.Z) return (char)('a' + (k - Key.A));
         if (k >= Key.D0 && k <= Key.D9) return (char)('0' + (k - Key.D0));

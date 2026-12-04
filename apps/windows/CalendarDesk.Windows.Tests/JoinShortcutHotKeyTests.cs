@@ -23,6 +23,20 @@ public class HotKeyMapTests
     [InlineData("ctrl+alt+j+k")] [InlineData("ctrl+alt+f5")] [InlineData("ctrl+alt+;")]
     public void ADamagedOrKeylessFormIsRefused(string stored) => Assert.False(HotKeyMap.TryMap(stored, out _, out _));
 
+    [Fact] public void TheWindowsDefaultIsWinAltJ()
+    {
+        Assert.True(HotKeyMap.TryMap("alt+meta+j", out var m, out var k));
+        Assert.Equal(HotKeyMap.ModWin | HotKeyMap.ModAlt, m); Assert.Equal((uint)'J', k);
+    }
+
+    [Theory]
+    [InlineData(System.Windows.Input.Key.A, 'a')] [InlineData(System.Windows.Input.Key.Z, 'z')]
+    [InlineData(System.Windows.Input.Key.D0, '0')] [InlineData(System.Windows.Input.Key.NumPad7, '7')]
+    public void RecordedKeysBecomeLettersAndDigits(System.Windows.Input.Key k, char c) => Assert.Equal(c, SettingsWindow.KeyChar(k));
+
+    [Theory] [InlineData(System.Windows.Input.Key.F5)] [InlineData(System.Windows.Input.Key.Space)] [InlineData(System.Windows.Input.Key.OemComma)]
+    public void OtherKeysAreNotRecorded(System.Windows.Input.Key k) => Assert.Null(SettingsWindow.KeyChar(k));
+
     [Fact] public void NoRepeatIsNotPartOfTheMapping() { HotKeyMap.TryMap("ctrl+alt+j", out var m, out _); Assert.Equal(0u, m & HotKeyMap.ModNoRepeat); }
 }
 
