@@ -1,0 +1,54 @@
+{
+ "facts": {
+  "version": "0.3.1",
+  "build": "301",
+  "os": "macos",
+  "os_version": "15.1.1 (24B91)",
+  "arch": "arm64",
+  "translated": false,
+  "free_gb": 123.4,
+  "system": "macOS 15.1.1 (24B91)",
+  "chip": "Apple M2"
+ },
+ "about": {
+  "setup_stage": "finished",
+  "web_tool": "firefoxpwa 2.12.5",
+  "engine": "Firefox 140.0.2"
+ },
+ "trigger": "feedback",
+ "issues": [],
+ "literals": {
+  "titles": [
+   "Team sync"
+  ],
+  "name": "Jane Example",
+  "computer": "Jane’s MacBook Pro",
+  "account": "jane"
+ },
+ "app_log": [
+  "2026-12-04 08:59:58 Calendar Desk 0.3.1 (301) started on Jane’s MacBook Pro",
+  "2026-12-04 08:59:58 home /Users/jane/Library/Application Support/CalendarDesk, temp /var/folders/x7/abc123def_456/T/calendar-desk",
+  "2026-12-04 08:59:59 account jane signed in as jane@example.com",
+  "2026-12-04 09:00:00 calendar refresh: 6 events from https://calendar.google.com/calendar/ical/jane%40example.com/private-0a1b2c/basic.ics?authuser=0",
+  "2026-12-04 09:00:01 next meeting [[title:Budget review]] at 10:00, join https://meet.google.com/abc-defg-hij?authuser=1",
+  "2026-12-04 09:00:01 reminder armed for Team sync with Jane Example",
+  "2026-12-04 09:00:02 host Janes-MacBook-Pro.local answered from 192.168.1.20",
+  "2026-12-04 09:00:03 Authorization: Bearer ya29.a0AfH6SMBx-very-secret-token",
+  "2026-12-04 09:00:03 refresh_token=1//0gAbCdEfGhIj and password=hunter2",
+  "2026-12-04 09:00:04 engine at /Volumes/Work Disk/engine/Firefox.app, profile /Users/jane/Library/Application Support/firefoxpwa/profiles/01HZY3K9",
+  "2026-12-04 09:00:05 menu built with 4 events"
+ ],
+ "setup_log": [
+  "2026-12-04 08:58:01 setup start (version 0.3.1)",
+  "2026-12-04 08:58:01 run step=profile command=\"/Users/jane/Applications/Calendar Desk.app/Contents/Helpers/firefoxpwa profile create --name Calendar Desk\"",
+  "2026-12-04 08:58:02 done step=profile exit=0 output: Profile created | id 01HZY3K9V8Q2W5T7R4N6M1B0CD",
+  "2026-12-04 08:58:03 run step=site command=\"/Users/jane/Applications/Calendar Desk.app/Contents/Helpers/firefoxpwa site install https://calendar.google.com/calendar/u/0/r\"",
+  "2026-12-04 08:58:05 done step=site exit=0 output: Site installed",
+  "2026-12-04 08:58:05 setup finished"
+ ],
+ "note": "I would love a week view in the menu. Thanks!",
+ "email": "jane@example.com",
+ "ticked": [
+  "about.txt"
+ ]
+}

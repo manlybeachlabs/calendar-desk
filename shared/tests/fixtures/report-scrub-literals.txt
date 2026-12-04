@@ -1,0 +1,10 @@
+#title: Team sync
+#title: Q4 planning
+#name: Jane Example
+#computer: Jane’s MacBook Pro
+#account: jane
+host Jane’s MacBook Pro, Jane's MacBook Pro and Jane’s-MacBook-Pro and Janes-MacBook-Pro
+JANE EXAMPLE joined TEAM SYNC with jane, janet, jane_x and jane.
+short: ab is not a literal, title Q4 planning is
+marked and held: [[title:Team sync]] stays a puzzle
+path /Users/jane/Documents and jane@example.com

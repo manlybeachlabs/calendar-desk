@@ -1,0 +1,50 @@
+{
+ "app": "calendar-desk",
+ "version": "0.3.1",
+ "build": "301",
+ "os": "macos",
+ "os_version": "15.1.1 (24B91)",
+ "arch": "arm64",
+ "translated": false,
+ "free_gb": 123.4,
+ "trigger": "menu",
+ "stage": "running",
+ "step": "none",
+ "issues": [],
+ "user": {
+  "message": ""
+ },
+ "files": [
+  {
+   "name": "about.txt",
+   "kind": "diagnostic",
+   "text": "App: Calendar Desk 0.3.1 (build 301)\nSystem: macOS 15.1.1 (24B91)\nChip: Apple M2 (arm64)\nRuns translated: no\nFree disk space: 123.4 GB\nSetup stage: finished\nWeb app tool: firefoxpwa 2.12.5\nBrowser engine: Firefox 140.0.2\n",
+   "removed": {
+    "emails": 0,
+    "names": 0,
+    "paths": 0,
+    "links": 0,
+    "tokens": 0,
+    "titles": 0
+   }
+  },
+  {
+   "name": "app.log",
+   "kind": "app-log",
+   "text": "2026-12-04 08:59:58 Calendar Desk 0.3.1 (301) started on [host]\n2026-12-04 08:59:58 home ~/Library/Application Support/CalendarDesk, temp /var/folders/[temp]/T/calendar-desk\n2026-12-04 08:59:59 account [user] signed in as [user]@example.com\n2026-12-04 09:00:00 calendar refresh: 6 events from [meeting link]]%40example.com/private-0a1b2c/basic.ics?authuser=0\n2026-12-04 09:00:01 next meeting [title] at 10:00, join [meeting link]\n2026-12-04 09:00:01 reminder armed for [title] with [name]\n2026-12-04 09:00:02 host [host].local answered from [ip]\n2026-12-04 09:00:03 Authorization: Bearer [token]\n2026-12-04 09:00:03 refresh_token=[token] and password=[token]\n2026-12-04 09:00:04 engine at /Volumes/[disk]/engine/Firefox.app, profile ~/Library/Application Support/firefoxpwa/profiles/01HZY3K9\n2026-12-04 09:00:05 menu built with 4 events\n",
+   "removed": {
+    "emails": 0,
+    "names": 11,
+    "paths": 2,
+    "links": 2,
+    "tokens": 3,
+    "titles": 2
+   }
+  }
+ ],
+ "scrubber_version": "2",
+ "pow": {
+  "challenge": "v1.16.1764838800000.00000000000000000000000000000000.0000000000000000000000000000000000000000000000000000000000000000",
+  "nonce": "121421"
+ }
+}
