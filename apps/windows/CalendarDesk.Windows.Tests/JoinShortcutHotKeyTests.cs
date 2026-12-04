@@ -43,13 +43,13 @@ public class HotKeyMapTests
 /// <summary>A real RegisterHotKey on hidden message windows. Uses a combination no one binds, so a running copy of the app cannot interfere.</summary>
 public class HotKeyRegistrationTests
 {
-    const string Combo = "ctrl+alt+shift+meta+7";
+    const string Combo = "ctrl+alt+shift+7";
 
     [Fact] public void SecondWindowIsRefusedAsTakenAndReleaseFreesIt()
     {
         using var a = new JoinShortcutHotKey();
         using var b = new JoinShortcutHotKey();
-        Assert.True(a.Register(Combo)); Assert.True(a.IsHeld);
+        Assert.True(a.Register(Combo), "win32 error " + a.LastError); Assert.True(a.IsHeld);
         Assert.False(b.Register(Combo)); Assert.False(b.IsHeld);
         Assert.Equal(1409, b.LastError);                // ERROR_HOTKEY_ALREADY_REGISTERED: reported Taken, not stolen
         Assert.True(a.IsHeld);                          // the first holder is untouched
