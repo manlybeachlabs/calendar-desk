@@ -20,15 +20,15 @@ The full Google Calendar as a real desktop app for **Mac, Windows and Linux**: i
 </div>
 
 <p align="center">
-  <a href="https://github.com/manlybeachlabs/calendar-desk/releases/download/v0.3.0/CalendarDesk-0.3.0.dmg"><img src="https://img.shields.io/badge/Download_for_Mac-free-6450D5?style=for-the-badge&logo=apple&logoColor=white" alt="Download Calendar Desk for Mac (free)" height="44"></a>
-  <a href="https://github.com/manlybeachlabs/calendar-desk/releases/download/v0.3.0/CalendarDesk-0.3.0-windows-x64.msi"><img src="https://img.shields.io/badge/Download_for_Windows-free-6450D5?style=for-the-badge&logo=windows&logoColor=white" alt="Download Calendar Desk for Windows (free)" height="44"></a>
+  <a href="https://github.com/manlybeachlabs/calendar-desk/releases/download/v0.3.1/CalendarDesk-0.3.1.dmg"><img src="https://img.shields.io/badge/Download_for_Mac-free-6450D5?style=for-the-badge&logo=apple&logoColor=white" alt="Download Calendar Desk for Mac (free)" height="44"></a>
+  <a href="https://github.com/manlybeachlabs/calendar-desk/releases/download/v0.3.1/CalendarDesk-0.3.1-windows-x64.msi"><img src="https://img.shields.io/badge/Download_for_Windows-free-6450D5?style=for-the-badge&logo=windows&logoColor=white" alt="Download Calendar Desk for Windows (free)" height="44"></a>
   <a href="#download"><img src="https://img.shields.io/badge/Download_for_Linux-free-6450D5?style=for-the-badge&logo=linux&logoColor=white" alt="Download Calendar Desk for Linux (free)" height="44"></a>
   <br>
-  <sub>macOS 13+, Apple silicon and Intel · Windows 10 and 11, x64 · Ubuntu 24.04+ and Fedora 40+, x86_64 · <a href="https://github.com/manlybeachlabs/calendar-desk/releases/tag/v0.3.0">Release notes and checksums</a></sub>
+  <sub>macOS 13+, Apple silicon and Intel · Windows 10 and 11 x64, Windows 11 ARM64 · Ubuntu 24.04+, Fedora 40+ and other Linux, x86_64 and aarch64 · <a href="https://github.com/manlybeachlabs/calendar-desk/releases/tag/v0.3.1">Release notes and checksums</a></sub>
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/version-0.3.0-6450D5" alt="Version 0.3.0">
+  <img src="https://img.shields.io/badge/version-0.3.1-6450D5" alt="Version 0.3.1">
   <img src="https://img.shields.io/badge/macOS-13%2B-blue" alt="macOS 13 or later">
   <img src="https://img.shields.io/badge/Windows-10%20%7C%2011-blue" alt="Windows 10 or 11">
   <img src="https://img.shields.io/badge/Linux-Ubuntu%20%7C%20Fedora-blue" alt="Linux: Ubuntu or Fedora">
@@ -92,15 +92,15 @@ Pick your system, then your processor. Not sure which processor? Windows: **Sett
 
 | Your computer | Processor | Download | Then |
 |---|---|---|---|
-| **Mac**, macOS 13 (Ventura) or later | Apple silicon or Intel | [CalendarDesk-0.3.0.dmg](https://github.com/manlybeachlabs/calendar-desk/releases/download/v0.3.0/CalendarDesk-0.3.0.dmg) | Drag it onto Applications and open it. [Mac guide](docs/install-macos.md) |
-| **Windows** 10 or 11 | x64 (Intel, AMD) | [CalendarDesk-0.3.0-windows-x64.msi](https://github.com/manlybeachlabs/calendar-desk/releases/download/v0.3.0/CalendarDesk-0.3.0-windows-x64.msi) | Double-click it. [Windows guide](docs/install-windows.md) |
-| **Windows** 11 | ARM64 (Snapdragon) | `CalendarDesk-<version>-windows-arm64.msi` (coming in 0.3.1) | Double-click it. [Windows guide](docs/install-windows.md#which-file) |
-| **Ubuntu** 24.04+, **Debian** 13, **Linux Mint** 22 | x86_64 (Intel, AMD) | [CalendarDesk-0.3.0-linux-x86_64.deb](https://github.com/manlybeachlabs/calendar-desk/releases/download/v0.3.0/CalendarDesk-0.3.0-linux-x86_64.deb) | `sudo apt install ./CalendarDesk-0.3.0-linux-x86_64.deb`. [Linux guide](docs/install-linux.md) |
-| **Ubuntu** 24.04+, **Debian** 13 | aarch64 (ARM) | `CalendarDesk-<version>-linux-aarch64.deb` (coming in 0.3.1) | `sudo apt install ./<file>`. [Linux guide](docs/install-linux.md#which-file) |
-| **Fedora** 41, 42, **openSUSE** Tumbleweed | x86_64 (Intel, AMD) | [CalendarDesk-0.3.0-linux-x86_64.rpm](https://github.com/manlybeachlabs/calendar-desk/releases/download/v0.3.0/CalendarDesk-0.3.0-linux-x86_64.rpm) (openSUSE: coming in 0.3.1) | `sudo dnf install ./CalendarDesk-0.3.0-linux-x86_64.rpm`. [Linux guide](docs/install-linux.md) |
-| **Fedora** 41, 42, **openSUSE** Tumbleweed | aarch64 (ARM) | `CalendarDesk-<version>-linux-aarch64.rpm` (coming in 0.3.1) | `sudo dnf install ./<file>`. [Linux guide](docs/install-linux.md#which-file) |
-| **Other Linux** (Arch, Manjaro, others with GTK 4) | x86_64 (Intel, AMD) | `CalendarDesk-<version>-linux-x86_64.tar.gz` (coming in 0.3.1) | Unpack it, run `./install.sh`. [Linux guide](docs/install-linux.md#other-linux-systems-the-targz) |
-| **Other Linux** (Arch, Manjaro, others with GTK 4) | aarch64 (ARM) | `CalendarDesk-<version>-linux-aarch64.tar.gz` (coming in 0.3.1) | Unpack it, run `./install.sh`. [Linux guide](docs/install-linux.md#other-linux-systems-the-targz) |
+| **Mac**, macOS 13 (Ventura) or later | Apple silicon or Intel | [CalendarDesk-0.3.1.dmg](https://github.com/manlybeachlabs/calendar-desk/releases/download/v0.3.1/CalendarDesk-0.3.1.dmg) | Drag it onto Applications and open it. [Mac guide](docs/install-macos.md) |
+| **Windows** 10 or 11 | x64 (Intel, AMD) | [CalendarDesk-0.3.1-windows-x64.msi](https://github.com/manlybeachlabs/calendar-desk/releases/download/v0.3.1/CalendarDesk-0.3.1-windows-x64.msi) | Double-click it. [Windows guide](docs/install-windows.md) |
+| **Windows** 11 | ARM64 (Snapdragon) | [CalendarDesk-0.3.1-windows-arm64.msi](https://github.com/manlybeachlabs/calendar-desk/releases/download/v0.3.1/CalendarDesk-0.3.1-windows-arm64.msi) | Double-click it. [Windows guide](docs/install-windows.md#which-file) |
+| **Ubuntu** 24.04+, **Debian** 13, **Linux Mint** 22 | x86_64 (Intel, AMD) | [CalendarDesk-0.3.1-linux-x86_64.deb](https://github.com/manlybeachlabs/calendar-desk/releases/download/v0.3.1/CalendarDesk-0.3.1-linux-x86_64.deb) | `sudo apt install ./CalendarDesk-0.3.1-linux-x86_64.deb`. [Linux guide](docs/install-linux.md) |
+| **Ubuntu** 24.04+, **Debian** 13 | aarch64 (ARM) | [CalendarDesk-0.3.1-linux-aarch64.deb](https://github.com/manlybeachlabs/calendar-desk/releases/download/v0.3.1/CalendarDesk-0.3.1-linux-aarch64.deb) | `sudo apt install ./<file>`. [Linux guide](docs/install-linux.md#which-file) |
+| **Fedora** 41, 42, **openSUSE** Tumbleweed | x86_64 (Intel, AMD) | [CalendarDesk-0.3.1-linux-x86_64.rpm](https://github.com/manlybeachlabs/calendar-desk/releases/download/v0.3.1/CalendarDesk-0.3.1-linux-x86_64.rpm) | `sudo dnf install ./CalendarDesk-0.3.1-linux-x86_64.rpm`. [Linux guide](docs/install-linux.md) |
+| **Fedora** 41, 42, **openSUSE** Tumbleweed | aarch64 (ARM) | [CalendarDesk-0.3.1-linux-aarch64.rpm](https://github.com/manlybeachlabs/calendar-desk/releases/download/v0.3.1/CalendarDesk-0.3.1-linux-aarch64.rpm) | `sudo dnf install ./<file>`. [Linux guide](docs/install-linux.md#which-file) |
+| **Other Linux** (Arch, Manjaro, others with GTK 4) | x86_64 (Intel, AMD) | [CalendarDesk-0.3.1-linux-x86_64.tar.gz](https://github.com/manlybeachlabs/calendar-desk/releases/download/v0.3.1/CalendarDesk-0.3.1-linux-x86_64.tar.gz) | Unpack it, run `./install.sh`. [Linux guide](docs/install-linux.md#other-linux-systems-the-targz) |
+| **Other Linux** (Arch, Manjaro, others with GTK 4) | aarch64 (ARM) | [CalendarDesk-0.3.1-linux-aarch64.tar.gz](https://github.com/manlybeachlabs/calendar-desk/releases/download/v0.3.1/CalendarDesk-0.3.1-linux-aarch64.tar.gz) | Unpack it, run `./install.sh`. [Linux guide](docs/install-linux.md#other-linux-systems-the-targz) |
 
 Install takes about a minute: a welcome window downloads what live mode needs, Mozilla's Firefox engine, and helps you sign in to Google.
 
@@ -108,7 +108,7 @@ Install takes about a minute: a welcome window downloads what live mode needs, M
 - **Windows (beta):** the installer is not signed yet, so Windows SmartScreen warns you the first time: click **More info**, then **Run anyway** ([why and how](docs/install-windows.md#first-time-you-open-it-the-smartscreen-warning)). Usually no administrator account needed.
 - **Linux (beta):** GNOME needs the AppIndicator extension to show the tray icon ([how](docs/install-linux.md#the-tray)).
 
-Checksums for every file: `SHA256SUMS` on the [release page](https://github.com/manlybeachlabs/calendar-desk/releases/tag/v0.3.0).
+Checksums for every file: `SHA256SUMS` on the [release page](https://github.com/manlybeachlabs/calendar-desk/releases/tag/v0.3.1).
 
 ## What's next
 

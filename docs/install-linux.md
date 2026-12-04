@@ -12,12 +12,12 @@ First, your processor: run `uname -m` in a terminal. `x86_64` means a usual Inte
 
 | System | Versions | x86_64 (Intel, AMD) | aarch64 (ARM) | Install with | Known gaps |
 | --- | --- | --- | --- | --- | --- |
-| Ubuntu | 24.04 LTS and later | [CalendarDesk-0.3.0-linux-x86_64.deb](https://github.com/manlybeachlabs/calendar-desk/releases/download/v0.3.0/CalendarDesk-0.3.0-linux-x86_64.deb) | `CalendarDesk-<version>-linux-aarch64.deb` (coming in 0.3.1) | `sudo apt install ./<file>.deb` | |
+| Ubuntu | 24.04 LTS and later | [CalendarDesk-0.3.1-linux-x86_64.deb](https://github.com/manlybeachlabs/calendar-desk/releases/download/v0.3.1/CalendarDesk-0.3.1-linux-x86_64.deb) | [CalendarDesk-0.3.1-linux-aarch64.deb](https://github.com/manlybeachlabs/calendar-desk/releases/download/v0.3.1/CalendarDesk-0.3.1-linux-aarch64.deb) | `sudo apt install ./<file>.deb` | |
 | Debian | 13 (trixie) and later | the same .deb | the same aarch64 .deb | `sudo apt install ./<file>.deb` | GNOME needs the AppIndicator extension for the tray ([how](#the-tray)) |
 | Linux Mint | 22 (22, 22.1, 22.2) | the same .deb | no ARM version of Mint exists | `sudo apt install ./<file>.deb` | |
-| Fedora | 41, 42 and later | [CalendarDesk-0.3.0-linux-x86_64.rpm](https://github.com/manlybeachlabs/calendar-desk/releases/download/v0.3.0/CalendarDesk-0.3.0-linux-x86_64.rpm) | `CalendarDesk-<version>-linux-aarch64.rpm` (coming in 0.3.1) | `sudo dnf install ./<file>.rpm` | GNOME needs the AppIndicator extension for the tray ([how](#the-tray)) |
-| openSUSE | Tumbleweed | `CalendarDesk-<version>-linux-x86_64.rpm` (coming in 0.3.1; the 0.3.0 .rpm is for Fedora only) | the same aarch64 .rpm | `sudo zypper install --allow-unsigned-rpm ./<file>.rpm` | The welcome window cannot install Firefox PWA for you yet: install it first ([how](#opensuse-arch-and-others-firefox-pwa-first)) |
-| Arch, Manjaro, EndeavourOS | current | `CalendarDesk-<version>-linux-x86_64.tar.gz` (coming in 0.3.1) | `CalendarDesk-<version>-linux-aarch64.tar.gz` (coming in 0.3.1; Arch Linux ARM not tried) | [the .tar.gz steps](#other-linux-systems-the-targz) | Firefox PWA first: `sudo pacman -S firefoxpwa` |
+| Fedora | 41, 42 and later | [CalendarDesk-0.3.1-linux-x86_64.rpm](https://github.com/manlybeachlabs/calendar-desk/releases/download/v0.3.1/CalendarDesk-0.3.1-linux-x86_64.rpm) | [CalendarDesk-0.3.1-linux-aarch64.rpm](https://github.com/manlybeachlabs/calendar-desk/releases/download/v0.3.1/CalendarDesk-0.3.1-linux-aarch64.rpm) | `sudo dnf install ./<file>.rpm` | GNOME needs the AppIndicator extension for the tray ([how](#the-tray)) |
+| openSUSE | Tumbleweed | [CalendarDesk-0.3.1-linux-x86_64.rpm](https://github.com/manlybeachlabs/calendar-desk/releases/download/v0.3.1/CalendarDesk-0.3.1-linux-x86_64.rpm) (the same file as Fedora; the 0.3.0 .rpm was for Fedora only) | the same aarch64 .rpm | `sudo zypper install --allow-unsigned-rpm ./<file>.rpm` | The welcome window cannot install Firefox PWA for you yet: install it first ([how](#opensuse-arch-and-others-firefox-pwa-first)) |
+| Arch, Manjaro, EndeavourOS | current | [CalendarDesk-0.3.1-linux-x86_64.tar.gz](https://github.com/manlybeachlabs/calendar-desk/releases/download/v0.3.1/CalendarDesk-0.3.1-linux-x86_64.tar.gz) | [CalendarDesk-0.3.1-linux-aarch64.tar.gz](https://github.com/manlybeachlabs/calendar-desk/releases/download/v0.3.1/CalendarDesk-0.3.1-linux-aarch64.tar.gz) (Arch Linux ARM not tried) | [the .tar.gz steps](#other-linux-systems-the-targz) | Firefox PWA first: `sudo pacman -S firefoxpwa` |
 | Other systems with glibc (Gentoo, Void, Solus…) | with GTK 4.10+ and libadwaita 1.4+ | the x86_64 .tar.gz | the aarch64 .tar.gz | [the .tar.gz steps](#other-linux-systems-the-targz) | Firefox PWA first |
 
 **Not supported:** Ubuntu 22.04 and Debian 12 (their GTK 4 and libadwaita are too old, so the package does not install), Linux Mint 21, systems without glibc (Alpine), and 32-bit systems.
@@ -31,13 +31,13 @@ The desktop can be GNOME, KDE Plasma or Cinnamon (XFCE works too, with its statu
 **Ubuntu, Linux Mint, Debian**
 
 ```sh
-sudo apt install ./CalendarDesk-0.3.0-linux-x86_64.deb
+sudo apt install ./CalendarDesk-0.3.1-linux-x86_64.deb
 ```
 
 **Fedora**
 
 ```sh
-sudo dnf install ./CalendarDesk-0.3.0-linux-x86_64.rpm
+sudo dnf install ./CalendarDesk-0.3.1-linux-x86_64.rpm
 ```
 
 **openSUSE Tumbleweed** (the .rpm is not signed, so zypper needs to be told it is fine):
