@@ -11,6 +11,8 @@ public class GoldenTests
 
     static void Golden(string name, string actual)
     {
+        // JOINKEY_WRITE_GOLDEN=1 writes a golden file that does not exist yet (to be read by hand before it is committed)
+        if (!File.Exists(MacTests.Expected(name)) && Environment.GetEnvironmentVariable("JOINKEY_WRITE_GOLDEN") == "1") File.WriteAllText(MacTests.Expected(name), Norm(actual));
         var expected = Norm(File.ReadAllText(MacTests.Expected(name)));
         actual = Norm(actual);
         if (expected == actual) return;
@@ -376,6 +378,16 @@ public class GoldenTests
         "== the other way: Dismiss of one row in the early notice ends only that meeting; the card at 10:00 holds the other one\n", Rem(ALL, "settings cover=on; 09:58:00; notice dismiss 1@09:58:30; 09:59:30; 10:00:00; full dismiss@10:00:05; 10:00:06"),
         "== five at 14:00: the card shows three and +2; Dismiss All ends all five, none waits in the notice\n", Rem("reminders-many.ics", "settings cover=on; 14:00:00; full dismiss@14:00:05; 14:00:06"),
         "== five at 14:00 and F at 14:01: +2 counts only the 14:00 meetings; Dismiss All of the 14:00 alert leaves F's own reminder\n", Rem("reminders-many-next.ics", "settings cover=on; 14:00:00; full snooze@14:00:05; 14:01:00; 14:01:05; key esc@1.0; 14:01:06; key esc@1.0; 14:01:10"));
+    const string K = "settings shortcut=alt+meta+j; ";
+    [Fact] public void Rem61JoinShortcut() => RemGolden("rem-61-join-shortcut",
+        "== 1. one meeting: free at 09:57, held while the notice shows, the shortcut joins, free again\n", Rem(SOLO, K + "09:57:00; 09:58:00; shortcut@09:58:30; 09:58:31"),
+        "== 2. no reminder: the shortcut is not held, the keys go to the app in front\n", Rem(SOLO, K + "09:00:00; shortcut"),
+        "== 3. two at 10:00 on the card: the shortcut joins the first row and ends both meetings everywhere; Coffee at 10:30 still reminds\n", Rem(ALL, K + "settings cover=on; 09:58:00; 10:00:00; shortcut@10:00:05; 10:00:06; relaunch@10:01:00; 10:01:30; 10:28:00"),
+        "== 4. two at 10:00 in the early notice (cover off): the shortcut joins the first, both 10:00 meetings end, the signal ends\n", Rem(ALL, K + "settings cover=off; 09:58:00; shortcut@09:58:30; 09:58:31; 10:00:00"),
+        "== 5. signal only (lead off, cover off): held while the glow shows, joins, free\n", Rem(SOLO, K + "settings lead=off cover=off; 09:59:00; shortcut@09:59:10; 09:59:11"),
+        "== 6. off: the notice shows, the shortcut is not held\n", Rem(SOLO, "settings shortcut=off; 09:58:00; shortcut@09:58:30"),
+        "== 7. taken by another app: the quiet line, not stolen, not held; after the reminder ends a new one holds it again\n", Rem(ALL, K + "shortcut-taken; 09:58:00; shortcut@09:58:30; notice dismiss-all@09:58:40; 09:58:50; 10:28:00; shortcut@10:28:10"),
+        "== 8. five at 14:00: the card shows A, B, C and +2; the shortcut joins A and all five end\n", Rem("reminders-many.ics", K + "settings cover=on; 14:00:00; shortcut@14:00:05; 14:00:06"));
     [Fact] public void Rem60bOneAlertAccounts()
     {
         static string Run(string steps) { using var s = new Scenario(fakeFiles: $"{A};{B}"); return string.Join("\n", PlanRunner.Run(s, steps)) + "\n"; }

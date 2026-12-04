@@ -1,0 +1,345 @@
+== 1. one meeting: free at 09:57, held while the notice shows, the shortcut joins, free again
+plan: 1 events, settings lead=2 animate=on cover=on mic=on sound=No sound
+09:00:00 settings shortcut=alt+meta+j
+    settings saved and read back: lead=2 animate=on cover=on mic=on sound=No sound
+    notice: -
+    bar: none (usual title)   full: -
+    shortcut: free
+    sound: -   next: 09:57:00 read
+09:57:00
+    notice: -
+    bar: none (usual title)   full: -
+    shortcut: free
+    sound: -   next: 09:58:00 lead
+09:58:00
+    notice: Design review (10:00 – 10:30) "in 2 min" [Join Google Meet]   [Dismiss]
+    bar: none (usual title)   full: -
+    shortcut: held alt+meta+j
+    sound: -   next: 09:59:00 countdown
+    why: notice shown: Design review (lead mark)
+09:58:30
+    notice: Design review (10:00 – 10:30) "in 2 min" [Join Google Meet]   [Dismiss]
+    bar: none (usual title)   full: -
+    shortcut: held alt+meta+j
+    sound: -   next: 09:59:00 countdown
+09:58:30 shortcut@09:58:30
+    opens: calendar-app https://meet.google.com/abc-defg-hij
+    notice: -
+    bar: none (usual title)   full: -
+    shortcut: free
+    sound: -   next: -
+    why: notice row closed: Design review (acted on)
+09:58:31
+    notice: -
+    bar: none (usual title)   full: -
+    shortcut: free
+    sound: -   next: -
+== 2. no reminder: the shortcut is not held, the keys go to the app in front
+plan: 1 events, settings lead=2 animate=on cover=on mic=on sound=No sound
+09:00:00 settings shortcut=alt+meta+j
+    settings saved and read back: lead=2 animate=on cover=on mic=on sound=No sound
+    notice: -
+    bar: none (usual title)   full: -
+    shortcut: free
+    sound: -   next: 09:57:00 read
+09:00:00
+    notice: -
+    bar: none (usual title)   full: -
+    shortcut: free
+    sound: -   next: 09:57:00 read
+09:00:00 shortcut
+    shortcut pressed: not held, the keys go to the app in front
+    notice: -
+    bar: none (usual title)   full: -
+    shortcut: free
+    sound: -   next: 09:57:00 read
+== 3. two at 10:00 on the card: the shortcut joins the first row and ends both meetings everywhere; Coffee at 10:30 still reminds
+plan: 7 events, settings lead=2 animate=on cover=on mic=on sound=No sound
+09:00:00 settings shortcut=alt+meta+j
+    settings saved and read back: lead=2 animate=on cover=on mic=on sound=No sound
+    notice: -
+    bar: none (usual title)   full: -
+    shortcut: free
+    sound: -   next: 09:57:00 read
+09:00:00 settings cover=on
+    settings saved and read back: lead=2 animate=on cover=on mic=on sound=No sound
+    notice: -
+    bar: none (usual title)   full: -
+    shortcut: free
+    sound: -   next: 09:57:00 read
+09:58:00
+    notice: Design review (10:00 – 10:30) "in 2 min" [Join Google Meet] | Weekly sync with Acme (10:00 – 11:00) "in 2 min" [Join Zoom]   [Dismiss All]
+    bar: none (usual title)   full: -
+    shortcut: held alt+meta+j
+    sound: -   next: 09:59:00 countdown
+    why: notice shown: Design review (lead mark)
+    why: notice shown: Weekly sync with Acme (lead mark)
+10:00:00
+    notice: -
+    bar: nowBreathing "Design review +1 · now"   full: 2 MEETINGS STARTING NOW: return=Join Google Meet Design review, 2=Join Zoom Weekly sync with Acme; esc=Dismiss All, s=Snooze 1 minute
+    shortcut: held alt+meta+j
+    sound: -   next: 10:01:00 started 1 min
+    why: full shown: Design review (minute 0)
+    why: full shown: Weekly sync with Acme (minute 0)
+    why: red shown: Design review (minute 0)
+    why: red shown: Weekly sync with Acme (minute 0)
+    why: notice row closed: Design review (full screen shows)
+    why: notice row closed: Weekly sync with Acme (full screen shows)
+10:00:05
+    notice: -
+    bar: nowBreathing "Design review +1 · now"   full: 2 MEETINGS STARTING NOW: return=Join Google Meet Design review, 2=Join Zoom Weekly sync with Acme; esc=Dismiss All, s=Snooze 1 minute
+    shortcut: held alt+meta+j
+    sound: -   next: 10:01:00 started 1 min
+10:00:05 shortcut@10:00:05
+    opens: calendar-app https://meet.google.com/abc-defg-hij
+    notice: -
+    bar: none (usual title)   full: -
+    shortcut: free
+    sound: -   next: 10:27:00 read
+    why: full screen closed: Design review (acted on)
+    why: full screen closed: Weekly sync with Acme (acted on)
+10:00:06
+    notice: -
+    bar: none (usual title)   full: -
+    shortcut: free
+    sound: -   next: 10:27:00 read
+10:01:00
+    notice: -
+    bar: none (usual title)   full: -
+    shortcut: free
+    sound: -   next: 10:27:00 read
+10:01:00 relaunch@10:01:00
+    relaunched: settings lead=2 animate=on cover=on mic=on sound=No sound, acted on 2
+    notice: -
+    bar: none (usual title)   full: -
+    shortcut: free
+    sound: -   next: 10:27:00 read
+10:01:30
+    notice: -
+    bar: none (usual title)   full: -
+    shortcut: free
+    sound: -   next: 10:27:00 read
+10:28:00
+    notice: Coffee with Lan (10:30 – 11:00) "in 2 min" [Open Event, No call link]   [Dismiss]
+    bar: none (usual title)   full: -
+    shortcut: held alt+meta+j
+    sound: -   next: 10:29:00 countdown
+    why: notice shown: Coffee with Lan (lead mark)
+== 4. two at 10:00 in the early notice (cover off): the shortcut joins the first, both 10:00 meetings end, the signal ends
+plan: 7 events, settings lead=2 animate=on cover=on mic=on sound=No sound
+09:00:00 settings shortcut=alt+meta+j
+    settings saved and read back: lead=2 animate=on cover=on mic=on sound=No sound
+    notice: -
+    bar: none (usual title)   full: -
+    shortcut: free
+    sound: -   next: 09:57:00 read
+09:00:00 settings cover=off
+    settings saved and read back: lead=2 animate=on cover=off mic=on sound=No sound
+    notice: -
+    bar: none (usual title)   full: -
+    shortcut: free
+    sound: -   next: 09:57:00 read
+09:58:00
+    notice: Design review (10:00 – 10:30) "in 2 min" [Join Google Meet] | Weekly sync with Acme (10:00 – 11:00) "in 2 min" [Join Zoom]   [Dismiss All]
+    bar: none (usual title)   full: -
+    shortcut: held alt+meta+j
+    sound: -   next: 09:59:00 countdown
+    why: notice shown: Design review (lead mark)
+    why: notice shown: Weekly sync with Acme (lead mark)
+09:58:30
+    notice: Design review (10:00 – 10:30) "in 2 min" [Join Google Meet] | Weekly sync with Acme (10:00 – 11:00) "in 2 min" [Join Zoom]   [Dismiss All]
+    bar: none (usual title)   full: -
+    shortcut: held alt+meta+j
+    sound: -   next: 09:59:00 countdown
+09:58:30 shortcut@09:58:30
+    opens: calendar-app https://meet.google.com/abc-defg-hij
+    notice: -
+    bar: none (usual title)   full: -
+    shortcut: free
+    sound: -   next: 10:27:00 read
+    why: notice row closed: Design review (acted on)
+    why: notice row closed: Weekly sync with Acme (acted on)
+09:58:31
+    notice: -
+    bar: none (usual title)   full: -
+    shortcut: free
+    sound: -   next: 10:27:00 read
+10:00:00
+    notice: -
+    bar: none (usual title)   full: -
+    shortcut: free
+    sound: -   next: 10:27:00 read
+== 5. signal only (lead off, cover off): held while the glow shows, joins, free
+plan: 1 events, settings lead=2 animate=on cover=on mic=on sound=No sound
+09:00:00 settings shortcut=alt+meta+j
+    settings saved and read back: lead=2 animate=on cover=on mic=on sound=No sound
+    notice: -
+    bar: none (usual title)   full: -
+    shortcut: free
+    sound: -   next: 09:57:00 read
+09:00:00 settings lead=off cover=off
+    settings saved and read back: lead=off animate=on cover=off mic=on sound=No sound
+    notice: -
+    bar: none (usual title)   full: -
+    shortcut: free
+    sound: -   next: 09:59:00 minute 1
+09:59:00
+    notice: -
+    bar: glow "Design review in 1m"   full: -
+    shortcut: held alt+meta+j
+    sound: -   next: 09:59:15 read
+    why: glow shown: Design review (minute 1)
+09:59:10
+    notice: -
+    bar: glow "Design review in 1m"   full: -
+    shortcut: held alt+meta+j
+    sound: -   next: 09:59:15 read
+09:59:10 shortcut@09:59:10
+    opens: calendar-app https://meet.google.com/abc-defg-hij
+    notice: -
+    bar: none (usual title)   full: -
+    shortcut: free
+    sound: -   next: -
+09:59:11
+    notice: -
+    bar: none (usual title)   full: -
+    shortcut: free
+    sound: -   next: -
+== 6. off: the notice shows, the shortcut is not held
+plan: 1 events, settings lead=2 animate=on cover=on mic=on sound=No sound
+09:00:00 settings shortcut=off
+    settings saved and read back: lead=2 animate=on cover=on mic=on sound=No sound
+    notice: -
+    bar: none (usual title)   full: -
+    shortcut: off
+    sound: -   next: 09:57:00 read
+09:58:00
+    notice: Design review (10:00 – 10:30) "in 2 min" [Join Google Meet]   [Dismiss]
+    bar: none (usual title)   full: -
+    shortcut: off
+    sound: -   next: 09:59:00 countdown
+    why: notice shown: Design review (lead mark)
+09:58:30
+    notice: Design review (10:00 – 10:30) "in 2 min" [Join Google Meet]   [Dismiss]
+    bar: none (usual title)   full: -
+    shortcut: off
+    sound: -   next: 09:59:00 countdown
+09:58:30 shortcut@09:58:30
+    shortcut pressed: not held, the keys go to the app in front
+    notice: Design review (10:00 – 10:30) "in 2 min" [Join Google Meet]   [Dismiss]
+    bar: none (usual title)   full: -
+    shortcut: off
+    sound: -   next: 09:59:00 countdown
+== 7. taken by another app: the quiet line, not stolen, not held; after the reminder ends a new one holds it again
+plan: 7 events, settings lead=2 animate=on cover=on mic=on sound=No sound
+09:00:00 settings shortcut=alt+meta+j
+    settings saved and read back: lead=2 animate=on cover=on mic=on sound=No sound
+    notice: -
+    bar: none (usual title)   full: -
+    shortcut: free
+    sound: -   next: 09:57:00 read
+09:00:00 shortcut-taken
+    the next registration of the shortcut fails (another app holds it)
+    notice: -
+    bar: none (usual title)   full: -
+    shortcut: free
+    sound: -   next: 09:57:00 read
+09:58:00
+    notice: Design review (10:00 – 10:30) "in 2 min" [Join Google Meet] | Weekly sync with Acme (10:00 – 11:00) "in 2 min" [Join Zoom]   [Dismiss All]
+    bar: none (usual title)   full: -
+    shortcut: taken by another app (not stolen): alt+meta+j
+    sound: -   next: 09:59:00 countdown
+    why: notice shown: Design review (lead mark)
+    why: notice shown: Weekly sync with Acme (lead mark)
+09:58:30
+    notice: Design review (10:00 – 10:30) "in 2 min" [Join Google Meet] | Weekly sync with Acme (10:00 – 11:00) "in 2 min" [Join Zoom]   [Dismiss All]
+    bar: none (usual title)   full: -
+    shortcut: taken by another app (not stolen): alt+meta+j
+    sound: -   next: 09:59:00 countdown
+09:58:30 shortcut@09:58:30
+    shortcut pressed: not held, the keys go to the app in front
+    notice: Design review (10:00 – 10:30) "in 2 min" [Join Google Meet] | Weekly sync with Acme (10:00 – 11:00) "in 2 min" [Join Zoom]   [Dismiss All]
+    bar: none (usual title)   full: -
+    shortcut: taken by another app (not stolen): alt+meta+j
+    sound: -   next: 09:59:00 countdown
+09:58:40
+    notice: Design review (10:00 – 10:30) "in 2 min" [Join Google Meet] | Weekly sync with Acme (10:00 – 11:00) "in 2 min" [Join Zoom]   [Dismiss All]
+    bar: none (usual title)   full: -
+    shortcut: taken by another app (not stolen): alt+meta+j
+    sound: -   next: 09:59:00 countdown
+09:58:40 notice dismiss-all@09:58:40
+    notice: -
+    bar: none (usual title)   full: -
+    shortcut: free
+    sound: -   next: 10:27:00 read
+    why: notice row closed: Design review (acted on)
+    why: notice row closed: Weekly sync with Acme (acted on)
+09:58:50
+    notice: -
+    bar: none (usual title)   full: -
+    shortcut: free
+    sound: -   next: 10:27:00 read
+10:28:00
+    notice: Coffee with Lan (10:30 – 11:00) "in 2 min" [Open Event, No call link]   [Dismiss]
+    bar: none (usual title)   full: -
+    shortcut: held alt+meta+j
+    sound: -   next: 10:29:00 countdown
+    why: notice shown: Coffee with Lan (lead mark)
+10:28:10
+    notice: Coffee with Lan (10:30 – 11:00) "in 2 min" [Open Event, No call link]   [Dismiss]
+    bar: none (usual title)   full: -
+    shortcut: held alt+meta+j
+    sound: -   next: 10:29:00 countdown
+10:28:10 shortcut@10:28:10
+    opens: calendar-app https://calendar.google.com/calendar/u/0/r/week/2026/12/1
+    notice: -
+    bar: none (usual title)   full: -
+    shortcut: free
+    sound: -   next: 14:27:00 read
+    why: notice row closed: Coffee with Lan (acted on)
+== 8. five at 14:00: the card shows A, B, C and +2; the shortcut joins A and all five end
+plan: 5 events, settings lead=2 animate=on cover=on mic=on sound=No sound
+09:00:00 settings shortcut=alt+meta+j
+    settings saved and read back: lead=2 animate=on cover=on mic=on sound=No sound
+    notice: -
+    bar: none (usual title)   full: -
+    shortcut: free
+    sound: -   next: 13:57:00 read
+09:00:00 settings cover=on
+    settings saved and read back: lead=2 animate=on cover=on mic=on sound=No sound
+    notice: -
+    bar: none (usual title)   full: -
+    shortcut: free
+    sound: -   next: 13:57:00 read
+14:00:00
+    notice: -
+    bar: nowBreathing "Meeting A +4 · now"   full: 3 MEETINGS STARTING NOW: return=Join Google Meet Meeting A, 2=Join Google Meet Meeting B, 3=Join Google Meet Meeting C, +2 more · open the menu; esc=Dismiss All, s=Snooze 1 minute
+    shortcut: held alt+meta+j
+    sound: -   next: 14:01:00 started 1 min
+    why: full shown: Meeting A (minute 0)
+    why: full shown: Meeting B (minute 0)
+    why: full shown: Meeting C (minute 0)
+    why: red shown: Meeting A (minute 0)
+    why: red shown: Meeting B (minute 0)
+    why: red shown: Meeting C (minute 0)
+    why: red shown: Meeting D (minute 0)
+    why: red shown: Meeting E (minute 0)
+14:00:05
+    notice: -
+    bar: nowBreathing "Meeting A +4 · now"   full: 3 MEETINGS STARTING NOW: return=Join Google Meet Meeting A, 2=Join Google Meet Meeting B, 3=Join Google Meet Meeting C, +2 more · open the menu; esc=Dismiss All, s=Snooze 1 minute
+    shortcut: held alt+meta+j
+    sound: -   next: 14:01:00 started 1 min
+14:00:05 shortcut@14:00:05
+    opens: calendar-app https://meet.google.com/mA-aaaa-bbb
+    notice: -
+    bar: none (usual title)   full: -
+    shortcut: free
+    sound: -   next: -
+    why: full screen closed: Meeting A (acted on)
+    why: full screen closed: Meeting B (acted on)
+    why: full screen closed: Meeting C (acted on)
+14:00:06
+    notice: -
+    bar: none (usual title)   full: -
+    shortcut: free
+    sound: -   next: -
