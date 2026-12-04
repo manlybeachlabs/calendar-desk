@@ -375,6 +375,7 @@ engine_files_same() {
 if engine_files_same | grep -q DIFFERS; then echo "FAILED   engine-files-same-as-firefoxpwa"; fail=1; else echo "ok       engine-files-same-as-firefoxpwa"; fi
 check dock-hook-script      "$BIN" --dock-hook-script
 check dock-hook-install     "$BIN" --dock-hook-test
+check menu-target           "$BIN" --menu-target-test                  # AppKit really delivers a click to an array target (the design that replaced the crashing js-ctypes callback)
 check offline-page          "$BIN" --offline-page-test                 # the page and module put into the Calendar app, shown instead of the engine's error page
 # The script inside the Calendar app, run against stand-ins for Firefox (needs node; skipped without it).
 if command -v node >/dev/null 2>&1; then
