@@ -68,8 +68,12 @@ def _sub_count(rx, repl, text, counts, cat):
     return out
 
 
+PLACEHOLDER_WORDS = {'email', 'name', 'user', 'host', 'title', 'token', 'ip', 'mac', 'removed', 'temp', 'disk', 'meeting',
+                     'link', 'private', 'key'}
+
+
 def _literal(text, lit, repl, cat, counts, whole_word=False):
-    if len(lit) < 3:
+    if len(lit) < 3 or lit.lower() in PLACEHOLDER_WORDS:
         return text
     p = re.escape(lit)
     if whole_word:  # not inside a longer run of letters, digits or _ (\w is Unicode here)
@@ -82,6 +86,9 @@ def scrub(text, literals=None):
     literals = literals or {}
     counts = {c: 0 for c in CATEGORIES}
     text = clean(text)
+    _, rules = load_rules()
+    for cat, rx, repl in rules:
+        text = _sub_count(rx, repl, text, counts, cat)
     for t in literals.get('titles') or []:
         text = _literal(text, t, '[title]', 'titles', counts)
     if literals.get('name'):
@@ -96,9 +103,6 @@ def scrub(text, literals=None):
             text = _literal(text, f, '[host]', 'names', counts)
     if literals.get('account'):
         text = _literal(text, literals['account'], '[user]', 'names', counts, whole_word=True)
-    _, rules = load_rules()
-    for cat, rx, repl in rules:
-        text = _sub_count(rx, repl, text, counts, cat)
     return text, counts
 
 
@@ -482,6 +486,8 @@ def run_tests():
     check(clean('a\r\nb\rc\x00​d­e﻿') == 'a\nb\ncde', 'clean')
     check(scrub('hi Jane Example', {'name': 'Jane Example'})[0] == 'hi [name]', 'name literal')
     check(scrub('ab Ab', {'account': 'ab'})[0] == 'ab Ab', 'literal under 3 characters skipped')
+    check(scrub('mail jane@example.com', {'account': 'jane'}) == ('mail [email]', dict(zip(CATEGORIES, (1, 0, 0, 0, 0, 0)))), 'email with account')
+    check(scrub('the user', {'account': 'user'})[0] == 'the user', 'placeholder word skipped')
     check(scrub('jane janet jane_x Jane.', {'account': 'jane'})[0] == '[user] janet jane_x [user].', 'account whole word')
 
     # proof of work

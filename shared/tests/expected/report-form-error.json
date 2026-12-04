@@ -39,10 +39,10 @@
   {
    "name": "setup.log",
    "kind": "setup",
-   "text": "2026-12-04 08:58:01 setup start (version 0.3.1)\n2026-12-04 08:58:01 run step=profile command=\"~/Applications/Calendar Desk.app/Contents/Helpers/firefoxpwa profile create --name Calendar Desk\"\n2026-12-04 08:58:02 done step=profile exit=0 output: Profile created | id 01HZY3K9V8Q2W5T7R4N6M1B0CD\n2026-12-04 08:58:02 run step=site command=\"~/Applications/Calendar Desk.app/Contents/Helpers/firefoxpwa site install https://calendar.google.com/calendar/u/0/r?[removed]]@example.com\"\n2026-12-04 08:58:05 done step=site exit=1 output: Error: profile is locked by [user]@example.com | see ~/Library/Logs/firefoxpwa.log | try again later\n2026-12-04 08:58:05 setup failed: step=site command=\"~/Applications/Calendar Desk.app/Contents/Helpers/firefoxpwa site install\" exit=1 output: Error: profile is locked by [user]@example.com\n",
+   "text": "2026-12-04 08:58:01 setup start (version 0.3.1)\n2026-12-04 08:58:01 run step=profile command=\"~/Applications/Calendar Desk.app/Contents/Helpers/firefoxpwa profile create --name Calendar Desk\"\n2026-12-04 08:58:02 done step=profile exit=0 output: Profile created | id 01HZY3K9V8Q2W5T7R4N6M1B0CD\n2026-12-04 08:58:02 run step=site command=\"~/Applications/Calendar Desk.app/Contents/Helpers/firefoxpwa site install https://calendar.google.com/calendar/u/0/r?[removed]\"\n2026-12-04 08:58:05 done step=site exit=1 output: Error: profile is locked by [email] | see ~/Library/Logs/firefoxpwa.log | try again later\n2026-12-04 08:58:05 setup failed: step=site command=\"~/Applications/Calendar Desk.app/Contents/Helpers/firefoxpwa site install\" exit=1 output: Error: profile is locked by [email]\n",
    "removed": {
-    "emails": 0,
-    "names": 11,
+    "emails": 2,
+    "names": 4,
     "paths": 0,
     "links": 1,
     "tokens": 0,
@@ -52,10 +52,10 @@
   {
    "name": "app.log",
    "kind": "app-log",
-   "text": "2026-12-04 08:59:58 Calendar Desk 0.3.1 (301) started on [host]\n2026-12-04 08:59:58 home ~/Library/Application Support/CalendarDesk, temp /var/folders/[temp]/T/calendar-desk\n2026-12-04 08:59:59 account [user] signed in as [user]@example.com\n2026-12-04 09:00:00 calendar refresh: 6 events from [meeting link]]%40example.com/private-0a1b2c/basic.ics?authuser=0\n2026-12-04 09:00:01 next meeting [title] at 10:00, join [meeting link]\n2026-12-04 09:00:01 reminder armed for [title] with [name]\n2026-12-04 09:00:02 host [host].local answered from [ip]\n2026-12-04 09:00:03 Authorization: Bearer [token]\n2026-12-04 09:00:03 refresh_token=[token] and password=[token]\n2026-12-04 09:00:04 engine at /Volumes/[disk]/engine/Firefox.app, profile ~/Library/Application Support/firefoxpwa/profiles/01HZY3K9\n2026-12-04 09:00:05 menu built with 4 events\n",
+   "text": "2026-12-04 08:59:58 Calendar Desk 0.3.1 (301) started on [host]\n2026-12-04 08:59:58 home ~/Library/Application Support/CalendarDesk, temp /var/folders/[temp]/T/calendar-desk\n2026-12-04 08:59:59 account [user] signed in as [email]\n2026-12-04 09:00:00 calendar refresh: 6 events from [meeting link]\n2026-12-04 09:00:01 next meeting [title] at 10:00, join [meeting link]\n2026-12-04 09:00:01 reminder armed for [title] with [name]\n2026-12-04 09:00:02 host [host].local answered from [ip]\n2026-12-04 09:00:03 Authorization: Bearer [token]\n2026-12-04 09:00:03 refresh_token=[token] and password=[token]\n2026-12-04 09:00:04 engine at /Volumes/[disk]/engine/Firefox.app, profile ~/Library/Application Support/firefoxpwa/profiles/01HZY3K9\n2026-12-04 09:00:05 menu built with 4 events\n",
    "removed": {
-    "emails": 0,
-    "names": 11,
+    "emails": 1,
+    "names": 7,
     "paths": 2,
     "links": 2,
     "tokens": 3,

@@ -1,7 +1,7 @@
 host [host], [user]'s MacBook Pro and [host] and [host]
 [name] joined [title] with [user], janet, jane_x and [user].
 short: ab is not a literal, title [title] is
-marked and held: [title]] stays a puzzle
-path ~/Documents and [user]@example.com
+marked and held: [title] stays a puzzle
+path ~/Documents and [email]
 ---
-{"emails":0,"names":10,"paths":0,"links":0,"tokens":0,"titles":4}
+{"emails":1,"names":8,"paths":0,"links":0,"tokens":0,"titles":3}
