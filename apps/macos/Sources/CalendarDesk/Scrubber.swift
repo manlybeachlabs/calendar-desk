@@ -35,9 +35,14 @@ struct ScrubLiterals {
     var titles: [String] = [], fullName = "", computerName = "", account = ""
     static let none = ScrubLiterals()
     /// This Mac's own: full name, computer name, account name, and the meeting titles the app holds now.
+    /// The titles are read on the main thread (they belong to the menu's data); other threads use the last list read there.
     static func current() -> ScrubLiterals {
-        ScrubLiterals(titles: ProblemReport.knownTitles(), fullName: NSFullUserName(), computerName: ScrubLiterals.macComputerName, account: NSUserName())
+        titleLock.lock(); defer { titleLock.unlock() }
+        if Thread.isMainThread { titleCache = ProblemReport.knownTitles() }
+        return ScrubLiterals(titles: titleCache, fullName: NSFullUserName(), computerName: ScrubLiterals.macComputerName, account: NSUserName())
     }
+    private static let titleLock = NSRecursiveLock()
+    private static var titleCache: [String] = []
     /// The name shown in System Settings > General > About (cached: it does not change while the app runs).
     static let macComputerName: String = {
         if let n = SCDynamicStoreCopyComputerName(nil, nil) as String?, !n.isEmpty { return n }

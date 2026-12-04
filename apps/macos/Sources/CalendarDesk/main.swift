@@ -216,9 +216,13 @@ if CommandLine.arguments.contains("--join-table") { BrowseTables.joinTable().for
 if CommandLine.arguments.contains("--link-routes") { BrowseTables.linkRoutes().forEach { print($0) }; exit(0) }
 if CommandLine.arguments.contains("--prep-table") { CalendarPrep.table().forEach { print($0) }; exit(0) }   // the early preparation of the Calendar window
 // Report a Problem… (docs/spec-report-problem.md): the filter and the report text against the shared goldens, and the setup errors
-if let i = CommandLine.arguments.firstIndex(of: "--report-filter"), let f = CommandLine.arguments.dropFirst(i + 1).first { print(ProblemReport.filterMode(f)); exit(0) }
-if let i = CommandLine.arguments.firstIndex(of: "--report-sample"), let f = CommandLine.arguments.dropFirst(i + 1).first { print(ProblemReport.sampleMode(f)); exit(0) }
-if let i = CommandLine.arguments.firstIndex(of: "--report-send-check") { print(reportSendCheck(Array(CommandLine.arguments.dropFirst(i + 1)))); exit(0) }
+let reportArgs: (String) -> [String]? = { flag in CommandLine.arguments.firstIndex(of: flag).map { Array(CommandLine.arguments.dropFirst($0 + 1)) } }
+if let a = reportArgs("--report-scrub") { print(ReportTestModes.scrub(a)); exit(0) }
+if CommandLine.arguments.contains("--report-rules") { print(Scrubber.rulesJSON()); exit(0) }
+if CommandLine.arguments.contains("--report-pow") { print(ReportTestModes.pow()); exit(0) }
+if let a = reportArgs("--report-crash-marker") { print(ReportTestModes.crashMarker(a)); exit(0) }
+if let a = reportArgs("--report-send") { print(ReportTestModes.send(a)); exit(0) }
+if CommandLine.arguments.contains("--report-limits") { print(ReportTestModes.limits()); exit(0) }
 if CommandLine.arguments.contains("--setup-errors") { SetupErrorTables.lines().forEach { print($0) }; exit(0) }
 if CommandLine.arguments.contains("--prep-run") { SetupErrorTables.prepRun().forEach { print($0) }; exit(0) }   // runs the early preparation twice (no window); use with NEXTCAL_FIREFOXPWA and NEXTCAL_FAKE_SETUP_FAIL
 if CommandLine.arguments.contains("--launch-table") { CalendarWindowFlowTables.launchTable().forEach { print($0) }; exit(0) }
@@ -516,7 +520,8 @@ if let i = CommandLine.arguments.firstIndex(of: "--prepare-profile"), i + 3 < Co
 }
 if CommandLine.arguments.contains("--setup-calendar-app") {
     let setup = CalendarSetup(dryRun: CommandLine.arguments.contains("--dry-run")) { print($0) }
-    do { try setup.run(); exit(0) }
+    if !CommandLine.arguments.contains("--dry-run") { SetupLog.start() }
+    do { try setup.run(); if !CommandLine.arguments.contains("--dry-run") { SetupLog.finished() }; exit(0) }
     catch SetupFailure.needsFirefoxPWA {
         print("firefoxpwa is missing. Open the Welcome window (Settings & More > Set Up Calendar Desk…) and click \"Install in Terminal\"."); exit(1)
     } catch { print("error: \(error.localizedDescription)"); exit(1) }
