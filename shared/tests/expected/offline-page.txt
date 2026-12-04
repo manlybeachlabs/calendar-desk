@@ -1,0 +1,20 @@
+first install: offline.sys.mjs, offline.html
+same again: nothing written
+page has no Firefox or Mozilla word: yes
+page needs nothing from outside (no src or link): yes
+page title: Calendar Desk
+page follows light and dark: yes
+page words: You're offline Calendar Desk can't reach Google Calendar right now. Your meetings are still in the menu bar. This page opens your calendar again by itself when you're back online. Try Again
+page checks Google every 5 seconds and when the network returns: yes
+target from the address of the page:
+  #https%3A%2F%2Fcalendar%2Egoogle%2Ecom%2Fcalendar%2Fu%2F1%2F… -> https://calendar.google.com/calendar/u/1/r/week
+  #https%3A%2F%2Faccounts%2Egoogle%2Ecom%2Fsignin -> https://accounts.google.com/signin
+  #https%3A%2F%2Fevil%2Eexample%2F -> https://calendar.google.com/calendar/r
+  #https%3A%2F%2Fcalendar%2Egoogle%2Ecom%2Eevil%2Eexample%2F -> https://calendar.google.com/calendar/r
+  #javascript%3Aalert%281%29 -> https://calendar.google.com/calendar/r
+  #%E0%A4%A -> https://calendar.google.com/calendar/r
+  # -> https://calendar.google.com/calendar/r
+  (no hash) -> https://calendar.google.com/calendar/r
+boot script imports the module (once, guarded): yes
+module lists the network errors: netOffline, dnsNotFound, connectionFailure, netTimeout, netReset, netInterrupt, proxyConnectFailure, proxyResolveFailure
+module never mentions certificate errors as handled: yes
