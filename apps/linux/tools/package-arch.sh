@@ -11,7 +11,7 @@ t=$(mktemp -d); trap 'rm -rf "$t"' EXIT; field=""
 case "$name" in
   *.deb) field=$(dpkg-deb -f "$f" Architecture); dpkg-deb -x "$f" "$t/x"; bin="$t/x/usr/bin/calendar-desk"; okfield=$deb_want ;;
   *.rpm) field=$("$docker" run --rm --platform linux/amd64 -e OWNER="$(id -u):$(id -g)" -v "$f:/p.rpm:ro" -v "$t:/out" fedora:40 bash -c \
-           'rpm -qp --qf "%{ARCH}" /p.rpm 2>/dev/null; cd /out && rpm2cpio /p.rpm | cpio -idm --quiet ./usr/bin/calendar-desk; chown -R $OWNER /out')
+           'rpm -qp --qf "%{ARCH}" /p.rpm 2>/dev/null; cd /out && rpm2archive < /p.rpm | tar -xzf - ./usr/bin/calendar-desk; chown -R $OWNER /out')
          bin="$t/usr/bin/calendar-desk"; okfield=$want ;;
   *.tar.gz) tar -xzf "$f" -C "$t"; bin=$(ls "$t"/calendar-desk-*/bin/calendar-desk 2>/dev/null | head -1); field=$want; okfield=$want ;;
   *) echo "result=fail"; exit 1 ;;
