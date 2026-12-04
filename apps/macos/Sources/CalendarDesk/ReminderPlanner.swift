@@ -125,7 +125,7 @@ final class ReminderEngine {
     private(set) var stateChanged = false
     private var meetings: [String: Event] = [:]
     private var noticeSeen = Set<String>()            // keys that were in the notice: stay while the lead time is made shorter
-    private var forcedNotice: [String: String] = [:]  // key -> why: microphone in use, beyond the card's three, left the card: the notice shows them whatever the lead time
+    private var forcedNotice: [String: String] = [:]  // key -> why: microphone in use, beyond the card's three, Settings on the card: the notice shows them whatever the lead time
     private enum Decision { case full, notice }
     private var decided: [String: Decision] = [:]
     private var soundDone = Set<String>()
@@ -187,11 +187,15 @@ final class ReminderEngine {
             for e in fullLive.dropFirst(3) { decided[e.meetingKey] = .notice; forcedNotice[e.meetingKey] = "beyond the card's three" }
         }
         let cardEvents = Array(fullLive.prefix(3))
-        let beyond = fullLive.count > 3 ? fullLive.count - 3 : 0
+        // the ones beyond the three wait in the notice while the card is up: the card keeps counting them at every look, but only those
+        // of its own minutes (the same alert, REQ-REM-33)
+        func minute(_ d: Date) -> Int { Int((d.timeIntervalSince1970 / 60).rounded(.down)) }
+        let cardMinutes = Set(cardEvents.map { minute($0.start) })
+        let beyond = live.filter { cardMinutes.contains(minute($0.start)) && forcedNotice[$0.meetingKey] == "beyond the card's three" && (snoozeUntil[$0.meetingKey] ?? .distantPast) <= t }.count
         if !cardEvents.isEmpty {
             let rows = cardEvents.map { row($0, at: t) }
             out.full = FullCard(rows: rows, more: beyond, canSnooze: cardEvents.allSatisfy { !snoozeUsed.contains($0.meetingKey) })
-            if fullShownAt == nil { fullShownAt = t }
+            if fullShownAt == nil || Set(prevFull.keys).isDisjoint(with: cardEvents.map { $0.meetingKey }) { fullShownAt = t }   // a new card (another minute): the key guard starts again
         } else { fullShownAt = nil }
         let cardKeys = Set(cardEvents.map { $0.meetingKey })
         for e in cardEvents where shownFull.insert(e.meetingKey).inserted {
@@ -231,7 +235,8 @@ final class ReminderEngine {
         // --- menu bar signal (REQ-REM-20 to 28)
         if settings.animateBar {
             var glow: [Event] = [], red: [Event] = []
-            for e in live where state.barStopped[e.meetingKey] == nil {
+            // a snoozed meeting is quiet everywhere until its card comes back (one action, every surface)
+            for e in live where state.barStopped[e.meetingKey] == nil && (snoozeUntil[e.meetingKey] ?? .distantPast) <= t {
                 if t >= e.start.addingTimeInterval(-60) && t < e.start { glow.append(e) }
                 else if t >= e.start && t < e.start.addingTimeInterval(ReminderEngine.barLinger) { red.append(e) }
             }
@@ -338,11 +343,19 @@ final class ReminderEngine {
     }
     /// Join or Open Event in the notice, Dismiss on a row, Dismiss All, Dismiss on the card: every reminder for the meeting ends.
     func acted(_ keys: [String], at t: Date) { markActed(keys, at: t) }
-    /// Join on the card: that meeting is acted on, the card closes on every screen; other meetings of the card fall back to the notice.
-    func joinedFromCard(_ key: String, cardKeys: [String], at t: Date) {
-        markActed([key], at: t)
-        for k in cardKeys where k != key { decided[k] = .notice; forcedNotice[k] = "left the card" }
+    /// Meetings that start in the same minute are one alert: the card's meetings and every other meeting of the same minute (also the
+    /// ones beyond the card's three, which wait in the notice). The card's Dismiss, Join and Snooze apply to all of them, on every surface.
+    func alertKeys(_ cardKeys: [String]) -> [String] {
+        func minute(_ d: Date) -> Int { Int((d.timeIntervalSince1970 / 60).rounded(.down)) }
+        let minutes = Set(cardKeys.compactMap { meetings[$0].map { minute($0.start) } })
+        let same = meetings.values.filter { minutes.contains(minute($0.start)) && state.acted[$0.meetingKey] == nil }
+            .sorted { ($0.start, $0.title) < ($1.start, $1.title) }.map { $0.meetingKey }
+        return cardKeys + same.filter { !cardKeys.contains($0) }
     }
+    /// Dismiss (All) on the card: every meeting of the alert ends everywhere (card, notice, menu bar), also after a relaunch.
+    func dismissCard(_ cardKeys: [String], at t: Date) { markActed(alertKeys(cardKeys), at: t) }
+    /// Join on the card: the clicked meeting opens and the whole alert ends everywhere (the other meetings of that minute too).
+    func joinedFromCard(_ key: String, cardKeys: [String], at t: Date) { markActed(alertKeys(cardKeys), at: t) }
     /// Settings or a link on the card: the card closes and its meetings are in the corner notice (not acted on: Join is still there).
     func fullToNotice(_ keys: [String]) {
         // the person's own click, not a new reminder: no sound and no "shown" log line (whose `late` would be their reaction time)
@@ -350,7 +363,12 @@ final class ReminderEngine {
     }
     /// Snooze: the card closes and comes back once, 60 s later, without Snooze.
     func snooze(_ keys: [String], at t: Date) {
-        for k in keys { snoozeUntil[k] = t.addingTimeInterval(ReminderEngine.snoozeSeconds); snoozeUsed.insert(k); shownFull.remove(k) }
+        for k in alertKeys(keys) { snoozeUntil[k] = t.addingTimeInterval(ReminderEngine.snoozeSeconds); snoozeUsed.insert(k); shownFull.remove(k) }
+    }
+    /// What another copy of the app acted on (it wrote the same state file): merged in, so its Dismiss, Join or bar click applies here too.
+    func merge(_ other: ReminderState) {
+        for (k, v) in other.acted where state.acted[k] == nil { state.acted[k] = v }
+        for (k, v) in other.barStopped where state.barStopped[k] == nil { state.barStopped[k] = v }
     }
     /// A click on the menu bar item: the signal stops for the signalled meetings, for good (also the red of minute 0).
     func clickedBar(at t: Date) {

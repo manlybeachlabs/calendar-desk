@@ -84,6 +84,10 @@ final class ReminderCenter {
         let dn = DistributedNotificationCenter.default()
         dn.addObserver(forName: Notification.Name("com.apple.screenIsLocked"), object: nil, queue: .main) { [weak self] _ in self?.locked = true; self?.replan() }
         dn.addObserver(forName: Notification.Name("com.apple.screenIsUnlocked"), object: nil, queue: .main) { [weak self] _ in self?.locked = false; self?.replan() }
+        // another copy of the app with the same settings folder acted on a meeting: the same meeting ends here too
+        dn.addObserver(forName: ReminderCenter.changed, object: Config.dir.path, queue: .main) { [weak self] n in
+            if (n.userInfo?["pid"] as? Int) != Int(getpid()) { self?.replan() }
+        }
         let nc = NotificationCenter.default
         nc.addObserver(forName: .NSSystemClockDidChange, object: nil, queue: .main) { [weak self] _ in self?.replan() }
         nc.addObserver(forName: .NSSystemTimeZoneDidChange, object: nil, queue: .main) { [weak self] _ in self?.replan() }
@@ -106,7 +110,7 @@ final class ReminderCenter {
     func barClicked() {
         guard bar.signal != .none else { return }
         engine.clickedBar(at: now())
-        if engine.takeStateChanged() { ReminderStateStore.save(engine.state) }
+        if engine.takeStateChanged() { saveState() }
         replan()
     }
 
@@ -121,10 +125,11 @@ final class ReminderCenter {
         guard started else { return }
         let t = now()
         checkTestFile()
+        engine.merge(ReminderStateStore.load())   // what another copy acted on (the file is small; read at each mark, not on a fast timer)
         let held = displaySleeping || locked
         let env = ReminderEnv(displayAsleep: held, micInUse: settings.coverScreen && settings.notWhileMicInUse ? microphoneInUse() : false)
         let out = engine.evaluate(now: t, events: events, settings: settings, env: env)
-        if engine.takeStateChanged() { ReminderStateStore.save(engine.state) }
+        if engine.takeStateChanged() { saveState() }
         for s in out.shown { logDetail(ReminderLog.line(kind: s.kind, key: s.key, mark: s.scheduled, shown: t)) }
         for w in out.why where w.hasPrefix("microphone in use") { logDetail("reminder full screen not shown: microphone in use, notice instead") }
 
@@ -188,7 +193,15 @@ final class ReminderCenter {
                           settings: { [weak self] in self?.fullSettings() }, openLink: { [weak self] u in self?.fullLink(u) })
     }
 
-    private func act(_ f: (ReminderEngine) -> Void) { f(engine); if engine.takeStateChanged() { ReminderStateStore.save(engine.state) }; replan() }
+    static let changed = Notification.Name("com.manlybeachlabs.calendardesk.reminders-changed")
+    /// The acted-on list is saved, and other running copies with the same settings folder are told at once.
+    private func saveState() {
+        engine.merge(ReminderStateStore.load())   // keep what another copy saved a moment ago
+        ReminderStateStore.save(engine.state)
+        DistributedNotificationCenter.default().postNotificationName(ReminderCenter.changed, object: Config.dir.path, userInfo: ["pid": Int(getpid())], deliverImmediately: true)
+    }
+
+    private func act(_ f: (ReminderEngine) -> Void) { f(engine); if engine.takeStateChanged() { saveState() }; replan() }
 
     /// Join (or Open Event) in the notice: counts as acted on for that meeting; the notice keeps its other rows (REQ-REM-04).
     private func noticeOpen(_ key: String) {
@@ -211,7 +224,7 @@ final class ReminderCenter {
     }
     private func fullDismiss() {
         guard let card = engine.lastOutput.full else { return }
-        act { $0.acted(card.rows.map { $0.key }, at: now()) }
+        act { $0.dismissCard(card.rows.map { $0.key }, at: now()) }
     }
     private func fullSnooze() {
         guard let card = engine.lastOutput.full, card.canSnooze else { return }

@@ -865,6 +865,22 @@ check rem-32-launch-rules           rem_launch
 check rem-33-bar-title              rem_bar_title
 check rem-34-mic-rule               rem_mic
 check rem-09-36-more-than-three     rem_many
+rem_one_alert() {   # CASE-REM-60: meetings that start in the same minute are one alert (REQ-REM-33, 34)
+  echo "== two at 10:00 (and Coffee at 10:30): Dismiss on the card ends both everywhere; Coffee keeps its own reminder; a relaunch shows nothing again"; rem $ALL "settings cover=on; 09:58:00; 10:00:00; full dismiss@10:00:05; 10:00:06; relaunch@10:01:00; 10:01:30; 10:28:00"
+  echo "== Join of the second meeting on the card: the whole alert ends, no notice left for the first"; rem $ALL "settings cover=on; 10:00:00; full join 2@10:00:05; 10:00:06"
+  echo "== Return (Join of the first) on the card: the same"; rem $ALL "settings cover=on; 10:00:00; key return@1.0; 10:00:06"
+  echo "== Snooze on the card: no notice and no menu bar signal during the minute, both come back with the card"; rem $ALL "settings cover=on; 10:00:00; full snooze@10:00:05; 10:00:30; 10:01:05; key esc@1.0; 10:01:30"
+  echo "== the other way: Dismiss of one row in the early notice ends only that meeting; the card at 10:00 holds the other one"; rem $ALL "settings cover=on; 09:58:00; notice dismiss 1@09:58:30; 09:59:30; 10:00:00; full dismiss@10:00:05; 10:00:06"
+  echo "== five at 14:00: the card shows three and +2; Dismiss All ends all five, none waits in the notice"; rem reminders-many.ics "settings cover=on; 14:00:00; full dismiss@14:00:05; 14:00:06"
+  echo "== five at 14:00 and F at 14:01: +2 counts only the 14:00 meetings; Dismiss All of the 14:00 alert leaves F's own reminder"; rem reminders-many-next.ics "settings cover=on; 14:00:00; full snooze@14:00:05; 14:01:00; 14:01:05; key esc@1.0; 14:01:06; key esc@1.0; 14:01:10"
+}
+rem_one_alert_accounts() {   # the same with the two meetings in two accounts (Work and Personal)
+  local h; h=$(mktemp -d "$SCRATCH/rem.XXXXXX")
+  echo "== Dismiss on the card"; NEXTCAL_HOME=$h NEXTCAL_ICS_FILES="$ACC_A;$ACC_B" NEXTCAL_NOW=2026-12-01T09:00:00+07:00 "$BIN" --reminder-plan --steps "settings cover=on; 09:58:00; 10:00:00; full dismiss@10:00:05; 10:00:06"; rm -rf "$h"; h=$(mktemp -d "$SCRATCH/rem.XXXXXX")
+  echo "== Join of the first on the card"; NEXTCAL_HOME=$h NEXTCAL_ICS_FILES="$ACC_A;$ACC_B" NEXTCAL_NOW=2026-12-01T09:00:00+07:00 "$BIN" --reminder-plan --steps "settings cover=on; 10:00:00; full join 1@10:00:05; 10:00:06"; rm -rf "$h"
+}
+check rem-60-one-alert             rem_one_alert
+check rem-60b-one-alert-accounts   rem_one_alert_accounts
 check rem-03-labels                 rem_labels
 check rem-50-log-line               rem_log_line
 check rem-02-notice-corners-clear  "$BIN" --notice-corner-check           # REQ-REM-02: the window behind the rounded card is clear (owner, 3 Dec)

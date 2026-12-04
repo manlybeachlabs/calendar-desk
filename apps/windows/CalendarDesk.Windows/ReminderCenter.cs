@@ -150,7 +150,9 @@ public sealed class ReminderCenter : IReminderActions
     public void Dismiss(IReadOnlyList<string> keys)
     {
         var k = keys.Count > 0 ? keys.ToList() : (Output.Full != null ? Output.Full.Rows.Select(r => r.Key).ToList() : Output.NoticeKeys.ToList());
-        _engine.Acted(k, _m.Ctx.Now); Save(); Evaluate();
+        // from the card (the notice is never up with it): the whole alert of that minute ends on every surface
+        if (Output.Full is { } c && k.All(x => c.Rows.Any(r => r.Key == x))) _engine.DismissCard(k, _m.Ctx.Now); else _engine.Acted(k, _m.Ctx.Now);
+        Save(); Evaluate();
     }
 
     /// <summary>A click on the row itself (not a button): opens the event, the notice stays.</summary>

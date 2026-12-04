@@ -230,7 +230,12 @@ public sealed class CalendarDeskApp
         if (join != null) OpenLinkUrl(join); else OpenCalendar((_registry.AccountPageUrl(e) ?? e.PageUrl)?.AbsoluteString);
         Evaluate();
     }
-    void Dismiss(IReadOnlyList<string> keys) { _engine.Acted(keys, _ctx.Now); SaveState(); Evaluate(); }
+    void Dismiss(IReadOnlyList<string> keys)
+    {
+        // from the card (the notice is never up with it): the whole alert of that minute ends on every surface
+        if (_engine.LastOutput.Full is { } c && keys.All(x => c.Rows.Any(r => r.Key == x))) _engine.DismissCard(keys, _ctx.Now); else _engine.Acted(keys, _ctx.Now);
+        SaveState(); Evaluate();
+    }
     void Snooze(IReadOnlyList<string> keys) { _engine.Snooze(keys, _ctx.Now); SaveState(); Evaluate(); }
     void OpenSettingsFromCard(IReadOnlyList<string> keys) { _engine.FullToNotice(keys); SaveState(); Evaluate(); ShowSettings(); }
     void SaveState() { if (_engine.TakeStateChanged()) ReminderStateStore.Save(_ctx, _engine.State); }

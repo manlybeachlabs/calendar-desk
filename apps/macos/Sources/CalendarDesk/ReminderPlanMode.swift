@@ -136,7 +136,7 @@ enum ReminderPlanMode {
                 case ("notice", "dismiss"):
                     if let (row, _) = target("notice", n) { engine.acted([row.key], at: clock) } else { extra.append("no such row") }
                 case ("notice", "dismiss-all"): engine.acted(engine.lastOutput.noticeKeys, at: clock)
-                case ("full", "dismiss"): engine.acted(cardKeys + [], at: clock)
+                case ("full", "dismiss"): engine.dismissCard(cardKeys, at: clock)
                 case ("full", "settings"), ("full", "link"):
                     if engine.lastOutput.full != nil { engine.fullToNotice(cardKeys) } else { extra.append("no full-screen card") }
                 case ("notice", "details"):
@@ -153,7 +153,7 @@ enum ReminderPlanMode {
                     let keys = card.rows.map { $0.key }
                     switch a {
                     case .ignored: extra.append("key \(spec.first ?? "") \(since)s after the card appeared: ignored")
-                    case .dismiss: engine.acted(keys, at: clock); extra.append("key esc: Dismiss" + (keys.count > 1 ? " All" : ""))
+                    case .dismiss: engine.dismissCard(keys, at: clock); extra.append("key esc: Dismiss" + (keys.count > 1 ? " All" : ""))
                     case .snooze: engine.snooze(keys, at: clock); extra.append("key s: Snooze 1 minute")
                     case .settings: engine.fullToNotice(keys); extra.append("key ,: Settings (opens Settings & More at Reminders; the meetings move to the notice)")
                     case .join(let i):
