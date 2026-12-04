@@ -271,10 +271,10 @@ public sealed class ReminderEngine
         // later minute keeps its own decision and gets its own card once this one is gone
         static long Minute(DateTimeOffset d) => (long)Math.Floor(d.ToUnixTimeMilliseconds() / 60000.0);
         long? cardMinute = fullLive.Count > 0 ? Minute(fullLive[0].Start) : null;
-        var group = fullLive.Where(e => Minute(e.Start) == cardMinute).ToList();
-        if (group.Count > 3)
-            foreach (var e in group.Skip(3)) { _decided[e.MeetingKey] = Decision.Notice; _forcedNotice[e.MeetingKey] = "beyond the card's three"; }
-        var cardEvents = group.Take(3).ToList();
+        var cardGroup = fullLive.Where(e => Minute(e.Start) == cardMinute).ToList();
+        if (cardGroup.Count > 3)
+            foreach (var e in cardGroup.Skip(3)) { _decided[e.MeetingKey] = Decision.Notice; _forcedNotice[e.MeetingKey] = "beyond the card's three"; }
+        var cardEvents = cardGroup.Take(3).ToList();
         // the ones beyond the three wait in the notice while the card is up: the card keeps counting them at every look, not only the first
         int beyond = live.Count(e => Minute(e.Start) == cardMinute && _forcedNotice.TryGetValue(e.MeetingKey, out var why) && why == "beyond the card's three" && SnoozeOf(_snoozeUntil, e.MeetingKey) <= t);
         if (cardEvents.Count > 0)
