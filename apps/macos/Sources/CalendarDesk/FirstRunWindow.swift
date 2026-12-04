@@ -414,7 +414,7 @@ final class FirstRunWindow: NSObject, NSWindowDelegate {
         // The line keeps its space (invisible), so the button never moves between steps.
         let noteTakesLine = look.line != nil && (errorText != nil || look.busy || stage == .stillWaiting)
         lineLabel.isHidden = look.line == nil
-        lineLabel.alphaValue = noteTakesLine ? 0 : 1; lineLabel.setAccessibilityElement(!noteTakesLine)
+        lineLabel.alphaValue = noteTakesLine ? 0 : 1; lineLabel.cell?.setAccessibilityElement(!noteTakesLine)   // the cell carries the text for VoiceOver
         let current = marker.flatMap { Requirement(rawValue: $0) }.flatMap { items.firstIndex(of: $0) }
         for v in tileRow.views { tileRow.removeView(v) }
         for (i, r) in look.tiles.enumerated() {
