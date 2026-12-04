@@ -9,3 +9,7 @@ reminders "On unless you turn it off. …": needs 28 pt, box 28 pt
 reminders "Not while my microphone is …": needs 16 pt, box 16 pt
 reminders "Sound": needs 16 pt, box 16 pt
 reminders "No sound": needs 16 pt, box 16 pt
+reminders "Join shortcut": needs 16 pt, box 16 pt
+reminders "⌃⇧J": needs 16 pt, box 16 pt
+reminders "Off": needs 16 pt, box 16 pt
+reminders "Only during reminders.": needs 14 pt, box 14 pt
