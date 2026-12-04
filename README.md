@@ -15,7 +15,7 @@
 
 The full Google Calendar as a real desktop app for **Mac, Windows and Linux**: its own window, Dock icon and `⌘Tab` on a Mac, its own taskbar button on Windows and Linux, with several Google accounts. Your next meeting waits in the menu bar or the tray, with one-click Join and a reminder when the call starts.
 
-**🔒 Native and local.** A native app with no account and no server of its own: your calendar goes only between your computer and Google, under your own Google sign-in, and we never see it. Calendar Desk keeps your events in memory only; the Calendar window is Google's own web page.
+**🔒 Native and local.** A native app with no account and no server of its own: your calendar goes only between your computer and Google, under your own Google sign-in, and we never see it. Calendar Desk keeps only the last list it read (the next three days' meetings) in a private file on your Mac, so the menu and reminders work offline, and signing out removes it; the Calendar window is Google's own web page.
 
 </div>
 

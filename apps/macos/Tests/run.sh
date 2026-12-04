@@ -24,6 +24,9 @@ check() {   # name, command...
   local name=$1; shift
   # a command that fails still has its output compared (and the run goes on): under set -e a failing command used to end the
   # whole run quietly, so the checks after it were never run and nothing said FAILED
+  # the shared settings folder never keeps a saved meetings list from an earlier check (`--menu` saves one): each check starts without it;
+  # the offline checks below use a settings folder of their own, so a second process there is a "restart"
+  rm -f "$NEXTCAL_HOME/saved-meetings.json"
   local actual rc=0; actual=$("$@") || rc=$?
   [ "$rc" = 0 ] || actual="$actual"$'\n'"(exit status $rc)"
   if [ "${UPDATE:-0}" = 1 ] || [ "${UPDATE:-0}" = "$name" ]; then printf '%s\n' "$actual" > "$EXPECTED/$name.txt"; echo "updated  $name"; return; fi
@@ -177,7 +180,9 @@ secret_in_log() {
 }
 check address-not-logged    secret_in_log
 
-# Privacy: nothing keeps a copy of the calendar on disk (an old cache.ics is removed at launch).
+# Privacy: an old copy of the calendar feed (cache.ics) is removed at launch. (The product rule changed on 4 Dec 2026: the owner asked for the
+# last good list of meetings to be kept on disk, so the menu and the reminders work offline. That list is `saved-meetings.json`, checked below:
+# mode 600, no private address in it, deleted on sign-out. Nothing else keeps a copy of the calendar, and a feed copy such as cache.ics is still deleted.)
 no_cache_file() {
   local t; t=$(mktemp -d); printf 'old copy\n' > "$t/cache.ics"
   NEXTCAL_HOME="$t" NEXTCAL_NOW=2026-12-01T09:00:00+07:00 "$BIN" --menu >/dev/null 2>&1 || true
@@ -185,6 +190,105 @@ no_cache_file() {
   rm -rf "$t"
 }
 check no-cache-file         no_cache_file
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Offline: the last good list is kept on disk (saved-meetings.json), so after a restart without network the menu still has the meetings.
+# Each scenario has a settings folder of its own; "a restart" is a second process with the same one. The private address never gets in.
+OFF_NOW=2026-12-01T09:00:00+07:00
+DEAD=http://127.0.0.1:9/feed.ics         # nothing listens on port 9: connection refused, as with no network
+off() {   # home, now, feed, command...
+  local h=$1 t=$2 feed=$3; shift 3
+  NEXTCAL_HOME="$h" NEXTCAL_NOW="$t" NEXTCAL_ICS_FILE="$feed" "$@"
+}
+menu_top() { sed '/^  Check for Updates/,$d'; }   # the meetings and the status row, without the fixed foot
+saved_info() { echo "saved-meetings.json: mode $(stat -f %Lp "$1/saved-meetings.json" 2>/dev/null || echo none), meetings: $(grep -c '"uid"' "$1/saved-meetings.json" 2>/dev/null || true)"; }
+off_home() { mktemp -d "$SCRATCH/off.XXXXXX"; }
+
+off_a() {   # a: a good read saves the list, privately; the address is not in it
+  local h; h=$(off_home)
+  off $h $OFF_NOW "$FIXTURES/sample.ics" "$BIN" --menu | menu_top
+  saved_info $h
+  echo "the feed's name or folder in the file: $(grep -ci 'sample\.ics\|fixtures' $h/saved-meetings.json || true)"
+}
+check offline-a-good-read    off_a
+off_b() {   # b: restart with no network: the same meetings, Offline row, the bar still shows the next meeting
+  local h; h=$(off_home)
+  off $h $OFF_NOW "$FIXTURES/sample.ics" "$BIN" --menu >/dev/null
+  off $h $OFF_NOW $DEAD "$BIN" --menu | menu_top
+  echo "bar says Not connected: $(off $h $OFF_NOW $DEAD "$BIN" --menu | grep -c 'Not connected' || true)"
+}
+check offline-b-restart-offline off_b
+off_c() {   # c: Refresh Now while offline: still listed, still Offline (the one-minute gate turns the first click away; the second goes out and fails offline)
+  local h; h=$(off_home)
+  off $h $OFF_NOW "$FIXTURES/sample.ics" "$BIN" --menu >/dev/null
+  off $h $OFF_NOW $DEAD "$BIN" --offline-sim "start; refresh; wait 61; refresh"
+}
+check offline-c-refresh-offline off_c
+off_d() {   # d: the network is back: Updated, no Offline row; and the retry: back at 40 s, the next try (30 s timer) reads it
+  local h; h=$(off_home)
+  off $h $OFF_NOW "$FIXTURES/sample.ics" "$BIN" --menu >/dev/null
+  echo "== restart, network back, a later clock"; off $h 2026-12-01T09:20:00+07:00 "$FIXTURES/sample.ics" "$BIN" --menu | menu_top | grep -E "TITLE|Updated|Offline"
+  echo "== no network at the start, back after 40 seconds"; off $h $OFF_NOW $DEAD "$BIN" --offline-sim "start; wait 40; feed $FIXTURES/sample.ics; wait 30"
+}
+check offline-d-network-back off_d
+off_day() {   # an older list: the day name shows, and meetings that ended before today are gone
+  local h; h=$(off_home)
+  off $h $OFF_NOW "$FIXTURES/sample.ics" "$BIN" --menu >/dev/null
+  off $h 2026-12-02T08:00:00+07:00 $DEAD "$BIN" --menu | menu_top
+}
+check offline-day-name       off_day
+off_nothing() {   # h: nothing saved and no network: as before ("Not connected" and the plain line)
+  local h; h=$(off_home)
+  off $h $OFF_NOW $DEAD "$BIN" --menu | menu_top
+  echo "saved file: $([ -e $h/saved-meetings.json ] && echo yes || echo no)"
+}
+check offline-h-nothing-saved off_nothing
+off_corrupt() {   # a damaged file, and one of another version, are ignored
+  local h; h=$(off_home)
+  printf 'not json' > $h/saved-meetings.json; off $h $OFF_NOW $DEAD "$BIN" --menu | menu_top | sed -n '1p;/⚠︎/p'
+  printf '{"version":2,"savedAt":0,"accounts":{}}' > $h/saved-meetings.json; off $h $OFF_NOW $DEAD "$BIN" --menu | menu_top | sed -n '1p;/⚠︎/p'
+}
+check offline-corrupt-file   off_corrupt
+
+# e: live mode with fake answers (NEXTCAL_FAKE_HTTP_STATUS: statuses, or offline, or signedout; NEXTCAL_FAKE_HTTP_EVENTS: what a good poll brings)
+offlive() {   # answers, steps
+  local h; h=$(off_home)
+  env -u NEXTCAL_ICS_FILE NEXTCAL_HOME=$h NEXTCAL_NOW=$OFF_NOW NEXTCAL_FAKE_HTTP_STATUS="$1" NEXTCAL_FAKE_HTTP_EVENTS="$FIXTURES/sample.ics" "$BIN" --offline-sim "$2"
+}
+check offline-e-live-offline-keeps  offlive 200,offline,offline,200 "start; wait 61; refresh; wait 29; wait 30"
+check offline-e-live-signed-out     offlive 200,signedout "start; wait 61; refresh"      # the list and the file go; the menu is today's signed-out menu
+check offline-e-live-401-keeps      offlive 200,401 "start; wait 61; refresh"             # an expired sign-in keeps the list and says so, exactly as today
+
+off_g_reminders() {   # g: after a restart with no network the reminders still come from the saved list
+  local h; h=$(off_home)
+  off $h $OFF_NOW "$FIXTURES/sample.ics" "$BIN" --menu >/dev/null
+  off $h $OFF_NOW $DEAD "$BIN" --reminder-plan --steps "09:40:00; 09:44:00"
+}
+check offline-g-reminders-from-saved off_g_reminders
+
+# Privacy of the saved list: mode 600, no private address in it (a feed with a secret in its path), gone when signed out of Google
+off_privacy() {
+  local h feeds port; h=$(off_home); feeds=$(mktemp -d "$SCRATCH/feed.XXXXXX"); mkdir "$feeds/SECRETMARKER-token"; cp "$FIXTURES/sample.ics" "$feeds/SECRETMARKER-token/basic.ics"
+  port=$(python3 -I -c 'import socket; s=socket.socket(); s.bind(("127.0.0.1",0)); print(s.getsockname()[1])')
+  python3 -I -m http.server "$port" --bind 127.0.0.1 -d "$feeds" >/dev/null 2>&1 & local srv=$!
+  for _ in 1 2 3 4 5 6 7 8 9 10; do curl -s -o /dev/null "http://127.0.0.1:$port/" && break; sleep 0.3; done
+  local addr="http://127.0.0.1:$port/SECRETMARKER-token/basic.ics"
+  off $h $OFF_NOW "$addr" "$BIN" --menu | sed -n '1p'
+  kill $srv 2>/dev/null; wait $srv 2>/dev/null || true
+  saved_info $h
+  echo "lines with the address, its port or its secret: $(grep -ci "secretmarker\|127\.0\.0\.1\|:$port" $h/saved-meetings.json || true)"
+  echo "lines with a cookie, key or SAPISID: $(grep -ci 'sapisid\|cookie\|AIza' $h/saved-meetings.json || true)"
+  echo "== the same address, server gone (restart offline)"; off $h $OFF_NOW "$addr" "$BIN" --menu | menu_top | sed -n '1p;/Offline/p'
+  echo "log mentions the secret: $(grep -ci secretmarker $h/manly-calendar.log 2>/dev/null || true)"
+}
+check offline-privacy        off_privacy
+
+off_signed_out_file() {   # the file is deleted when Google says signed out
+  local h; h=$(off_home)
+  env -u NEXTCAL_ICS_FILE NEXTCAL_HOME=$h NEXTCAL_NOW=$OFF_NOW NEXTCAL_FAKE_HTTP_STATUS=200 NEXTCAL_FAKE_HTTP_EVENTS="$FIXTURES/sample.ics" "$BIN" --menu >/dev/null; saved_info $h
+  env -u NEXTCAL_ICS_FILE NEXTCAL_HOME=$h NEXTCAL_NOW=$OFF_NOW NEXTCAL_FAKE_HTTP_STATUS=signedout "$BIN" --menu | menu_top | sed -n '1p;/⚠︎\|Sign In/p'; saved_info $h
+}
+check offline-signed-out-deletes off_signed_out_file
 # ---------------------------------------------------------------------------------------------------------------------
 # Calendar browsing (docs/spec-calendar-browsing.md): what a click opens, where links go, window states, menu sections.
 # Nothing is opened: NEXTCAL_OPEN_LOG records the page instead, and every run uses a scratch settings folder.
@@ -537,6 +641,23 @@ JSON
 check acc-09-signed-out-keeps-ticks acc_signed_out
 check acc-10-add-account-route "$BIN" --add-account-route                    # AddSession page in the Calendar window, nothing else
 check acc-11-same-short-name  acc "$ACC_B;$ACC_C" "$BIN" --menu              # me@example.com and me@example.org: full addresses in the rows
+# f (needs the fake accounts above): the saved file follows the accounts of the last read, and the tick choices
+off_f_accounts() {   # f: the file holds the accounts of the last read; one that is gone drops out
+  local h; h=$(off_home)
+  keys() { grep -E '^    "[^"]*" : \[' $h/saved-meetings.json | tr -s " "; }
+  echo "== two accounts"; ACC_HOME=$h acc "$ACC_A;$ACC_B" "$BIN" --menu >/dev/null; keys
+  echo "== only one left"; ACC_HOME=$h acc "$ACC_A" "$BIN" --menu >/dev/null; keys
+  saved_info $h
+}
+check offline-f-accounts-drop-out off_f_accounts
+off_f_untick() {   # f: a calendar unticked later still hides its meetings from the saved list at the next start
+  local h; h=$(off_home)
+  ACC_HOME=$h acc "$ACC_A;$ACC_B" "$BIN" --menu | grep -E "^  [●0-9▸]" | sed 's/^/before: /'
+  ACC_HOME=$h acc "$ACC_A;$ACC_B" "$BIN" --calendars-sim "untick Personal" >/dev/null
+  ACC_HOME=$h acc "" env NEXTCAL_ICS_FILE=$DEAD "$BIN" --menu | grep -E "^  [●0-9▸]|Offline" | sed 's/^/after, offline: /'
+}
+check offline-f-untick-hides   off_f_untick
+
 # REQ-ACC-06: Calendar Desk never writes to Google. No request in the code uses a method other than GET.
 acc_no_writes() {
   grep -nE 'httpMethod *= *"(POST|PUT|PATCH|DELETE)"|"(POST|PUT|PATCH|DELETE)" *,? *forHTTPHeaderField|httpBody|uploadTask|\.upload\(' Sources/CalendarDesk/*.swift | grep -v "^Sources/CalendarDesk/ReminderPreview" || true

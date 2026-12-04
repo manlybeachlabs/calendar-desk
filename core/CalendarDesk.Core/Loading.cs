@@ -31,6 +31,8 @@ public static class Plain
     public const string LiveOff = "Live updates are off.";
     public const string NoSource = "No calendar yet.";
     public static string UpToDate(string time) => $"Up to date · Updated {time}";
+    public static string OfflineUpdated(string time) => $"Offline · updated {time}";
+    public static string OfflineUpdatedOn(string day, string time) => $"Offline · updated {day} {time}";
     public const int MaxLength = 44;
 
     public const string SignInItem = "Sign In Again…", TurnOnLiveItem = "Turn On Live Updates", SetUpItem = "Set Up Calendar Desk…";
@@ -42,7 +44,7 @@ public static class Plain
     public static List<string> All => new()
     {
         PausedWithAddress, PausedUntil("12:30 PM"), LiveFailedWithAddress, SignedOut, GoogleRefused, GoogleOffline, SlowDown, LiveOther,
-        AddressUnreadable, AddressOffline, LiveOff, NoSource, UpToDate("12:30 PM"),
+        AddressUnreadable, AddressOffline, LiveOff, NoSource, UpToDate("12:30 PM"), OfflineUpdated("12:30 PM"), OfflineUpdatedOn("Tue", "12:30 PM"),
     };
 
     public static string Live(Exception e)

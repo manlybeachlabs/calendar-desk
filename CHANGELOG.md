@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased (0.3.1)
+
+- 📴 **Your meetings stay in the menu when the network drops.** Calendar Desk now keeps the last list it read (the next three days' meetings) in a private file on your Mac. After a restart with no internet the menu and the reminders still show those meetings, with **Offline · updated 09:00** instead of a warning. It tries again every 30 seconds and when the network comes back, and the row goes away by itself. Signing out of Google removes the saved list. ([privacy](docs/privacy.md))
+
 ## 0.3.0
 
 **Calendar Desk for Windows and Linux (beta), and passkeys that switch on after an update.** The same app on three systems: the full Google Calendar in its own window, your next meeting in the menu bar or the tray, and reminders you cannot miss. Mac users on 0.2.1 get 0.3.0 as an update.

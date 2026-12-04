@@ -26,6 +26,7 @@ Everything is in `~/.config/manly-calendar/` (folder mode 700) on your Mac:
 | `ics-url.txt` | A private iCal address saved by an earlier build, if there is one (file mode 600). The app has no way to add one any more; if the file exists, Calendar Desk can still read it |
 | `calendar-gate.json` | Only while Calendar Desk opens pages in the Calendar Desk window: the time the app was last started and a short **hash** (sha256) of each address just opened, never the address itself (file mode 600). It can stay on disk until the next page is opened or until Calendar Desk quits (it deletes the file at quit and at launch); it holds hashes only |
 | `calendar-gate.lock` | An empty file (mode 600) that lets several clicks wait for each other. It is kept |
+| `saved-meetings.json` | The last list of meetings Calendar Desk read (the next three days: title, time, call link, place, attached links, and which calendar and account each belongs to), kept so the menu and the reminders still work when the Mac is offline (file mode 600). Every good read replaces it; signing out of Google deletes it. No private calendar address, no cookies, no keys |
 | `live-guard.json` | Live mode's pause: how many refusals in a row Google gave and until when live mode is paused. No addresses, no cookies |
 | `manly-calendar.log` | Plain error details, no cookies or addresses |
 | `Calendar Desk Setup.command` | The install script that **Install** runs (inside the welcome window; **Open in Terminal instead** opens it in Terminal) ([install.md](install.md#what-the-install-script-does)) |
@@ -36,7 +37,7 @@ Outside that folder Calendar Desk keeps a few settings in macOS's own preference
 
 It also writes four things into the Calendar Desk window, because that is how it gives the Calendar Desk window its look: new-tab preferences in the Calendar Desk window's Firefox profile (its `user.js` file), the date icon in the Calendar Desk window's own bundle, and, in the same profile under `chrome/user`, a small script (`boot.sys.mjs`) with a picture (`dock-icon.icns`) and a style file (`userContent.css`, with one line in `user.js` that lets Firefox read it). Together they keep today's date on the Dock icon while the Calendar Desk window runs, put **Settings & More…** in its menus, hide the browser menus a calendar does not need and shorten the browser's own settings page. The script reads the picture and, when you choose **Settings & More…**, runs the macOS `open` command for Calendar Desk; it does nothing else (no network, no data). None of them holds any of your data; deleting the script is safe.
 
-Calendar Desk keeps no copy of your calendar on disk: events live in memory only. (Early builds wrote a `cache.ics` copy of the private-address feed. Nothing used it, and the app deletes it at launch.)
+Calendar Desk keeps only the last list it read (the next three days' meetings) in a private file on your Mac, `saved-meetings.json`, so the menu and the reminders work when you are offline. Each good read replaces it, and signing out of Google removes it. It is never sent anywhere. (Early builds wrote a `cache.ics` copy of the private-address feed. Nothing used it, and the app deletes it at launch.)
 
 macOS itself remembers whether **Open at login** is on (in Login Items). It is off unless you switch it on in Settings & More; Calendar Desk never switches it on by itself. The same page stores your **Live updates** choice in the settings folder. The Calendar app and its Firefox profile belong to Firefox PWA and are not part of Calendar Desk; they hold your Google sign-in for the Calendar Desk window.
 
@@ -61,7 +62,7 @@ It only says that the click came from Calendar Desk, from which place (the Setti
 
 ## On Windows and Linux
 
-This page describes the Mac app. The Windows and Linux apps (beta) follow the same rules: live mode reads the Calendar window's own sign-in the same way, events stay in memory, nothing is sent anywhere but Google, and there are no analytics. The differences:
+This page describes the Mac app. The Windows and Linux apps (beta) follow the same rules: live mode reads the Calendar window's own sign-in the same way, events are kept only as that same last list, nothing is sent anywhere but Google, and there are no analytics. The differences:
 
 | | Windows | Linux |
 |---|---|---|

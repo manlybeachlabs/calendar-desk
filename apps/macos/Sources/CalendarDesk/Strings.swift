@@ -237,6 +237,9 @@ enum Plain {
     static let liveOff = "Live updates are off."
     static let noSource = "No calendar yet."
     static func upToDate(_ time: String) -> String { "Up to date · Updated \(time)" }
+    /// No network, and the last list is still shown: the status row says so (the time is when that list was read).
+    static func offlineUpdated(_ time: String) -> String { "Offline · updated \(time)" }
+    static func offlineUpdatedOn(_ day: String, _ time: String) -> String { "Offline · updated \(day) \(time)" }
     static let maxLength = 44
 
     /// What the item under a status line offers.
@@ -254,7 +257,7 @@ enum Plain {
     /// Every sentence (the sample time stands in for the real one).
     static var all: [String] {
         [pausedWithAddress, pausedUntil("12:30 PM"), liveFailedWithAddress, signedOut, googleRefused, googleOffline, slowDown, liveOther,
-         addressUnreadable, addressOffline, liveOff, noSource, upToDate("12:30 PM")]
+         addressUnreadable, addressOffline, liveOff, noSource, upToDate("12:30 PM"), offlineUpdated("12:30 PM"), offlineUpdatedOn("Tue", "12:30 PM")]
     }
 
     /// A failure of live mode as one plain sentence.

@@ -9,16 +9,24 @@ import SQLite3
 
 /// The sequence of statuses a fake live poll answers with, one per poll (the last one repeats). Tests only.
 enum FakeHTTP {
+    /// One poll's answer: an HTTP status, or the tokens `offline` (no network) and `signedout` (no sign-in cookie).
+    enum Answer { case status(Int), offline, signedOut }
     private static var index = 0
-    static var last: Int?
-    static func next() -> Int? {
+    static var last: Int?   // the last integer status; -1 for `offline`, -2 for `signedout`
+    static func nextAnswer() -> Answer? {
         guard let raw = ProcessInfo.processInfo.environment["NEXTCAL_FAKE_HTTP_STATUS"], !raw.isEmpty else { return nil }
-        let seq = raw.split(separator: ",").compactMap { Int($0.trimmingCharacters(in: .whitespaces)) }
+        let seq = raw.split(separator: ",").compactMap { tok -> Answer? in
+            let t = tok.trimmingCharacters(in: .whitespaces)
+            if let n = Int(t) { return .status(n) }
+            return t == "offline" ? .offline : (t == "signedout" ? .signedOut : nil)
+        }
         guard !seq.isEmpty else { return nil }
         defer { index += 1 }
-        last = seq[min(index, seq.count - 1)]
-        return last
+        let a = seq[min(index, seq.count - 1)]
+        switch a { case .status(let n): last = n; case .offline: last = -1; case .signedOut: last = -2 }
+        return a
     }
+    static func next() -> Int? { if case .status(let n)? = nextAnswer() { return n }; return nil }
 }
 
 func fail(_ msg: String) -> NSError { NSError(domain: "manly-calendar", code: 1, userInfo: [NSLocalizedDescriptionKey: msg]) }
@@ -157,9 +165,18 @@ struct BrowserSessionProvider: EventProvider {
     let name = "calendar-app"
 
     func fetch(from: Date, to: Date) throws -> [Event] {
-        if let fake = FakeHTTP.next() {   // tests: NEXTCAL_FAKE_HTTP_STATUS="401,401,200": one status per poll, no network
-            if fake == 200 { return [] }
-            throw LiveError(kind: .http, status: fake, detail: "fake status \(fake)")
+        if let answer = FakeHTTP.nextAnswer() {   // tests: NEXTCAL_FAKE_HTTP_STATUS="401,offline,signedout,200": one answer per poll, no network
+            switch answer {
+            case .offline: throw LiveError(kind: .offline, detail: "fake offline")
+            case .signedOut: throw LiveError(kind: .notSignedIn, detail: "fake signed out")
+            case .status(let fake):
+                if fake == 200 {   // tests: NEXTCAL_FAKE_HTTP_EVENTS=<calendar file> gives a good poll some meetings (unset: none, as always)
+                    guard let f = ProcessInfo.processInfo.environment["NEXTCAL_FAKE_HTTP_EVENTS"], !f.isEmpty,
+                          let text = try? String(contentsOfFile: f, encoding: .utf8) else { return [] }
+                    return buildEvents(parseCalendar(text), from: from, to: to, source: name)
+                }
+                throw LiveError(kind: .http, status: fake, detail: "fake status \(fake)")
+            }
         }
         guard let profile = calendarProfileDir() else { throw LiveError(kind: .notSignedIn, detail: "no Calendar app profile") }
         let ck = try readSessionCookies(profile: profile)

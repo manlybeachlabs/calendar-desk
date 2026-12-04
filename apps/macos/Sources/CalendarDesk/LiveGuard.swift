@@ -56,7 +56,7 @@ enum LiveGuardStore {
 /// Decides whether a refresh may go out now. The timer (every 5 minutes) and the start always pass; a menu opening or a
 /// click on "Refresh now" passes only when the last poll is at least a minute old.
 struct RefreshGate {
-    enum Trigger { case start, timer, menuOpen, manual, setup, reminder }   // reminder: the extra reads 60 s before a lead mark and 45 s before a start (REQ-REM-12)
+    enum Trigger { case start, timer, menuOpen, manual, setup, reminder, offlineRetry }   // reminder: the extra reads 60 s before a lead mark and 45 s before a start (REQ-REM-12); offlineRetry: every 30 seconds while the last read found no network (it never reaches Google, so the guard is not involved)
     static let timerInterval: TimeInterval = 300
     static let minimumGap: TimeInterval = 60
 
@@ -65,11 +65,17 @@ struct RefreshGate {
     mutating func allow(_ trigger: Trigger, at t: Date) -> Bool {
         switch trigger {
         case .start, .timer, .setup: break
+        case .offlineRetry: return true   // does not count as a poll: while offline a click on Refresh Now must still go out (finished() counts it when it got through)
         case .menuOpen, .manual, .reminder:
             if let last = lastPoll, t.timeIntervalSince(last) < RefreshGate.minimumGap { return false }
         }
         lastPoll = t
         return true
+    }
+
+    /// A retry that found the network is a poll like any other: the one-minute gap counts from it.
+    mutating func finished(_ trigger: Trigger, offline: Bool, at t: Date) {
+        if trigger == .offlineRetry, !offline { lastPoll = t }
     }
 }
 

@@ -1,0 +1,24 @@
++00:00:00 start: read 9 meetings
+   bar: ⁨1:1 with Sam⁩ in 45m
+   meetings: 9
+   row: Updated 09:00
+   saved file: yes
+   bar: ⁨1:1 with Sam⁩ in 44m
+   meetings: 9
+   row: Updated 09:00
+   saved file: yes
++00:01:01 Refresh Now: no network
+   bar: ⁨1:1 with Sam⁩ in 44m
+   meetings: 9
+   row: Offline · updated 09:00
+   saved file: yes
++00:01:30 offline retry: no network
+   bar: ⁨1:1 with Sam⁩ in 44m
+   meetings: 9
+   row: Offline · updated 09:00
+   saved file: yes
++00:02:00 offline retry: read 9 meetings
+   bar: ⁨1:1 with Sam⁩ in 43m
+   meetings: 9
+   row: Updated 09:02
+   saved file: yes

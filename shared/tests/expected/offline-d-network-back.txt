@@ -1,0 +1,24 @@
+== restart, network back, a later clock
+TITLE: ⁨1:1 with Sam⁩ in 25m
+  Updated 09:20 · private address
+== no network at the start, back after 40 seconds
++00:00:00 start: no network
+   bar: ⁨1:1 with Sam⁩ in 45m
+   meetings: 9
+   row: Offline · updated 09:20
+   saved file: yes
++00:00:30 offline retry: no network
+   bar: ⁨1:1 with Sam⁩ in 45m
+   meetings: 9
+   row: Offline · updated 09:20
+   saved file: yes
++00:00:40 feed: back
+   bar: ⁨1:1 with Sam⁩ in 45m
+   meetings: 9
+   row: Offline · updated 09:20
+   saved file: yes
++00:01:00 offline retry: read 9 meetings
+   bar: ⁨1:1 with Sam⁩ in 44m
+   meetings: 9
+   row: Updated 09:01 · private address
+   saved file: yes

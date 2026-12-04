@@ -53,7 +53,11 @@ enum ReminderPlanMode {
         let logLines = arguments.contains("--log") || ProcessInfo.processInfo.environment["NEXTCAL_REMINDER_PLAN_LOG"] != nil
         func load() {
             let (from, to) = window()
-            events = ICSOriginShim.annotate(loadEvents(from: from, to: to).events ?? [])
+            // as the menu does: the saved list first (a read that finds no network keeps it), then the read; nothing is written here
+            var shown = MenuData()
+            if let saved = SavedMeetings.load(now: now()) { shown.restore(saved, applying: applyCalendarChoices) }
+            _ = shown.apply(loadEvents(from: from, to: to), at: now())
+            events = ICSOriginShim.annotate(shown.events)
             if let l = label { events = events.map { var e = $0; e.origin.calendarName = l.calendar; e.origin.account = l.account; return e } }
         }
         func parseTime(_ s: String) -> Date? {

@@ -1,0 +1,6 @@
+== two accounts
+ "me@example.com" : [
+ "work@example.com" : [
+== only one left
+ "work@example.com" : [
+saved-meetings.json: mode 600, meetings: 5
