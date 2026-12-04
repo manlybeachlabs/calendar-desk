@@ -1,50 +1,21 @@
 import Cocoa
 
-// MARK: - Report a Problem…: the window, and the one place that decides how a report leaves
-// Nothing is sent until the person presses Send Report (or sends the GitHub issue themselves); the window says what happened.
-// How a report is sent is ONE small piece (`ReportSender`): the implementations and the choice are all in this file.
+// MARK: - Report a Problem… / Send Feedback…: the service client and the form (docs/spec-report-form.md)
+// Nothing is sent until the person presses Send; the window says what happened. ReportWindow.swift holds the app's one POST:
+// the report to Calendar Desk's own report service (the challenge is a GET).
 
 /// What a send leaves the window to say.
-struct ReportOutcome { let line: String; let sent: Bool }
+struct ReportOutcome { let line: String; let sent: Bool; var id: String? = nil; var offerGitHub = false }
 
-/// The JSON the report service takes (docs/spec-report-problem.md, section 2). Pure.
-enum ReportPayload {
-    static let logLimit = 48 * 1024
-    private static func cut(_ s: String, _ n: Int) -> String {
-        let u = Array(s.unicodeScalars); return u.count <= n ? s : String(String.UnicodeScalarView(u[0..<(n - 1)])) + "…"
-    }
-    /// The oldest lines go until the lines (UTF-8 bytes) fit in the limit; a single line over the limit is cut.
-    static func fit(_ lines: [String], limit: Int = logLimit) -> [String] {
-        var out = lines.filter { !$0.isEmpty }
-        func size() -> Int { out.reduce(0) { $0 + $1.utf8.count } }
-        while size() > limit, out.count > 1 { out.removeFirst() }
-        if size() > limit, var only = out.first {
-            while only.utf8.count > limit { only = String(only.dropLast(max(1, (only.utf8.count - limit) / 4 + 1))) }
-            out = [only]
-        }
-        return out
-    }
-    static func json(_ f: ReportFacts, log: [String], note: String, email: String) -> Data {
-        var d: [String: Any] = [
-            "app": "Calendar Desk", "version": f.version, "build": cut(f.build, 40), "os": "macos",
-            "os_version": f.system.hasPrefix("macOS ") ? String(f.system.dropFirst(6)) : f.system, "arch": f.arch,
-            "translated": f.translated.hasPrefix("yes"), "free_gb": f.freeBytes > 0 ? ((Double(f.freeBytes) / 1e8).rounded() / 10) as Any : NSNull(),
-            "stage": cut(f.stage, 80), "step": f.step.map { cut($0, 80) } as Any? ?? NSNull(),
-            "message": cut(note, 4000), "log": fit(log),
-        ]
-        let e = email.trimmingCharacters(in: .whitespacesAndNewlines)
-        if !e.isEmpty { d["email"] = cut(e, 320) }
-        return (try? JSONSerialization.data(withJSONObject: d, options: [.sortedKeys, .withoutEscapingSlashes])) ?? Data()
-    }
-}
-
-/// Calendar Desk's report service. `NEXTCAL_REPORT_URL` replaces the address (tests).
+/// Calendar Desk's report service. `NEXTCAL_REPORT_URL` replaces the report address (tests); the challenge address is the same with
+/// `/v1/report` replaced by `/v1/challenge`.
 enum ReportService {
     static let url = "https://reports.manlybeachlabs.com/v1/report"
+    static var reportAddress: String { ProcessInfo.processInfo.environment["NEXTCAL_REPORT_URL"].flatMap { $0.isEmpty ? nil : $0 } ?? url }
+    static var challengeAddress: String { reportAddress.replacingOccurrences(of: "/v1/report", with: "/v1/challenge") }
     static let failureLine = Strings.reportFailed
-    static var address: URL? { URL(string: ProcessInfo.processInfo.environment["NEXTCAL_REPORT_URL"].flatMap { $0.isEmpty ? nil : $0 } ?? url) }
 
-    /// A string or a number, as the core takes it; null, a boolean, empty and anything else is no id.
+    /// A string or a number; null, a boolean, empty and anything else is no id.
     private static func idText(_ v: Any?) -> String? {
         if let s = v as? String { return s.isEmpty ? nil : s }
         if let n = v as? NSNumber, CFGetTypeID(n) != CFBooleanGetTypeID() { return n.stringValue }
@@ -54,77 +25,69 @@ enum ReportService {
     static func outcome(status: Int?, body: Data?) -> ReportOutcome {
         let j = body.flatMap { try? JSONSerialization.jsonObject(with: $0) as? [String: Any] }
         if let s = status {
-            if s == 200 || s == 201, let id = idText(j?["id"]) { return ReportOutcome(line: Strings.reportSent(id), sent: true) }
-            if [400, 413, 429, 503].contains(s), let m = j?["error"] as? String, !m.isEmpty { return ReportOutcome(line: m, sent: false) }
+            if s == 200 || s == 201, let id = idText(j?["id"]) { return ReportOutcome(line: Strings.reportSent(id), sent: true, id: id) }
+            if [400, 413, 429, 503].contains(s), let m = j?["error"] as? String, !m.isEmpty {
+                let gh = s == 429 || s == 503
+                return ReportOutcome(line: Strings.reportRefused(m, github: gh), sent: false, offerGitHub: gh)
+            }
         }
         return ReportOutcome(line: failureLine, sent: false)
     }
 
-    static func send(_ body: Data, done: @escaping (ReportOutcome) -> Void) {
-        guard let u = address else { done(ReportOutcome(line: failureLine, sent: false)); return }
+    private static func session(_ timeout: TimeInterval) -> URLSession {
+        let cfg = URLSessionConfiguration.ephemeral; cfg.timeoutIntervalForRequest = timeout; cfg.timeoutIntervalForResource = timeout
+        return URLSession(configuration: cfg)
+    }
+    private static var userAgent: String { "CalendarDesk/\(ProblemReport.version) (macos)" }
+
+    /// A new challenge, checked: (challenge, difficulty), nil when there is none or it is not valid. Timeout 15 s.
+    private static func challenge(done: @escaping ((String, Int)?) -> Void) {
+        guard let u = URL(string: challengeAddress) else { done(nil); return }
         var r = URLRequest(url: u, timeoutInterval: 15)
-        r.httpMethod = "POST"; r.httpBody = body
-        r.setValue("application/json", forHTTPHeaderField: "Content-Type")
-        r.setValue("CalendarDesk/\(ProblemReport.currentFacts().version) (macos)", forHTTPHeaderField: "User-Agent")
-        let cfg = URLSessionConfiguration.ephemeral; cfg.timeoutIntervalForRequest = 15; cfg.timeoutIntervalForResource = 15
-        URLSession(configuration: cfg).dataTask(with: r) { data, resp, _ in
-            done(outcome(status: (resp as? HTTPURLResponse)?.statusCode, body: data))
+        r.setValue(userAgent, forHTTPHeaderField: "User-Agent")
+        session(15).dataTask(with: r) { data, resp, _ in
+            guard (resp as? HTTPURLResponse)?.statusCode == 200, let data,
+                  let j = try? JSONSerialization.jsonObject(with: data) as? [String: Any], let c = j["challenge"] as? String else { done(nil); return }
+            let answered = (j["difficulty"] as? NSNumber)?.intValue ?? 0
+            guard let d = ReportBuilder.checkChallenge(c, answered: answered) else { done(nil); return }
+            done((c, d))
         }.resume()
     }
-    static func sendAndWait(_ body: Data) -> ReportOutcome {
+
+    /// Challenge, solve (off the main thread), POST. `done` runs on a background queue.
+    static func send(_ content: ReportContent, _ answers: ReportBuilder.Answers, done: @escaping (ReportOutcome) -> Void) {
+        let fail = ReportOutcome(line: failureLine, sent: false)
+        challenge { got in
+            guard let (c, d) = got else { done(fail); return }
+            DispatchQueue.global(qos: .userInitiated).async {
+                guard let n = ReportBuilder.solve(challenge: c, difficulty: d), let u = URL(string: reportAddress) else { done(fail); return }
+                var a = answers; a.challenge = c; a.nonce = String(n)
+                let body = Data(ReportBuilder.payload(content, a).json.utf8)
+                var r = URLRequest(url: u, timeoutInterval: 30)
+                r.httpMethod = "POST"; r.httpBody = body
+                r.setValue("application/json", forHTTPHeaderField: "Content-Type")
+                r.setValue(userAgent, forHTTPHeaderField: "User-Agent")
+                session(30).dataTask(with: r) { data, resp, _ in
+                    done(outcome(status: (resp as? HTTPURLResponse)?.statusCode, body: data))
+                }.resume()
+            }
+        }
+    }
+    static func sendAndWait(_ content: ReportContent, _ answers: ReportBuilder.Answers) -> ReportOutcome {
         let sem = DispatchSemaphore(value: 0); var result = ReportOutcome(line: failureLine, sent: false)
-        send(body) { result = $0; sem.signal() }
+        send(content, answers) { result = $0; sem.signal() }
         sem.wait(); return result
     }
 }
-
-/// One way to send a report; the window asks it, shows its line. Another way replaces these in `ReportSenders`.
-protocol ReportSender {
-    var title: String { get }
-    func send(_ r: ReportDraft, done: @escaping (ReportOutcome) -> Void)
-}
-
-/// What the window holds when a button is pressed.
-struct ReportDraft { let facts: ReportFacts, text: String, log: [String], note: String, email: String }
 
 enum ReportClipboard {
     static func copy(_ text: String) { NSPasteboard.general.clearContents(); NSPasteboard.general.setString(text, forType: .string) }
     /// Developer only: NEXTCAL_REPORT_URL_OUT=<file> gets the address that would have opened, instead of the browser opening.
     static var devOut: URL? { Config.envPath("NEXTCAL_REPORT_URL_OUT") }
-}
-
-/// Send Report: the report service.
-struct ServiceSender: ReportSender {
-    let title = Strings.reportSend
-    func send(_ r: ReportDraft, done: @escaping (ReportOutcome) -> Void) {
-        let email = r.email.trimmingCharacters(in: .whitespacesAndNewlines)
-        if !email.isEmpty, !email.contains("@") { done(ReportOutcome(line: Strings.reportBadEmail, sent: false)); return }
-        ReportService.send(ReportPayload.json(r.facts, log: r.log, note: r.note, email: r.email)) { o in DispatchQueue.main.async { done(o) } }
-    }
-}
-
-/// GitHub: the report is copied, the new-issue page opens in the browser.
-struct GitHubSender: ReportSender {
-    let title = Strings.reportOpenIssue
-    func send(_ r: ReportDraft, done: @escaping (ReportOutcome) -> Void) {
-        ReportClipboard.copy(r.text)
-        let url = ProblemReport.issueURL(r.facts)
-        if let out = ReportClipboard.devOut { try? Data((url + "\n").utf8).write(to: out, options: .atomic) }
+    static func open(_ url: String) {
+        if let out = devOut { try? Data((url + "\n").utf8).write(to: out, options: .atomic) }
         else if let u = URL(string: url) { NSWorkspace.shared.open(u) }
-        done(ReportOutcome(line: Strings.reportPaste, sent: false))
     }
-}
-
-struct CopySender: ReportSender {
-    let title = Strings.reportCopy
-    func send(_ r: ReportDraft, done: @escaping (ReportOutcome) -> Void) { ReportClipboard.copy(r.text); done(ReportOutcome(line: Strings.reportCopied, sent: false)) }
-}
-
-/// The choice, in one spot: the main way, the second way, and Copy.
-enum ReportSenders {
-    static let primary: ReportSender = ServiceSender()
-    static let secondary: ReportSender = GitHubSender()
-    static let copy: ReportSender = CopySender()
 }
 
 /// One button of the report window's row: all the same height and corner style. The main one is a white pill with a purple label;
@@ -150,105 +113,300 @@ final class ReportPill: NSButton {
     override var focusRingMaskBounds: NSRect { bounds }
 }
 
+
+/// One file's text in a small read-only window of its own (View).
+final class ReportFileViewer {
+    static func show(_ file: ReportFile, near parent: NSWindow?) -> NSWindow {
+        let text = NSTextView(); text.isEditable = false; text.isSelectable = true; text.isRichText = false
+        text.font = .monospacedSystemFont(ofSize: 11, weight: .regular); text.textContainerInset = NSSize(width: 8, height: 8)
+        text.string = file.text
+        text.isVerticallyResizable = true; text.isHorizontallyResizable = false; text.autoresizingMask = [.width]; text.textContainer?.widthTracksTextView = true
+        text.setAccessibilityLabel(file.name); text.setAccessibilityIdentifier("report-view-text")
+        let scroll = NSScrollView(); scroll.documentView = text; scroll.hasVerticalScroller = true; scroll.borderType = .noBorder
+        let w = AppWindow(contentRect: NSRect(x: 0, y: 0, width: 560, height: 360), styleMask: [.titled, .closable, .resizable], backing: .buffered, defer: false)
+        w.title = file.name; w.contentView = scroll; w.isReleasedWhenClosed = false; w.minSize = NSSize(width: 320, height: 160)
+        if let p = parent { w.setFrameTopLeftPoint(NSPoint(x: p.frame.minX + 30, y: p.frame.maxY - 30)) } else { w.center() }
+        w.presentInFront()
+        return w
+    }
+}
+
 final class ReportWindow: NSObject, NSWindowDelegate, NSTextViewDelegate {
     static var current: ReportWindow?
     private var window: NSWindow?
-    private let facts: ReportFacts
-    private let report: String
-    private let log: [String]
+    private var content: ReportContent
     private let noteView = NSTextView(), emailField = NSTextField()
-    private let notePlaceholder = NSTextField(labelWithString: Strings.reportNoteHint)
-    private let status = NSTextField(wrappingLabelWithString: "")
-    private var buttons: [(NSButton, ReportSender)] = []
+    private let notePlaceholder = NSTextField(labelWithString: "")
+    private let status = NSTextField(wrappingLabelWithString: " ")
+    private let sentCopy = NSButton(title: Strings.reportCopy, target: nil, action: nil)
+    private var primary: ReportPill?
+    private var segments: [NSSegmentedControl] = [], ticks: [NSButton] = []
+    private var viewers: [NSWindow] = []
+    private var sending = false, sentID: String?, closed = false
+    private let width: CGFloat = 480
 
-    static func show() {
+    // MARK: opening
+
+    /// Collects (off the main thread: it reads `firefoxpwa --version`) and opens the form; one form at a time.
+    /// `view`: also opens that file's View window (evidence pictures).
+    static func show(trigger: ReportTrigger, view: String? = nil) {
         if let c = current, let w = c.window { w.makeKeyAndOrderFront(nil); NSApp.activate(ignoringOtherApps: true); return }
-        let r = ProblemReport.current()
-        let c = ReportWindow(facts: r.facts, report: r.text, log: r.log)
-        current = c; c.build(); c.window?.center(); (c.window as? AppWindow)?.presentInFront()
+        let literals = ScrubLiterals.current()
+        DispatchQueue.global(qos: .userInitiated).async {
+            let content = ProblemReport.collect(trigger: trigger, literals: literals)
+            DispatchQueue.main.async {
+                if let c = current, let w = c.window { w.makeKeyAndOrderFront(nil); return }
+                let c = ReportWindow(content: content)
+                current = c; c.build(); c.window?.center(); (c.window as? AppWindow)?.presentInFront()
+                if let v = view, let i = content.files.firstIndex(where: { $0.name == v }) { c.viewFile(i) }
+            }
+        }
     }
 
-    init(facts: ReportFacts, report: String, log: [String]) { self.facts = facts; self.report = report; self.log = log }
+    init(content: ReportContent) { self.content = content }
+
+    private var feedback: Bool { content.isFeedback }
+
+    private func label(_ s: String, size: CGFloat = 13, weight: NSFont.Weight = .regular, alpha: CGFloat = 0.92) -> NSTextField {
+        let l = NSTextField(wrappingLabelWithString: s); l.font = .systemFont(ofSize: size, weight: weight)
+        l.textColor = NSColor.white.withAlphaComponent(alpha); l.isSelectable = false; l.preferredMaxLayoutWidth = width
+        l.translatesAutoresizingMaskIntoConstraints = false; l.widthAnchor.constraint(equalToConstant: width).isActive = true
+        return l
+    }
+    private var headings: [NSView] = []
+    private func heading(_ s: String) -> NSTextField { let l = label(s, size: 13, weight: .semibold, alpha: 1); headings.append(l); return l }
+    private func plainButton(_ title: String, size: CGFloat = 12, action: Selector) -> NSButton {
+        let b = NSButton(title: title, target: self, action: action); b.isBordered = false
+        b.attributedTitle = NSAttributedString(string: title, attributes: [.font: NSFont.systemFont(ofSize: size), .foregroundColor: NSColor.white,
+                                                                          .underlineStyle: NSUnderlineStyle.single.rawValue])
+        return b
+    }
+
+    // MARK: building
 
     private func build() {
-        let title = NSTextField(labelWithString: Strings.reportTitle); title.font = .systemFont(ofSize: 24, weight: .semibold); title.textColor = .white
-        let line = NSTextField(wrappingLabelWithString: Strings.reportLine); line.font = .systemFont(ofSize: 14)
-        line.textColor = NSColor.white.withAlphaComponent(0.92); line.alignment = .center; line.preferredMaxLayoutWidth = 460; line.isSelectable = false
+        let title = NSTextField(labelWithString: feedback ? Strings.feedbackTitle : Strings.reportTitle)
+        title.font = .systemFont(ofSize: 24, weight: .semibold); title.textColor = .white
+        let notice = label(Strings.reportNotice, size: 13, weight: .medium, alpha: 0.95); notice.alignment = .center
+        notice.setAccessibilityIdentifier("report-notice")
+        var views: [NSView] = [title, notice]
 
-        let text = NSTextView(); text.isEditable = false; text.isSelectable = true; text.isRichText = false; text.drawsBackground = false
-        text.textColor = NSColor.white.withAlphaComponent(0.9); text.font = .monospacedSystemFont(ofSize: 11, weight: .regular)
-        text.textContainerInset = NSSize(width: 8, height: 8); text.string = report
-        text.isVerticallyResizable = true; text.isHorizontallyResizable = false; text.autoresizingMask = [.width]; text.textContainer?.widthTracksTextView = true
-        text.setAccessibilityLabel("Report details")
-        let scroll = NSScrollView(); scroll.documentView = text; scroll.hasVerticalScroller = true; scroll.borderType = .noBorder
-        scroll.drawsBackground = true; scroll.backgroundColor = NSColor.black.withAlphaComponent(0.32)
-        scroll.wantsLayer = true; scroll.layer?.cornerRadius = 10; scroll.layer?.masksToBounds = true
-        scroll.translatesAutoresizingMaskIntoConstraints = false; scroll.setAccessibilityIdentifier("report-text")
-        scroll.heightAnchor.constraint(equalToConstant: 200).isActive = true; scroll.widthAnchor.constraint(equalToConstant: 480).isActive = true
+        if !feedback {
+            views.append(heading(Strings.reportNoticed))
+            if content.issues.isEmpty { views.append(label(Strings.reportNothingUnusual, alpha: 0.85)) }
+            for (n, issue) in content.issues.enumerated() {
+                let t = label(issue.title); t.translatesAutoresizingMaskIntoConstraints = false
+                t.preferredMaxLayoutWidth = width - 200; t.removeConstraints(t.constraints); t.widthAnchor.constraint(equalToConstant: width - 200).isActive = true
+                let seg = NSSegmentedControl(labels: ["Yes", "No", "Not sure"], trackingMode: .selectOne, target: self, action: #selector(answerChanged(_:)))
+                seg.selectedSegment = 0; seg.tag = n; seg.font = .systemFont(ofSize: 12)
+                seg.setAccessibilityIdentifier("report-issue-\(n)"); seg.setAccessibilityLabel(issue.title)
+                segments.append(seg)
+                let row = NSStackView(views: [t, seg]); row.orientation = .horizontal; row.alignment = .centerY; row.spacing = 10
+                row.translatesAutoresizingMaskIntoConstraints = false; row.widthAnchor.constraint(equalToConstant: width).isActive = true
+                views.append(row)
+            }
+        }
 
-        // the note: a small text area (Return adds a line there, so it never sends by accident)
+        views.append(heading(feedback ? Strings.feedbackMessage : Strings.reportWhatHappened))
         noteView.isEditable = true; noteView.isRichText = false; noteView.drawsBackground = false; noteView.font = .systemFont(ofSize: 13); noteView.textColor = .white
         noteView.insertionPointColor = .white; noteView.textContainerInset = NSSize(width: 6, height: 6); noteView.delegate = self
         noteView.isVerticallyResizable = true; noteView.isHorizontallyResizable = false; noteView.autoresizingMask = [.width]; noteView.textContainer?.widthTracksTextView = true
-        noteView.setAccessibilityLabel(Strings.reportNoteHint); noteView.setAccessibilityIdentifier("report-note")
+        noteView.setAccessibilityLabel(feedback ? Strings.feedbackMessage : Strings.reportWhatHappened); noteView.setAccessibilityIdentifier("report-note")
         let noteScroll = NSScrollView(); noteScroll.documentView = noteView; noteScroll.hasVerticalScroller = true; noteScroll.borderType = .noBorder
         noteScroll.drawsBackground = true; noteScroll.backgroundColor = NSColor.white.withAlphaComponent(0.16)
         noteScroll.wantsLayer = true; noteScroll.layer?.cornerRadius = 8; noteScroll.layer?.masksToBounds = true
         noteScroll.translatesAutoresizingMaskIntoConstraints = false
-        noteScroll.heightAnchor.constraint(equalToConstant: 56).isActive = true; noteScroll.widthAnchor.constraint(equalToConstant: 480).isActive = true
-        notePlaceholder.font = .systemFont(ofSize: 13); notePlaceholder.textColor = NSColor.white.withAlphaComponent(0.6); notePlaceholder.translatesAutoresizingMaskIntoConstraints = false
-        notePlaceholder.setAccessibilityElement(false)
-        noteScroll.addSubview(notePlaceholder)
-        NSLayoutConstraint.activate([notePlaceholder.leadingAnchor.constraint(equalTo: noteScroll.leadingAnchor, constant: 11), notePlaceholder.topAnchor.constraint(equalTo: noteScroll.topAnchor, constant: 6)])
-        emailField.placeholderString = Strings.reportEmailHint; emailField.bezelStyle = .roundedBezel; emailField.isEditable = true; emailField.font = .systemFont(ofSize: 13)
-        emailField.translatesAutoresizingMaskIntoConstraints = false; emailField.widthAnchor.constraint(equalToConstant: 480).isActive = true
-        emailField.setAccessibilityIdentifier("report-email"); emailField.setAccessibilityLabel(Strings.reportEmailHint)
+        noteScroll.heightAnchor.constraint(equalToConstant: 84).isActive = true; noteScroll.widthAnchor.constraint(equalToConstant: width).isActive = true
+        views.append(noteScroll)
 
-        func pill(_ sender: ReportSender, id: String, main: Bool = false) -> ReportPill {
-            let b = ReportPill(title: sender.title, target: self, action: #selector(clicked(_:))); b.isBordered = false; b.isMain = main
-            b.setAccessibilityIdentifier(id); buttons.append((b, sender)); return b
+        views.append(heading(Strings.reportEmailLabel))
+        emailField.bezelStyle = .roundedBezel; emailField.isEditable = true; emailField.font = .systemFont(ofSize: 13)
+        emailField.translatesAutoresizingMaskIntoConstraints = false; emailField.widthAnchor.constraint(equalToConstant: width).isActive = true
+        emailField.setAccessibilityIdentifier("report-email"); emailField.setAccessibilityLabel(Strings.reportEmailLabel)
+        views.append(emailField)
+        views.append(label(Strings.reportEmailNote, size: 11, alpha: 0.75))
+
+        views.append(heading(Strings.reportFiles))
+        for (n, f) in content.files.enumerated() {
+            let box = NSButton(checkboxWithTitle: f.name, target: self, action: #selector(tickChanged(_:)))
+            box.state = f.ticked ? .on : .off; box.tag = n
+            box.attributedTitle = NSAttributedString(string: f.name, attributes: [.font: NSFont.systemFont(ofSize: 13), .foregroundColor: NSColor.white])
+            box.setAccessibilityIdentifier("report-file-\(f.name)"); ticks.append(box)
+            let size = NSTextField(labelWithString: ReportBuilder.sizeText(f.bytes)); size.font = .systemFont(ofSize: 12); size.textColor = NSColor.white.withAlphaComponent(0.8)
+            let view = plainButton(Strings.reportView, action: #selector(viewClicked(_:))); view.tag = n
+            view.setAccessibilityIdentifier("report-view-\(f.name)"); view.setAccessibilityLabel("View \(f.name)")
+            let spacer = NSView(); spacer.setContentHuggingPriority(.defaultLow, for: .horizontal)
+            let top = NSStackView(views: [box, spacer, size, view]); top.orientation = .horizontal; top.alignment = .centerY; top.spacing = 10
+            top.translatesAutoresizingMaskIntoConstraints = false; top.widthAnchor.constraint(equalToConstant: width).isActive = true
+            let removed = label(f.removedLine, size: 11, alpha: 0.75); removed.setAccessibilityIdentifier("report-removed-\(f.name)")
+            let col = NSStackView(views: [top, removed]); col.orientation = .vertical; col.alignment = .leading; col.spacing = 1
+            col.edgeInsets = NSEdgeInsets(top: 0, left: 0, bottom: 0, right: 0)
+            removed.translatesAutoresizingMaskIntoConstraints = false
+            views.append(col)
         }
-        let copy = pill(ReportSenders.copy, id: "report-copy"), second = pill(ReportSenders.secondary, id: "report-secondary")
-        let primary = pill(ReportSenders.primary, id: "report-primary", main: true); primary.keyEquivalent = "\r"   // the default button: Return in the email field sends
-        status.font = .systemFont(ofSize: 13); status.textColor = .white; status.alignment = .right; status.setAccessibilityIdentifier("report-status")
-        status.stringValue = " "   // keeps its line, so nothing moves when it speaks
-        status.preferredMaxLayoutWidth = 480; status.isSelectable = false
-        let spacer = NSView(); spacer.setContentHuggingPriority(.defaultLow, for: .horizontal)
-        let row = NSStackView(views: [spacer, copy, second, primary]); row.orientation = .horizontal; row.spacing = 10; row.alignment = .centerY
-        row.translatesAutoresizingMaskIntoConstraints = false; row.widthAnchor.constraint(equalToConstant: 480).isActive = true
-        status.translatesAutoresizingMaskIntoConstraints = false; status.widthAnchor.constraint(equalToConstant: 480).isActive = true
 
-        let stack = NSStackView(views: [title, line, scroll, noteScroll, emailField, status, row])
-        stack.orientation = .vertical; stack.alignment = .centerX; stack.spacing = 14
-        stack.setCustomSpacing(6, after: title); stack.setCustomSpacing(18, after: line); stack.setCustomSpacing(14, after: scroll); stack.setCustomSpacing(10, after: noteScroll); stack.setCustomSpacing(8, after: emailField); stack.setCustomSpacing(8, after: status)
+        status.font = .systemFont(ofSize: 13); status.textColor = .white; status.alignment = .left
+        status.setAccessibilityIdentifier("report-status"); status.isSelectable = false; status.preferredMaxLayoutWidth = width - 70
+        status.translatesAutoresizingMaskIntoConstraints = false; status.widthAnchor.constraint(equalToConstant: width - 70).isActive = true
+        sentCopy.target = self; sentCopy.action = #selector(copyID); sentCopy.isBordered = false; sentCopy.isHidden = true
+        sentCopy.attributedTitle = NSAttributedString(string: Strings.reportCopy, attributes: [.font: NSFont.systemFont(ofSize: 12), .foregroundColor: NSColor.white, .underlineStyle: NSUnderlineStyle.single.rawValue])
+        sentCopy.setAccessibilityIdentifier("report-copy-id")
+        let statusRow = NSStackView(views: [status, sentCopy]); statusRow.orientation = .horizontal; statusRow.alignment = .centerY; statusRow.spacing = 8
+        statusRow.translatesAutoresizingMaskIntoConstraints = false; statusRow.widthAnchor.constraint(equalToConstant: width).isActive = true
+        views.append(statusRow)
+
+        func pill(_ t: String, id: String, action: Selector, main: Bool = false) -> ReportPill {
+            let b = ReportPill(title: t, target: self, action: action); b.isBordered = false; b.isMain = main; b.setAccessibilityIdentifier(id); return b
+        }
+        let copy = pill(Strings.reportCopy, id: "report-copy", action: #selector(copyReport))
+        let github = pill(Strings.reportOpenIssue, id: "report-secondary", action: #selector(openIssue))
+        let send = pill(feedback ? Strings.feedbackSend : Strings.reportSend, id: "report-primary", action: #selector(sendClicked), main: true)
+        send.keyEquivalent = ""; primary = send
+        let spacer = NSView(); spacer.setContentHuggingPriority(.defaultLow, for: .horizontal)
+        let row = NSStackView(views: [copy, github, spacer, send]); row.orientation = .horizontal; row.spacing = 10; row.alignment = .centerY
+        row.translatesAutoresizingMaskIntoConstraints = false; row.widthAnchor.constraint(equalToConstant: width).isActive = true
+        views.append(row)
+        updateSendEnabled()
+
+        let stack = NSStackView(views: views)
+        stack.orientation = .vertical; stack.alignment = .centerX; stack.spacing = 8
+        stack.setCustomSpacing(6, after: title); stack.setCustomSpacing(16, after: notice)
         stack.edgeInsets = NSEdgeInsets(top: 44, left: 40, bottom: 22, right: 40); stack.translatesAutoresizingMaskIntoConstraints = false
+        for h in headings { if let i = views.firstIndex(of: h) { stack.setCustomSpacing(4, after: h); if i > 2 { stack.setCustomSpacing(14, after: views[i - 1]) } } }
+        stack.setCustomSpacing(14, after: statusRow)
 
         let w = AppWindow(contentRect: NSRect(x: 0, y: 0, width: 560, height: 560), styleMask: [.titled, .closable, .fullSizeContentView], backing: .buffered, defer: false)
-        w.title = Strings.reportTitle; w.titleVisibility = .hidden; w.titlebarAppearsTransparent = true; w.isMovableByWindowBackground = true
+        w.title = feedback ? Strings.feedbackTitle : Strings.reportTitle; w.titleVisibility = .hidden; w.titlebarAppearsTransparent = true; w.isMovableByWindowBackground = true
         w.appearance = NSAppearance(named: .darkAqua); w.isReleasedWhenClosed = false; w.delegate = self
-        let content = WelcomeBackdropView(); content.addSubview(stack)
+        let contentView = WelcomeBackdropView(); contentView.addSubview(stack)
         NSLayoutConstraint.activate([
-            stack.leadingAnchor.constraint(equalTo: content.leadingAnchor), stack.trailingAnchor.constraint(equalTo: content.trailingAnchor),
-            stack.topAnchor.constraint(equalTo: content.topAnchor), stack.bottomAnchor.constraint(equalTo: content.bottomAnchor),
-            content.widthAnchor.constraint(equalToConstant: 560),
+            stack.leadingAnchor.constraint(equalTo: contentView.leadingAnchor), stack.trailingAnchor.constraint(equalTo: contentView.trailingAnchor),
+            stack.topAnchor.constraint(equalTo: contentView.topAnchor), stack.bottomAnchor.constraint(equalTo: contentView.bottomAnchor),
+            contentView.widthAnchor.constraint(equalToConstant: 560),
         ])
-        w.contentView = content; w.setContentSize(NSSize(width: 560, height: stack.fittingSize.height))
+        w.contentView = contentView; w.setContentSize(NSSize(width: 560, height: stack.fittingSize.height))
         window = w
     }
 
-    func textDidChange(_ notification: Notification) { notePlaceholder.isHidden = !noteView.string.isEmpty }
+    // MARK: state
 
-    @objc private func clicked(_ b: NSButton) {
-        guard let sender = buttons.first(where: { $0.0 === b })?.1 else { return }
-        let draft = ReportDraft(facts: facts, text: report, log: log, note: noteView.string, email: emailField.stringValue)
-        if sender is ServiceSender { status.stringValue = Strings.reportSending; b.isEnabled = false }
-        sender.send(draft) { [weak self, weak b] o in
-            guard let self else { return }
-            b?.isEnabled = true
-            self.status.stringValue = o.line
-            NSAccessibility.post(element: self.status, notification: .announcementRequested, userInfo: [.announcement: o.line])
+    private var noteText: String { noteView.string }
+    private var hasMessage: Bool { !ReportBuilder.cleanNote(noteText).isEmpty }
+    private func updateSendEnabled() { primary?.isEnabled = !sending && sentID == nil && (!feedback || hasMessage) }
+
+    func textDidChange(_ notification: Notification) { updateSendEnabled() }
+    @objc private func answerChanged(_ s: NSSegmentedControl) { content.issues[s.tag].answer = [true, false, nil][max(0, s.selectedSegment)] }
+    @objc private func tickChanged(_ b: NSButton) { content.files[b.tag].ticked = b.state == .on }
+    @objc private func viewClicked(_ b: NSButton) { viewFile(b.tag) }
+    func viewFile(_ n: Int) {
+        guard n < content.files.count else { return }
+        viewers.append(ReportFileViewer.show(content.files[n], near: window))
+    }
+
+    private func say(_ line: String) {
+        status.stringValue = line
+        NSAccessibility.post(element: status, notification: .announcementRequested, userInfo: [.announcement: line])
+    }
+
+    private func answers() -> ReportBuilder.Answers {
+        var a = ReportBuilder.Answers(); a.issues = content.issues.map { $0.answer }; a.note = noteText; a.email = emailField.stringValue
+        a.ticked = content.files.map { $0.ticked }; return a
+    }
+
+    // MARK: buttons
+
+    @objc private func copyReport() { ReportClipboard.copy(ReportBuilder.reportText(content, note: noteText, files: content.files)); say(Strings.reportCopied) }
+    @objc private func copyID() { if let id = sentID { ReportClipboard.copy(id); say(Strings.reportCopied + ". " + Strings.reportSent(id)) } }
+    @objc private func openIssue() {
+        ReportClipboard.copy(ReportBuilder.reportText(content, note: noteText, files: content.files))
+        ReportClipboard.open(feedback ? ReportBuilder.feedbackURL(content.files) : ReportBuilder.issueURL(content.files))
+        say(Strings.reportCopied)
+    }
+
+    /// Why a report cannot go yet (a line for the status), or nil.
+    static func refusal(note: String, email: String) -> String? {
+        let links = (try? NSRegularExpression(pattern: #"(?i)(https?://|www\.)"#))?.numberOfMatches(in: note, range: NSRange(note.startIndex..., in: note)) ?? 0
+        if links > 3 { return Strings.reportTooManyLinks }
+        let e = email.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !e.isEmpty, e.range(of: #"^[^@\s]+@[^@\s]+\.[^@\s]+$"#, options: .regularExpression) == nil { return Strings.reportBadEmail }
+        return nil
+    }
+
+    @objc private func sendClicked() {
+        if sending || sentID != nil { return }
+        if let why = ReportWindow.refusal(note: noteText, email: emailField.stringValue) { say(why); return }
+        sending = true; updateSendEnabled(); say(Strings.reportSending)
+        ReportService.send(content, answers()) { [weak self] o in
+            DispatchQueue.main.async {
+                guard let self, !self.closed else { return }   // closed meanwhile: the answer is dropped
+                self.sending = false
+                if o.sent { self.sentID = o.id; self.sentCopy.isHidden = false }
+                else { self.primary?.title = Strings.reportTryAgain; self.primary?.needsDisplay = true }
+                self.updateSendEnabled(); self.say(o.line)
+            }
         }
     }
 
-    func windowWillClose(_ notification: Notification) { window?.delegate = nil; window = nil; ReportWindow.current = nil }
+    func windowWillClose(_ notification: Notification) {
+        closed = true; viewers.forEach { $0.close() }; viewers = []
+        window?.delegate = nil; window = nil; ReportWindow.current = nil
+    }
+}
+
+// MARK: - The ways in: menu, error, after a crash, feedback
+
+enum ReportFlow {
+    /// Report a Problem… (menu) or a setup error's link (error).
+    static func problem(_ trigger: ReportTrigger = .menu) { ReportWindow.show(trigger: trigger) }
+
+    /// Send Feedback…: the chooser.
+    static func feedback() {
+        let a = NSAlert()
+        a.messageText = Strings.feedbackChooserTitle; a.informativeText = Strings.feedbackChooserText
+        a.addButton(withTitle: Strings.feedbackGitHub); a.addButton(withTitle: Strings.feedbackMessageButton); a.addButton(withTitle: Strings.feedbackCancel)
+        NSApp.activate(ignoringOtherApps: true)
+        switch a.runModal() {
+        case .alertFirstButtonReturn:
+            var f = ReportFacts(); f.version = ProblemReport.version; f.build = ProblemReport.infoValue("CFBundleVersion") ?? "unknown"
+            f.system = "macOS " + ProblemReport.osVersion()
+            ReportClipboard.open(ReportBuilder.feedbackURL([ReportFile(name: "about.txt", kind: "diagnostic", text: ReportBuilder.aboutText(f), removed: Removed())]))
+        case .alertSecondButtonReturn: feedbackForm()
+        default: break
+        }
+    }
+    static func feedbackForm() { ReportWindow.show(trigger: .feedback) }
+
+    private static var crashPromptShown = false
+    /// After a crash: asks once. Waits while the Welcome window is showing.
+    static func crashPrompt(whenReady: Bool = true) {
+        guard !crashPromptShown else { return }
+        if whenReady, ProblemReport.welcomeStage() != nil {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2) { crashPrompt() }
+            return
+        }
+        crashPromptShown = true
+        let a = NSAlert()
+        a.messageText = Strings.crashPromptTitle
+        a.addButton(withTitle: Strings.crashReview); a.addButton(withTitle: Strings.crashNotNow)
+        NSApp.activate(ignoringOtherApps: true)
+        if a.runModal() == .alertFirstButtonReturn { ReportWindow.show(trigger: .afterCrash) }
+    }
+
+    /// Developer only (evidence pictures): `NEXTCAL_OPEN_REPORT=error|menu|feedback|feedback-chooser|after-crash-prompt|view:<file>`.
+    static func openFromEnvironment() {
+        guard let v = ProcessInfo.processInfo.environment["NEXTCAL_OPEN_REPORT"], !v.isEmpty else { return }
+        DispatchQueue.main.async {
+            switch v {
+            case "error":
+                // with NEXTCAL_FAKE_SETUP_FAIL=<id> the form shows that step's failure at once (the background run records it a moment later)
+                if ProblemReport.lastSetupFailure == nil, let step = SetupStep.fake { SetupStepFailure.fake(step).record() }
+                problem(.error)
+            case "feedback": feedbackForm()
+            case "feedback-chooser": feedback()
+            case "after-crash-prompt": crashPrompt(whenReady: false)
+            case _ where v.hasPrefix("view:"): ReportWindow.show(trigger: .menu, view: String(v.dropFirst(5)))
+            default: problem(.menu)   // "menu" (and the old "1")
+            }
+        }
+    }
 }

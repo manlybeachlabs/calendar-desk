@@ -1,0 +1,5 @@
+first start: marker missing; prompt: no; after start: marker present
+clean quit: marker removed -> missing
+start after a clean quit: prompt: no; marker present
+start after a crash (no clean quit): prompt: yes; new marker present
+start again after the crash was answered by a clean quit: prompt: no

@@ -1,0 +1,9 @@
+01-mac-setup-log: text True, counts True, scrubbing again removes nothing True
+02-windows-paths: text True, counts True, scrubbing again removes nothing True
+03-linux-paths: text True, counts True, scrubbing again removes nothing True
+04-emails-and-titles: text True, counts True, scrubbing again removes nothing True
+05-links: text True, counts True, scrubbing again removes nothing True
+06-tokens: text True, counts True, scrubbing again removes nothing True
+07-nothing-to-remove: text True, counts True, scrubbing again removes nothing True
+08-volumes: text True, counts True, scrubbing again removes nothing True
+09-names-and-addresses: text True, counts True, scrubbing again removes nothing True

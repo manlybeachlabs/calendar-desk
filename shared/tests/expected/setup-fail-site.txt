@@ -1,4 +1,4 @@
 run 1: failed=true shows: Couldn't install the Calendar Desk window.
 run 2: failed=true shows: Couldn't install the Calendar Desk window.
-log: setup failed: step=site command="firefoxpwa site install --name Calendar" exit=1 output: simulated failure (NEXTCAL_FAKE_SETUP_FAIL): signed in as <email>, see ~/log.txt
+log: setup failed: step=site command="firefoxpwa site install --name Calendar" exit=1 output: simulated failure (NEXTCAL_FAKE_SETUP_FAIL): signed in as [email], see ~/log.txt
 firefoxpwa commands: 

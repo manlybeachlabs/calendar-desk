@@ -47,7 +47,7 @@ private var lastLoggedDetail = ""
 func logDetail(_ raw: String) {
     // every line goes through the problem report's filter before it reaches the disk: an error text can carry an email
     // address, the home folder or a link (seen: the early preparation's failure)
-    let text = ReportFilter.apply(raw, home: NSHomeDirectory(), user: NSUserName(), known: [NSFullUserName()])
+    let text = Scrubber.line(raw)
     if text == lastLoggedDetail { return }   // the same failure every few minutes is logged once
     lastLoggedDetail = text
     let f = Config.dir.appendingPathComponent("manly-calendar.log")
@@ -466,7 +466,7 @@ final class FirstRunWindow: NSObject, NSWindowDelegate {
 
     private func fail(_ text: String) { errorText = text; render() }
 
-    @objc private func reportClicked() { ReportWindow.show() }
+    @objc private func reportClicked() { ReportFlow.problem(.error) }   // every error row opens the form with trigger error
 
     // MARK: Every 2 seconds
 

@@ -1,0 +1,4 @@
+Couldn't send the report. Check your internet connection and try again.
+Try Again
+request ok: yes
+message/email: '' None

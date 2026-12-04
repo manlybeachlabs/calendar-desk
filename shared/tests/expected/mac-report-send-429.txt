@@ -1,0 +1,4 @@
+Couldn't send the report: Too many reports. Try again in an hour. You can open a GitHub issue instead.
+Try Again
+request ok: yes
+message/email: '' None
