@@ -57,8 +57,9 @@ const Services = {
 };
 const Cc = { "@mozilla.org/file/local;1": { createInstance: () => ({ initWithPath(p) { this.path = p; } }) },
   "@mozilla.org/process/util;1": { createInstance: () => ({ init(f) { this.file = f; }, runAsync(args, n, observer) { launched.push({ file: this.file.path, args, n, observer, proc: this }); } }) } };
-const ChromeUtils = { importESModule: () => ({ setInterval: (f, ms) => timers.push({ f, ms }), setTimeout: (f, ms) => { timers.push({ f, ms, once: true }); return 0; } }) };
-const api = new Function("ChromeUtils", "Services", "PathUtils", "IOUtils", "Cc", "Ci", source + "\nreturn { trim, hideMenu, tweak, guardPreferences, dockMenu, settingsOpenArgs, updatesOpenArgs, openUpdates, calendarDeskArgs, openSettings, startCalendarDesk, quitArgs, quitCalendarDesk, startTimers, fixAppMenu, brandWindow, windowTitleFor, tabLabelFor, signInInsteadOf, ourAbout, closeFirefoxAbout };")(
+let fakeTabState = () => { throw new Error("no session data"); };   // what SessionStore.getTabState answers (set by the tab checks)
+const ChromeUtils = { importESModule: () => ({ setInterval: (f, ms) => timers.push({ f, ms }), setTimeout: (f, ms) => { timers.push({ f, ms, once: true }); return 0; }, SessionStore: { getTabState: (t) => fakeTabState(t) } }) };
+const api = new Function("ChromeUtils", "Services", "PathUtils", "IOUtils", "Cc", "Ci", source + "\nreturn { trim, hideMenu, tweak, guardPreferences, dockMenu, settingsOpenArgs, updatesOpenArgs, openUpdates, calendarDeskArgs, openSettings, startCalendarDesk, quitArgs, quitCalendarDesk, startTimers, fixAppMenu, calendarTabsToClose, oneCalendarTab, brandWindow, windowTitleFor, tabLabelFor, signInInsteadOf, ourAbout, closeFirefoxAbout };")(
   ChromeUtils, Services, { join: (...p) => p.join("/") }, { stat: async () => ({ lastModified: 1 }) }, Cc, { nsIFile: {} });
 
 // ---- checks ------------------------------------------------------------------------------------------------------
@@ -235,14 +236,17 @@ check("quit asks the menu bar part to quit (when the window app's quit is grante
 }
 
 // ---- the native application menu: "Check for Updates…" under About, through a fake Cocoa (js-ctypes) ---------------------------
+// AppKit cannot call a js-ctypes callback (no JavaScript runs when it dispatches a click: Firefox crashes), so the item's target is
+// a plain NSMutableArray and its action addObject:; the script reads the array on its own timer.
+check("the script has no js-ctypes callback (AppKit cannot call a js-ctypes callback: it crashes Firefox)", !["FunctionType", "objc_allocateClassPair", "class_addMethod", "class_replaceMethod"].some((w) => source.includes(w)));
 {
   const NULLP = { isNull: () => true }, ptr = (o) => Object.assign(o, { isNull: () => false });
-  const mkItem = (title, keq = "", mask = 0) => ptr({ kind: "item", title, keq, mask, hidden: false, target: null });
+  const mkItem = (title, keq = "", mask = 0, action = "") => ptr({ kind: "item", title, keq, mask, action, hidden: false, target: null });
   const sub = ptr({ kind: "menu", items: [mkItem("About Firefox"), mkItem("Settings…", ",", 0x100000), mkItem("Hide Firefox"), mkItem("Quit Firefox")] });
   const appItem = ptr({ kind: "item", submenu: sub });
   const mainMenu = ptr({ kind: "menu", items: [appItem] });
   const app = ptr({ kind: "app" });
-  const classes = {}, added = [], registered = [];
+  const classes = {}, arrays = [];
   const str = (x) => ptr({ str: x });
   const send = (recv, selName, ...a) => {
     switch (selName) {
@@ -250,7 +254,7 @@ check("quit asks the menu bar part to quit (when the window app's quit is grante
       case "UTF8String": return { readString: () => recv.str };
       case "sharedApplication": return app;
       case "mainMenu": return mainMenu;
-      case "numberOfItems": return recv.items.length;
+      case "numberOfItems": case "count": return recv.items.length;
       case "itemAtIndex:": return recv.items[a[0]] || NULLP;
       case "submenu": return recv.submenu;
       case "title": return str(recv.title);
@@ -260,39 +264,82 @@ check("quit asks the menu bar part to quit (when the window app's quit is grante
       case "setHidden:": recv.hidden = !!a[0]; return;
       case "setTitle:": recv.title = a[0].str; return;
       case "alloc": return ptr({ kind: "alloc", cls: recv });
-      case "init": return recv.cls && recv.cls.name === "CalendarDeskMenuTarget" ? (recv.cls.instance ||= ptr({ kind: "target", cls: recv.cls })) : recv;
-      case "initWithTitle:action:keyEquivalent:": return mkItem(a[0].str, a[2].str);
+      case "init":
+        if (recv.cls && recv.cls.name === "NSMutableArray") { const arr = ptr({ kind: "array", items: [] }); arrays.push(arr); return arr; }
+        return recv;
+      case "addObject:": recv.items.push(a[0]); return;           // what AppKit does when the item is clicked
+      case "removeAllObjects": recv.items.length = 0; return;
+      case "initWithTitle:action:keyEquivalent:": return mkItem(a[0].str, a[2].str, 0, a[1]);
       case "setTarget:": recv.target = a[0]; return;
       case "insertItem:atIndex:": recv.items.splice(a[1], 0, a[0]); return;
       default: throw new Error("unexpected selector " + selName);
     }
   };
-  const lib = { declare: (name, ...sig) => {
+  const lib = { declare: (name) => {
     switch (name) {
-      case "objc_getClass": return (n) => (classes[n] || (["NSApplication", "NSString", "NSMenuItem", "NSObject", "NSImage"].includes(n) ? (classes[n] = ptr({ name: n })) : NULLP));
+      case "objc_getClass": return (n) => (classes[n] || (["NSApplication", "NSString", "NSMenuItem", "NSMutableArray", "NSImage"].includes(n) ? (classes[n] = ptr({ name: n })) : NULLP));
       case "sel_registerName": return (n) => n;
       case "objc_msgSend": return send;
-      case "objc_allocateClassPair": return (sup, n) => (classes[n] = ptr({ name: n, superclass: sup }));
-      case "objc_registerClassPair": return (c) => { registered.push(c.name); };
-      case "class_addMethod": return (c, sl, cb, types) => { added.push({ c, sl, cb, types }); c.method = cb; return 1; };
-      case "class_replaceMethod": return (c, sl, cb) => { c.method = cb; return NULLP; };
       default: return () => NULLP;
     }
   } };
-  const fakeCtypes = { default_abi: 0, voidptr_t: "P", char: { ptr: "cp" }, int8_t: "i8", long: "l", size_t: "sz", void_t: "v", int32_t: "i32", uint32_t: "u32", int: "i",
-    open: () => lib, FunctionType: () => ({ ptr: class { constructor(fn) { this.fn = fn; } } }) };
+  const fakeCtypes = { default_abi: 0, voidptr_t: "P", char: { ptr: "cp" }, int8_t: "i8", long: "l", size_t: "sz", void_t: "v", int32_t: "i32", uint32_t: "u32", int: "i", open: () => lib };
   const cocoaApi = new Function("ChromeUtils", "Services", "PathUtils", "IOUtils", "Cc", "Ci", "ctypes", source + "\nreturn { fixAppMenu };")(
     ChromeUtils, Services, { join: (...p) => p.join("/") }, { stat: async () => ({ lastModified: 1 }) }, Cc, { nsIFile: {} }, fakeCtypes);
   const titles = () => sub.items.map((i) => i.title);
+  const updatesArgs = JSON.stringify(["-n", "-b", "com.manlybeachlabs.calendar", "--args", "--check-for-updates"]);
+  const requests = () => launched.filter((l) => JSON.stringify(l.args) === updatesArgs).length;
   cocoaApi.fixAppMenu();
   check("the application menu gets Check for Updates… right under About Calendar Desk", JSON.stringify(titles()) === JSON.stringify(["About Calendar Desk", "Check for Updates…", "Settings & More…", "Hide Calendar Desk", "Quit Calendar Desk"]), JSON.stringify(titles()));
   const made = sub.items[1];
-  check("the new item has no key equivalent and a target that answers checkForUpdates:", made.keq === "" && made.target && made.target.cls.name === "CalendarDeskMenuTarget" && registered.length === 1 && added.length === 1 && added[0].types === "v@:@");
-  const nLaunched = launched.length; made.target.cls.method.fn(null, null, null);
-  check("choosing it (the callback) runs open with --check-for-updates", launched.length === nLaunched + 1 && JSON.stringify(launched[nLaunched].args) === JSON.stringify(["-n", "-b", "com.manlybeachlabs.calendar", "--args", "--check-for-updates"]));
+  check("the new item has no key equivalent, the action addObject: and the one array as its target", made.keq === "" && made.action === "addObject:" && arrays.length === 1 && made.target === arrays[0], JSON.stringify([made.keq, made.action, arrays.length]));
+  const array = arrays[0], before = requests();
+  array.items.push(made);   // a click: AppKit runs [array addObject:item]
+  cocoaApi.fixAppMenu();
+  check("a click (the item in the array) then one pass runs open with --check-for-updates exactly once and empties the array", requests() === before + 1 && array.items.length === 0, requests() + " " + array.items.length);
+  array.items.push(made, made); cocoaApi.fixAppMenu();
+  check("two queued clicks give one request", requests() === before + 2 && array.items.length === 0, String(requests()));
   cocoaApi.fixAppMenu(); cocoaApi.fixAppMenu();
-  check("later passes never add a second one", titles().filter((t) => t === "Check for Updates…").length === 1 && sub.items.length === 5, JSON.stringify(titles()));
+  check("a pass with an empty array opens nothing", requests() === before + 2);
+  check("later passes never add a second item", titles().filter((t) => t === "Check for Updates…").length === 1 && sub.items.length === 5, JSON.stringify(titles()));
   sub.items.splice(1, 1); cocoaApi.fixAppMenu();
-  check("when Firefox rebuilds the menu the item comes back once, with the same target (no second class)", JSON.stringify(titles().slice(0, 3)) === JSON.stringify(["About Calendar Desk", "Check for Updates…", "Settings & More…"]) && registered.length === 1 && sub.items[1].target === made.target);
+  check("when Firefox rebuilds the menu the item comes back once, with the same target array (only one array ever made)", JSON.stringify(titles().slice(0, 3)) === JSON.stringify(["About Calendar Desk", "Check for Updates…", "Settings & More…"]) && arrays.length === 1 && sub.items[1].target === array);
+  array.items.push(sub.items[1]); mainMenu.items.length = 0; cocoaApi.fixAppMenu();
+  check("a click is answered even when the menu cannot be found (the array is read before the menu)", requests() === before + 3 && array.items.length === 0);
+}
+
+// ---- one calendar tab: the extra copies of the start page are closed while a window starts ---------------------------------------
+{
+  const close = (list) => api.calendarTabsToClose(list.map(([url, selected]) => ({ url, selected: !!selected })));
+  const start = "https://calendar.google.com/calendar/u/0/r";
+  const six = Array.from({ length: 6 }, (_, i) => [start, i === 5]);
+  check("6 identical start-page tabs, the last selected: 0..4 close, the selected one stays", JSON.stringify(close(six)) === "[0,1,2,3,4]", JSON.stringify(close(six)));
+  check("a restored week tab and a new start tab: one is closed", close([["https://calendar.google.com/calendar/u/0/r/week/2026/12/1", true], [start, false]]).length === 1);
+  check("two accounts (/u/0/r and /u/1/r): none closed", close([[start, true], ["https://calendar.google.com/calendar/u/1/r", false]]).length === 0);
+  const mixed = [[start, false], ["https://calendar.google.com/calendar/u/0/r/eventedit/abc", false], [start, true], ["https://meet.google.com/abc-defg-hij", false], ["https://docs.google.com/document/d/1/edit", false],
+    ["https://calendar.google.com/calendar/u/0/r/settings", false], [start, false]];
+  check("an event tab, Meet, Docs and settings next to 3 calendar copies: only the 2 copies are closed", JSON.stringify(close(mixed)) === "[0,6]", JSON.stringify(close(mixed)));
+  check("a single tab: nothing closed", close([[start, true]]).length === 0 && close([]).length === 0);
+  check("the selected tab is not a calendar view: the first calendar view stays", JSON.stringify(close([[start, false], [start, false], ["https://meet.google.com/x", true]])) === "[1]");
+  check("a path without /u/ is account 0 and the authuser parameter counts", close([["https://calendar.google.com/calendar/r", true], [start, false]]).length === 1 && close([["https://calendar.google.com/calendar/r?authuser=1", true], [start, false]]).length === 0);
+  check("never all tabs: every group keeps one", close([[start, false], [start, false]]).length === 1);
+
+  const mkTab = (url, lazy) => ({ linkedBrowser: { currentURI: { spec: lazy ? "about:blank" : url } }, lazyUrl: url });
+  const removed = [];
+  const tabs = [mkTab(start), mkTab(start, true), mkTab("https://calendar.google.com/calendar/u/0/r/week/2026/12/1", true), mkTab("https://meet.google.com/abc"), mkTab("https://calendar.google.com/calendar/u/0/r/settings", true)];
+  fakeTabState = (t) => JSON.stringify({ index: 2, entries: [{ url: "https://example.com/old" }, { url: t.lazyUrl }] });
+  const gb = { tabs, selectedTab: tabs[3], removeTab: (t, o) => removed.push([tabs.indexOf(t), o && o.animate]) };
+  const win = { gBrowser: gb };
+  api.oneCalendarTab(win);
+  check("oneCalendarTab (with a lazy tab read from the session data) closes the other calendar views, without animation, and nothing else", JSON.stringify(removed) === "[[1,false],[2,false]]", JSON.stringify(removed));
+  check("the window is marked with its start time", typeof win.calendarDeskStartedAt === "number");
+  removed.length = 0; gb.tabs = [mkTab(start), mkTab(start)]; gb.selectedTab = gb.tabs[0]; win.calendarDeskStartedAt = Date.now() - 16000; api.oneCalendarTab(win);
+  check("a pass after the start window (more than 15 s) removes nothing", removed.length === 0);
+  const fresh = { gBrowser: { tabs: [mkTab(start), mkTab(start)], removeTab: (t) => removed.push(t) } }; fresh.gBrowser.selectedTab = fresh.gBrowser.tabs[1];
+  api.oneCalendarTab(fresh);
+  check("a window opened later gets its own start-time pass", removed.length === 1);
+  fakeTabState = () => { throw new Error("no session data"); };
+  check("a tab with no readable address (no session data) is left alone and nothing fails", (() => { try { api.oneCalendarTab({ gBrowser: { tabs: [mkTab("x", true), mkTab("x", true)], removeTab() { throw new Error("no"); } } }); return true; } catch (_) { return false; } })());
+  check("the script closes tabs only at the start of a window (restore notification and each window's start-up)", registered.some((r) => r.topic === "sessionstore-windows-restored") && source.includes("[2000, 5000, 10000]"));
 }
 process.exit(failed ? 1 : 0);

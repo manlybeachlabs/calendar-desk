@@ -486,6 +486,7 @@ if CommandLine.arguments.contains("--offline-page-test") { OfflinePage.selfTest(
 if CommandLine.arguments.contains("--offline-page-html") { print(OfflinePage.pageText()); exit(0) }
 if CommandLine.arguments.contains("--offline-page-module") { print(OfflinePage.module); exit(0) }
 if CommandLine.arguments.contains("--dock-hook-test") { DockIcon.selfTest().forEach { print($0) }; exit(0) }
+if CommandLine.arguments.contains("--menu-target-test") { DockIcon.menuTargetSelfTest().forEach { print($0) }; exit(0) }   // the "Check for Updates…" item: a click lands in a plain array, no js-ctypes callback
 if CommandLine.arguments.contains("--date-icon-check") { DateIcon.dateIconCheck(); exit(0) }
 if let i = CommandLine.arguments.firstIndex(of: "--date-icon-png"), i + 1 < CommandLine.arguments.count {   // draw the date icon (light and dark, 1024 and 64 px) into a folder, to look at
     let dir = URL(fileURLWithPath: CommandLine.arguments[i + 1])

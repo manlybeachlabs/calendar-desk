@@ -174,19 +174,21 @@ final class CalendarSetup {
     /// test it on a throwaway web app): the engine runs headless with CALENDAR_DESK_PREPARE set, until the profile is written.
     static func prepareProfile(pwa: String, siteID: String, profile: URL) throws {
         let p = Process()
+        var env = ProcessInfo.processInfo.environment
         if Engine.coldRouteUsesEngine() {
             // On Calendar Desk's own engine (always there after a new install): firefoxpwa's start would first re-sign its whole
             // Firefox copy (measured: up to a minute on a slow disk). The profile files firefoxpwa would copy are copied here.
             Engine.syncProfileFiles(profile: profile, firefoxpwa: pwa)
-            p.executableURL = URL(fileURLWithPath: Engine.executable)
-            p.arguments = engineArguments(siteID: siteID, profile: profile.path, url: nil)
+            // Started by `open`, not as our child (enginePrepareOpenArguments says why: macOS 27's "Data Access Blocked").
+            // `open` returns at once; the engine is found and stopped below by its site id, as before.
+            p.executableURL = URL(fileURLWithPath: "/usr/bin/open")
+            p.arguments = enginePrepareOpenArguments(app: Config.engineApp.path, siteID: siteID, profile: profile.path)
         } else {
             p.executableURL = URL(fileURLWithPath: pwa); p.arguments = ["site", "launch", "--direct-launch", siteID]
+            NativeArch.prefer(p)   // on Apple silicon, never through Rosetta
+            env["MOZ_HEADLESS"] = "1"             // the browser engine runs with no window
+            env["CALENDAR_DESK_PREPARE"] = "1"    // the script inside it neither starts nor quits the menu bar part
         }
-        NativeArch.prefer(p)   // on Apple silicon, never through Rosetta
-        var env = ProcessInfo.processInfo.environment
-        env["MOZ_HEADLESS"] = "1"             // the browser engine runs with no window
-        env["CALENDAR_DESK_PREPARE"] = "1"    // the script inside it neither starts nor quits the menu bar part
         p.environment = env
         p.standardOutput = FileHandle.nullDevice; p.standardError = FileHandle.nullDevice
         try p.run()

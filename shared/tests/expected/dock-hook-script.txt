@@ -1,15 +1,17 @@
 // Calendar Desk: makes this Calendar app feel like its own app.
 // Installed and refreshed by Calendar Desk; it is safe to delete (the app then looks like Firefox again).
-// It runs inside this app and does five things, without any network:
+// It runs inside this app and does six things, without any network:
 //   1. shows today's date on the Dock icon, from dock-icon.icns next to this file (the way Apple Calendar does);
 //   2. puts "About Calendar Desk", "Check for Updates…" (right under it) and "Settings & More…" in the app menu and
 //      "Settings & More…" first in the Dock menu; About and Settings & More open Calendar Desk's Settings & More, and Check for
-//      Updates asks Calendar Desk's menu bar program to look for a new version;
+//      Updates asks Calendar Desk's menu bar program to look for a new version (the item cannot call this script: AppKit
+//      cannot call a js-ctypes callback, it crashes; the item drops a note into a plain Cocoa array that this script reads);
 //   3. trims the browser menus to what a calendar needs, so the Firefox settings are not mistaken for the app's settings;
 //   4. names the window and the tab "Calendar Desk" (the tab keeps the date range of the week it shows), and the app itself
 //      "Calendar Desk" in the menu bar, the Dock and Cmd-Tab (the name macOS keeps for a running app, set from inside it);
 //   5. adds a short note inside the "Touch your security key" popup that says how to sign in without a security key, and what
-//      Calendar Desk is doing about passkeys (from passkey-note.txt next to this file, which Calendar Desk keeps current).
+//      Calendar Desk is doing about passkeys (from passkey-note.txt next to this file, which Calendar Desk keeps current);
+//   6. at the start of a window, closes the extra copies of the calendar tab (see oneCalendarTab).
 const { setInterval, setTimeout } = ChromeUtils.importESModule("resource://gre/modules/Timer.sys.mjs");
 const APP = "Calendar Desk";
 const SETTINGS = "Settings & More…";
@@ -97,40 +99,37 @@ try {
     ct, objc, D, P,
   };
 } catch (_) {}
-// The extra Cocoa calls for the "Check for Updates…" item are declared apart: when one is missing only that item is lost.
-let menuTarget = null, menuTargetTried = false, menuCallback = null, menuClass = null, menuSends = null;
-// A tiny Objective-C class with one method, checkForUpdates:, made at run time (a menu item needs a target object). The
-// callback, the class and the instance stay in these module-level variables for good, so they are never garbage collected.
-function updatesMenuTarget() {
-  if (menuTargetTried) return menuTarget;
-  menuTargetTried = true;
+// "Check for Updates…" must not call into this script. A menu item's target has to be an Objective-C object, and the first
+// design made one whose method was a js-ctypes callback. That crashes Firefox: when AppKit delivers the click from the native
+// event loop no JavaScript is running, so the callback finds no JavaScript global and reads address 0 (seen in Firefox 161.0.1,
+// EXC_BAD_ACCESS in js::ctypes::CClosure::ClosureStub). So no js-ctypes callback is used anywhere in this file.
+// Instead the item's target is one plain NSMutableArray (made once, kept in this variable for good, never released) and its
+// action is addObject:. A click makes AppKit run [array addObject:item], which is plain Cocoa and needs no JavaScript. Each
+// pass of fixAppMenu (four times a second) looks at [array count]; when a click is waiting it empties the array and asks for
+// the update check once, however many clicks were waiting.
+let updatesArray = null, updatesArrayTried = false, menuInit3 = null, menuInsert = null;
+function updatesTarget() {
+  if (updatesArrayTried) return updatesArray;
+  updatesArrayTried = true;
   try {
     if (!cocoa) return null;
     const { ct, objc, D, P, getClass, sel, send0 } = cocoa;
-    const allocatePair = objc.declare("objc_allocateClassPair", D, P, P, ct.char.ptr, ct.size_t);
-    const registerPair = objc.declare("objc_registerClassPair", D, ct.void_t, P);
-    const CallbackType = ct.FunctionType(D, ct.void_t, [P, P, P]).ptr;
-    const addMethod = objc.declare("class_addMethod", D, ct.int8_t, P, P, CallbackType, ct.char.ptr);
-    const replaceMethod = objc.declare("class_replaceMethod", D, P, P, P, CallbackType, ct.char.ptr);
-    menuSends = {
-      init3: objc.declare("objc_msgSend", D, P, P, P, P, P, P),
-      insert: objc.declare("objc_msgSend", D, ct.void_t, P, P, P, ct.long),
-    };
-    menuCallback = new CallbackType(function () { try { openUpdates(); } catch (_) {} });
-    const name = "CalendarDeskMenuTarget", selName = sel("checkForUpdates:");
-    let cls = getClass(name);
-    if (cls.isNull()) {
-      cls = allocatePair(getClass("NSObject"), name, 0);
-      if (cls.isNull()) return null;
-      addMethod(cls, selName, menuCallback, "v@:@");
-      registerPair(cls);
-    } else replaceMethod(cls, selName, menuCallback, "v@:@");   // the class is already in this process (the script ran before)
-    menuClass = cls;
-    const made = send0(send0(cls, sel("alloc")), sel("init"));
+    menuInit3 = objc.declare("objc_msgSend", D, P, P, P, P, P, P);
+    menuInsert = objc.declare("objc_msgSend", D, ct.void_t, P, P, P, ct.long);
+    const made = send0(send0(getClass("NSMutableArray"), sel("alloc")), sel("init"));
     if (made.isNull()) return null;
-    menuTarget = made;
-  } catch (_) { menuTarget = null; }
-  return menuTarget;
+    updatesArray = made;
+  } catch (_) { updatesArray = null; }
+  return updatesArray;
+}
+// A click waiting in the array becomes one request (an empty array does nothing).
+function takeUpdatesClicks() {
+  if (!updatesArray) return;
+  const { sel, send0, sendLong } = cocoa;
+  if (Number(sendLong(updatesArray, sel("count"))) > 0) {
+    send0(updatesArray, sel("removeAllObjects"));
+    openUpdates();
+  }
 }
 // The bold name in the menu bar (and the Dock and Cmd-Tab) is the name macOS keeps for the running app. It comes from the
 // program's Info.plist (Firefox), which cannot change without breaking Mozilla's signature, so it is set here, at the start,
@@ -178,6 +177,7 @@ async function applyDockIcon() {
 // second (a handful of calls when nothing is to be done) and changes it again through Cocoa.
 function fixAppMenu() {
   if (!cocoa) return;
+  try { takeUpdatesClicks(); } catch (_) {}   // before anything that depends on the menu: a click is never lost
   try {
     const { getClass, sel, send0, send1, sendAt, sendLong, sendBool } = cocoa;
     const app = send0(getClass("NSApplication"), sel("sharedApplication"));
@@ -203,15 +203,16 @@ function fixAppMenu() {
       else if (isSettings) { if (title !== SETTINGS) send1(item, sel("setTitle:"), nsstr(SETTINGS)); }
       else if (title.includes("Firefox")) send1(item, sel("setTitle:"), nsstr(title.replace("Firefox", APP)));
     }
-    // "Check for Updates…" right under About (never two: when one exists anywhere in the menu, none is added)
+    // "Check for Updates…" right under About (never two: when one exists anywhere in the menu, none is added). Its target is
+    // the array and its action addObject:, so a click lands in the array (see updatesTarget).
     if (aboutIndex >= 0 && updatesCount === 0) {
-      const target = updatesMenuTarget();
-      if (target && !target.isNull() && menuSends) {
-        const made = menuSends.init3(send0(getClass("NSMenuItem"), sel("alloc")), sel("initWithTitle:action:keyEquivalent:"),
-          nsstr(UPDATES), sel("checkForUpdates:"), nsstr(""));
+      const target = updatesTarget();
+      if (target && !target.isNull() && menuInit3 && menuInsert) {
+        const made = menuInit3(send0(getClass("NSMenuItem"), sel("alloc")), sel("initWithTitle:action:keyEquivalent:"),
+          nsstr(UPDATES), sel("addObject:"), nsstr(""));
         if (!made.isNull()) {
           send1(made, sel("setTarget:"), target);
-          menuSends.insert(sub, sel("insertItem:atIndex:"), made, aboutIndex + 1);
+          menuInsert(sub, sel("insertItem:atIndex:"), made, aboutIndex + 1);
         }
       }
     }
@@ -460,6 +461,75 @@ function dockMenu() {
   } catch (_) {}
 }
 
+// ---- one calendar tab
+// Why tabs piled up: the profile restores the last tabs (browser.startup.page = 3), and firefoxpwa's start code adds the
+// site's start page (the calendar) as one more tab on every start, so each start left one more identical tab behind.
+// The rule: among the tabs that show the main calendar view of one account (day, week, month, year, agenda...) exactly one is
+// kept, the selected one, else the first. Pages the person opened on purpose (an event, settings, search, Meet, Docs) and the
+// tabs of other accounts are never closed, and the last tab is never closed. It only runs while a window starts, never later,
+// so a tab opened during the session is left alone.
+const CALENDAR_VIEW = /^\/calendar(\/u\/\d+)?(\/r)?(\/(day|week|month|year|agenda|schedule|customday|customweek|custom|\d+day)(\/\d+){0,3})?\/?$/;
+// The account of a calendar view (the /u/N number, else the authuser parameter, else 0), or null when the page is no calendar view.
+function calendarViewAccount(url) {
+  try {
+    const u = new URL(String(url));
+    if (u.hostname !== CALENDAR_HOST || !CALENDAR_VIEW.test(u.pathname)) return null;
+    const m = /\/u\/(\d+)/.exec(u.pathname);
+    const q = u.searchParams.get("authuser");
+    return m ? m[1] : (q && /^\d+$/.test(q) ? q : "0");
+  } catch (_) { return null; }
+}
+// tabs: [{ url, selected }] in tab order. Returns the indices to close.
+function calendarTabsToClose(tabs) {
+  const keep = {}, accountOf = [];
+  (tabs || []).forEach((t, i) => {
+    const account = calendarViewAccount(t && t.url);
+    accountOf[i] = account;
+    if (account === null) return;
+    if (!(account in keep) || (t.selected && !tabs[keep[account]].selected)) keep[account] = i;
+  });
+  const close = [];
+  accountOf.forEach((account, i) => { if (account !== null && keep[account] !== i) close.push(i); });
+  return close.length < (tabs || []).length ? close : [];
+}
+// A restored tab that is not loaded yet shows about:blank; its address is then read from the session data.
+function tabUrl(tab) {
+  let url = "";
+  try { url = (tab.linkedBrowser && tab.linkedBrowser.currentURI && tab.linkedBrowser.currentURI.spec) || ""; } catch (_) {}
+  if (url && url !== "about:blank") return url;
+  try {
+    const { SessionStore } = ChromeUtils.importESModule("resource:///modules/sessionstore/SessionStore.sys.mjs");
+    const state = JSON.parse(SessionStore.getTabState(tab));
+    const entries = state.entries || [];
+    const entry = entries[(state.index || entries.length) - 1];
+    if (entry && entry.url) return entry.url;
+  } catch (_) {}
+  return url;
+}
+const START_WINDOW_MS = 15000;
+function oneCalendarTab(win) {
+  try {
+    const gb = win && win.gBrowser;
+    if (!gb) return;
+    if (!win.calendarDeskStartedAt) win.calendarDeskStartedAt = Date.now();
+    if (Date.now() - win.calendarDeskStartedAt > START_WINDOW_MS) return;   // only while the window starts
+    const tabs = Array.from(gb.tabs || []);
+    const info = tabs.map((tab) => ({ url: tabUrl(tab), selected: tab === gb.selectedTab || tab.selected === true }));
+    for (const i of calendarTabsToClose(info)) {
+      try { gb.removeTab(tabs[i], { animate: false }); } catch (_) {}
+    }
+  } catch (_) {}
+}
+// A window's start: a pass now and again 2, 5 and 10 s later (the start tab and the restored tabs arrive in either order).
+function startPasses(win) {
+  try {
+    if (!win) return;
+    const first = !win.calendarDeskStartedAt;
+    oneCalendarTab(win);
+    if (first) for (const ms of [2000, 5000, 10000]) setTimeout(() => oneCalendarTab(win), ms);
+  } catch (_) {}
+}
+
 // Calendar Desk's set-up starts this app once with no window, to complete its profile (CALENDAR_DESK_PREPARE): that start
 // neither starts nor quits the menu bar part.
 const PREPARING = (() => { try { return Services.env.exists("CALENDAR_DESK_PREPARE"); } catch (_) { return false; } })();
@@ -469,7 +539,8 @@ Services.ww.registerNotification({
     if (topic === "domwindowopened") subject.addEventListener("DOMContentLoaded", () => { if (!closeFirefoxAbout(subject)) tweak(subject); }, { once: true });
   },
 });
-Services.obs.addObserver({ observe(subject) { guardPreferences(subject); brandWindow(subject); passkeyHint(subject); applyDockIcon(); setTimeout(() => { tweak(subject); guardPreferences(subject); brandWindow(subject); passkeyHint(subject); dockMenu(); startTimers(); if (!PREPARING) startCalendarDesk(); }, 1500); } }, "browser-delayed-startup-finished");
+Services.obs.addObserver({ observe() { try { for (const win of Services.wm.getEnumerator("navigator:browser")) startPasses(win); } catch (_) {} } }, "sessionstore-windows-restored");
+Services.obs.addObserver({ observe(subject) { startPasses(subject); guardPreferences(subject); brandWindow(subject); passkeyHint(subject); applyDockIcon(); setTimeout(() => { tweak(subject); guardPreferences(subject); brandWindow(subject); passkeyHint(subject); dockMenu(); startTimers(); if (!PREPARING) startCalendarDesk(); }, 1500); } }, "browser-delayed-startup-finished");
 Services.obs.addObserver({ observe() { if (!PREPARING) quitCalendarDesk(); } }, "quit-application-granted");
 for (const win of Services.wm.getEnumerator("navigator:browser")) setTimeout(() => { tweak(win); guardPreferences(win); brandWindow(win); passkeyHint(win); startTimers(); }, 500);
 setTimeout(dockMenu, 8000);
