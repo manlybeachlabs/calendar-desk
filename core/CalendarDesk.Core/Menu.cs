@@ -102,6 +102,7 @@ public static class MenuBuilder
     {
         yield return new MenuEntry { Title = UpdateInfo.MenuItem, Action = MenuAction.CheckForUpdates, Icon = "arrow.triangle.2.circlepath" };
         yield return new MenuEntry { Title = "Settings & More…", Key = ",", Action = MenuAction.Settings, Icon = "gearshape" };
+        yield return new MenuEntry { Title = "Report a Problem…", Action = MenuAction.ReportProblem, Icon = "exclamationmark.bubble" };
         yield return Sep();
         foreach (var (title, icon, url) in new[]
         {
@@ -112,14 +113,6 @@ public static class MenuBuilder
             yield return new MenuEntry { Title = title, Action = MenuAction.OpenLink, Target = url, Tooltip = Utm.LinkTooltip(url), Icon = icon };
         yield return Sep();
         yield return new MenuEntry { Title = "Quit Calendar Desk", Key = "q", Action = MenuAction.Quit, Icon = "power" };
-    }
-
-    /// <summary>Windows and Linux: the menu with "Report a Problem…" right after Settings &amp; More… (the Mac menu has its own copy; the shared menu goldens stay as they are).</summary>
-    public static List<MenuEntry> WithReportItem(List<MenuEntry> menu)
-    {
-        int i = menu.FindIndex(e => e.Action == MenuAction.Settings);
-        if (i >= 0) menu.Insert(i + 1, new MenuEntry { Title = "Report a Problem…", Action = MenuAction.ReportProblem, Icon = "exclamationmark.bubble" });
-        return menu;
     }
 
     public static List<MenuEntry> Build(CoreContext ctx, CalendarRegistry registry, MenuInput input)

@@ -33,7 +33,7 @@ public class ReportLinuxTests
         Environment.SetEnvironmentVariable("XDG_DATA_HOME", dir);
         try
         {
-            CalendarSetup.LogFailure(new SetupFailure("profile", "firefoxpwa profile create", 2, "Error: bad jane.doe@gmail.com in /home/x/y\nlast"));
+            CalendarSetup.LogFailure(new SetupFailure("profile", "firefoxpwa profile create", 2, "Error: bad jane.doe@example.com in /home/x/y\nlast"));
             var log = File.ReadAllText(Env.LogFile);
             Assert.Contains("setup failed: step=profile command=\"firefoxpwa profile create\" exit=2 output: Error: bad <email> in ~/y | last", log);
             Assert.DoesNotContain("jane.doe", log);

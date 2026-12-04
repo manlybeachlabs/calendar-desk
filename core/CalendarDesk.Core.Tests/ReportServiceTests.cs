@@ -26,9 +26,9 @@ public class ReportServiceTests
     [Fact]
     public void BodyHasEveryFieldInTheSpecOrder()
     {
-        var json = Encoding.UTF8.GetString(ReportService.BuildJson(Req(note: "It broke ü", email: "me@x.org")));
+        var json = Encoding.UTF8.GetString(ReportService.BuildJson(Req(note: "It broke ü", email: "me@example.org")));
         Assert.Equal("{\"app\":\"Calendar Desk\",\"version\":\"0.3.1\",\"build\":\"301\",\"os\":\"windows\",\"os_version\":\"10.0.22631\",\"arch\":\"x64\",\"translated\":false,\"free_gb\":12.3," +
-            "\"stage\":\"Couldn't install the Calendar Desk window (x, exit status 1)\",\"step\":\"site\",\"message\":\"It broke ü\",\"email\":\"me@x.org\",\"log\":[\"a\",\"b\"]}", json);
+            "\"stage\":\"Couldn't install the Calendar Desk window (x, exit status 1)\",\"step\":\"site\",\"message\":\"It broke ü\",\"email\":\"me@example.org\",\"log\":[\"a\",\"b\"]}", json);
     }
 
     [Fact]

@@ -34,7 +34,7 @@ public class ReportTests
         Environment.SetEnvironmentVariable("NEXTCAL_HOME", dir);
         try
         {
-            Pwa.LogFailure(new SetupFailure("site", "firefoxpwa site install", 1, "Error: locked by jane.doe@gmail.com\nsecond"));
+            Pwa.LogFailure(new SetupFailure("site", "firefoxpwa site install", 1, "Error: locked by jane.doe@example.com\nsecond"));
             var log = File.ReadAllText(Path.Combine(dir, "manly-calendar.log"));
             Assert.Contains("setup failed: step=site command=\"firefoxpwa site install\" exit=1 output: Error: locked by <email> | second", log);
             Assert.DoesNotContain("jane.doe", log);

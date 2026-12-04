@@ -46,7 +46,7 @@ public class ProblemReportTests
         Assert.Equal(Norm(File.ReadAllText(MacTests.Expected("report-sample"))), s);
     }
 
-    [Fact] public void Email() => Assert.Equal("mail <email> now", F("mail a.b+c@corp.example.co.uk now"));
+    [Fact] public void Email() => Assert.Equal("mail <email> now", F("mail a.b+c@example.org now"));
     [Fact] public void KnownMeetingTitleAnyCase() => Assert.Equal("next <meeting> at 10", F("next Weekly SYNC at 10", null, null, "weekly sync"));
     [Fact] public void MeetingUrlKeepsOnlyTheHost() => Assert.Equal("join https://meet.google.com/… ok", F("join https://meet.google.com/abc-defg-hij?authuser=x ok"));
     [Fact] public void ShortAddressStays() => Assert.Equal("see https://github.com/ and wss://a.b:8080", F("see https://github.com/ and wss://a.b:8080"));
@@ -55,7 +55,7 @@ public class ProblemReportTests
     [Fact] public void BearerHeaderAndBare() { Assert.Equal("Authorization: <hidden>", F("Authorization: Bearer ya29.abc")); Assert.Equal("x Bearer <hidden>", F("x Bearer abc.def-ghi")); }
     [Fact] public void KeysAndPasswords() { Assert.Equal("api_key: <hidden>", F("api_key: \"AIza-abc\"")); Assert.Equal("password=<hidden>", F("password=hunter2")); }
     [Fact] public void LongRunIsAKey() => Assert.Equal("a <hidden> b", F("a " + new string('x', 32) + " b"));
-    [Fact] public void CalendarLines() => Assert.Equal("SUMMARY:<hidden>\nATTENDEE:<hidden>", F("SUMMARY:Dentist\nATTENDEE;CN=J:mailto:j@x.com"));
+    [Fact] public void CalendarLines() => Assert.Equal("SUMMARY:<hidden>\nATTENDEE:<hidden>", F("SUMMARY:Dentist\nATTENDEE;CN=J:mailto:j@example.com"));
     [Fact] public void QuotedTitle() => Assert.Equal("event title=<hidden> ok", F("event title=\"Board review\" ok"));
     [Fact] public void DataUri() => Assert.Equal("x data:… y", F("x data:image/png;base64,iVBORw0KGgo= y"));
     [Fact] public void HomeMac() => Assert.Equal("~/Library/x", F("/Users/jane/Library/x", "/Users/jane", null));
@@ -121,15 +121,8 @@ public class ProblemReportTests
     [Fact]
     public void LogLineHasTheSpecFormatAndIsFiltered()
     {
-        var l = ProblemReport.LogLine("site", "/Users/jane/fx site install", 1, string.Join("\n", Enumerable.Range(1, 12).Select(i => "line" + i)) + "\nbad jane@x.com in /Users/jane/y\n", "/Users/jane", "jane");
+        var l = ProblemReport.LogLine("site", "/Users/jane/fx site install", 1, string.Join("\n", Enumerable.Range(1, 12).Select(i => "line" + i)) + "\nbad jane@example.com in /Users/jane/y\n", "/Users/jane", "jane");
         Assert.Equal("setup failed: step=site command=\"~/fx site install\" exit=1 output: line4 | line5 | line6 | line7 | line8 | line9 | line10 | line11 | line12 | bad <email> in ~/y", l);
         Assert.StartsWith("setup failed: step=settings command=\"x\" exit=none output: oops", ProblemReport.LogLine("settings", "x", null, "oops", null, null));
-    }
-
-    [Fact]
-    public void MenuGetsTheItemAfterSettings()
-    {
-        var m = MenuBuilder.WithReportItem(new List<MenuEntry> { new() { Action = MenuAction.Settings, Title = "S" }, new() { Action = MenuAction.Quit } });
-        Assert.Equal(MenuAction.ReportProblem, m[1].Action); Assert.Equal("Report a Problem…", m[1].Title);
     }
 }

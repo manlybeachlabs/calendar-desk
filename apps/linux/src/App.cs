@@ -362,7 +362,7 @@ public sealed class CalendarDeskApp
         var alert = _out.Signal != BarSignal.None;
         var title = _out.BarTitle ?? look.Text;
         _tray.SetLook(new TrayLook(alert ? (_out.Signal == BarSignal.Glow ? "calendar-desk-glow" : "calendar-desk-now") : Adapter.BarIcon(look.Symbol), title, look.Tooltip ?? title, alert));
-        var nodes = Adapter.ToNodes(CoreMenu.WithReportItem(CoreMenu.Build(_ctx, _registry, input)), new Adapter.Handlers(Click));
+        var nodes = Adapter.ToNodes(CoreMenu.Build(_ctx, _registry, input), new Adapter.Handlers(Click));
         if (int.TryParse(Environment.GetEnvironmentVariable("CALDESK_MENU_LIMIT"), out var lim)) nodes = nodes.Take(lim).ToList();
         _tray.SetMenu(nodes);
         _trayHelp?.SetNext(NextMeetingsText());

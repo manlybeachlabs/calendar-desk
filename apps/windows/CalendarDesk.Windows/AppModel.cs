@@ -163,5 +163,5 @@ public sealed class AppModel
         HeightBudget = Env.Get("NEXTCAL_SCREEN_HEIGHT") is { } h && double.TryParse(h, out var d) ? d : null,
     };
     public BarLook Look => MenuBuilder.Look(Ctx, MenuInput);
-    public List<MenuEntry> Menu() => MenuBuilder.WithReportItem(MenuBuilder.Build(Ctx, Registry, MenuInput));
+    public List<MenuEntry> Menu() => MenuBuilder.Build(Ctx, Registry, MenuInput);
 }
