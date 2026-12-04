@@ -21,6 +21,19 @@ public class LinuxTests
         Assert.True(c.Allow(false, false, t.AddSeconds(66)));
     }
 
+    [Fact] public void A_click_records_the_link_in_NEXTCAL_OPEN_LOG_instead_of_opening_it()
+    {
+        var log = Path.Combine(Path.GetTempPath(), "cd-open-" + Guid.NewGuid() + ".log"); var old = Environment.GetEnvironmentVariable("NEXTCAL_OPEN_LOG");
+        try
+        {
+            Environment.SetEnvironmentVariable("NEXTCAL_OPEN_LOG", log);
+            Env.OpenUri(UpdateInfo.ReleasesPage.AbsoluteString);
+            Env.OpenUri("https://example.com/a");
+            Assert.Equal(new[] { UpdateInfo.ReleasesPage.AbsoluteString, "https://example.com/a" }, File.ReadAllLines(log));
+        }
+        finally { Environment.SetEnvironmentVariable("NEXTCAL_OPEN_LOG", old); File.Delete(log); }
+    }
+
     static readonly CalendarInfo Cal = new("work@example.com", "Work", "#4285f4", true);
 
     [Fact] public void Live_hangout_link_is_the_join_link()
