@@ -287,7 +287,8 @@ enum ReportBuilder {
         var issues: [Bool?] = []         // one per issue, in order
         var note = "", email = ""
         var ticked: [Bool] = []          // one per file
-        var challenge = "v1.0.0000000000000." + String(repeating: "0", count: 32) + "." + String(repeating: "0", count: 64), nonce = "0"
+        // the test vector's shape (difficulty 16, a 6-digit nonce): the fit is made with it, as the C# core and the reference do
+        var challenge = "v1.16.1764838800000." + String(repeating: "0", count: 32) + "." + String(repeating: "0", count: 64), nonce = "121421"
     }
 
     static func payloadValue(_ c: ReportContent, _ a: Answers, files: [ReportFile]) -> JSON {
