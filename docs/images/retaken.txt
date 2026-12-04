@@ -57,3 +57,6 @@ menu-docs.png
 # checked 4 Dec 09:20 after the passkey words: Strings.swift only added PasskeyQuestion and PasskeyRows (used by the passkey question
 # and the passkey menu row, in no picture: the menu pictures show no passkey row); MenuBar.swift changed one line (the passkey row asks
 # before restarting); the first-run and Settings windows use none of it; menu-*, settings-text and first-run-text goldens unchanged
+# checked 4 Dec 14:00 after the offline words: Strings.swift only added offlineUpdated and offlineUpdatedOn (the status row when the
+# network is down and a saved list is shown: no picture shows an offline menu); MenuBar.swift reads the saved list at launch and
+# retries while offline, nothing in the online menu changed; menu-*, settings-text and first-run-text goldens unchanged
