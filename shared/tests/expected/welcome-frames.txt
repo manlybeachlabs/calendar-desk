@@ -1,1 +1,1 @@
-primary.width=260 primary.y > tiles.y: yes bezel=accent focusRing=default window=520 wide, title text hidden
+primary.width=180 centred=yes fill=white label=brand focusRing=default window=560 wide, title text hidden

@@ -43,7 +43,7 @@ enum Strings {
 
     static let installLine = "First, a few free tools."
     /// The usual install (Calendar Desk carries firefoxpwa): Mozilla's Firefox is the one thing to download.
-    static let engineOnlyLine = "First, one free download."
+    static let engineOnlyLine = "First, one free download: Firefox, from Mozilla."
     static let engineOnlyNote = "Takes a minute or two."
     static func onlyEngine(_ missing: [Requirement]) -> Bool { missing == [.runtime] }
     static func installLine(_ missing: [Requirement]) -> String { onlyEngine(missing) ? engineOnlyLine : installLine }
@@ -146,11 +146,11 @@ enum Strings {
         let signLine = returning ? signInAgainLine : signInLine
         switch stage {
         case .moveFirst: return WelcomeLook(line: moveFirstLine)
-        case .install: return WelcomeLook(line: installLine(missing), tiles: missing, button: installButton, note: needsPassword(missing) ? nil : (onlyEngine(missing) ? engineOnlyNote : installNote), why: passwordWhy(missing), smallPrint: reassure(missing))
-        case .installFailed: return WelcomeLook(line: failureLine(failure), tiles: missing, button: installButton, note: failureHasNote(failure) ? failureNote : nil, tileCaptions: false, why: passwordWhy(missing))   // names only on a second look: the explanation takes the captions' words, so the stage stays within 45
+        case .install: return WelcomeLook(line: installLine(missing), tiles: onlyEngine(missing) ? [] : missing, button: installButton, note: needsPassword(missing) || onlyEngine(missing) ? nil : installNote, why: passwordWhy(missing), smallPrint: onlyEngine(missing) ? nil : reassure(missing))
+        case .installFailed: return WelcomeLook(line: failureLine(failure), tiles: onlyEngine(missing) ? [] : missing, button: installButton, note: failureHasNote(failure) ? failureNote : nil, tileCaptions: false, why: passwordWhy(missing))   // names only on a second look: the explanation takes the captions' words, so the stage stays within 45
         case .lowSpace: return WelcomeLook(line: lowSpaceLine, button: storageButton, note: lowSpaceNote)
         case .installing: return WelcomeLook(title: installingTitle, tiles: [], button: nil)
-        case .waiting: return WelcomeLook(line: waitingLine, tiles: missing, button: appleStep ? showAppleButton : showTerminalButton, note: step ?? waitingNoStep, busy: true)
+        case .waiting: return WelcomeLook(line: waitingLine, tiles: onlyEngine(missing) ? [] : missing, button: appleStep ? showAppleButton : showTerminalButton, note: step ?? waitingNoStep, busy: true)
         case .flash: return WelcomeLook(line: installed)
         case .signIn: return WelcomeLook(line: signLine, button: signInButton)
         case .preparing: return WelcomeLook(line: signLine, button: signInButton, buttonEnabled: false, note: prepNote ?? preparing, busy: true)
