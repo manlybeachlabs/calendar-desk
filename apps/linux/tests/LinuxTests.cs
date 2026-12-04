@@ -11,6 +11,16 @@ namespace CalendarDesk.Linux.Tests;
 public class LinuxTests
 {
     static CoreContext Ctx() => new() { Clock = () => new DateTimeOffset(2026, 12, 3, 9, 0, 0, TimeSpan.Zero), Zone = TimeZoneInfo.Utc, ConfigDir = Path.Combine(Path.GetTempPath(), "cd-test-" + Guid.NewGuid()) };
+    [Fact] public void Offline_retry_does_not_start_the_refresh_minute()
+    {
+        var c = new RefreshClock(); var t = new DateTime(2026, 12, 3, 9, 0, 0);
+        Assert.True(c.Allow(true, true, t));                       // a retry or network-back read
+        Assert.True(c.Allow(false, false, t.AddSeconds(5)));       // Refresh Now right after it is not refused
+        Assert.False(c.Allow(false, false, t.AddSeconds(30)));     // a real click started the minute
+        Assert.True(c.Allow(true, true, t.AddSeconds(31)));        // retries still go out
+        Assert.True(c.Allow(false, false, t.AddSeconds(66)));
+    }
+
     static readonly CalendarInfo Cal = new("work@example.com", "Work", "#4285f4", true);
 
     [Fact] public void Live_hangout_link_is_the_join_link()

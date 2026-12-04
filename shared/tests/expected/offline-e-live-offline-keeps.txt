@@ -21,7 +21,7 @@
    meetings: 9
    row: Offline · updated 09:00
    saved file: yes
-+00:02:31 offline retry: read 9 meetings
++00:02:26 offline retry: read 9 meetings
    bar: ⁨1:1 with Sam⁩ in 43m
    meetings: 9
    row: Updated 09:02

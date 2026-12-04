@@ -64,7 +64,7 @@ public static class Program
         _rc.Update(_model.Events);   // the saved list of the last good read: reminders and the menu have it before the first read ends
         _model.Poll(RefreshGate.Trigger.Start);
         var poll = new DispatcherTimer { Interval = RefreshGate.TimerInterval }; poll.Tick += (_, _) => _model.Poll(RefreshGate.Trigger.Timer); poll.Start();
-        // while offline: read again by itself after 30 seconds, then every minute (OfflineBackoff), and 2 seconds after Windows says the network is back
+        // while offline: read again by itself after 30 seconds, then every 55 seconds (OfflineBackoff), and 2 seconds after Windows says the network is back
         var retry = new DispatcherTimer { Interval = TimeSpan.FromSeconds(5) }; retry.Tick += (_, _) => { if (_model.State.RetryDue(_model.Ctx.Now)) _model.Poll(RefreshGate.Trigger.Retry); }; retry.Start();
         System.Net.NetworkInformation.NetworkChange.NetworkAvailabilityChanged += (_, e) =>
         {

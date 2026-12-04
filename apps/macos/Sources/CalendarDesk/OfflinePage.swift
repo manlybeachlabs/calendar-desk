@@ -45,6 +45,30 @@ enum OfflinePage {
       } catch (_) { return fallback; }
     }
 
+    // firefoxpwa shows the address bar for any page outside the app. On our own page it must stay hidden: wrap gURLBar.setURI once per
+    // window (outermost, so it runs after firefoxpwa's hook) and hide the bar again when the tab shows our page. Never for any other page.
+    export function hideBarOnOurPage(win) {
+      try {
+        const bar = win.gURLBar;
+        if (!bar || typeof bar.setURI !== "function" || bar.calendarDeskWrapped) return false;
+        const original = bar.setURI;
+        bar.setURI = function (...args) {
+          const result = original.apply(this, args);
+          try {
+            const spec = win.gBrowser && win.gBrowser.selectedBrowser && win.gBrowser.selectedBrowser.currentURI && win.gBrowser.selectedBrowser.currentURI.spec;
+            if (String(spec || "").startsWith(PAGE)) {
+              const nav = win.document.getElementById("nav-bar");
+              if (nav) nav.classList.remove("shown");
+              if (bar.updateLayoutBreakout) bar.updateLayoutBreakout();
+            }
+          } catch (_) {}
+          return result;
+        };
+        bar.calendarDeskWrapped = true;
+        return true;
+      } catch (_) { return false; }
+    }
+
     function show(browser, errorSpec, failedURL) {
       const address = offlineAddress(errorSpec, failedURL);
       if (!address) return;
@@ -59,6 +83,7 @@ enum OfflinePage {
         const gb = win.gBrowser;
         if (!gb || win.calendarDeskOffline) return;
         win.calendarDeskOffline = true;
+        hideBarOnOurPage(win);
         // a tab already on the error page (the first start without a network)
         for (const b of Array.from(gb.browsers || [])) {
           const doc = b.documentURI && b.documentURI.spec;
@@ -127,14 +152,13 @@ enum OfflinePage {
       function check() {
         if (busy) return;
         busy = true; button.disabled = true;
-        fetch("https://calendar.google.com/favicon.ico", { mode: "no-cors", cache: "no-store" })
+        fetch(new URL(go).origin + "/favicon.ico", { mode: "no-cors", cache: "no-store" })
           .then(function () { location.replace(go); })
           .catch(function () { busy = false; button.disabled = false; });
       }
       button.addEventListener("click", check);
       window.addEventListener("online", check);
-      setInterval(check, 5000);
-      check();
+      setInterval(check, 5000);   // the first check comes after 5 seconds, so a Google page that is down cannot loop error, offline page, back, error
     })();
     </script>
     </body>

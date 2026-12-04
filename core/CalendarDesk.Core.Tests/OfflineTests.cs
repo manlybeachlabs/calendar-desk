@@ -229,11 +229,23 @@ public class OfflineTests
     }
 
     [Fact]
-    public void OfflineBackoffIs30ThenEvery60Seconds()
+    public void OfflineBackoffIs30ThenEvery55Seconds()
     {
         Assert.Equal(TimeSpan.FromSeconds(30), OfflineBackoff.Delay(0));
         Assert.Equal(TimeSpan.FromSeconds(30), OfflineBackoff.Delay(1));   // after the first offline read: still 30 s
-        for (int n = 2; n <= 5; n++) Assert.Equal(TimeSpan.FromSeconds(60), OfflineBackoff.Delay(n));
+        for (int n = 2; n <= 5; n++) Assert.Equal(TimeSpan.FromSeconds(55), OfflineBackoff.Delay(n));
+    }
+
+    [Fact]
+    public void ARetryThatArrivesDuringAReadReadsOnceMoreAfterIt()
+    {
+        var slot = new ReadSlot();
+        Assert.True(slot.TryBegin());
+        Assert.False(slot.TryBegin(askAgain: true)); Assert.False(slot.TryBegin(askAgain: true));
+        Assert.True(slot.Finish());                       // one more read, not two
+        Assert.False(slot.Running);
+        Assert.True(slot.TryBegin()); Assert.False(slot.TryBegin());   // a plain trigger while reading asks for nothing
+        Assert.False(slot.Finish());
     }
 
     [Fact]
@@ -247,11 +259,11 @@ public class OfflineTests
         Assert.False(st.RetryDue(t0.AddSeconds(29))); Assert.True(st.RetryDue(t0.AddSeconds(30)));
         var t1 = t0.AddSeconds(30);
         st.Apply(Read(s, Failing(new HttpRequestException("down"))), t1);
-        Assert.False(st.RetryDue(t1.AddSeconds(59))); Assert.True(st.RetryDue(t1.AddSeconds(60)));
-        var t2 = t1.AddSeconds(60);
+        Assert.False(st.RetryDue(t1.AddSeconds(54))); Assert.True(st.RetryDue(t1.AddSeconds(55)));
+        var t2 = t1.AddSeconds(55);
         st.Apply(Read(s, Failing(new HttpRequestException("down"))), t2);
-        Assert.False(st.RetryDue(t2.AddSeconds(59))); Assert.True(st.RetryDue(t2.AddSeconds(60)));
-        var t3 = t2.AddSeconds(60);
+        Assert.False(st.RetryDue(t2.AddSeconds(54))); Assert.True(st.RetryDue(t2.AddSeconds(55)));
+        var t3 = t2.AddSeconds(55);
         st.Apply(Read(s, Good(s, Ev(s.Ctx, "a", "Standup", 10))), t3);
         Assert.False(st.Offline); Assert.Equal(0, st.OfflineReads); Assert.False(st.RetryDue(t3.AddHours(1)));
         var t4 = t3.AddMinutes(5);

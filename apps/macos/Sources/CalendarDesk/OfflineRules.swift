@@ -35,6 +35,8 @@ enum OfflineRules {
         out.append("manual and timer while reading: running \(slot.running), read again after: \(slot.finish())")
         slot.begin(); slot.skipped(.setup)
         out.append("tick change while reading: read again after: \(slot.finish()); then: \(slot.finish())")
+        slot.begin(); slot.skipped(.offlineRetry)
+        out.append("offline retry or network back while reading: read again after: \(slot.finish()); then: \(slot.finish())")
         var gate = RefreshGate()
         _ = gate.allow(.start, at: t)
         out.append("a skipped Refresh Now leaves the gate alone: first click after 61 s allowed: \(gate.allow(.manual, at: t.addingTimeInterval(61)))")

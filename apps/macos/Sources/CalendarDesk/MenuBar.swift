@@ -232,7 +232,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
         Timer.scheduledTimer(withTimeInterval: RefreshGate.timerInterval, repeats: true) { [weak self] _ in self?.poll(.timer) }   // live mode is polled gently: every 5 minutes
         Timer.scheduledTimer(withTimeInterval: 20, repeats: true) { [weak self] _ in self?.updateTitle() }
-        // no network: try again after 30 seconds, then every minute (OfflineBackoff), and as soon as the Mac says a network is there (2 seconds later, it needs a moment)
+        // no network: try again after 30 seconds, then every 55 seconds (OfflineBackoff), and as soon as the Mac says a network is there (2 seconds later, it needs a moment)
         Timer.scheduledTimer(withTimeInterval: 5, repeats: true) { [weak self] _ in if self?.data.retryDue(at: now()) == true { self?.poll(.offlineRetry) } }
         let monitor = NWPathMonitor()
         monitor.pathUpdateHandler = { [weak self] path in

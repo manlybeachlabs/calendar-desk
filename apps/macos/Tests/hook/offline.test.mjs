@@ -10,7 +10,7 @@ const bin = process.argv[2] || ".build/release/CalendarDesk";
 const dir = mkdtempSync(join(tmpdir(), "offline-test-"));
 const file = join(dir, "offline.sys.mjs");
 writeFileSync(file, execFileSync(bin, ["--offline-page-module"], { encoding: "utf8" }));
-const { offlineAddress, targetFromHash } = await import(file);
+const { offlineAddress, targetFromHash, hideBarOnOurPage } = await import(file);
 rmSync(dir, { recursive: true, force: true });
 let failed = 0;
 const check = (name, ok, detail = "") => { console.log((ok ? "ok       " : "FAILED   ") + name + (ok ? "" : "  " + detail)); if (!ok) failed++; };
@@ -42,19 +42,45 @@ check("offline-module: target empty and broken fall back", targetFromHash("") ==
 // the page's own script: run it with stand-ins and see where it would go back to, with the same table as the Swift copy and the module's rule
 const html = execFileSync(bin, ["--offline-page-html"], { encoding: "utf8" });
 const script = /<script>([\s\S]*?)<\/script>/.exec(html)[1];
-const pageTarget = async (hash) => {
-  let went = null;
-  const button = { disabled: false, addEventListener() {} };
+// the address bar: hidden on our page after setURI, left alone on any other page, wrapped once
+{
+  const make = (spec) => {
+    const classes = new Set(["shown"]); let breakout = 0, firefoxpwaCalls = 0;
+    const nav = { classList: { remove: (c) => classes.delete(c), has: (c) => classes.has(c) } };
+    const bar = { setURI() { firefoxpwaCalls++; classes.add("shown"); return "r"; }, updateLayoutBreakout() { breakout++; } };
+    const win = { gURLBar: bar, gBrowser: { selectedBrowser: { currentURI: { spec } } }, document: { getElementById: (id) => (id === "nav-bar" ? nav : null) } };
+    return { win, classes, bar, calls: () => firefoxpwaCalls, breakout: () => breakout };
+  };
+  const ours = make("resource://user/offline.html#https%3A%2F%2Faccounts.google.com%2F");
+  check("offline-module: bar wrapped", hideBarOnOurPage(ours.win) === true);
+  check("offline-module: wrapping twice is avoided", hideBarOnOurPage(ours.win) === false);
+  const r = ours.bar.setURI();
+  check("offline-module: our page hides the bar after setURI", r === "r" && ours.calls() === 1 && !ours.classes.has("shown") && ours.breakout() === 1);
+  const other = make("https://example.com/out-of-scope");
+  hideBarOnOurPage(other.win); other.bar.setURI();
+  check("offline-module: another out-of-scope page keeps the bar shown", other.classes.has("shown") && other.breakout() === 0);
+  check("offline-module: a window without gURLBar is left alone", hideBarOnOurPage({}) === false);
+  const broken = make("resource://user/offline.html"); broken.win.document = null; hideBarOnOurPage(broken.win);
+  check("offline-module: a change in firefoxpwa cannot break setURI", broken.bar.setURI() === "r");
+}
+
+// a page run: fetches (addresses asked), the 5 s timer, the listeners; `ok` = whether the fetch finds the host
+const runPage = (hash, ok = true) => {
+  const run = { went: null, fetched: [], timers: [], listeners: {}, button: { disabled: false } };
+  run.button.addEventListener = (n, f) => { run.listeners["button." + n] = f; };
   const sandbox = {
-    location: { hash, replace: (u) => { went = u; } },
-    document: { getElementById: () => button },
-    window: { addEventListener() {} },
-    fetch: () => Promise.resolve(), setInterval() {},
+    location: { hash, replace: (u) => { run.went = u; } },
+    document: { getElementById: () => run.button },
+    window: { addEventListener: (n, f) => { run.listeners[n] = f; } },
+    fetch: (u) => { run.fetched.push(u); return ok ? Promise.resolve() : Promise.reject(new Error("offline")); },
+    setInterval: (f, ms) => { run.timers.push([f, ms]); },
+    URL,
   };
   vm.runInNewContext(script, sandbox);
-  await new Promise((r) => setTimeout(r, 0));
-  return went;
+  return run;
 };
+const settle = () => new Promise((r) => setTimeout(r, 0));
+const pageTarget = async (hash) => { const r = runPage(hash); r.listeners["button.click"](); await settle(); return r.went; };
 for (const [name, hash] of [
   ["calendar", enc(cal)], ["sign-in", enc("https://accounts.google.com/signin")], ["other site", enc("https://evil.example/")],
   ["look-alike", enc("https://calendar.google.com.evil.example/")], ["javascript", enc("javascript:alert(1)")],
@@ -62,4 +88,21 @@ for (const [name, hash] of [
 ]) check(`offline-page script: target ${name}`, (await pageTarget(hash)) === targetFromHash(hash), `${await pageTarget(hash)} vs ${targetFromHash(hash)}`);
 check("offline-page script: calendar address is kept", (await pageTarget(enc(cal))) === cal);
 check("offline-page script: other site falls back", (await pageTarget(enc("https://evil.example/"))) === fb);
+// the check asks the host the page returns to, and the first one comes after 5 s (the online event and the button work at once)
+{
+  const r = runPage(enc("https://accounts.google.com/signin"));
+  await settle();
+  check("offline-page script: no check on load", r.fetched.length === 0 && r.went === null, JSON.stringify(r.fetched));
+  check("offline-page script: timer is 5 s", r.timers.length === 1 && r.timers[0][1] === 5000);
+  r.timers[0][0](); await settle();
+  check("offline-page script: sign-in target checks accounts.google.com", r.fetched[0] === "https://accounts.google.com/favicon.ico", r.fetched[0]);
+  const c = runPage(enc(cal)); c.timers[0][0]();
+  check("offline-page script: calendar target checks calendar.google.com", c.fetched[0] === "https://calendar.google.com/favicon.ico", c.fetched[0]);
+  const f = runPage(enc("https://evil.example/")); f.timers[0][0]();
+  check("offline-page script: fallback target checks calendar.google.com", f.fetched[0] === "https://calendar.google.com/favicon.ico", f.fetched[0]);
+  const o = runPage(enc("https://accounts.google.com/signin")); o.listeners.online(); await settle();
+  check("offline-page script: online event checks and goes back at once", o.fetched.length === 1 && o.went === "https://accounts.google.com/signin");
+  const d = runPage(enc("https://accounts.google.com/signin"), false); d.listeners["button.click"](); await settle();
+  check("offline-page script: Try Again checks at once; a failing host stays on the page", d.fetched.length === 1 && d.went === null && d.button.disabled === false);
+}
 process.exit(failed ? 1 : 0);

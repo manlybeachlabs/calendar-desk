@@ -21,7 +21,7 @@ TITLE: ⁨1:1 with Sam⁩ in 25m
    meetings: 9
    row: Offline · updated 09:20
    saved file: yes
-+00:01:30 offline retry: read 9 meetings
++00:01:25 offline retry: read 9 meetings
    bar: ⁨1:1 with Sam⁩ in 44m
    meetings: 9
    row: Updated 09:01 · private address

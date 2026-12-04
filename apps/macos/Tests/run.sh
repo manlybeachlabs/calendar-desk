@@ -224,7 +224,7 @@ off_c() {   # c: Refresh Now while offline: still listed, still Offline (the one
   off $h $OFF_NOW $DEAD "$BIN" --offline-sim "start; refresh; wait 61; refresh"
 }
 check offline-c-refresh-offline off_c
-off_d() {   # d: the network is back: Updated, no Offline row; and the retry: back at 40 s: the tries are at 30 s and 90 s (30 s, then every minute), so the read at 90 s finds it, 50 s after it came back
+off_d() {   # d: the network is back: Updated, no Offline row; and the retry: back at 40 s: the tries are at 30 s and 85 s (30 s, then every 55 s), so the read at 85 s finds it, 45 s after it came back
   local h; h=$(off_home)
   off $h $OFF_NOW "$FIXTURES/sample.ics" "$BIN" --menu >/dev/null
   echo "== restart, network back, a later clock"; off $h 2026-12-01T09:20:00+07:00 "$FIXTURES/sample.ics" "$BIN" --menu | menu_top | grep -E "TITLE|Updated|Offline"
@@ -673,7 +673,7 @@ off_no_provider() {   # live updates off and no address: nothing to show, so the
   env -u NEXTCAL_ICS_FILE NEXTCAL_HOME=$h NEXTCAL_NOW=$OFF_NOW "$BIN" --menu | menu_top | sed -n '1p;/⚠︎\|Live updates/p'; saved_info $h
 }
 check offline-no-provider-clears off_no_provider
-check offline-rules            "$BIN" --offline-rules-test               # retry schedule 30 then 60 s, one read at a time, network codes, seeding
+check offline-rules            "$BIN" --offline-rules-test               # retry schedule 30 then 55 s, one read at a time, network codes, seeding
 
 # REQ-ACC-06: Calendar Desk never writes to Google. No request in the code uses a method other than GET.
 acc_no_writes() {

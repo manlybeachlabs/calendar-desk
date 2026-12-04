@@ -116,20 +116,21 @@ public sealed class AppModel
         return kinds.Failed(errors, errors.LastOrDefault() ?? (LiveSetting.IsOn(Ctx) ? Plain.NoSource : Plain.LiveOff));
     }
 
-    int _reading;
+    readonly ReadSlot _slot = new();
 
     /// <summary>Starts a read when the gate allows it. Returns false when it was turned away.</summary>
     public bool Poll(RefreshGate.Trigger trigger)
     {
         // while offline the person gets a retry every 30 seconds without the one-minute gate, like the timer
         if (trigger != RefreshGate.Trigger.Retry && !Gate.Allow(trigger, Ctx.Now)) return false;
-        if (Interlocked.Exchange(ref _reading, 1) == 1) return true;
+        // a retry (or the network coming back) that finds a read running reads once more when it ends: the menu is right within a minute
+        if (!_slot.TryBegin(askAgain: trigger == RefreshGate.Trigger.Retry)) return true;
         Task.Run(() =>
         {
-            LoadResult r;
+            LoadResult r; bool again;
             try { r = Read(); }
             catch (Exception e) { Env.Log("read failed: " + e.GetType().Name); r = new LoadResult(null, null, new() { Plain.LiveOther }, Plain.LiveOther); }
-            finally { Interlocked.Exchange(ref _reading, 0); }
+            finally { again = _slot.Finish(); }
             Post(() =>
             {
                 State.Apply(r, Ctx.Now);
@@ -137,6 +138,7 @@ public sealed class AppModel
                 if (r.Events != null && r.Problem == null && r.Source == "calendar-app") LastLiveRead = Ctx.Now;
                 RefusedRefresh = false;
                 Changed?.Invoke();
+                if (again) Poll(RefreshGate.Trigger.Retry);
             });
         });
         return true;

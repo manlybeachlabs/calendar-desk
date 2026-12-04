@@ -151,13 +151,29 @@ public sealed class FailureKinds
     public LoadResult Failed(List<string> errors, string problem) => new(null, null, errors, problem) { Offline = Offline, SignedOut = SignedOut };
 }
 
-/// <summary>While offline the next read comes after 30 seconds, then every 60 seconds (so the menu is right within a minute after the network
-/// is back even when no network event comes). Any read that is not offline starts again at 30.</summary>
+/// <summary>While offline the next read comes after 30 seconds, then every 55 seconds (with the 5 second check the menu is right within a minute after the
+/// network is back even when no network event comes). Any read that is not offline starts again at 30.</summary>
 public static class OfflineBackoff
 {
-    public static readonly TimeSpan First = TimeSpan.FromSeconds(30), Steady = TimeSpan.FromSeconds(60);
-    /// <summary>The wait after <paramref name="offlineReads"/> offline reads in a row (1: 30 s, 2 and more: 60 s).</summary>
+    public static readonly TimeSpan First = TimeSpan.FromSeconds(30), Steady = TimeSpan.FromSeconds(55);
+    /// <summary>The wait after <paramref name="offlineReads"/> offline reads in a row (1: 30 s, 2 and more: 55 s).</summary>
     public static TimeSpan Delay(int offlineReads) => offlineReads <= 1 ? First : Steady;
+}
+
+/// <summary>One read at a time (Windows and Linux). A retry or network-back read that comes while a read runs is not lost: it asks for one more read
+/// right after the running one ends (like the Mac's ReadSlot).</summary>
+public sealed class ReadSlot
+{
+    readonly object _lock = new();
+    bool _running, _again;
+    public bool Running { get { lock (_lock) return _running; } }
+    /// <summary>True: the read may start. False: one is running; <paramref name="askAgain"/> queues one more read after it.</summary>
+    public bool TryBegin(bool askAgain = false)
+    {
+        lock (_lock) { if (_running) { if (askAgain) _again = true; return false; } _running = true; return true; }
+    }
+    /// <summary>The read is done: true when one more read was asked for meanwhile.</summary>
+    public bool Finish() { lock (_lock) { _running = false; var a = _again; _again = false; return a; } }
 }
 
 public static class Loader

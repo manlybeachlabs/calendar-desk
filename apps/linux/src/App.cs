@@ -5,6 +5,19 @@ using CoreMenu = CalendarDesk.Core.MenuBuilder;
 
 namespace CalendarDesk.Linux;
 
+/// <summary>The one-minute gate of a Linux read: a click or menu open that is not forced waits a minute after the last one. An offline retry or a
+/// network-back read neither waits nor starts the minute, so a click on Refresh Now while offline goes out.</summary>
+public sealed class RefreshClock
+{
+    DateTime _last = DateTime.MinValue;
+    public bool Allow(bool force, bool retry, DateTime now)
+    {
+        if (!force && (now - _last).TotalSeconds < 60) return false;
+        if (!retry) _last = now;
+        return true;
+    }
+}
+
 public sealed class CalendarDeskApp
 {
     readonly Adw.Application _app = Adw.Application.New(Env.AppId, Gio.ApplicationFlags.DefaultFlags);
@@ -18,7 +31,7 @@ public sealed class CalendarDeskApp
     readonly MeetingState _state;
     List<Event> _events = new();
     Adw.PreferencesWindow? _settingsWin; WelcomeWindow? _welcome;
-    DateTime _lastRefresh = DateTime.MinValue; bool _refusedRefresh, _loading;
+    readonly RefreshClock _refreshClock = new(); bool _refusedRefresh, _refreshAgain, _loading;
     ReminderOutput _out = new();
     string[] _args = Array.Empty<string>();
     bool _started;
@@ -82,8 +95,8 @@ public sealed class CalendarDeskApp
         GLib.Functions.TimeoutAdd(0, 20000, () => { Rebuild(); return true; });
         GLib.Functions.TimeoutAdd(0, 4000, () => { CheckTrayHost(); return true; });
         GLib.Functions.TimeoutAdd(0, 300000, () => { Refresh(false); return true; });
-        GLib.Functions.TimeoutAdd(0, 5000, () => { if (_state.RetryDue(_ctx.Now)) Refresh(true); return true; });   // offline: read again after 30 seconds, then every minute (OfflineBackoff)
-        try { Gio.Functions.NetworkMonitorGetDefault().OnNetworkChanged += (m, _) => { if (m.NetworkAvailable && _state.Offline) GLib.Functions.TimeoutAdd(0, 2000, () => { if (_state.Offline) Refresh(true); return false; }); }; }
+        GLib.Functions.TimeoutAdd(0, 5000, () => { if (_state.RetryDue(_ctx.Now)) Refresh(true, retry: true); return true; });   // offline: read again after 30 seconds, then every 55 seconds (OfflineBackoff)
+        try { Gio.Functions.NetworkMonitorGetDefault().OnNetworkChanged += (m, _) => { if (m.NetworkAvailable && _state.Offline) GLib.Functions.TimeoutAdd(0, 2000, () => { if (_state.Offline) Refresh(true, retry: true); return false; }); }; }
         catch (Exception ex) { Console.Error.WriteLine("network monitor: " + ex.Message); }
         _started = true;
         var first = Pick(_args);
@@ -144,11 +157,13 @@ public sealed class CalendarDeskApp
         return p;
     }
 
-    void Refresh(bool force)
+    /// <summary>`retry`: an offline retry or the network coming back. It does not start the one-minute gate (a click on Refresh Now while offline must go out)
+    /// and, when a read is running, asks for one more read right after it.</summary>
+    void Refresh(bool force, bool retry = false)
     {
-        if (_loading) return;
-        if (!force && (DateTime.Now - _lastRefresh).TotalSeconds < 60) { _refusedRefresh = true; Rebuild(); return; }
-        _lastRefresh = DateTime.Now; _loading = true; _refusedRefresh = false;
+        if (_loading) { if (retry) _refreshAgain = true; return; }
+        if (!_refreshClock.Allow(force, retry, DateTime.Now)) { _refusedRefresh = true; Rebuild(); return; }
+        _loading = true; _refusedRefresh = false;
         var (from, to) = Loader.Window(_ctx);
         var providers = Providers();
         var live = _settings.LiveUpdates;
@@ -160,10 +175,12 @@ public sealed class CalendarDeskApp
             GLib.Functions.IdleAdd(0, () =>
             {
                 _loading = false;
+                var again = _refreshAgain; _refreshAgain = false;
                 if (providers.Count == 0 && r.Events == null) _state.ShowEmpty(_ctx.Now, Plain.LiveOff);   // Live updates off: no meetings in the menu
                 else _state.Apply(r, _ctx.Now);
                 _firstLoadDone = true;
                 ApplyTicks();
+                if (again) Refresh(true, retry: true);
                 return false;
             });
         });
