@@ -357,6 +357,9 @@ enum DockIcon {
       catch (_) { try { browser.fixupAndLoadURIString(signIn, { triggeringPrincipal: sys }); } catch (_) {} }
       return true;
     }
+    // the page shown instead of the engine's error page when there is no network lives in its own file
+    try { ChromeUtils.importESModule("resource://user/offline.sys.mjs"); } catch (_) {}
+
     function guardPreferences(win) {
       try {
         const gb = win.gBrowser;
@@ -589,6 +592,7 @@ enum DockIcon {
         let body = Data((script + "\n").utf8)
         let boot = dir.appendingPathComponent("boot.sys.mjs")
         if (try? Data(contentsOf: boot)) != body { try body.write(to: boot, options: .atomic); wrote.append("boot.sys.mjs") }
+        wrote += try OfflinePage.install(profile: profile)
         let icon = dir.appendingPathComponent("dock-icon.icns")
         if (try? Data(contentsOf: icon)) != icns { try icns.write(to: icon, options: .atomic); wrote.append("dock-icon.icns") }
         // the settings page style (never over a file that is not ours) and the preference that lets Firefox read it
@@ -628,6 +632,8 @@ enum DockIcon {
     static func isCurrent(profile: URL, today: Date) -> Bool {
         let dir = folder(profile: profile)
         guard (try? Data(contentsOf: dir.appendingPathComponent("boot.sys.mjs"))) == Data((script + "\n").utf8),
+              (try? Data(contentsOf: dir.appendingPathComponent("offline.sys.mjs"))) == Data((OfflinePage.module + "\n").utf8),
+              (try? Data(contentsOf: dir.appendingPathComponent("offline.html"))) == Data((OfflinePage.page + "\n").utf8),
               let content = try? String(contentsOf: profile.appendingPathComponent("chrome/userContent.css"), encoding: .utf8),
               withoutIcon(content) == withoutIcon(styles(headerIcon: "") + "\n"),
               fileExists(profile.appendingPathComponent("chrome/tab-icon.png")),

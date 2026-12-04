@@ -374,9 +374,11 @@ engine_files_same() {
 if engine_files_same | grep -q DIFFERS; then echo "FAILED   engine-files-same-as-firefoxpwa"; fail=1; else echo "ok       engine-files-same-as-firefoxpwa"; fi
 check dock-hook-script      "$BIN" --dock-hook-script
 check dock-hook-install     "$BIN" --dock-hook-test
+check offline-page          "$BIN" --offline-page-test                 # the page and module put into the Calendar app, shown instead of the engine's error page
 # The script inside the Calendar app, run against stand-ins for Firefox (needs node; skipped without it).
 if command -v node >/dev/null 2>&1; then
   check hook-menus            node Tests/hook/hook.test.mjs "$BIN"
+  if node Tests/hook/offline.test.mjs "$BIN" | tee /tmp/offline-mjs.$$ | grep -q FAILED; then echo "FAILED   offline-module"; grep FAILED /tmp/offline-mjs.$$; fail=1; else echo "ok       offline-module ($(wc -l < /tmp/offline-mjs.$$ | tr -d ' ') checks)"; fi; rm -f /tmp/offline-mjs.$$
 else
   echo "skipped  hook-menus (node is not installed)"
 fi

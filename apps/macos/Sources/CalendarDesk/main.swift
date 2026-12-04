@@ -440,6 +440,9 @@ if CommandLine.arguments.contains("--notice-corner-check") { let r = NoticeContr
 if CommandLine.arguments.contains("--reminder-screens") { _ = NSApplication.shared; ReminderPlanMode.screenTable().forEach { print($0) }; exit(0) }   // which screen the notice goes to, on made-up screens
 if CommandLine.arguments.contains("--reminder-keys") { ReminderPlanMode.keyTable().forEach { print($0) }; exit(0) }   // the key table of the full-screen card
 if CommandLine.arguments.contains("--dock-hook-script") { print(DockIcon.script); exit(0) }
+if CommandLine.arguments.contains("--offline-page-test") { OfflinePage.selfTest().forEach { print($0) }; exit(0) }
+if CommandLine.arguments.contains("--offline-page-module") { print(OfflinePage.module); exit(0) }
+if CommandLine.arguments.contains("--offline-page-html") { print(OfflinePage.page); exit(0) }
 if CommandLine.arguments.contains("--dock-hook-test") { DockIcon.selfTest().forEach { print($0) }; exit(0) }
 if CommandLine.arguments.contains("--date-icon-check") { DateIcon.dateIconCheck(); exit(0) }
 if let i = CommandLine.arguments.firstIndex(of: "--date-icon-png"), i + 1 < CommandLine.arguments.count {   // draw the date icon (light and dark, 1024 and 64 px) into a folder, to look at
