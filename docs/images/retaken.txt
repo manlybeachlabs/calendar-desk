@@ -32,3 +32,20 @@ notice-dark.png
 notice-light.png
 settings.png
 social-preview.png
+# retaken 4 Dec 08:43 (isolated copy, the script's demo accounts): settings.png (Check for Updates… moved under the version) and accounts.png
+# checked 4 Dec 08:45 against the app: the Check for Updates work changed the Settings header, the small app menu (not shown by macOS),
+# the Calendar window's app menu (in no picture) and the signing lines of build-release.sh; the goldens of what these pictures show did not change
+calendar-window.png
+# the Calendar window's page and tab strip only, no app menu: unchanged
+notice-light.png
+notice-dark.png
+fullscreen-light.png
+fullscreen-dark.png
+menubar-signal.png
+# reminder notice, full-screen reminder and menu bar signal: ReminderCenter and its goldens (rem-*) untouched; SettingsWindow changed only its header
+hero.png
+hero-top.png
+menu-docs.png
+# the menu bar menu: shared/tests/expected/menu-* unchanged; Check for Updates… was already in its footer; MenuBar.swift changed only the hand-over and the small app menu
+dmg.png
+# build-release.sh changed only the codesign lines (--keychain); the disk image's layout and background are unchanged

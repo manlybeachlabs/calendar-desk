@@ -1,0 +1,3 @@
+checkForUpdates, Calendar app set up: do not open it
+checkForUpdates, Calendar app not set up: do not open it
+arguments --check-for-updates, login item no: checkForUpdates

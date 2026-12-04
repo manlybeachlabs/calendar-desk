@@ -230,6 +230,8 @@ check open-table            "$BIN" --open-table
 # Calendar Desk is the Calendar app: the name of the Calendar app and what each way of opening Calendar Desk does.
 check rename-table          "$BIN" --rename-table
 check launch-table          "$BIN" --launch-table
+# --check-for-updates is its own reason, and never opens the Calendar window (set up or not)
+check launch-check-for-updates bash -c "\"$BIN\" --launch-table | grep -E '^(checkForUpdates, Calendar app (set up|not set up): do not open it|arguments --check-for-updates, login item no: checkForUpdates)\$'"
 
 # The passkey engine (Mozilla's own Firefox, see docs/spec-passkey-engine.md): decisions only, no engine is installed or started.
 check dock-hook-bundle-id   "$BIN" --dock-hook-bundle-test            # the boot script follows the bundle id; stops loudly when its line is gone

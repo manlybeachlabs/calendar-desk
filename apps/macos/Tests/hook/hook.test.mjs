@@ -58,7 +58,7 @@ const Services = {
 const Cc = { "@mozilla.org/file/local;1": { createInstance: () => ({ initWithPath(p) { this.path = p; } }) },
   "@mozilla.org/process/util;1": { createInstance: () => ({ init(f) { this.file = f; }, runAsync(args, n, observer) { launched.push({ file: this.file.path, args, n, observer, proc: this }); } }) } };
 const ChromeUtils = { importESModule: () => ({ setInterval: (f, ms) => timers.push({ f, ms }), setTimeout: (f, ms) => { timers.push({ f, ms, once: true }); return 0; } }) };
-const api = new Function("ChromeUtils", "Services", "PathUtils", "IOUtils", "Cc", "Ci", source + "\nreturn { trim, hideMenu, tweak, guardPreferences, dockMenu, settingsOpenArgs, calendarDeskArgs, openSettings, startCalendarDesk, quitArgs, quitCalendarDesk, startTimers, fixAppMenu, brandWindow, windowTitleFor, tabLabelFor, signInInsteadOf, ourAbout, closeFirefoxAbout };")(
+const api = new Function("ChromeUtils", "Services", "PathUtils", "IOUtils", "Cc", "Ci", source + "\nreturn { trim, hideMenu, tweak, guardPreferences, dockMenu, settingsOpenArgs, updatesOpenArgs, openUpdates, calendarDeskArgs, openSettings, startCalendarDesk, quitArgs, quitCalendarDesk, startTimers, fixAppMenu, brandWindow, windowTitleFor, tabLabelFor, signInInsteadOf, ourAbout, closeFirefoxAbout };")(
   ChromeUtils, Services, { join: (...p) => p.join("/") }, { stat: async () => ({ lastModified: 1 }) }, Cc, { nsIFile: {} });
 
 // ---- checks ------------------------------------------------------------------------------------------------------
@@ -75,6 +75,10 @@ check("other pages are left alone (the calendar, Meet, other Workspace pages)", 
 check("Calendar Desk's settings are opened by starting a new copy with --show-settings (-n; it hands over to the running one and quits)", JSON.stringify(api.settingsOpenArgs()) === JSON.stringify(["-n", "-b", "com.manlybeachlabs.calendar", "--args", "--show-settings"]));
 api.openSettings();
 check("openSettings runs /usr/bin/open with those arguments", launched.length === 1 && launched[0].file === "/usr/bin/open" && JSON.stringify(launched[0].args) === JSON.stringify(api.settingsOpenArgs()), JSON.stringify(launched));
+check("the script has the Check for Updates… label (under About Calendar Desk in the application menu)", source.includes('const UPDATES = "Check for Updates…";') && source.includes("fixAppMenu"));
+check("Check for Updates… starts a new copy with --check-for-updates (-n; it hands over to the running one and quits)", JSON.stringify(api.updatesOpenArgs()) === JSON.stringify(["-n", "-b", "com.manlybeachlabs.calendar", "--args", "--check-for-updates"]));
+{ const n = launched.length; api.openUpdates();
+  check("openUpdates runs /usr/bin/open with those arguments", launched.length === n + 1 && launched[n].file === "/usr/bin/open" && JSON.stringify(launched[n].args) === JSON.stringify(api.updatesOpenArgs())); launched.splice(n, 1); }
 { // the menu bar program is gone: Settings & More… opens the removal steps on GitHub instead of doing nothing
   const url = "https://github.com/manlybeachlabs/calendar-desk/blob/main/docs/install.md#uninstall";
   const n = launched.length;
@@ -228,5 +232,67 @@ check("quit asks the menu bar part to quit (when the window app's quit is grante
   check("a normal start starts the menu bar part and its quit quits it", normal.some((a) => a.includes("--background")) && normal.some((a) => a.includes("--quit")), JSON.stringify(normal));
   const prep = load({ exists: (k) => k === "CALENDAR_DESK_PREPARE" });
   check("the set-up's windowless start neither starts nor quits the menu bar part", !prep.some((a) => a.includes("--background") || a.includes("--quit")), JSON.stringify(prep));
+}
+
+// ---- the native application menu: "Check for Updates…" under About, through a fake Cocoa (js-ctypes) ---------------------------
+{
+  const NULLP = { isNull: () => true }, ptr = (o) => Object.assign(o, { isNull: () => false });
+  const mkItem = (title, keq = "", mask = 0) => ptr({ kind: "item", title, keq, mask, hidden: false, target: null });
+  const sub = ptr({ kind: "menu", items: [mkItem("About Firefox"), mkItem("Settings…", ",", 0x100000), mkItem("Hide Firefox"), mkItem("Quit Firefox")] });
+  const appItem = ptr({ kind: "item", submenu: sub });
+  const mainMenu = ptr({ kind: "menu", items: [appItem] });
+  const app = ptr({ kind: "app" });
+  const classes = {}, added = [], registered = [];
+  const str = (x) => ptr({ str: x });
+  const send = (recv, selName, ...a) => {
+    switch (selName) {
+      case "stringWithUTF8String:": return str(a[0]);
+      case "UTF8String": return { readString: () => recv.str };
+      case "sharedApplication": return app;
+      case "mainMenu": return mainMenu;
+      case "numberOfItems": return recv.items.length;
+      case "itemAtIndex:": return recv.items[a[0]] || NULLP;
+      case "submenu": return recv.submenu;
+      case "title": return str(recv.title);
+      case "keyEquivalent": return str(recv.keq);
+      case "keyEquivalentModifierMask": return recv.mask;
+      case "isHidden": return recv.hidden ? 1 : 0;
+      case "setHidden:": recv.hidden = !!a[0]; return;
+      case "setTitle:": recv.title = a[0].str; return;
+      case "alloc": return ptr({ kind: "alloc", cls: recv });
+      case "init": return recv.cls && recv.cls.name === "CalendarDeskMenuTarget" ? (recv.cls.instance ||= ptr({ kind: "target", cls: recv.cls })) : recv;
+      case "initWithTitle:action:keyEquivalent:": return mkItem(a[0].str, a[2].str);
+      case "setTarget:": recv.target = a[0]; return;
+      case "insertItem:atIndex:": recv.items.splice(a[1], 0, a[0]); return;
+      default: throw new Error("unexpected selector " + selName);
+    }
+  };
+  const lib = { declare: (name, ...sig) => {
+    switch (name) {
+      case "objc_getClass": return (n) => (classes[n] || (["NSApplication", "NSString", "NSMenuItem", "NSObject", "NSImage"].includes(n) ? (classes[n] = ptr({ name: n })) : NULLP));
+      case "sel_registerName": return (n) => n;
+      case "objc_msgSend": return send;
+      case "objc_allocateClassPair": return (sup, n) => (classes[n] = ptr({ name: n, superclass: sup }));
+      case "objc_registerClassPair": return (c) => { registered.push(c.name); };
+      case "class_addMethod": return (c, sl, cb, types) => { added.push({ c, sl, cb, types }); c.method = cb; return 1; };
+      case "class_replaceMethod": return (c, sl, cb) => { c.method = cb; return NULLP; };
+      default: return () => NULLP;
+    }
+  } };
+  const fakeCtypes = { default_abi: 0, voidptr_t: "P", char: { ptr: "cp" }, int8_t: "i8", long: "l", size_t: "sz", void_t: "v", int32_t: "i32", uint32_t: "u32", int: "i",
+    open: () => lib, FunctionType: () => ({ ptr: class { constructor(fn) { this.fn = fn; } } }) };
+  const cocoaApi = new Function("ChromeUtils", "Services", "PathUtils", "IOUtils", "Cc", "Ci", "ctypes", source + "\nreturn { fixAppMenu };")(
+    ChromeUtils, Services, { join: (...p) => p.join("/") }, { stat: async () => ({ lastModified: 1 }) }, Cc, { nsIFile: {} }, fakeCtypes);
+  const titles = () => sub.items.map((i) => i.title);
+  cocoaApi.fixAppMenu();
+  check("the application menu gets Check for Updates… right under About Calendar Desk", JSON.stringify(titles()) === JSON.stringify(["About Calendar Desk", "Check for Updates…", "Settings & More…", "Hide Calendar Desk", "Quit Calendar Desk"]), JSON.stringify(titles()));
+  const made = sub.items[1];
+  check("the new item has no key equivalent and a target that answers checkForUpdates:", made.keq === "" && made.target && made.target.cls.name === "CalendarDeskMenuTarget" && registered.length === 1 && added.length === 1 && added[0].types === "v@:@");
+  const nLaunched = launched.length; made.target.cls.method.fn(null, null, null);
+  check("choosing it (the callback) runs open with --check-for-updates", launched.length === nLaunched + 1 && JSON.stringify(launched[nLaunched].args) === JSON.stringify(["-n", "-b", "com.manlybeachlabs.calendar", "--args", "--check-for-updates"]));
+  cocoaApi.fixAppMenu(); cocoaApi.fixAppMenu();
+  check("later passes never add a second one", titles().filter((t) => t === "Check for Updates…").length === 1 && sub.items.length === 5, JSON.stringify(titles()));
+  sub.items.splice(1, 1); cocoaApi.fixAppMenu();
+  check("when Firefox rebuilds the menu the item comes back once, with the same target (no second class)", JSON.stringify(titles().slice(0, 3)) === JSON.stringify(["About Calendar Desk", "Check for Updates…", "Settings & More…"]) && registered.length === 1 && sub.items[1].target === made.target);
 }
 process.exit(failed ? 1 : 0);

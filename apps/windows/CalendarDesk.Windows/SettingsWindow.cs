@@ -94,6 +94,8 @@ public sealed class SettingsWindow : Window
         names.Children.Add(Ui.Text("Calendar Desk", 22, p.Text, FontWeights.SemiBold, Theme.DisplayFont));
         names.Children.Add(Ui.Text($"{typeof(SettingsWindow).Assembly.GetName().Version?.ToString(3)} · Free and open source ({Brand.License})", 12.5, p.Secondary));
         var whats = Ui.Text("What's new", 12.5, p.AccentText); whats.Cursor = Cursors.Hand; whats.MouseLeftButtonUp += (_, _) => _m.Pwa.OpenLink(BrandLinks.SettingsWhatsNew); names.Children.Add(whats);
+        var check = Ui.Btn(UpdateInfo.MenuItem, p.Text, p.Button, p.Hover, () => UpdateDialog.Show(), 12.5, null, null, 8, new Thickness(12, 5, 12, 6)); check.Margin = new Thickness(0, 6, 0, 0); check.HorizontalAlignment = HorizontalAlignment.Left;
+        System.Windows.Automation.AutomationProperties.SetAutomationId(check, "check-for-updates"); System.Windows.Automation.AutomationProperties.SetName(check, UpdateInfo.MenuItem); names.Children.Add(check);
         head.Children.Add(names); root.Children.Add(head);
 
         // reminders

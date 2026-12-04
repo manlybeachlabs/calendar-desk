@@ -7,6 +7,8 @@ public static class UpdateInfo
 {
     public enum System { Windows, Linux }
 
+    /// <summary>The label of the menu item and of the button in Settings &amp; More.</summary>
+    public const string MenuItem = "Check for Updates…";
     public const string Title = "Updates";
     public const string OpenButton = "Open Releases Page";
     public const string CloseButton = "Close";
