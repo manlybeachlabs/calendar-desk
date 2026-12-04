@@ -7,6 +7,21 @@ public static class Env
     public const string AppId = "com.manlybeachlabs.CalendarDesk";
     public static string ConfigDir => Path.Combine(Environment.GetEnvironmentVariable("XDG_CONFIG_HOME") is { Length: > 0 } c ? c : Path.Combine(Home, ".config"), "calendar-desk");
     public static string DataDir => Path.Combine(Environment.GetEnvironmentVariable("XDG_DATA_HOME") is { Length: > 0 } c ? c : Path.Combine(Home, ".local/share"), "calendar-desk");
+    /// <summary>NEXTCAL_OPEN_LOG (same as Mac, Windows and the core's tests): a file that gets the links a click would open, instead of opening them.</summary>
+    public static string? OpenLog => Environment.GetEnvironmentVariable("NEXTCAL_OPEN_LOG") is { Length: > 0 } l ? l : null;
+
+    /// <summary>Opens a page in the default browser; with NEXTCAL_OPEN_LOG set it only records the link (one line).</summary>
+    public static void OpenUri(string u)
+    {
+        if (OpenLog is { } log) { RecordOpen(log, u); return; }
+        try { Gtk.Functions.ShowUri(null, u, 0); } catch { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("xdg-open", u) { UseShellExecute = false }); }
+    }
+
+    public static void RecordOpen(string log, string line)
+    {
+        try { File.AppendAllText(log, line + "\n"); } catch (IOException) { }
+    }
+
     public static string Home => Environment.GetEnvironmentVariable("HOME") ?? "/";
 
     /// <summary>KDE (and other Wayland desktops that allow it) without libgtk4-layer-shell: the app runs on XWayland so that its notice window can be placed at the top right (GTK 4 cannot place Wayland windows). GNOME keeps Wayland and a desktop notification.</summary>

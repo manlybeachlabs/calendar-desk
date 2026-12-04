@@ -300,9 +300,10 @@ public sealed class CalendarDeskApp
             case LinkRoute.Browser: OpenUri(u.AbsoluteString); break;
         }
     }
-    static void OpenUri(string u) { try { Gtk.Functions.ShowUri(null, u, 0); } catch { Process.Start(new ProcessStartInfo("xdg-open", u) { UseShellExecute = false }); } }
+    static void OpenUri(string u) => Env.OpenUri(u);
     void OpenCalendar(string? url = null)
     {
+        if (Env.OpenLog is { } log) { Env.RecordOpen(log, "calendar-app " + (url ?? "(bring to front)")); return; }
         if (CalendarSetup.FindSite() == null || CalendarSetup.FirefoxPwa == null) { ShowWelcome(); return; }
         CalendarSetup.Open(url);
     }
