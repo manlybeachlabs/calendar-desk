@@ -199,12 +199,31 @@ final class CalendarSetup {
             Thread.sleep(forTimeInterval: 0.1)
         }
         Thread.sleep(forTimeInterval: 3)   // let the first start finish writing the profile
+        // Run early (during the Install step), it may go on until Firefox has written its startup caches (about 5 seconds into a
+        // first start): the window's first real start is then as quick as a later one (measured: about 2.7 s instead of 4 s from
+        // the start to Google's page). Sign In does not wait for this part: it asks to stop at once (`stopEarly`).
+        let caches = profile.appendingPathComponent("startupCache/scriptCache.bin").path
+        for _ in 0..<60 where !stopEarly.isSet && !FileManager.default.fileExists(atPath: caches) { Thread.sleep(forTimeInterval: 0.1) }
+        if !stopEarly.isSet, FileManager.default.fileExists(atPath: caches) { Thread.sleep(forTimeInterval: 0.5) }   // the files written with it
         stopPreparedApp(siteID: siteID, launcher: p, profile: profile)
+    }
+
+    /// Set by Sign In while the windowless first start runs early: it stops as soon as the profile is complete, without the extra warm-up.
+    static let stopEarly = Flag()
+    final class Flag {
+        private let lock = NSLock(); private var value = false
+        var isSet: Bool { lock.lock(); defer { lock.unlock() }; return value }
+        func set(_ v: Bool) { lock.lock(); value = v; lock.unlock() }
     }
 
     /// Ends the windowless first start: asks the engine to quit (it saves its profile), forces it after 5 seconds, and removes the
     /// tab list it saved, so the first real start opens one tab, the one asked for.
     static func stopPreparedApp(siteID: String, launcher: Process, profile: URL) {
+        // only the windowless start: a Calendar window that is on screen (the person opened it meanwhile) is never stopped
+        if let pid = runningPID(siteID: siteID), calendarWindowState(pid: pid) == .visible {
+            if launcher.isRunning { launcher.terminate() }
+            return
+        }
         if let pid = runningPID(siteID: siteID) {
             kill(pid, SIGTERM)
             for _ in 0..<50 where runningPID(siteID: siteID) != nil { Thread.sleep(forTimeInterval: 0.1) }
@@ -217,7 +236,20 @@ final class CalendarSetup {
     }
 
     /// All the steps. Blocking: call it off the main thread. Throws `.needsFirefoxPWA` when the helper program is missing.
+    /// The Welcome window runs the same three parts one by one in the background while the Install step still runs
+    /// (CalendarPrep.swift): `makeApp` needs only firefoxpwa, `firstStart` and `finish` need the Firefox engine in place.
     func run() throws {
+        let made = try makeApp()
+        try firstStart(made)
+        try finish()
+    }
+
+    /// What `makeApp` made (or found): the firefoxpwa in use, the web app and its profile folder.
+    struct Made { let pwa: String; let siteID: String; let profileDir: URL }
+
+    /// Steps 1 to 3: finds firefoxpwa, creates the web app and its profile (once), applies the settings. Needs no Firefox engine.
+    @discardableResult
+    func makeApp() throws -> Made {
         let name = CalendarSetup.appName
         step(1, "looking for firefoxpwa")
         var bin = firefoxPWAPath()
@@ -252,17 +284,23 @@ final class CalendarSetup {
             try FileManager.default.createDirectory(at: profileDir, withIntermediateDirectories: true)
             for p in CalendarSetup.prefs { try CalendarSetup.setPref(p.key, p.value, in: profileDir.appendingPathComponent("user.js")) }
             if let icns = DateIcon.icns(date: now(), dark: DateIcon.systemIsDark) { _ = try? DockIcon.install(profile: profileDir, icns: icns) }   // so the very first start already has it
+            Engine.applyStarter()   // the app file opens Calendar Desk (the Welcome window) from the start, never firefoxpwa's own start
             log("  done")
         }
+        return Made(pwa: pwa, siteID: siteID, profileDir: profileDir)
+    }
 
+    /// Step 4: the windowless first start (also where macOS checks the Firefox engine the first time it runs).
+    func firstStart(_ made: Made) throws {
+        let (pwa, siteID, profileDir) = (made.pwa, made.siteID, made.profileDir)
         // The window opens only when the person clicks "Sign In to Google…" (the owner saw it open on Google's sign-in while the
         // Welcome window still asked them to click): this first start has no window, no Dock icon, and leaves no tab behind.
         step(4, "preparing the app once, with no window (a profile is only complete after its first start)")
         let cookies = profileDir.appendingPathComponent("cookies.sqlite").path
         if dryRun {
             log("  $ MOZ_HEADLESS=1 CALENDAR_DESK_PREPARE=1 \(pwa) site launch --direct-launch \(siteID)   (only for a new profile and when the app is not running; stopped once the profile is written, its saved tabs removed)")
-        } else if runningPID(siteID: siteID) != nil {
-            log("  already running")
+        } else if let pid = runningPID(siteID: siteID) {
+            log("  already running (process \(pid): \(executablePath(pid: pid) ?? "?"))")
         } else if FileManager.default.fileExists(atPath: cookies) {
             log("  already prepared")
         } else {
@@ -270,7 +308,11 @@ final class CalendarSetup {
             try CalendarSetup.prepareProfile(pwa: pwa, siteID: siteID, profile: profileDir)
             log("  done")
         }
+    }
 
+    /// Step 5: today's date on the app file's icon, and its starter (the app file opens through Calendar Desk).
+    func finish() throws {
+        let name = CalendarSetup.appName
         step(5, "putting today's date on the icon")
         if dryRun {
             let d = DateIcon.parts(for: now())

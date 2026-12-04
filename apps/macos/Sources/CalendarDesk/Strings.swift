@@ -121,7 +121,14 @@ enum Strings {
     static let signInLine = "One last step: sign in to Google."
     /// Someone who finished the set-up before (Sign In Again…, or tools removed since) is not a newcomer.
     static let signInAgainLine = "Sign in to Google again."
-    static let preparing = "Getting things ready…"
+    /// While Sign In waits for the Calendar window to be made (usually done in the background during the Install step).
+    static let preparing = "Preparing the Calendar window…"
+    /// The same, with the part that runs now (the background work has three: web app, first start, icon).
+    /// In words (the Welcome window shows no digits): "Preparing the Calendar window… step two of three".
+    static func preparingStep(_ n: Int, of total: Int) -> String { "Preparing the Calendar window… step \(spelled(n)) of \(spelled(total))" }
+    private static func spelled(_ n: Int) -> String { ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine"][min(max(n, 0), 9)] }
+    /// The background work stopped with an error: Sign In does it again now, and says so.
+    static let preparingAgain = "That didn't finish earlier. Preparing the Calendar window again…"
     static let watching = "Waiting for you to sign in…"
     static let stillWaiting = "Window closed? Click Sign In to Google again."
     static let done = "You're all set. Calendar Desk is in your Dock, your next meeting in the menu bar."
@@ -134,7 +141,8 @@ enum Strings {
     static let terminalWelcomeEngineOnly = "Setting up Calendar Desk. This takes a minute or two."
 
     /// `step`: the line for the waiting note, already worked out from the step marker. `failure`: the reason word of the last run.
-    static func look(_ stage: WelcomeStage, missing: [Requirement], step: String? = nil, appleStep: Bool = false, failure: String? = nil, returning: Bool = false) -> WelcomeLook {
+    /// `prepNote`: the note of the preparing stage (which part runs, or that the window is opening); the plain one when nil.
+    static func look(_ stage: WelcomeStage, missing: [Requirement], step: String? = nil, appleStep: Bool = false, failure: String? = nil, returning: Bool = false, prepNote: String? = nil) -> WelcomeLook {
         let signLine = returning ? signInAgainLine : signInLine
         switch stage {
         case .moveFirst: return WelcomeLook(line: moveFirstLine)
@@ -145,7 +153,7 @@ enum Strings {
         case .waiting: return WelcomeLook(line: waitingLine, tiles: missing, button: appleStep ? showAppleButton : showTerminalButton, note: step ?? waitingNoStep, busy: true)
         case .flash: return WelcomeLook(line: installed)
         case .signIn: return WelcomeLook(line: signLine, button: signInButton)
-        case .preparing: return WelcomeLook(line: signLine, button: signInButton, buttonEnabled: false, note: preparing, busy: true)
+        case .preparing: return WelcomeLook(line: signLine, button: signInButton, buttonEnabled: false, note: prepNote ?? preparing, busy: true)
         case .watching: return WelcomeLook(line: signLine, button: signInButton, note: watching, busy: true)
         case .stillWaiting: return WelcomeLook(line: signLine, button: signInButton, note: stillWaiting)
         case .done: return WelcomeLook(line: done, button: doneButton)

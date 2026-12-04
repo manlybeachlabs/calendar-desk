@@ -19,7 +19,9 @@ func eventPageURL(htmlLink: String?, start: Date) -> URL? {
 func runningPID(siteID: String) -> pid_t? {
     let p = Process()
     p.executableURL = URL(fileURLWithPath: "/usr/bin/pgrep")
-    p.arguments = ["-f", "firefox --class FFPWA-\(siteID)"]
+    // "[f]irefox": another pgrep looking for the same window at the same moment (its own command line holds the words) never
+    // matches; with plain "firefox" it did, and a start was skipped as "already running" (measured on a fresh install, 4 Dec)
+    p.arguments = ["-f", "[f]irefox --class FFPWA-\(siteID)"]
     let pipe = Pipe(); p.standardOutput = pipe
     do { try p.run() } catch { return nil }
     p.waitUntilExit()
@@ -128,9 +130,13 @@ func calendarLaunchArguments(siteID: String, url: URL?, allowDowngrade: Bool = f
 /// url != nil: open that page inside the running Calendar app (new tab; firefoxpwa.launchType = 1 in the app's profile).
 /// Every request goes through the gate (LaunchGate.swift): one start at a time, the same page once within 2 seconds.
 /// `completion` runs when the request is finished (the command line mode waits for it).
-func openInCalendarApp(_ url: URL?, completion: (() -> Void)? = nil) {
+/// `prepChecked`: the caller (the Welcome window's Sign In) already waited for the background preparation to end.
+func openInCalendarApp(_ url: URL?, prepChecked: Bool = false, completion: (() -> Void)? = nil) {
     if let log = openLogFile() { appendOpenLog("calendar-app " + (url?.absoluteString ?? "(bring to front)"), to: log); completion?(); return }   // tests: record instead of opening
-    guard calendarOpenRoute(hasSite: calendarSite() != nil, hasConnector: firefoxPWAPath() != nil) == .app, let site = calendarSite(), let bin = firefoxPWAPath() else {
+    // While the Calendar app is being made in the background (CalendarPrep.swift: during the Install step), it counts as not there yet:
+    // a click on a meeting or "Open Calendar Desk" goes to the browser as it did before Sign In, and never meets the windowless first start.
+    let beingMade = !prepChecked && CalendarPrep.shared.status.running
+    guard !beingMade, calendarOpenRoute(hasSite: calendarSite() != nil, hasConnector: firefoxPWAPath() != nil) == .app, let site = calendarSite(), let bin = firefoxPWAPath() else {
         if let url = url, !gateAllowsExternal(url.absoluteString) { completion?(); return }
         NSWorkspace.shared.open(url ?? URL(string: "https://calendar.google.com")!)
         completion?(); return
