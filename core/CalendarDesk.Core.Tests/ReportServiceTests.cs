@@ -326,3 +326,60 @@ public class ReportServiceTests
         finally { try { Directory.Delete(dir, true); } catch (IOException) { } }
     }
 }
+
+public class ReportSessionTests
+{
+    static ReportForm Form(string trigger = "error", string note = "")
+    {
+        var f = ReportForm.Build(ReportServiceTests.Inputs(trigger), new DetectInfo()); f.Note = note; return f;
+    }
+
+    [Fact]
+    public async Task SendingGoesThroughSendingToSentAndStaysOff()
+    {
+        using var s = new FakeReportServer();
+        var ses = new ReportSession(Form(), s.Url); var seen = new List<string>(); ses.Changed += () => seen.Add(ses.Status);
+        await ses.SendAsync();
+        Assert.Equal(new[] { "Sending…", "Sent. Report number r-123" }, seen); Assert.True(ses.Sent); Assert.Equal("r-123", ses.ReportId); Assert.False(ses.CanPressSend);
+        await ses.SendAsync(); Assert.Equal(1, s.Posts);
+    }
+
+    [Fact]
+    public async Task FailureKeepsTheFormAndOffersTryAgain()
+    {
+        using var s = new FakeReportServer { ReportStatus = 400, ReportBody = "{\"error\":\"nope\"}" };
+        var f = Form(note: "keep me"); f.Files[1 - 1].Included = false; f.Files.Add(new ReportFile("x.log", "setup", "t", new Removed()));
+        var ses = new ReportSession(f, s.Url); await ses.SendAsync();
+        Assert.Equal("Couldn't send the report: nope", ses.Status); Assert.Equal("Try Again", ses.SendLabel); Assert.True(ses.CanPressSend);
+        Assert.Equal("keep me", f.Note); Assert.False(f.Files[0].Included);
+        s.ReportStatus = 201; s.ReportBody = "{\"id\":\"q\"}"; await ses.SendAsync(); Assert.True(ses.Sent); Assert.Equal(2, s.Challenges);
+    }
+
+    [Fact]
+    public async Task RefusalsSendNothing()
+    {
+        using var s = new FakeReportServer();
+        var f = Form(note: "http://a.b http://c.d http://e.f http://g.h"); var ses = new ReportSession(f, s.Url);
+        await ses.SendAsync(); Assert.Equal("Please keep to 3 links or fewer in your note.", ses.Status); Assert.Equal(0, s.Challenges);
+        f.Note = "ok"; f.Email = "bad"; await ses.SendAsync(); Assert.Equal("That email address doesn't look right.", ses.Status); Assert.Equal(0, s.Challenges);
+    }
+
+    [Fact]
+    public async Task FeedbackStaysOffUntilThereIsText()
+    {
+        using var s = new FakeReportServer();
+        var f = Form("feedback"); var ses = new ReportSession(f, s.Url);
+        Assert.False(ses.CanPressSend); Assert.Equal("Send", ses.SendLabel); Assert.Equal("Your message", ses.MessageLabel); Assert.Equal("Send Feedback", ses.Title);
+        await ses.SendAsync(); Assert.Equal(0, s.Challenges);
+        f.Note = "hello"; Assert.True(ses.CanPressSend); await ses.SendAsync(); Assert.True(ses.Sent);
+    }
+
+    [Fact]
+    public async Task ClosingDropsTheAnswer()
+    {
+        using var s = new FakeReportServer();
+        var ses = new ReportSession(Form(), s.Url); var seen = new List<string>(); ses.Changed += () => seen.Add(ses.Status);
+        var t = ses.SendAsync(); ses.Close(); await t;
+        Assert.Equal(new[] { "Sending…" }, seen); Assert.Equal(1, s.Posts);
+    }
+}

@@ -247,6 +247,9 @@ public sealed class ReportForm
     public string ProblemIssueUrl() => ProblemReport.IssueUrl(AboutLines.Take(6).ToArray(), AboutLines[5]["Setup stage: ".Length..]);
     public string FeedbackIssueUrl() => FeedbackUrl(AboutLines);
 
+    /// <summary>The feedback address from the first two lines of about.txt, for the chooser that opens before any form.</summary>
+    public static string FeedbackUrl(ReportInputs i) => FeedbackUrl(AboutText(i).Split('\n'));
+
     public static string FeedbackUrl(string[] about) =>
         ProblemReport.IssueBase + "?labels=feedback&title=" + ProblemReport.Encode("Feedback: ") + "&body=" + ProblemReport.Encode("**Your feedback**\n\n\n**Details**\n" + about[0] + "\n" + about[1] + "\n");
 
