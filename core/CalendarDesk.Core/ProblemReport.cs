@@ -36,14 +36,36 @@ public static class ProblemReport
     public static SetupStep Step(string? id) => Steps.FirstOrDefault(s => s.Id == id) ?? UnknownStep;
     public static bool IsStep(string? id) => Steps.Any(s => s.Id == id);
 
-    /// <summary>"Couldn't install the Calendar Desk window (firefoxpwa site install, exit status 1)".</summary>
+    static readonly Regex Word = new(@"^[a-z][a-z-]*$", RegexOptions.CultureInvariant);
+
+    /// <summary>The command as the stage names it: the program's file name and its sub-command words ("firefoxpwa site install"), or "write user.js" for a file it could not write. Never a path, address or id.</summary>
+    public static string ShortCommand(string? command)
+    {
+        var c = (command ?? "").Trim();
+        if (c.Length == 0) return "";
+        string Leaf(string p) { p = p.Trim().Trim('"', '\''); var i = Math.Max(p.LastIndexOf('/'), p.LastIndexOf('\\')); return i >= 0 ? p[(i + 1)..] : p; }
+        if (c.StartsWith("write ", StringComparison.Ordinal)) return "write " + Leaf(c[6..].Trim());
+        // the program may be a quoted path with spaces
+        string prog, rest;
+        if (c[0] == '"' && c.IndexOf('"', 1) is var q and > 0) { prog = c[1..q]; rest = c[(q + 1)..]; }
+        else { var sp = c.IndexOf(' '); prog = sp < 0 ? c : c[..sp]; rest = sp < 0 ? "" : c[(sp + 1)..]; }
+        var parts = new List<string> { Leaf(prog) };
+        foreach (var w in rest.Split(' ', StringSplitOptions.RemoveEmptyEntries))
+        {
+            if (parts.Count >= 3 || !Word.IsMatch(w)) break;
+            parts.Add(w);
+        }
+        return string.Join(" ", parts);
+    }
+
+    /// <summary>"Couldn't install the Calendar Desk window (firefoxpwa site install, exit status 1)". The command is shortened and the whole text filtered.</summary>
     public static string StageText(string? id, string? command, int? exit)
     {
         var s = Step(id).Short;
         var parts = new List<string>();
-        if (!string.IsNullOrEmpty(command)) parts.Add(command);
+        if (ShortCommand(command) is { Length: > 0 } sc) parts.Add(sc);
         if (exit != null) parts.Add("exit status " + exit.Value.ToString(CultureInfo.InvariantCulture));
-        return parts.Count == 0 ? s : $"{s} ({string.Join(", ", parts)})";
+        return Filter(parts.Count == 0 ? s : $"{s} ({string.Join(", ", parts)})", null, null, null);
     }
 
     /// <summary><c>setup failed: step=&lt;id&gt; command="…" exit=&lt;status|none&gt; output: &lt;last 10 lines joined with " | "&gt;</c>, filtered.</summary>
@@ -96,8 +118,8 @@ public static class ProblemReport
     /// <summary>The home folder, user name and known strings come from the caller; this reads the log file text and keeps the last 60 filtered lines.</summary>
     public static IReadOnlyList<string> LastLines(string logText, string? home, string? userName, IEnumerable<string>? known, int count = 60)
     {
-        var lines = Filter(logText, home, userName, known).Replace("\r\n", "\n").TrimEnd('\n').Split('\n');
-        return lines.Skip(Math.Max(0, lines.Length - count)).ToList();
+        var raw = logText.Replace("\r\n", "\n").TrimEnd('\n').Split('\n');
+        return Filter(string.Join("\n", raw.Skip(Math.Max(0, raw.Length - count))), home, userName, known).Split('\n').ToList();
     }
 
     // ---- the report ----

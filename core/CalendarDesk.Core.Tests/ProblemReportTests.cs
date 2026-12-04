@@ -125,4 +125,23 @@ public class ProblemReportTests
         Assert.Equal("setup failed: step=site command=\"~/fx site install\" exit=1 output: line4 | line5 | line6 | line7 | line8 | line9 | line10 | line11 | line12 | bad <email> in ~/y", l);
         Assert.StartsWith("setup failed: step=settings command=\"x\" exit=none output: oops", ProblemReport.LogLine("settings", "x", null, "oops", null, null));
     }
+
+    [Fact]
+    public void StageNeverHoldsAPathAnAddressOrAnId()
+    {
+        var win = ProblemReport.StageText("settings", "write C:\\Users\\jane\\AppData\\Roaming\\firefoxpwa\\profiles\\01HZY3K9V8Q2W5T7R4N6M1B0CD\\user.js", null);
+        Assert.Equal("Couldn't save the Calendar Desk window's settings (write user.js)", win);
+        var linux = ProblemReport.StageText("site", "firefoxpwa site install data:application/manifest+json;base64,eyJuYW1lIjoiQ2FsZW5kYXIgRGVzayJ9 --document-url https://calendar.google.com/calendar/u/0/r --name \"Calendar Desk\" --profile 01HZY3K9V8Q2W5T7R4N6M1B0CD", 1);
+        Assert.Equal("Couldn't install the Calendar Desk window (firefoxpwa site install, exit status 1)", linux);
+        Assert.Equal("Couldn't open the Calendar Desk window (firefoxpwa.exe site launch, exit status 3)", ProblemReport.StageText("unknown", "\"C:\\Program Files\\FirefoxPWA\\firefoxpwa.exe\" site launch 01HZY3K9V8Q2W5T7R4N6M1B0CD", 3));
+        Assert.Equal("Couldn't open the Calendar Desk window", ProblemReport.StageText("unknown", "", null));
+    }
+
+    [Fact]
+    public void LastLinesTakesTheLast60BeforeFiltering()
+    {
+        var text = string.Join("\n", Enumerable.Range(1, 200).Select(i => "line" + i + " jane"));
+        var l = ProblemReport.LastLines(text, null, "jane", null);
+        Assert.Equal(60, l.Count); Assert.Equal("line141 <user>", l[0]); Assert.Equal("line200 <user>", l[^1]);
+    }
 }

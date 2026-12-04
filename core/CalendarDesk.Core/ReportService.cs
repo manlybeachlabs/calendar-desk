@@ -32,7 +32,28 @@ public static class ReportService
     /// <summary>Only an "@" is checked: an empty email is fine.</summary>
     public static bool EmailLooksOk(string email) => email.Trim().Length == 0 || email.Contains('@');
 
-    static string Cap(string s, int n) => s.Length <= n ? s : s[..n];
+    /// <summary>Cuts to n UTF-16 units, backing off one when that would split a surrogate pair.</summary>
+    static string Cap(string s, int n)
+    {
+        if (s.Length <= n) return s;
+        int end = n; if (end > 0 && char.IsHighSurrogate(s[end - 1])) end--;
+        return s[..end];
+    }
+
+    /// <summary>Cuts to at most n UTF-8 bytes on a whole character.</summary>
+    static string CapBytes(string s, int n)
+    {
+        if (Encoding.UTF8.GetByteCount(s) <= n) return s;
+        int bytes = 0, i = 0;
+        while (i < s.Length)
+        {
+            int len = char.IsHighSurrogate(s[i]) && i + 1 < s.Length ? 2 : 1;
+            int b = Encoding.UTF8.GetByteCount(s.AsSpan(i, len));
+            if (bytes + b > n) break;
+            bytes += b; i += len;
+        }
+        return s[..i];
+    }
     static bool IsServiceError(HttpStatusCode c) => c is HttpStatusCode.BadRequest or HttpStatusCode.RequestEntityTooLarge or (HttpStatusCode)429 or HttpStatusCode.ServiceUnavailable;
 
     static byte[] Write(ReportRequest r, IReadOnlyList<string> log)
@@ -59,7 +80,7 @@ public static class ReportService
     /// <summary>The body, UTF-8: the log lines are at most 48 KB in total, the oldest lines dropped until they fit.</summary>
     public static byte[] BuildJson(ReportRequest r)
     {
-        var log = r.Log.ToList();
+        var log = r.Log.Select(l => CapBytes(l, LogMaxBytes)).ToList();   // one huge line is cut, not the whole log dropped
         long bytes = log.Sum(l => (long)Encoding.UTF8.GetByteCount(l));
         int first = 0;
         while (bytes > LogMaxBytes && first < log.Count) { bytes -= Encoding.UTF8.GetByteCount(log[first]); first++; }
