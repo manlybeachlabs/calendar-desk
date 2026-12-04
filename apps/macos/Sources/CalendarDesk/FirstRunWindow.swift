@@ -44,7 +44,10 @@ enum ConnectFlow {
 
 /// Technical detail for people who debug: goes to a log file in the settings folder, never into a window.
 private var lastLoggedDetail = ""
-func logDetail(_ text: String) {
+func logDetail(_ raw: String) {
+    // every line goes through the problem report's filter before it reaches the disk: an error text can carry an email
+    // address, the home folder or a link (seen: the early preparation's failure)
+    let text = ReportFilter.apply(raw, home: NSHomeDirectory(), user: NSUserName(), known: [NSFullUserName()])
     if text == lastLoggedDetail { return }   // the same failure every few minutes is logged once
     lastLoggedDetail = text
     let f = Config.dir.appendingPathComponent("manly-calendar.log")
