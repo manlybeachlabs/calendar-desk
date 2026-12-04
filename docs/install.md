@@ -104,7 +104,7 @@ Install 0.2.1 as in [Update](#update). It keeps your Firefox profile and your Go
 
 Homebrew may print a note about its own analytics; `brew analytics off` turns them off. Calendar Desk sends nothing.
 
-If you later upgrade Homebrew's firefoxpwa to a newer version than the one inside Calendar Desk, Calendar Desk uses the newer one, so the two never rewrite each other's files.
+Calendar Desk always uses the firefoxpwa inside it, by its full path, even when Homebrew has one (newer, or built for Intel Macs only, as an Intel Homebrew in `/usr/local` from an older Mac is). At its start it points the Calendar Desk window at its own copy, with the same profile, tabs and Google sign-in; Homebrew's copy is left installed.
 
 ## What the install script does
 

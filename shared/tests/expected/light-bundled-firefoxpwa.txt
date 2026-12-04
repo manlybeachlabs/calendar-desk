@@ -1,13 +1,15 @@
 /Applications/Calendar Desk.app/Contents/Helpers/firefoxpwa: FFPWA_EXECUTABLES=/Applications/Calendar Desk.app/Contents/Helpers FFPWA_SYSDATA=/Applications/Calendar Desk.app/Contents/Resources/firefoxpwa
 /opt/homebrew/bin/firefoxpwa: no variables
 /usr/local/bin/firefoxpwa: no variables
-ours 2.20.1, Homebrew's 2.20.1: bundled
-ours 2.20.1, Homebrew's 2.20.0: bundled
-ours 2.20.1, Homebrew's 2.21.0: homebrew
-ours 2.20.1, Homebrew's 2.20.1_1: bundled
+ours there: yes, Homebrew's there: yes: bundled
+ours there: yes, Homebrew's there: no: bundled
+ours there: no, Homebrew's there: yes: homebrew
+ours there: no, Homebrew's there: no: none
 -- starter with our firefoxpwa
 #!/bin/sh
 # Calendar Desk starter: opens the Calendar window through Calendar Desk, which runs it on its Firefox engine.
 # Written by Calendar Desk. If Calendar Desk is not there, the window starts the way firefoxpwa starts it.
+[ -z "$CALENDAR_DESK_NATIVE" ] && [ "$(/usr/sbin/sysctl -n sysctl.proc_translated 2>/dev/null)" = 1 ] && CALENDAR_DESK_NATIVE=1 && export CALENDAR_DESK_NATIVE && exec /usr/bin/arch -arm64 /bin/sh "$0" "$@"
+unset CALENDAR_DESK_NATIVE
 open -b 'com.manlybeachlabs.calendar' && exit 0
 exec env FFPWA_EXECUTABLES='/Applications/Calendar Desk.app/Contents/Helpers' FFPWA_SYSDATA='/Applications/Calendar Desk.app/Contents/Resources/firefoxpwa' '/Applications/Calendar Desk.app/Contents/Helpers/firefoxpwa' site launch --direct-launch 'SITE' "$@" -- --allow-downgrade

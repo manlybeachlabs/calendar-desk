@@ -258,6 +258,7 @@ func engineLoaderScript(siteID: String, firefoxpwa: String, bundleID: String, en
     #!/bin/sh
     \(engineLoaderMarker): opens the Calendar window through Calendar Desk, which runs it on its Firefox engine.
     # Written by Calendar Desk. If Calendar Desk is not there, the window starts the way firefoxpwa starts it.
+    \(NativeArch.nativeStarterLine)
     \(engineLine)open -b \(q(bundleID)) && exit 0
     \(firefoxPWALine)
 
@@ -481,6 +482,9 @@ extension Engine {
         let version = bundleVersion(app)
         guard version != nil else { return (nil, "no version in Info.plist") }
         if !satisfiesMozillaRequirement(app) { return (version, "not signed by Mozilla (requirement not met)") }
+        if let p = NativeArch.rosettaProblem(appleSilicon: NativeArch.isAppleSilicon, cpuTypes: MachO.cpuTypes(app.appendingPathComponent("Contents/MacOS/firefox").path)) {
+            return (version, p)   // a Mozilla build for Intel Macs only: the window would show Firefox's Rosetta bar
+        }
         for f in ourFiles where !FileManager.default.fileExists(atPath: app.appendingPathComponent("Contents/Resources/" + f.path).path) {
             return (version, "\(f.path) is missing")
         }
@@ -641,6 +645,7 @@ extension Engine {
         let p = Process()
         p.executableURL = app.appendingPathComponent("Contents/MacOS/firefox")
         p.arguments = ["--version"]
+        NativeArch.prefer(p)   // macOS's first-launch check of the part that will run
         p.standardOutput = FileHandle.nullDevice; p.standardError = FileHandle.nullDevice
         return (try? p.run()) != nil ? p : nil
     }
@@ -794,6 +799,7 @@ extension Engine {
         let proc = Process()
         proc.executableURL = URL(fileURLWithPath: bin)
         proc.arguments = calendarLaunchArguments(siteID: site.id, url: url, allowDowngrade: true)
+        NativeArch.prefer(proc)   // on Apple silicon, never through Rosetta
         proc.standardOutput = FileHandle.nullDevice; proc.standardError = FileHandle.nullDevice
         try? proc.run()
     }
@@ -913,6 +919,7 @@ enum EngineUpdater {
         let t0 = Date()
         let p = Process()
         p.executableURL = app.appendingPathComponent("Contents/MacOS/firefox"); p.arguments = ["--version"]
+        NativeArch.prefer(p)
         p.standardOutput = FileHandle.nullDevice; p.standardError = FileHandle.nullDevice
         guard (try? p.run()) != nil else { return }
         let deadline = Date().addingTimeInterval(600)

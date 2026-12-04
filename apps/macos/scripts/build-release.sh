@@ -138,6 +138,7 @@ cat > "$APP/Contents/Info.plist" <<PLIST_EOF
   <key>CFBundleShortVersionString</key><string>$VERSION</string>
   <key>CFBundleVersion</key><string>$BUILD</string>
   <key>LSUIElement</key><true/>
+  <key>LSRequiresNativeExecution</key><true/>
   <key>LSMinimumSystemVersion</key><string>13.0</string>
   <key>LSApplicationCategoryType</key><string>public.app-category.productivity</string>
   <key>NSHighResolutionCapable</key><true/>

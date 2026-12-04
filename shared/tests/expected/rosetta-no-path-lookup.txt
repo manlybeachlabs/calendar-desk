@@ -1,0 +1,3 @@
+firefoxpwa: T/CD.app/Contents/Helpers/firefoxpwa
+starter: runs ours by full path: yes; lines that run a bare firefoxpwa: 0
+install-script: runs ours by full path: yes; lines that run a bare firefoxpwa: 0

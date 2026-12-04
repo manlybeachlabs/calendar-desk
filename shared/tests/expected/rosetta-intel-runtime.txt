@@ -1,0 +1,6 @@
+== Apple silicon
+missing: runtime
+rm -rf "$RUNTIME_APP"; if [ -d "$RUNTIME_APP" ]; then
+== Intel Mac
+ready
+if [ -d "$RUNTIME_APP" ]; then

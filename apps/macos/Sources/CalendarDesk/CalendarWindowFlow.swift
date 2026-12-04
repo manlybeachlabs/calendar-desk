@@ -30,6 +30,7 @@ enum CalendarAppName {
         let p = Process()
         p.executableURL = URL(fileURLWithPath: bin)
         p.arguments = ["site", "update", site.id, "--name", name]
+        NativeArch.prefer(p)
         p.standardOutput = FileHandle.nullDevice; p.standardError = FileHandle.nullDevice
         do { try p.run() } catch { return false }
         p.waitUntilExit()

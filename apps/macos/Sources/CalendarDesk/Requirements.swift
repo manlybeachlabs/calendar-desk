@@ -131,6 +131,15 @@ enum Requirements {
     static var stepMarker: URL { Config.dir.appendingPathComponent("CalendarDesk-install.step") }
     /// `stop()` in the script writes one reason word: admin, network, clt-cancelled, brew, pwa, runtime (clt-timeout when Apple's tools never finish).
     static var failedMarker: URL { Config.dir.appendingPathComponent("CalendarDesk-install.failed") }
+    /// True when firefoxpwa's Firefox is built for Intel Macs only on a Mac with Apple silicon (its window would show the Rosetta
+    /// bar): `missing()` lists it and the install script removes it before its runtime step (that step skips an existing folder),
+    /// so it is installed again from Mozilla, whose current release has both parts.
+    static var runtimeRunsThroughRosetta: Bool {
+        let exe = runtimeApp.appendingPathComponent("Contents/MacOS/firefox").path
+        guard FileManager.default.fileExists(atPath: exe), let p = NativeArch.rosettaProblem(appleSilicon: NativeArch.isAppleSilicon, cpuTypes: MachO.cpuTypes(exe)) else { return false }
+        logDetail("firefoxpwa's Firefox: \(p); it is installed again")
+        return true
+    }
     static var runtimeApp: URL { Config.pwaBase.appendingPathComponent("runtime/Firefox.app") }
 
     static func commandLineToolsInstalled() -> Bool {
@@ -158,7 +167,7 @@ enum Requirements {
         if !pwa, !commandLineToolsInstalled() { m.append(.clt) }
         if !brew { m.append(.brew) }
         if !pwa { m.append(.firefoxpwa) }
-        if !FileManager.default.fileExists(atPath: runtimeApp.path) { m.append(.runtime) }
+        if !FileManager.default.fileExists(atPath: runtimeApp.path) || runtimeRunsThroughRosetta { m.append(.runtime) }
         return Requirement.allCases.filter(m.contains)
     }
 
@@ -590,7 +599,7 @@ enum Requirements {
         fi   # NEED_TOOLS
 
         emit "step runtime"; echo runtime > "$STEP"
-        if [ -d "$RUNTIME_APP" ]; then
+        \#(runtimeRunsThroughRosetta ? "rm -rf \"$RUNTIME_APP\"; " : "")if [ -d "$RUNTIME_APP" ]; then
           echo \#(q(skip(.runtime)))
         else
           echo \#(q(say(.runtime, "downloading the Firefox engine from Mozilla.")))
