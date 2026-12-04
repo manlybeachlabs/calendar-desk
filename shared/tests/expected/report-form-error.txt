@@ -1,6 +1,6 @@
 [x] about.txt | 295 bytes | nothing to remove
-[x] setup.log | 818 bytes | removed: 11 names, 1 link
-[x] app.log | 837 bytes | removed: 11 names, 2 paths, 2 links, 3 tokens, 2 titles
+[x] setup.log | 783 bytes | removed: 2 emails, 4 names, 1 link
+[x] app.log | 775 bytes | removed: 1 email, 7 names, 2 paths, 2 links, 3 tokens, 2 titles
 ---
 Calendar Desk problem report
 App: Calendar Desk 0.3.1 (build 301)
@@ -28,19 +28,19 @@ Setup stage: Couldn't install the Calendar Desk window (firefoxpwa site install,
 Web app tool: firefoxpwa 2.12.5
 Browser engine: Firefox 140.0.2
 
-=== setup.log (removed: 11 names, 1 link) ===
+=== setup.log (removed: 2 emails, 4 names, 1 link) ===
 2026-12-04 08:58:01 setup start (version 0.3.1)
 2026-12-04 08:58:01 run step=profile command="~/Applications/Calendar Desk.app/Contents/Helpers/firefoxpwa profile create --name Calendar Desk"
 2026-12-04 08:58:02 done step=profile exit=0 output: Profile created | id 01HZY3K9V8Q2W5T7R4N6M1B0CD
-2026-12-04 08:58:02 run step=site command="~/Applications/Calendar Desk.app/Contents/Helpers/firefoxpwa site install https://calendar.google.com/calendar/u/0/r?[removed]]@example.com"
-2026-12-04 08:58:05 done step=site exit=1 output: Error: profile is locked by [user]@example.com | see ~/Library/Logs/firefoxpwa.log | try again later
-2026-12-04 08:58:05 setup failed: step=site command="~/Applications/Calendar Desk.app/Contents/Helpers/firefoxpwa site install" exit=1 output: Error: profile is locked by [user]@example.com
+2026-12-04 08:58:02 run step=site command="~/Applications/Calendar Desk.app/Contents/Helpers/firefoxpwa site install https://calendar.google.com/calendar/u/0/r?[removed]"
+2026-12-04 08:58:05 done step=site exit=1 output: Error: profile is locked by [email] | see ~/Library/Logs/firefoxpwa.log | try again later
+2026-12-04 08:58:05 setup failed: step=site command="~/Applications/Calendar Desk.app/Contents/Helpers/firefoxpwa site install" exit=1 output: Error: profile is locked by [email]
 
-=== app.log (removed: 11 names, 2 paths, 2 links, 3 tokens, 2 titles) ===
+=== app.log (removed: 1 email, 7 names, 2 paths, 2 links, 3 tokens, 2 titles) ===
 2026-12-04 08:59:58 Calendar Desk 0.3.1 (301) started on [host]
 2026-12-04 08:59:58 home ~/Library/Application Support/CalendarDesk, temp /var/folders/[temp]/T/calendar-desk
-2026-12-04 08:59:59 account [user] signed in as [user]@example.com
-2026-12-04 09:00:00 calendar refresh: 6 events from [meeting link]]%40example.com/private-0a1b2c/basic.ics?authuser=0
+2026-12-04 08:59:59 account [user] signed in as [email]
+2026-12-04 09:00:00 calendar refresh: 6 events from [meeting link]
 2026-12-04 09:00:01 next meeting [title] at 10:00, join [meeting link]
 2026-12-04 09:00:01 reminder armed for [title] with [name]
 2026-12-04 09:00:02 host [host].local answered from [ip]
