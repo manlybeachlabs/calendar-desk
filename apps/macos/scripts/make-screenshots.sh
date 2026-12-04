@@ -113,7 +113,8 @@ wait_window() {   # wait_window <owner> <title> [min-layer]: id, waits up to 15 
   echo "$id"
 }
 
-# launch_app <name> VAR=value ...: a fresh Calendar Desk with demo data and its own settings folder
+# launch_app <name> VAR=value ...: a fresh Calendar Desk with demo data and its own settings folder, in the light look the docs use
+# (LOOK=dark for another look; a NEXTCAL_APPEARANCE among the values wins), whatever the Mac's own setting
 launch_app() {
   local name="$1"; shift
   stop_app
@@ -124,7 +125,7 @@ launch_app() {
   local extra=(); for kv in "$@"; do [ "$kv" = FIRSTRUN=1 ] || [ "$kv" = SIGNAL_ONLY=1 ] || extra+=("$kv"); done
   env NEXTCAL_HOME="$WORK/$name/home" NEXTCAL_PWA_DIR="$WORK/$name/pwa" NEXTCAL_APPS_DIR="$WORK/$name/apps" \
       NEXTCAL_OPEN_LOG="$WORK/$name/open.log" NEXTCAL_TZ=Asia/Ho_Chi_Minh NEXTCAL_NO_LOGIN_ITEM=1 NEXTCAL_DEBUG=1 \
-      NEXTCAL_ICS_FILE="$WORK/sample.ics" ${extra[@]+"${extra[@]}"} "$BIN" >"$WORK/$name/app.log" 2>&1 &
+      NEXTCAL_ICS_FILE="$WORK/sample.ics" NEXTCAL_APPEARANCE="${LOOK:-light}" ${extra[@]+"${extra[@]}"} "$BIN" >"$WORK/$name/app.log" 2>&1 &
   APP_PID=$!
   for _ in $(seq 1 40); do grep -q "windowFrame" "$WORK/$name/app.log" 2>/dev/null && break; sleep 0.25; done
   sleep 1
@@ -240,8 +241,12 @@ final class Desk: NSView {
 }
 var wins: [NSWindow] = []
 for s in NSScreen.screens {
-    let w = NSWindow(contentRect: s.frame, styleMask: .borderless, backing: .buffered, defer: false)
-    w.setFrame(s.frame, display: true); w.contentView = Desk(); w.level = .normal; w.orderFrontRegardless(); wins.append(w)
+    // plain (behind the menu): above other apps' windows and dialogs (the menu's glass shows what is behind it), below the menu,
+    // and not over the menu bar, whose item is cut out of the screen
+    var f = s.frame; if plain { f.size.height -= s.frame.maxY - s.visibleFrame.maxY }
+    let w = NSWindow(contentRect: f, styleMask: .borderless, backing: .buffered, defer: false)
+    w.setFrame(f, display: true); w.contentView = Desk()
+    w.level = plain ? NSWindow.Level(rawValue: NSWindow.Level.popUpMenu.rawValue - 1) : .normal; w.orderFrontRegardless(); wins.append(w)
 }
 app.activate(ignoringOtherApps: true)
 app.run()
@@ -294,23 +299,37 @@ make_menu() {
   launch_app busy NEXTCAL_NOW="$BUSY" NEXTCAL_FAKE_DEPS=ready NEXTCAL_ICS_FILES="$ACCOUNTS"
   strip busy "$WORK/item.png" 0
   open_status_menu
-  local id b; id="$(wait_window "$APP_PID" '*' 101)" || return 1     # a menu is a window above the normal window layers
-  screencapture -x -R"$(region_of "$id" 0)" "$WORK/menu.png"
+  local id b m=0; id="$(wait_window "$APP_PID" '*' 101)" || return 1     # a menu is a window above the normal window layers
   b="$(window_bounds "$APP_PID" "$id")"; echo "  menu window $id: $b"
+  # Some macOS versions give the menu window a wide transparent border for its shadow (the menu is about 400 pt wide inside it),
+  # others (macOS 27) give only the menu itself: then the capture takes a margin of M pt around it, so the shadow and the corners show.
+  [ "$(echo "$b" | awk '{printf "%d", $3}')" -le 420 ] && m="${MENU_MARGIN:-13}"
+  screencapture -x -R"$(region_of "$id" "$m")" "$WORK/menu.png"
   stop_app   # closes the menu without a key press
+  local pw k; pw="$(sips -g pixelWidth "$WORK/menu.png" | awk '/pixelWidth/ {print $2}')"
+  k="$(echo "$pw $m $(echo "$b" | awk '{print $3}')" | awk '{printf "%d", $1 / ($3 + 2 * $2) + 0.5}')"; [ "$k" -ge 1 ] || k=1   # pixels per point
   # hero: the menu bar item above the open menu; the menu starts a few points left of the item, so the strip is shifted by that difference
   local ix offset; read -r ix _ <<<"$(status_item_rect busy)"
-  offset=$(( ix - $(echo "$b" | awk '{printf "%d", $1}') )); [ "$offset" -ge 0 ] || offset=0
+  offset=$(( ix - $(echo "$b" | awk '{printf "%d", $1}') + m )); [ "$offset" -ge 0 ] || offset=0
   osascript -l JavaScript "$WORK/compose.js" hero "$WORK/item.png" "$WORK/menu.png" "$offset" "$WORK/hero.png"
   local hh; hh="$(sips -g pixelHeight "$WORK/hero.png" | awk '/pixelHeight/ {print $2}')"
-  crop "$WORK/hero.png" "$OUT/hero.png" 86 14 426 $(( hh - 80 )); shrink "$OUT/hero.png"
+  if [ "$m" -gt 0 ]; then   # the menu with 13 pt of the light grey around it (the menu's left edge is at 24 px + M pt in hero.png)
+    crop "$WORK/hero.png" "$OUT/hero.png" $(( 24 + (m - 13) * k )) 14 $(( 426 * k )) $(( hh - 24 - m * k + 13 * k - 14 ))
+  else
+    crop "$WORK/hero.png" "$OUT/hero.png" 86 14 426 $(( hh - 80 ))
+  fi
+  shrink "$OUT/hero.png"
   crop "$OUT/hero.png" "$OUT/hero-top.png" 0 0 426 "${HERO_TOP_HEIGHT:-284}"   # ends under a whole row ("+3 more")
-  # menu-docs: the menu cut to one event with its documents (Planning review): its its rows start about 114 pt below the top of the capture, 128 pt tall
-  local pw ph k top="${MENU_DOCS_TOP:-114}" height="${MENU_DOCS_HEIGHT:-128}"
-  pw="$(sips -g pixelWidth "$WORK/menu.png" | awk '/pixelWidth/ {print $2}')"
-  k="$(echo "$pw $(echo "$b" | awk '{print $3}')" | awk '{printf "%d", $1 / $2 + 0.5}')"; [ "$k" -ge 1 ] || k=1
+  # menu-docs: the menu cut to one event with its documents (Planning review): its rows start about 109 pt below the top of the menu, 128 pt tall
+  local top height="${MENU_DOCS_HEIGHT:-128}" left
+  if [ "$m" -gt 0 ]; then
+    # the margin above the menu is cut where it would reach into the menu bar (region_of): the room left above it, in points
+    local ph mt; ph="$(sips -g pixelHeight "$WORK/menu.png" | awk '/pixelHeight/ {print $2}')"
+    mt=$(( ph / k - $(echo "$b" | awk '{printf "%d", $4}') - m )); [ "$mt" -ge 0 ] || mt=0
+    top="${MENU_DOCS_TOP:-$(( mt + 109 ))}"; left="${MENU_DOCS_LEFT:-$(( m - 5 ))}"
+  else top="${MENU_DOCS_TOP:-114}"; left="${MENU_DOCS_LEFT:-70}"; fi
   # the capture is wider than the menu (its shadow): MENU_DOCS_LEFT and MENU_DOCS_WIDTH keep only the menu
-  crop "$WORK/menu.png" "$OUT/menu-docs.png" $(( ${MENU_DOCS_LEFT:-70} * k )) $((top * k)) $(( ${MENU_DOCS_WIDTH:-410} * k )) $((height * k)); shrink "$OUT/menu-docs.png"
+  crop "$WORK/menu.png" "$OUT/menu-docs.png" $(( left * k )) $((top * k)) $(( ${MENU_DOCS_WIDTH:-410} * k )) $((height * k)); shrink "$OUT/menu-docs.png"
 }
 
 # reminders <light|dark>: the corner notice (2 minutes before), the menu bar item at 2 minutes, 1 minute and the start, and the
@@ -384,9 +403,9 @@ make_settings() {
   local id; id="$(wait_window "$APP_PID" 'Settings & More')" || return 1
   sleep 1.5
   screencapture -x -o -l "$id" "$OUT/settings.png"; shrink "$OUT/settings.png"
-  # accounts.png: only the Calendars and Accounts part (ACCOUNTS_TOP and ACCOUNTS_HEIGHT in points, from the window's top)
+  # accounts.png: only the Calendars and Accounts part (ACCOUNTS_TOP and ACCOUNTS_HEIGHT in points, from the window's top) (592: under the Join shortcut row of 0.3.1)
   local sk; sk=$(( $(sips -g pixelWidth "$OUT/settings.png" | awk '/pixelWidth/ {print $2}') / 460 )); [ "$sk" -ge 1 ] || sk=1
-  crop "$OUT/settings.png" "$OUT/accounts.png" 0 $(( ${ACCOUNTS_TOP:-540} * sk )) $(( 460 * sk )) $(( ${ACCOUNTS_HEIGHT:-180} * sk ))
+  crop "$OUT/settings.png" "$OUT/accounts.png" 0 $(( ${ACCOUNTS_TOP:-592} * sk )) $(( 460 * sk )) $(( ${ACCOUNTS_HEIGHT:-180} * sk ))
 }
 
 make_first_run() {
