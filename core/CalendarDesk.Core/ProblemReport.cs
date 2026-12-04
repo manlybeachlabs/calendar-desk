@@ -65,80 +65,39 @@ public static class ProblemReport
         var parts = new List<string>();
         if (ShortCommand(command) is { Length: > 0 } sc) parts.Add(sc);
         if (exit != null) parts.Add("exit status " + exit.Value.ToString(CultureInfo.InvariantCulture));
-        return Filter(parts.Count == 0 ? s : $"{s} ({string.Join(", ", parts)})", null, null, null);
+        return Filter(parts.Count == 0 ? s : $"{s} ({string.Join(", ", parts)})", ScrubLiterals.None);
     }
 
     /// <summary><c>setup failed: step=&lt;id&gt; command="…" exit=&lt;status|none&gt; output: &lt;last 10 lines joined with " | "&gt;</c>, filtered.</summary>
-    public static string LogLine(string? id, string command, int? exit, string output, string? home, string? userName, IEnumerable<string>? known = null)
+    public static string LogLine(string? id, string command, int? exit, string output, ScrubLiterals? literals = null)
     {
         var lines = output.Replace("\r", "").Split('\n').Select(l => l.Trim()).Where(l => l.Length > 0).ToList();
         var last = string.Join(" | ", lines.Skip(Math.Max(0, lines.Count - 10)));
         var exitText = exit == null ? "none" : exit.Value.ToString(CultureInfo.InvariantCulture);
-        return Filter($"setup failed: step={(string.IsNullOrEmpty(id) ? "unknown" : id)} command=\"{command}\" exit={exitText} output: {last}", home, userName, known ?? Array.Empty<string>());
+        return Filter($"setup failed: step={(string.IsNullOrEmpty(id) ? "unknown" : id)} command=\"{command}\" exit={exitText} output: {last}", literals);
     }
 
-    // ---- the filter ----
-    const RegexOptions O = RegexOptions.CultureInvariant;
-    const RegexOptions OI = RegexOptions.CultureInvariant | RegexOptions.IgnoreCase;
-    static readonly Regex WinUsers = new(@"\b[A-Z]:[\\/]Users[\\/][^\\/\s""']+", OI);
-    static readonly Regex MacUsers = new(@"/Users/(?!Shared\b)[^/\s""']+", O);
-    static readonly Regex LinuxHome = new(@"/home/[^/\s""']+", O);
-    static readonly Regex DataUri = new(@"data:[A-Za-z0-9.+/-]+;base64,[A-Za-z0-9+/=]+", O);
-    static readonly Regex Web = new(@"\b(https?|wss?)://([A-Za-z0-9.-]+(:[0-9]+)?)(/[^\s""'<>)]*)?", OI);
-    static readonly Regex Email = new(@"[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}", O);
-    static readonly Regex Secret = new(@"\b(cookie|set-cookie|authorization|token|access_token|refresh_token|id_token|api[_-]?key|private[_-]?key|secret[_-]?key|client_secret|secret|password|passwd|sid|hsid|ssid|apisid|sapisid|nid|__Secure-[A-Za-z0-9-]*)(\s*[:=]\s*)(Bearer\s+\S+|""[^""]*""|'[^']*'|[^\s;,&]+)", OI);
-    static readonly Regex Bearer = new(@"\bBearer\s+[A-Za-z0-9._~+/=-]+", OI);
-    static readonly Regex Titled = new(@"\b(title|summary|subject|event)(\s*[:=]\s*)(""[^""]*""|'[^']*')", OI);
-    static readonly Regex CalLine = new(@"^(SUMMARY|DESCRIPTION|LOCATION|ATTENDEE|ORGANIZER)\b[^\n]*$", OI | RegexOptions.Multiline);
-    static readonly Regex Long = new(@"\b[A-Za-z0-9_-]{32,}\b", O);
+    // ---- the scrubber (docs/spec-report-form.md section 1) ----
+    /// <summary>The literals every log line is scrubbed with: this computer's name, the account name, the person's full name, the meeting titles the app holds. Apps may set the two providers.</summary>
+    public static Func<string?>? FullNameProvider { get; set; }
+    public static Func<IEnumerable<string>>? TitleProvider { get; set; }
+    static string? _fullName; static bool _fullNameRead;
 
-    /// <summary>Removes private data from log text, in the order of the spec (section 2).</summary>
-    public static string Filter(string text, string? home, string? userName, IEnumerable<string>? known)
+    public static ScrubLiterals Ambient()
     {
-        foreach (var k in known ?? Array.Empty<string>())
-            if (!string.IsNullOrEmpty(k)) text = Regex.Replace(text, Regex.Escape(k), _ => "<meeting>", OI);
-        text = WinUsers.Replace(text, _ => "~");
-        if (!string.IsNullOrEmpty(home))
-            foreach (var h in new[] { home, home.Replace('\\', '/'), home.Replace('/', '\\') }.Distinct()) text = text.Replace(h, "~", StringComparison.Ordinal);
-        text = MacUsers.Replace(text, _ => "~");
-        text = LinuxHome.Replace(text, _ => "~");
-        text = DataUri.Replace(text, _ => "data:…");
-        text = Web.Replace(text, m => !m.Groups[4].Success || m.Groups[4].Value.Length == 0 || m.Groups[4].Value == "/" ? m.Value : m.Groups[1].Value + "://" + m.Groups[2].Value + "/…");
-        text = Email.Replace(text, _ => "<email>");
-        text = Secret.Replace(text, m => m.Groups[1].Value + m.Groups[2].Value + "<hidden>");
-        text = Bearer.Replace(text, _ => "Bearer <hidden>");
-        text = Titled.Replace(text, m => m.Groups[1].Value + m.Groups[2].Value + "<hidden>");
-        text = CalLine.Replace(text, m => m.Groups[1].Value + ":<hidden>");
-        text = Long.Replace(text, _ => "<hidden>");
-        if (!string.IsNullOrEmpty(userName) && userName.Length >= 3)
-            text = Regex.Replace(text, @"\b" + Regex.Escape(userName) + @"\b", _ => "<user>", OI);
-        return text;
+        if (!_fullNameRead) { try { _fullName = FullNameProvider?.Invoke(); } catch (Exception) { _fullName = null; } _fullNameRead = FullNameProvider != null; }
+        IReadOnlyList<string>? titles = null;
+        try { titles = TitleProvider?.Invoke().Where(t => !string.IsNullOrEmpty(t)).Distinct().ToList(); } catch (Exception) { }
+        return new ScrubLiterals(titles, _fullName, Environment.MachineName, Environment.UserName);
     }
 
-    /// <summary>The home folder, user name and known strings come from the caller; this reads the log file text and keeps the last 60 filtered lines.</summary>
-    public static IReadOnlyList<string> LastLines(string logText, string? home, string? userName, IEnumerable<string>? known, int count = 60)
-    {
-        var raw = logText.Replace("\r\n", "\n").TrimEnd('\n').Split('\n');
-        return Filter(string.Join("\n", raw.Skip(Math.Max(0, raw.Length - count))), home, userName, known).Split('\n').ToList();
-    }
+    /// <summary>The line (or text) scrubbed: with these literals, or the ambient ones. Every log line written to disk goes through this.</summary>
+    public static string Filter(string text, ScrubLiterals? literals = null) => Scrubber.Text(text, literals ?? Ambient());
 
     // ---- the report ----
     public static string GB(long bytes) => (bytes / 1e9).ToString("0.0", CultureInfo.InvariantCulture) + " GB";
 
     public static string FormatTime(DateTimeOffset t) => t.ToString("yyyy-MM-dd HH:mm zzz", CultureInfo.InvariantCulture);
-
-    public static string Text(ReportFacts f, IReadOnlyList<string> filteredLog)
-    {
-        var l = new List<string>
-        {
-            "Calendar Desk problem report",
-            "(Private details are removed: email addresses, meeting titles and links, cookies, tokens, keys and your user name.)", "",
-            $"App: Calendar Desk {f.Version} (build {f.Build})", "System: " + f.System, "Chip: " + f.Chip, "Runs translated: " + f.Translated,
-            "Free disk space: " + GB(f.FreeBytes), "Setup stage: " + f.Stage, "Time: " + f.Time, "", "Last log lines:",
-        };
-        l.AddRange(filteredLog.Skip(Math.Max(0, filteredLog.Count - 60)));
-        return string.Join("\n", l);
-    }
 
     // ---- addresses ----
     /// <summary>Cuts to n characters (code points) with "…" as the last one.</summary>
