@@ -57,3 +57,17 @@ menu-docs.png
 # checked 4 Dec 09:20 after the passkey words: Strings.swift only added PasskeyQuestion and PasskeyRows (used by the passkey question
 # and the passkey menu row, in no picture: the menu pictures show no passkey row); MenuBar.swift changed one line (the passkey row asks
 # before restarting); the first-run and Settings windows use none of it; menu-*, settings-text and first-run-text goldens unchanged
+accounts.png
+calendar-window.png
+fullscreen-dark.png
+fullscreen-light.png
+hero-top.png
+hero.png
+menu-docs.png
+menubar-signal.png
+notice-dark.png
+notice-light.png
+settings.png
+# checked 4 Dec 12:20 after the Welcome window redesign: FirstRunWindow.swift and the new WelcomeLook.swift draw only the Welcome
+# window; Strings.swift changed only the Welcome install line and its look (no menu, Settings, notice or reminder string); the
+# menu-*, settings-text and reminder goldens are unchanged; first-run.png was retaken
