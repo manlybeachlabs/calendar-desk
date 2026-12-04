@@ -369,6 +369,19 @@ check("the script has no js-ctypes callback (AppKit cannot call a js-ctypes call
   { const r = run([start, month, start], []);
     check("marks are set on the tabs that survive a pass", r.t[1].custom && r.t[1].custom.calendarDeskKnown === "1" && r.t[2].custom && r.t[2].custom.calendarDeskKnown === "1" && !r.t[0].custom); }
 
+  { // slow network: the start tab still reads about:blank at the first pass; it must not be marked, so a later pass can close it
+    fakeTabState = () => JSON.stringify({ index: 1, entries: [{ url: "about:blank" }] });
+    const t = [mkTab(month), mkTab("about:blank")]; t[0].custom = { calendarDeskKnown: "1" }; const gone = [];
+    const w = { gBrowser: { tabs: t, selectedTab: t[1], removeTab: (x) => gone.push(t.indexOf(x)) } };
+    api.oneCalendarTab(w);
+    check("a tab that has not loaded yet (about:blank) is not marked by a pass", !t[1].custom && gone.length === 0);
+    t[1].linkedBrowser.currentURI.spec = start; api.oneCalendarTab(w);
+    check("when that start tab later shows the start page, it is closed (the Month tab stays)", JSON.stringify(gone) === "[1]");
+    const typed = mkTab("about:blank"); typed.linkedBrowser.userTypedValue = start;
+    check("a loading tab is read from the address it is going to (userTypedValue)", api.calendarTabsToClose([{ url: month }, { url: start, fresh: true }]).length === 1 && (() => { const w2 = { gBrowser: { tabs: [mkTab(month), typed], selectedTab: typed, removeTab: () => {} } }; w2.gBrowser.tabs[0].custom = { calendarDeskKnown: "1" }; let closed = 0; w2.gBrowser.removeTab = () => { closed++; }; api.oneCalendarTab(w2); return closed === 1; })());
+    fakeTabState = () => { throw new Error("no session data"); };
+  }
+
   // the wiring: the observers that Firefox calls, fired on fake windows
   const fireTopic = (topic, subject) => registered.filter((r) => r.topic === topic).forEach((r) => r.obs.observe(subject));
   const fakeWin = (urls, selected) => { const t = urls.map((u) => mkTab(u)); const w = { gBrowser: { tabContainer: { addEventListener: (n, f) => { if (n === "TabOpen") w.tabOpen = f; } }, tabs: t, selectedTab: t[selected], removeTab: (x) => { w.gBrowser.tabs = w.gBrowser.tabs.filter((y) => y !== x); w.removed = (w.removed || 0) + 1; }, addTabsProgressListener: (l) => { (w.listeners ||= []).push(l); } } }; return w; };

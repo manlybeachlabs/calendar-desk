@@ -539,11 +539,13 @@ enum DockIcon {
       let url = "";
       try { url = (tab.linkedBrowser && tab.linkedBrowser.currentURI && tab.linkedBrowser.currentURI.spec) || ""; } catch (_) {}
       if (url && url !== "about:blank") return url;
+      try { const typed = tab.linkedBrowser && tab.linkedBrowser.userTypedValue; if (typed) return String(typed); } catch (_) {}   // still loading
       try {
         const state = JSON.parse(sessionStore(win).getTabState(tab));
         const entries = state.entries || [];
         const entry = entries[(state.index || entries.length) - 1];
-        if (entry && entry.url) return entry.url;
+        if (entry && entry.url && entry.url !== "about:blank") return entry.url;
+        if (state.userTypedValue) return String(state.userTypedValue);
       } catch (_) {}
       return url;
     }
@@ -565,7 +567,9 @@ enum DockIcon {
         for (const i of calendarTabsToClose(info)) {
           try { gb.removeTab(tabs[i], { animate: false }); gone.add(i); } catch (_) {}
         }
-        tabs.forEach((tab, i) => { if (!gone.has(i)) markKnown(win, tab); });   // what is still open is known from now on
+        // what is still open is known from now on, but only a tab whose address was read: a start tab that has not loaded yet
+        // (about:blank) stays unmarked, so the pass at its later address change can still close it
+        tabs.forEach((tab, i) => { if (!gone.has(i) && info[i].url && info[i].url !== "about:blank") markKnown(win, tab); });
       } catch (_) {}
     }
     // A window's start: a pass now and again 2, 5 and 10 s later (the start tab and the restored tabs arrive in either order), and

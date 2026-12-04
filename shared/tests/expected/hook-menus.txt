@@ -106,6 +106,9 @@ ok       7 identical /r, none marked: 6 close (the selected one stays)
 ok       7 identical /r, 6 marked and 1 unmarked: the unmarked closes with 5 marked duplicates, a marked one stays
 ok       a marked /r and a marked Month tab (a pass before firefoxpwa's tab arrives): nothing closes
 ok       marks are set on the tabs that survive a pass
+ok       a tab that has not loaded yet (about:blank) is not marked by a pass
+ok       when that start tab later shows the start page, it is closed (the Month tab stays)
+ok       a loading tab is read from the address it is going to (userTypedValue)
 ok       when the session is restored, duplicate start tabs of an open window are closed (one stays)
 ok       when a window finishes starting, its extra start tab (not marked) is closed at once
 ok       and again 2, 5 and 10 s after the window's start (once each)
