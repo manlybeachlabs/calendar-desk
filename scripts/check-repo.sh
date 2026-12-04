@@ -305,7 +305,7 @@ if [ -n "$nota" ]; then printf '%s\n' "$nota" | while IFS= read -r l; do printf 
 before=$FAILS
 # One link per system: the Mac disk image, the Windows installer, the Linux .deb and .rpm. They name the version in VERSION.
 dl_v="$(tr -d '[:space:]' < VERSION)"
-if out=$(CHECK_DOWNLOAD_ALSO="windows-x64.msi linux-x86_64.deb linux-x86_64.rpm" scripts/check-download-link.sh VERSION README.md docs/install.md docs/install-windows.md docs/install-linux.md 2>&1); then ok "the README's Download links download the $dl_v files for Mac, Windows and Linux directly"
+if out=$(CHECK_DOWNLOAD_ALSO=auto scripts/check-download-link.sh VERSION README.md docs/install.md docs/install-macos.md docs/install-windows.md docs/install-linux.md 2>&1); then ok "the README's Download links download the $dl_v files for Mac, Windows and Linux directly"
 else while IFS= read -r l; do fail download "$l"; done <<< "$out"; fi
 
 # ---------------------------------------------------------------- disclosure and early release

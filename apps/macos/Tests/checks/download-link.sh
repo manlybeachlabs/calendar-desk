@@ -34,3 +34,21 @@ download_link_all_systems() {
   rm -rf "$d"
 }
 check download-link-all-systems download_link_all_systems
+# CHECK_DOWNLOAD_ALSO=auto: three files for 0.3.0, the nine of every system and CPU after it (.tar.gz too); a "coming in <VERSION>"
+# mark left once VERSION is that version fails.
+download_link_auto() {
+  local d; d="$(mktemp -d)"; echo 0.3.0 > "$d/V030"; echo 0.3.1 > "$d/V031"
+  local b0="https://github.com/manlybeachlabs/calendar-desk/releases/download/v0.3.0/CalendarDesk-0.3.0"
+  local b1="https://github.com/manlybeachlabs/calendar-desk/releases/download/v0.3.1/CalendarDesk-0.3.1" s
+  printf '[Mac](%s.dmg) [Windows](%s-windows-x64.msi) [deb](%s-linux-x86_64.deb) [rpm](%s-linux-x86_64.rpm) `CalendarDesk-<version>-windows-arm64.msi` (coming in 0.3.1)\n' "$b0" "$b0" "$b0" "$b0" > "$d/three.md"
+  { printf '[Mac](%s.dmg)' "$b1"; for s in windows-x64.msi windows-arm64.msi linux-x86_64.deb linux-aarch64.deb linux-x86_64.rpm linux-aarch64.rpm linux-x86_64.tar.gz linux-aarch64.tar.gz; do printf ' [f](%s-%s)' "$b1" "$s"; done; echo; } > "$d/nine.md"
+  { cat "$d/nine.md"; echo 'Windows ARM64: `CalendarDesk-<version>-windows-arm64.msi` (coming in 0.3.1)'; } > "$d/mark.md"
+  sed "s#$b1-linux-aarch64.tar.gz#$b0-linux-aarch64.tar.gz#" "$d/nine.md" > "$d/oldtgz.md"
+  : > "$d/empty.md"
+  for c in V030:three V031:three V031:nine V031:mark V031:oldtgz; do
+    out=$(CHECK_DOWNLOAD_ALSO=auto "$ROOT/scripts/check-download-link.sh" "$d/${c%%:*}" "$d/${c#*:}.md" "$d/empty.md" 2>&1); rc=$?
+    echo "${c#*:} (VERSION $(cat "$d/${c%%:*}")): exit $rc"; [ -n "$out" ] && printf '%s\n' "$out" | sed "s#$d/##g" | sed 's#https://github.com/manlybeachlabs/calendar-desk/releases/download/#…/#'
+  done
+  rm -rf "${d:?}"
+}
+check download-link-auto download_link_auto

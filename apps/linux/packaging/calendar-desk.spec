@@ -1,4 +1,4 @@
-# Calendar Desk for Linux: the files are staged by build-rpm.sh (a NativeAOT build), this spec only packs them.
+# Calendar Desk for Linux (x86_64 and aarch64; Fedora and openSUSE; the CPU comes from rpmbuild --target): the files are staged by build-rpm.sh (a NativeAOT build), this spec only packs them.
 %global debug_package %{nil}
 %global __strip /bin/true
 %global _build_id_links none
@@ -8,19 +8,20 @@ Release:        1
 Summary:        Google Calendar as a desktop app, with your next meeting in the tray
 License:        MIT
 URL:            https://github.com/manlybeachlabs/calendar-desk
-BuildArch:      x86_64
 AutoReqProv:    no
-Requires:       gtk4 >= 4.10
-Requires:       libadwaita >= 1.4
-Requires:       libicu
-Requires:       sqlite-libs
-Requires:       libX11
+# Library names (sonames) rather than package names: Fedora and openSUSE call the packages differently (gtk4 / libgtk-4-1,
+# sqlite-libs / libsqlite3-0, openssl-libs / libopenssl3) but both provide these. ICU: Fedora's libicu, openSUSE's icu (which pulls
+# its current libicuNN). The aarch64 libraries provide the same names with (64bit).
+Requires:       libgtk-4.so.1()(64bit)
+Requires:       libadwaita-1.so.0()(64bit)
+Requires:       (libicu or icu)
+Requires:       libsqlite3.so.0()(64bit)
+Requires:       libX11.so.6()(64bit)
+Requires:       libz.so.1()(64bit)
+Requires:       libssl.so.3()(64bit)
+Requires:       libstdc++.so.6()(64bit)
 Requires:       hicolor-icon-theme
 Requires:       util-linux
-Requires:       glibc
-Requires:       libstdc++
-Requires:       libz.so.1()(64bit)
-Requires:       openssl-libs
 Recommends:     gnome-shell-extension-appindicator
 Suggests:       firefoxpwa
 

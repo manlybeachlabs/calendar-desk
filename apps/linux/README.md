@@ -12,7 +12,7 @@ its 73 tests reproduce the `shared/tests/expected/*` goldens that the Mac app wr
 | Reminders | The core's planner decides; `src/Reminders/ReminderUi.cs` shows. GNOME on Wayland cannot place app windows: a desktop notification (Join, Dismiss). X11 and KDE/wlroots (libgtk4-layer-shell): a small window at the top right. Full screen: one window per monitor. Tray signal at minute 1 (amber dot) and 0 (red dot) until clicked. |
 | Settings, Welcome | libadwaita preferences window; Welcome checks and installs firefoxpwa and Firefox, then Sign In to Google. |
 | Single instance, open at login | `Adw.Application` single instance; a second start hands over. `~/.config/autostart/calendar-desk.desktop`. |
-| Package | `packaging/build-deb.sh` builds `calendar-desk_<version>_amd64.deb` (NativeAOT binary, 12 MB). `calendar-desk --uninstall-user-data` removes settings, the autostart entry and the Calendar window site; `apt remove --purge` removes the rest. |
+| Package | `packaging/build-deb.sh`, `build-rpm.sh` and `build-tarball.sh` build `CalendarDesk-<version>-linux-<x86_64|aarch64>.{deb,rpm,tar.gz}` (NativeAOT binary, 12 MB; `ARCH=aarch64` cross-builds for ARM on an x86_64 computer, see `packaging/common.sh`). `tools/test-distros.sh` installs the x86_64 files in containers of each distribution; `tools/package-arch.sh` checks a file's CPU. `calendar-desk --uninstall-user-data` removes settings, the autostart entry and the Calendar window site; `apt remove --purge` removes the rest. |
 
 ## Build and test
 

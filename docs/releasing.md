@@ -98,7 +98,7 @@ gh release create v<version> \
   --prerelease
 ```
 
-Once a release is solid, drop `--prerelease` (or run `gh release edit v<version> --prerelease=false --latest`). The README's Download button (and the first step of docs/install.md) downloads the disk image of one version directly, `releases/download/v<version>/CalendarDesk-<version>.dmg`, because GitHub's `releases/latest` address ignores pre-releases. **Those links change with each version:** update them (the Mac disk image, the Windows .msi, the Linux .deb and .rpm) in README.md and the three install pages together with VERSION; `scripts/check-repo.sh` (through `scripts/check-download-link.sh`) fails while it names another version.
+Once a release is solid, drop `--prerelease` (or run `gh release edit v<version> --prerelease=false --latest`). The README's Download button (and the first step of docs/install.md) downloads the disk image of one version directly, `releases/download/v<version>/CalendarDesk-<version>.dmg`, because GitHub's `releases/latest` address ignores pre-releases. **Those links change with each version:** update them (the Mac disk image; from 0.3.1 the Windows .msi for x64 and ARM64 and the Linux .deb, .rpm and .tar.gz for x86_64 and aarch64) in README.md and the install pages together with VERSION, and turn every "(coming in <version>)" mark of that version into its link; `scripts/check-repo.sh` (through `scripts/check-download-link.sh`, `CHECK_DOWNLOAD_ALSO=auto`) fails while a link names another version, a file of the version is not linked, or such a mark is left. The files themselves are built by the ops repo's `release/build-all.sh`.
 
 After publishing:
 
