@@ -270,7 +270,8 @@ public sealed class ReminderEngine
         if (fullLive.Count > 3)
             foreach (var e in fullLive.Skip(3)) { _decided[e.MeetingKey] = Decision.Notice; _forcedNotice[e.MeetingKey] = "beyond the card's three"; }
         var cardEvents = fullLive.Take(3).ToList();
-        int beyond = fullLive.Count > 3 ? fullLive.Count - 3 : 0;
+        // the ones beyond the three wait in the notice while the card is up: the card keeps counting them at every look, not only the first
+        int beyond = live.Count(e => _forcedNotice.TryGetValue(e.MeetingKey, out var why) && why == "beyond the card's three" && SnoozeOf(_snoozeUntil, e.MeetingKey) <= t);
         if (cardEvents.Count > 0)
         {
             var rows = cardEvents.Select(e => Row(e, t)).ToList();
@@ -317,7 +318,7 @@ public sealed class ReminderEngine
         if (settings.AnimateBar)
         {
             var glow = new List<Event>(); var red = new List<Event>();
-            foreach (var e in live.Where(e => !State.BarStopped.ContainsKey(e.MeetingKey)))
+            foreach (var e in live.Where(e => !State.BarStopped.ContainsKey(e.MeetingKey) && SnoozeOf(_snoozeUntil, e.MeetingKey) <= t))   // a snoozed meeting is quiet everywhere until its card comes back
             {
                 if (t >= e.Start.AddSeconds(-60) && t < e.Start) glow.Add(e);
                 else if (t >= e.Start && t < e.Start + BarLinger) red.Add(e);
@@ -440,12 +441,23 @@ public sealed class ReminderEngine
     /// <summary>Join or Open Event in the notice, Dismiss on a row, Dismiss All, Dismiss on the card: every reminder for the meeting ends.</summary>
     public void Acted(IEnumerable<string> keys, DateTimeOffset t) => MarkActed(keys, t);
 
-    /// <summary>Join on the card: that meeting is acted on, the card closes; other meetings of the card fall back to the notice.</summary>
-    public void JoinedFromCard(string key, IEnumerable<string> cardKeys, DateTimeOffset t)
+    /// <summary>Meetings that start in the same minute are one alert: the card's meetings and every other meeting of the same minute (also the
+    /// ones beyond the card's three, which wait in the notice). The card's Dismiss, Join and Snooze apply to all of them, on every surface.</summary>
+    public List<string> AlertKeys(IEnumerable<string> cardKeys)
     {
-        MarkActed(new[] { key }, t);
-        foreach (var k in cardKeys.Where(k => k != key)) { _decided[k] = Decision.Notice; _forcedNotice[k] = "left the card"; }
+        static long Minute(DateTimeOffset d) => (long)Math.Floor(d.ToUnixTimeMilliseconds() / 60000.0);
+        var card = cardKeys.ToList();
+        var minutes = card.Where(_meetings.ContainsKey).Select(k => Minute(_meetings[k].Start)).ToHashSet();
+        var same = _meetings.Values.Where(e => minutes.Contains(Minute(e.Start)) && !State.Acted.ContainsKey(e.MeetingKey))
+            .OrderBy(e => e.Start).ThenBy(e => e.Title, StringComparer.Ordinal).Select(e => e.MeetingKey);
+        return card.Concat(same.Where(k => !card.Contains(k))).ToList();
     }
+
+    /// <summary>Dismiss (All) on the card: every meeting of the alert ends everywhere (card, notice, tray), also after a relaunch.</summary>
+    public void DismissCard(IEnumerable<string> cardKeys, DateTimeOffset t) => MarkActed(AlertKeys(cardKeys), t);
+
+    /// <summary>Join on the card: the clicked meeting opens and the whole alert ends everywhere (the other meetings of that minute too).</summary>
+    public void JoinedFromCard(string key, IEnumerable<string> cardKeys, DateTimeOffset t) => MarkActed(AlertKeys(cardKeys), t);
 
     /// <summary>Settings or a link on the card: the card closes and its meetings are in the corner notice (not acted on: Join is still there).</summary>
     public void FullToNotice(IEnumerable<string> keys)
@@ -456,7 +468,7 @@ public sealed class ReminderEngine
     /// <summary>Snooze: the card closes and comes back once, 60 s later, without Snooze.</summary>
     public void Snooze(IEnumerable<string> keys, DateTimeOffset t)
     {
-        foreach (var k in keys) { _snoozeUntil[k] = t + SnoozeLength; _snoozeUsed.Add(k); _shownFull.Remove(k); }
+        foreach (var k in AlertKeys(keys)) { _snoozeUntil[k] = t + SnoozeLength; _snoozeUsed.Add(k); _shownFull.Remove(k); }
     }
 
     /// <summary>A click on the tray icon: the signal stops for the signalled meetings, for good (also the red of minute 0).</summary>

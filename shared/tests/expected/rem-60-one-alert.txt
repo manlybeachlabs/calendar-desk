@@ -1,0 +1,239 @@
+== two at 10:00 (and Coffee at 10:30): Dismiss on the card ends both everywhere; Coffee keeps its own reminder; a relaunch shows nothing again
+plan: 7 events, settings lead=2 animate=on cover=on mic=on sound=No sound
+09:00:00 settings cover=on
+    settings saved and read back: lead=2 animate=on cover=on mic=on sound=No sound
+    notice: -
+    bar: none (usual title)   full: -
+    sound: -   next: 09:57:00 read
+09:58:00
+    notice: Design review (10:00 – 10:30) "in 2 min" [Join Google Meet] | Weekly sync with Acme (10:00 – 11:00) "in 2 min" [Join Zoom]   [Dismiss All]
+    bar: none (usual title)   full: -
+    sound: -   next: 09:59:00 countdown
+    why: notice shown: Design review (lead mark)
+    why: notice shown: Weekly sync with Acme (lead mark)
+10:00:00
+    notice: -
+    bar: nowBreathing "Design review +1 · now"   full: 2 MEETINGS STARTING NOW: return=Join Google Meet Design review, 2=Join Zoom Weekly sync with Acme; esc=Dismiss All, s=Snooze 1 minute
+    sound: -   next: 10:01:00 started 1 min
+    why: full shown: Design review (minute 0)
+    why: full shown: Weekly sync with Acme (minute 0)
+    why: red shown: Design review (minute 0)
+    why: red shown: Weekly sync with Acme (minute 0)
+    why: notice row closed: Design review (full screen shows)
+    why: notice row closed: Weekly sync with Acme (full screen shows)
+10:00:05
+    notice: -
+    bar: nowBreathing "Design review +1 · now"   full: 2 MEETINGS STARTING NOW: return=Join Google Meet Design review, 2=Join Zoom Weekly sync with Acme; esc=Dismiss All, s=Snooze 1 minute
+    sound: -   next: 10:01:00 started 1 min
+10:00:05 full dismiss@10:00:05
+    notice: -
+    bar: none (usual title)   full: -
+    sound: -   next: 10:27:00 read
+    why: full screen closed: Design review (acted on)
+    why: full screen closed: Weekly sync with Acme (acted on)
+10:00:06
+    notice: -
+    bar: none (usual title)   full: -
+    sound: -   next: 10:27:00 read
+10:01:00
+    notice: -
+    bar: none (usual title)   full: -
+    sound: -   next: 10:27:00 read
+10:01:00 relaunch@10:01:00
+    relaunched: settings lead=2 animate=on cover=on mic=on sound=No sound, acted on 2
+    notice: -
+    bar: none (usual title)   full: -
+    sound: -   next: 10:27:00 read
+10:01:30
+    notice: -
+    bar: none (usual title)   full: -
+    sound: -   next: 10:27:00 read
+10:28:00
+    notice: Coffee with Lan (10:30 – 11:00) "in 2 min" [Open Event, No call link]   [Dismiss]
+    bar: none (usual title)   full: -
+    sound: -   next: 10:29:00 countdown
+    why: notice shown: Coffee with Lan (lead mark)
+== Join of the second meeting on the card: the whole alert ends, no notice left for the first
+plan: 7 events, settings lead=2 animate=on cover=on mic=on sound=No sound
+09:00:00 settings cover=on
+    settings saved and read back: lead=2 animate=on cover=on mic=on sound=No sound
+    notice: -
+    bar: none (usual title)   full: -
+    sound: -   next: 09:57:00 read
+10:00:00
+    notice: -
+    bar: nowBreathing "Design review +1 · now"   full: 2 MEETINGS STARTING NOW: return=Join Google Meet Design review, 2=Join Zoom Weekly sync with Acme; esc=Dismiss All, s=Snooze 1 minute
+    sound: -   next: 10:01:00 started 1 min
+    why: full shown: Design review (minute 0)
+    why: full shown: Weekly sync with Acme (minute 0)
+    why: red shown: Design review (minute 0)
+    why: red shown: Weekly sync with Acme (minute 0)
+10:00:05
+    notice: -
+    bar: nowBreathing "Design review +1 · now"   full: 2 MEETINGS STARTING NOW: return=Join Google Meet Design review, 2=Join Zoom Weekly sync with Acme; esc=Dismiss All, s=Snooze 1 minute
+    sound: -   next: 10:01:00 started 1 min
+10:00:05 full join 2@10:00:05
+    opens: https://us02web.zoom.us/j/123456789
+    notice: -
+    bar: none (usual title)   full: -
+    sound: -   next: 10:27:00 read
+    why: full screen closed: Design review (acted on)
+    why: full screen closed: Weekly sync with Acme (acted on)
+10:00:06
+    notice: -
+    bar: none (usual title)   full: -
+    sound: -   next: 10:27:00 read
+== Return (Join of the first) on the card: the same
+plan: 7 events, settings lead=2 animate=on cover=on mic=on sound=No sound
+09:00:00 settings cover=on
+    settings saved and read back: lead=2 animate=on cover=on mic=on sound=No sound
+    notice: -
+    bar: none (usual title)   full: -
+    sound: -   next: 09:57:00 read
+10:00:00
+    notice: -
+    bar: nowBreathing "Design review +1 · now"   full: 2 MEETINGS STARTING NOW: return=Join Google Meet Design review, 2=Join Zoom Weekly sync with Acme; esc=Dismiss All, s=Snooze 1 minute
+    sound: -   next: 10:01:00 started 1 min
+    why: full shown: Design review (minute 0)
+    why: full shown: Weekly sync with Acme (minute 0)
+    why: red shown: Design review (minute 0)
+    why: red shown: Weekly sync with Acme (minute 0)
+10:00:00 key return@1.0
+    key return: Join Design review
+    opens: calendar-app https://meet.google.com/abc-defg-hij
+    notice: -
+    bar: none (usual title)   full: -
+    sound: -   next: 10:27:00 read
+    why: full screen closed: Design review (acted on)
+    why: full screen closed: Weekly sync with Acme (acted on)
+10:00:06
+    notice: -
+    bar: none (usual title)   full: -
+    sound: -   next: 10:27:00 read
+== Snooze on the card: no notice and no menu bar signal during the minute, both come back with the card
+plan: 7 events, settings lead=2 animate=on cover=on mic=on sound=No sound
+09:00:00 settings cover=on
+    settings saved and read back: lead=2 animate=on cover=on mic=on sound=No sound
+    notice: -
+    bar: none (usual title)   full: -
+    sound: -   next: 09:57:00 read
+10:00:00
+    notice: -
+    bar: nowBreathing "Design review +1 · now"   full: 2 MEETINGS STARTING NOW: return=Join Google Meet Design review, 2=Join Zoom Weekly sync with Acme; esc=Dismiss All, s=Snooze 1 minute
+    sound: -   next: 10:01:00 started 1 min
+    why: full shown: Design review (minute 0)
+    why: full shown: Weekly sync with Acme (minute 0)
+    why: red shown: Design review (minute 0)
+    why: red shown: Weekly sync with Acme (minute 0)
+10:00:05
+    notice: -
+    bar: nowBreathing "Design review +1 · now"   full: 2 MEETINGS STARTING NOW: return=Join Google Meet Design review, 2=Join Zoom Weekly sync with Acme; esc=Dismiss All, s=Snooze 1 minute
+    sound: -   next: 10:01:00 started 1 min
+10:00:05 full snooze@10:00:05
+    notice: -
+    bar: none (usual title)   full: -
+    sound: -   next: 10:01:00 started 1 min
+    why: full screen closed: Design review (snoozed)
+    why: full screen closed: Weekly sync with Acme (snoozed)
+10:00:30
+    notice: -
+    bar: none (usual title)   full: -
+    sound: -   next: 10:01:00 started 1 min
+10:01:05
+    notice: -
+    bar: nowSteady "Design review +1 · now"   full: 2 MEETINGS STARTING NOW: return=Join Google Meet Design review, 2=Join Zoom Weekly sync with Acme; esc=Dismiss All
+    sound: -   next: 10:02:00 countdown
+    why: full shown: Design review (snooze ended)
+    why: full shown: Weekly sync with Acme (snooze ended)
+10:01:05 key esc@1.0
+    key esc: Dismiss All
+    notice: -
+    bar: none (usual title)   full: -
+    sound: -   next: 10:27:00 read
+    why: full screen closed: Design review (acted on)
+    why: full screen closed: Weekly sync with Acme (acted on)
+10:01:30
+    notice: -
+    bar: none (usual title)   full: -
+    sound: -   next: 10:27:00 read
+== the other way: Dismiss of one row in the early notice ends only that meeting; the card at 10:00 holds the other one
+plan: 7 events, settings lead=2 animate=on cover=on mic=on sound=No sound
+09:00:00 settings cover=on
+    settings saved and read back: lead=2 animate=on cover=on mic=on sound=No sound
+    notice: -
+    bar: none (usual title)   full: -
+    sound: -   next: 09:57:00 read
+09:58:00
+    notice: Design review (10:00 – 10:30) "in 2 min" [Join Google Meet] | Weekly sync with Acme (10:00 – 11:00) "in 2 min" [Join Zoom]   [Dismiss All]
+    bar: none (usual title)   full: -
+    sound: -   next: 09:59:00 countdown
+    why: notice shown: Design review (lead mark)
+    why: notice shown: Weekly sync with Acme (lead mark)
+09:58:30
+    notice: Design review (10:00 – 10:30) "in 2 min" [Join Google Meet] | Weekly sync with Acme (10:00 – 11:00) "in 2 min" [Join Zoom]   [Dismiss All]
+    bar: none (usual title)   full: -
+    sound: -   next: 09:59:00 countdown
+09:58:30 notice dismiss 1@09:58:30
+    notice: Weekly sync with Acme (10:00 – 11:00) "in 2 min" [Join Zoom]   [Dismiss]
+    bar: none (usual title)   full: -
+    sound: -   next: 09:59:00 countdown
+    why: notice row closed: Design review (acted on)
+09:59:30
+    notice: Weekly sync with Acme (10:00 – 11:00) "in 1 min" [Join Zoom]   [Dismiss]
+    bar: glow "Weekly sync wi… in 1m"   full: -
+    sound: -   next: 10:00:00 start
+    why: glow shown: Weekly sync with Acme (minute 1)
+10:00:00
+    notice: -
+    bar: nowBreathing "Weekly sync wi… · now"   full: STARTING NOW: return=Join Zoom Weekly sync with Acme; esc=Dismiss, s=Snooze 1 minute
+    sound: -   next: 10:01:00 started 1 min
+    why: full shown: Weekly sync with Acme (minute 0)
+    why: red shown: Weekly sync with Acme (minute 0)
+    why: notice row closed: Weekly sync with Acme (full screen shows)
+10:00:05
+    notice: -
+    bar: nowBreathing "Weekly sync wi… · now"   full: STARTING NOW: return=Join Zoom Weekly sync with Acme; esc=Dismiss, s=Snooze 1 minute
+    sound: -   next: 10:01:00 started 1 min
+10:00:05 full dismiss@10:00:05
+    notice: -
+    bar: none (usual title)   full: -
+    sound: -   next: 10:27:00 read
+    why: full screen closed: Weekly sync with Acme (acted on)
+10:00:06
+    notice: -
+    bar: none (usual title)   full: -
+    sound: -   next: 10:27:00 read
+== five at 14:00: the card shows three and +2; Dismiss All ends all five, none waits in the notice
+plan: 5 events, settings lead=2 animate=on cover=on mic=on sound=No sound
+09:00:00 settings cover=on
+    settings saved and read back: lead=2 animate=on cover=on mic=on sound=No sound
+    notice: -
+    bar: none (usual title)   full: -
+    sound: -   next: 13:57:00 read
+14:00:00
+    notice: -
+    bar: nowBreathing "Meeting A +4 · now"   full: 3 MEETINGS STARTING NOW: return=Join Google Meet Meeting A, 2=Join Google Meet Meeting B, 3=Join Google Meet Meeting C, +2 more · open the menu; esc=Dismiss All, s=Snooze 1 minute
+    sound: -   next: 14:01:00 started 1 min
+    why: full shown: Meeting A (minute 0)
+    why: full shown: Meeting B (minute 0)
+    why: full shown: Meeting C (minute 0)
+    why: red shown: Meeting A (minute 0)
+    why: red shown: Meeting B (minute 0)
+    why: red shown: Meeting C (minute 0)
+    why: red shown: Meeting D (minute 0)
+    why: red shown: Meeting E (minute 0)
+14:00:05
+    notice: -
+    bar: nowBreathing "Meeting A +4 · now"   full: 3 MEETINGS STARTING NOW: return=Join Google Meet Meeting A, 2=Join Google Meet Meeting B, 3=Join Google Meet Meeting C, +2 more · open the menu; esc=Dismiss All, s=Snooze 1 minute
+    sound: -   next: 14:01:00 started 1 min
+14:00:05 full dismiss@14:00:05
+    notice: -
+    bar: none (usual title)   full: -
+    sound: -   next: -
+    why: full screen closed: Meeting A (acted on)
+    why: full screen closed: Meeting B (acted on)
+    why: full screen closed: Meeting C (acted on)
+14:00:06
+    notice: -
+    bar: none (usual title)   full: -
+    sound: -   next: -

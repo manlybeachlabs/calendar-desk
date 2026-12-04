@@ -13,12 +13,12 @@ plan: 1 events, settings lead=2 animate=on cover=on mic=on sound=No sound
 10:00:00 key s@0.9
     key s: Snooze 1 minute
     notice: -
-    bar: nowBreathing "Design review · now"   full: -
+    bar: none (usual title)   full: -
     sound: -   next: 10:01:00 started 1 min
     why: full screen closed: Design review (snoozed)
 10:00:30
     notice: -
-    bar: nowBreathing "Design review · now"   full: -
+    bar: none (usual title)   full: -
     sound: -   next: 10:01:00 started 1 min
 10:01:00
     notice: -

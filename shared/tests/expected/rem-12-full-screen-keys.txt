@@ -62,16 +62,15 @@ plan: 7 events, settings lead=2 animate=on cover=on mic=on sound=No sound
 10:00:00 key 2@0.9
     key 2: Join Weekly sync with Acme
     opens: https://us02web.zoom.us/j/123456789
-    notice: Design review (10:00 – 10:30) "now" [Join Google Meet]   [Dismiss]
-    bar: nowBreathing "Design review · now"   full: -
-    sound: -   next: 10:01:00 started 1 min
-    why: notice shown: Design review (left the card)
-    why: full screen closed: Design review (moved to the notice: left the card)
+    notice: -
+    bar: none (usual title)   full: -
+    sound: -   next: 10:27:00 read
+    why: full screen closed: Design review (acted on)
     why: full screen closed: Weekly sync with Acme (acted on)
 10:00:01
-    notice: Design review (10:00 – 10:30) "now" [Join Google Meet]   [Dismiss]
-    bar: nowBreathing "Design review · now"   full: -
-    sound: -   next: 10:01:00 started 1 min
+    notice: -
+    bar: none (usual title)   full: -
+    sound: -   next: 10:27:00 read
 == Join on the card button
 plan: 7 events, settings lead=2 animate=on cover=on mic=on sound=No sound
 09:00:00 settings cover=on
@@ -89,21 +88,20 @@ plan: 7 events, settings lead=2 animate=on cover=on mic=on sound=No sound
     why: red shown: Weekly sync with Acme (minute 0)
 10:00:00 full join 1
     opens: calendar-app https://meet.google.com/abc-defg-hij
-    notice: Weekly sync with Acme (10:00 – 11:00) "now" [Join Zoom]   [Dismiss]
-    bar: nowBreathing "Weekly sync wi… · now"   full: -
-    sound: -   next: 10:01:00 started 1 min
-    why: notice shown: Weekly sync with Acme (left the card)
-    why: full screen closed: Design review (acted on)
-    why: full screen closed: Weekly sync with Acme (moved to the notice: left the card)
-10:00:01
-    notice: Weekly sync with Acme (10:00 – 11:00) "now" [Join Zoom]   [Dismiss]
-    bar: nowBreathing "Weekly sync wi… · now"   full: -
-    sound: -   next: 10:01:00 started 1 min
-10:00:01 notice dismiss 1
     notice: -
     bar: none (usual title)   full: -
     sound: -   next: 10:27:00 read
-    why: notice row closed: Weekly sync with Acme (acted on)
+    why: full screen closed: Design review (acted on)
+    why: full screen closed: Weekly sync with Acme (acted on)
+10:00:01
+    notice: -
+    bar: none (usual title)   full: -
+    sound: -   next: 10:27:00 read
+10:00:01 notice dismiss 1
+    no such row
+    notice: -
+    bar: none (usual title)   full: -
+    sound: -   next: 10:27:00 read
 10:00:02
     notice: -
     bar: none (usual title)   full: -
@@ -193,13 +191,13 @@ plan: 5 events, settings lead=2 animate=on cover=on mic=on sound=No sound
     why: notice row closed: Meeting E (full screen shows)
 14:00:00 key esc@0.9
     key esc: Dismiss All
-    notice: Meeting D (14:00 – 14:30) "now" [Join Google Meet] | Meeting E (14:00 – 14:30) "now" [Join Google Meet]   [Dismiss All]
-    bar: nowBreathing "Meeting D +1 · now"   full: -
-    sound: -   next: 14:01:00 started 1 min
+    notice: -
+    bar: none (usual title)   full: -
+    sound: -   next: -
     why: full screen closed: Meeting A (acted on)
     why: full screen closed: Meeting B (acted on)
     why: full screen closed: Meeting C (acted on)
 14:00:01
-    notice: Meeting D (14:00 – 14:30) "now" [Join Google Meet] | Meeting E (14:00 – 14:30) "now" [Join Google Meet]   [Dismiss All]
-    bar: nowBreathing "Meeting D +1 · now"   full: -
-    sound: -   next: 14:01:00 started 1 min
+    notice: -
+    bar: none (usual title)   full: -
+    sound: -   next: -

@@ -131,8 +131,8 @@ struct FullScreenCard: View {
                 if card.canSnooze { snooze }
             }.padding(.top, 6 * f)
             if card.more > 0 {
-                // text only: a menu opened from here would sit under the card (REQ-REM-36: the rest are in the notice after Dismiss)
-                Text("+\(card.more) more after Dismiss").font(.system(size: 20 * f)).foregroundColor(.secondary)
+                // text only: a menu opened from here would sit under the card (REQ-REM-36); the card's actions apply to them too (REQ-REM-33)
+                Text("+\(card.more) more in the menu").font(.system(size: 20 * f)).foregroundColor(.secondary)
             }
         }
         .padding(56 * f)

@@ -1,0 +1,67 @@
+== Dismiss on the card
+plan: 6 events, settings lead=2 animate=on cover=on mic=on sound=No sound
+09:00:00 settings cover=on
+    settings saved and read back: lead=2 animate=on cover=on mic=on sound=No sound
+    notice: -
+    bar: none (usual title)   full: -
+    sound: -   next: 09:57:00 read
+09:58:00
+    notice: Design review: reminders (10:00 – 10:30 · Work · work@example.com) "in 2 min" [Join Google Meet] | Weekly sync with Acme (10:00 – 10:45 · Personal · me@example.com) "in 2 min" [Join Google Meet]   [Dismiss All]
+    bar: none (usual title)   full: -
+    sound: -   next: 09:59:00 countdown
+    why: notice shown: Design review: reminders (lead mark)
+    why: notice shown: Weekly sync with Acme (lead mark)
+10:00:00
+    notice: -
+    bar: nowBreathing "Design revie… +1 · now"   full: 2 MEETINGS STARTING NOW: return=Join Google Meet Design review: reminders, 2=Join Google Meet Weekly sync with Acme; esc=Dismiss All, s=Snooze 1 minute
+    sound: -   next: 10:01:00 started 1 min
+    why: full shown: Design review: reminders (minute 0)
+    why: full shown: Weekly sync with Acme (minute 0)
+    why: red shown: Design review: reminders (minute 0)
+    why: red shown: Weekly sync with Acme (minute 0)
+    why: notice row closed: Design review: reminders (full screen shows)
+    why: notice row closed: Weekly sync with Acme (full screen shows)
+10:00:05
+    notice: -
+    bar: nowBreathing "Design revie… +1 · now"   full: 2 MEETINGS STARTING NOW: return=Join Google Meet Design review: reminders, 2=Join Google Meet Weekly sync with Acme; esc=Dismiss All, s=Snooze 1 minute
+    sound: -   next: 10:01:00 started 1 min
+10:00:05 full dismiss@10:00:05
+    notice: -
+    bar: none (usual title)   full: -
+    sound: -   next: 10:57:00 read
+    why: full screen closed: Design review: reminders (acted on)
+    why: full screen closed: Weekly sync with Acme (acted on)
+10:00:06
+    notice: -
+    bar: none (usual title)   full: -
+    sound: -   next: 10:57:00 read
+== Join of the first on the card
+plan: 6 events, settings lead=2 animate=on cover=on mic=on sound=No sound
+09:00:00 settings cover=on
+    settings saved and read back: lead=2 animate=on cover=on mic=on sound=No sound
+    notice: -
+    bar: none (usual title)   full: -
+    sound: -   next: 09:57:00 read
+10:00:00
+    notice: -
+    bar: nowBreathing "Design revie… +1 · now"   full: 2 MEETINGS STARTING NOW: return=Join Google Meet Design review: reminders, 2=Join Google Meet Weekly sync with Acme; esc=Dismiss All, s=Snooze 1 minute
+    sound: -   next: 10:01:00 started 1 min
+    why: full shown: Design review: reminders (minute 0)
+    why: full shown: Weekly sync with Acme (minute 0)
+    why: red shown: Design review: reminders (minute 0)
+    why: red shown: Weekly sync with Acme (minute 0)
+10:00:05
+    notice: -
+    bar: nowBreathing "Design revie… +1 · now"   full: 2 MEETINGS STARTING NOW: return=Join Google Meet Design review: reminders, 2=Join Google Meet Weekly sync with Acme; esc=Dismiss All, s=Snooze 1 minute
+    sound: -   next: 10:01:00 started 1 min
+10:00:05 full join 1@10:00:05
+    opens: calendar-app https://meet.google.com/aaa-design-rev?authuser=work@example.com
+    notice: -
+    bar: none (usual title)   full: -
+    sound: -   next: 10:57:00 read
+    why: full screen closed: Design review: reminders (acted on)
+    why: full screen closed: Weekly sync with Acme (acted on)
+10:00:06
+    notice: -
+    bar: none (usual title)   full: -
+    sound: -   next: 10:57:00 read

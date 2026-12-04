@@ -123,7 +123,7 @@ public static class PlanRunner
                                 if (Target("notice", n) is { } t2) engine.Acted(new[] { t2.Item1.Key }, clock); else extra.Add("no such row");
                                 break;
                             case ("notice", "dismiss-all"): engine.Acted(engine.LastOutput.NoticeKeys, clock); break;
-                            case ("full", "dismiss"): engine.Acted(cardKeys, clock); break;
+                            case ("full", "dismiss"): engine.DismissCard(cardKeys, clock); break;
                             case ("full", "settings" or "link"):
                                 if (engine.LastOutput.Full != null) engine.FullToNotice(cardKeys); else extra.Add("no full-screen card");
                                 break;
@@ -149,7 +149,7 @@ public static class PlanRunner
                             switch (act.Kind)
                             {
                                 case FullScreenActionKind.Ignored: extra.Add($"key {key} {since.ToString(Inv)}s after the card appeared: ignored"); break;
-                                case FullScreenActionKind.Dismiss: engine.Acted(keys, clock); extra.Add("key esc: Dismiss" + (keys.Count > 1 ? " All" : "")); break;
+                                case FullScreenActionKind.Dismiss: engine.DismissCard(keys, clock); extra.Add("key esc: Dismiss" + (keys.Count > 1 ? " All" : "")); break;
                                 case FullScreenActionKind.Snooze: engine.Snooze(keys, clock); extra.Add("key s: Snooze 1 minute"); break;
                                 case FullScreenActionKind.Settings: engine.FullToNotice(keys); extra.Add("key ,: Settings (opens Settings & More at Reminders; the meetings move to the notice)"); break;
                                 case FullScreenActionKind.Join:
