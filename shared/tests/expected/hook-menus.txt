@@ -6,6 +6,9 @@ ok       the Workspace sales page for Calendar becomes Google's sign-in for Cale
 ok       other pages are left alone (the calendar, Meet, other Workspace pages)
 ok       Calendar Desk's settings are opened by starting a new copy with --show-settings (-n; it hands over to the running one and quits)
 ok       openSettings runs /usr/bin/open with those arguments
+ok       the script has the Check for Updates… label (under About Calendar Desk in the application menu)
+ok       Check for Updates… starts a new copy with --check-for-updates (-n; it hands over to the running one and quits)
+ok       openUpdates runs /usr/bin/open with those arguments
 ok       when `open` of the menu bar program succeeds, nothing more is opened
 ok       when it fails (no such program), the removal steps on GitHub are opened with /usr/bin/open
 ok       the quit request has no fallback (nothing is opened when it fails)
@@ -61,3 +64,8 @@ ok       a new title relabels the tab on TabAttrModified
 ok       with no title function and no tab strip nothing fails (Google's own title stays)
 ok       a normal start starts the menu bar part and its quit quits it
 ok       the set-up's windowless start neither starts nor quits the menu bar part
+ok       the application menu gets Check for Updates… right under About Calendar Desk
+ok       the new item has no key equivalent and a target that answers checkForUpdates:
+ok       choosing it (the callback) runs open with --check-for-updates
+ok       later passes never add a second one
+ok       when Firefox rebuilds the menu the item comes back once, with the same target (no second class)

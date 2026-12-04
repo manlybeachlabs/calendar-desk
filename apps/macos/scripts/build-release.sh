@@ -14,6 +14,8 @@
 #   SIGN_IDENTITY="..." NOTARY_KEY=/path/AuthKey.p8 NOTARY_KEY_ID=... NOTARY_ISSUER=... scripts/build-release.sh
 # or a profile stored with `xcrun notarytool store-credentials` (NOTARY_KEYCHAIN names a keychain other than the login one):
 #   SIGN_IDENTITY="..." NOTARY_PROFILE="my-notary-profile" scripts/build-release.sh
+# SIGN_KEYCHAIN names the keychain that holds the identity (the ops repo's temporary keychain, one per run): every signing codesign
+# call then passes --keychain, so it never depends on the user's keychain search list (two runs close together raced on it).
 # firefoxpwa (MPL-2.0) is built from its pinned source by scripts/build-firefoxpwa.sh (needs Rust's rustup, only to build) and goes
 # into the app: the program in Contents/Helpers, its files, license and source note in Contents/Resources/firefoxpwa.
 # FIREFOXPWA_DIR=<folder> uses a build made before (the output folder of that script) instead.
@@ -54,6 +56,7 @@ EXE_NAME="CalendarDesk"        # the program inside the app: no space, so script
 SIGN_IDENTITY="${SIGN_IDENTITY:-}"
 NOTARY_PROFILE="${NOTARY_PROFILE:-}"
 NOTARY_KEYCHAIN="${NOTARY_KEYCHAIN:-}"
+SIGN_KEYCHAIN="${SIGN_KEYCHAIN:-}"
 NOTARY_KEY="${NOTARY_KEY:-}"; NOTARY_KEY_ID="${NOTARY_KEY_ID:-}"; NOTARY_ISSUER="${NOTARY_ISSUER:-}"
 DIST="dist"
 APP="$DIST/$APP_NAME.app"
@@ -200,6 +203,7 @@ if [ -n "$SIGN_IDENTITY" ] && [ "$SIGN_IDENTITY" != "-" ]; then
   SIGN_KIND="Developer ID"
   echo "==> Signing firefoxpwa, Sparkle and the app with the Developer ID identity (found; its name is not printed)"
   SIGN=(codesign --force --options runtime --timestamp --sign "$SIGN_IDENTITY")
+  if [ -n "$SIGN_KEYCHAIN" ]; then SIGN+=(--keychain "$SIGN_KEYCHAIN"); fi   # the release's own temporary keychain, never the search list
 else
   SIGN_KIND="ad-hoc"
   echo "==> Signing firefoxpwa, Sparkle and the app ad-hoc (set SIGN_IDENTITY to use a Developer ID)"
@@ -295,7 +299,7 @@ hdiutil convert "$WORK/rw.dmg" -format UDZO -imagekey zlib-level=9 -o "$DMG" >/d
 
 if [ -n "$SIGN_IDENTITY" ] && [ "$SIGN_IDENTITY" != "-" ]; then
   echo "==> Signing the disk image"
-  codesign --force --timestamp --sign "$SIGN_IDENTITY" "$DMG"
+  codesign --force --timestamp --sign "$SIGN_IDENTITY" ${SIGN_KEYCHAIN:+--keychain "$SIGN_KEYCHAIN"} "$DMG"
   if [ "$WILL_NOTARIZE" = 1 ]; then
     notarize "$DMG" dmg
     xcrun stapler staple "$DMG"

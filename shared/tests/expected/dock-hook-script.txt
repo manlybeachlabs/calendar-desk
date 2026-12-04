@@ -2,8 +2,9 @@
 // Installed and refreshed by Calendar Desk; it is safe to delete (the app then looks like Firefox again).
 // It runs inside this app and does five things, without any network:
 //   1. shows today's date on the Dock icon, from dock-icon.icns next to this file (the way Apple Calendar does);
-//   2. puts "About Calendar Desk" and "Settings & More…" in the app menu and "Settings & More…" first in the Dock menu;
-//      both open Calendar Desk's Settings & More;
+//   2. puts "About Calendar Desk", "Check for Updates…" (right under it) and "Settings & More…" in the app menu and
+//      "Settings & More…" first in the Dock menu; About and Settings & More open Calendar Desk's Settings & More, and Check for
+//      Updates asks Calendar Desk's menu bar program to look for a new version;
 //   3. trims the browser menus to what a calendar needs, so the Firefox settings are not mistaken for the app's settings;
 //   4. names the window and the tab "Calendar Desk" (the tab keeps the date range of the week it shows), and the app itself
 //      "Calendar Desk" in the menu bar, the Dock and Cmd-Tab (the name macOS keeps for a running app, set from inside it);
@@ -13,6 +14,7 @@ const { setInterval, setTimeout } = ChromeUtils.importESModule("resource://gre/m
 const APP = "Calendar Desk";
 const SETTINGS = "Settings & More…";
 const ABOUT = "About Calendar Desk";
+const UPDATES = "Check for Updates…";
 const CALENDAR_HOST = "calendar.google.com";
 const BUNDLE_ID = "com.manlybeachlabs.calendar";
 
@@ -23,6 +25,8 @@ const calendarDeskArgs = (extra) => ["-g", "-b", BUNDLE_ID, "--args", extra];
 // -n: a running Calendar Desk would only be brought forward by a plain `open` (macOS passes no arguments to it, and that "reopen"
 // shows the Calendar window again, which looks like a reload); a short-lived new copy hands --show-settings over and quits.
 const settingsOpenArgs = () => ["-n", "-b", BUNDLE_ID, "--args", "--show-settings"];
+// Same hand-over for "Check for Updates…": a short-lived new copy tells the running one to check and quits.
+const updatesOpenArgs = () => ["-n", "-b", BUNDLE_ID, "--args", "--check-for-updates"];
 const REMOVAL_URL = "https://github.com/manlybeachlabs/calendar-desk/blob/main/docs/install.md#uninstall";
 // `onFail` runs when `open` ends with an error (for example, no program with that bundle id is left on this Mac).
 const runOpen = (args, onFail) => {
@@ -40,6 +44,7 @@ const runOpen = (args, onFail) => {
 // When the menu bar program is gone (the person trashed it and kept this window app), "Settings & More…" opens the steps for
 // removing the rest, on GitHub, in the default browser, instead of doing nothing.
 function openSettings() { runOpen(settingsOpenArgs(), () => runOpen([REMOVAL_URL])); }
+function openUpdates() { runOpen(updatesOpenArgs(), () => runOpen([REMOVAL_URL])); }
 function startCalendarDesk() { runOpen(calendarDeskArgs("--background")); }
 // One Quit: when this window app quits (Cmd-Q, Dock menu, Quit Calendar Desk), the menu bar program is told to quit too.
 // -n starts a short-lived copy that quits the running one; a plain `open` of a running program would only pass the arguments by.
@@ -89,8 +94,44 @@ try {
     sendLong: objc.declare("objc_msgSend", D, ct.long, P, P),
     sendBool: objc.declare("objc_msgSend", D, P, P, P, ct.int8_t),
     sendIsTrue: objc.declare("objc_msgSend", D, ct.int8_t, P, P),
+    ct, objc, D, P,
   };
 } catch (_) {}
+// The extra Cocoa calls for the "Check for Updates…" item are declared apart: when one is missing only that item is lost.
+let menuTarget = null, menuTargetTried = false, menuCallback = null, menuClass = null, menuSends = null;
+// A tiny Objective-C class with one method, checkForUpdates:, made at run time (a menu item needs a target object). The
+// callback, the class and the instance stay in these module-level variables for good, so they are never garbage collected.
+function updatesMenuTarget() {
+  if (menuTargetTried) return menuTarget;
+  menuTargetTried = true;
+  try {
+    if (!cocoa) return null;
+    const { ct, objc, D, P, getClass, sel, send0 } = cocoa;
+    const allocatePair = objc.declare("objc_allocateClassPair", D, P, P, ct.char.ptr, ct.size_t);
+    const registerPair = objc.declare("objc_registerClassPair", D, ct.void_t, P);
+    const CallbackType = ct.FunctionType(D, ct.void_t, [P, P, P]).ptr;
+    const addMethod = objc.declare("class_addMethod", D, ct.int8_t, P, P, CallbackType, ct.char.ptr);
+    const replaceMethod = objc.declare("class_replaceMethod", D, P, P, P, CallbackType, ct.char.ptr);
+    menuSends = {
+      init3: objc.declare("objc_msgSend", D, P, P, P, P, P, P),
+      insert: objc.declare("objc_msgSend", D, ct.void_t, P, P, P, ct.long),
+    };
+    menuCallback = new CallbackType(function () { try { openUpdates(); } catch (_) {} });
+    const name = "CalendarDeskMenuTarget", selName = sel("checkForUpdates:");
+    let cls = getClass(name);
+    if (cls.isNull()) {
+      cls = allocatePair(getClass("NSObject"), name, 0);
+      if (cls.isNull()) return null;
+      addMethod(cls, selName, menuCallback, "v@:@");
+      registerPair(cls);
+    } else replaceMethod(cls, selName, menuCallback, "v@:@");   // the class is already in this process (the script ran before)
+    menuClass = cls;
+    const made = send0(send0(cls, sel("alloc")), sel("init"));
+    if (made.isNull()) return null;
+    menuTarget = made;
+  } catch (_) { menuTarget = null; }
+  return menuTarget;
+}
 // The bold name in the menu bar (and the Dock and Cmd-Tab) is the name macOS keeps for the running app. It comes from the
 // program's Info.plist (Firefox), which cannot change without breaking Mozilla's signature, so it is set here, at the start,
 // through LaunchServices (the call Chromium uses to name its helper processes). Nothing is written to disk.
@@ -149,6 +190,7 @@ function fixAppMenu() {
     if (sub.isNull() || sendLong(sub, sel("numberOfItems")) < 1) return;
     // every pass looks at each item (a handful): Firefox may put one back while another is already ours
     const n = Number(sendLong(sub, sel("numberOfItems")));
+    let aboutIndex = -1, updatesCount = 0;
     for (let i = 0; i < n; i++) {
       const item = sendAt(sub, sel("itemAtIndex:"), i);
       const title = jsstr(send0(item, sel("title")));
@@ -156,9 +198,22 @@ function fixAppMenu() {
       const isSettings = title === "Settings…" || title === "Preferences…" || title === SETTINGS ||
         (jsstr(send0(item, sel("keyEquivalent"))) === "," && (Number(sendLong(item, sel("keyEquivalentModifierMask"))) & 0x100000) !== 0);
       if (/Default Browser|^Share Firefox|Touch Bar/.test(title)) { if (!cocoa.sendIsTrue(item, sel("isHidden"))) sendBool(item, sel("setHidden:"), 1); }
-      else if (/^About /.test(title)) { if (title !== ABOUT) send1(item, sel("setTitle:"), nsstr(ABOUT)); }
+      else if (title === UPDATES) updatesCount++;
+      else if (/^About /.test(title)) { aboutIndex = i; if (title !== ABOUT) send1(item, sel("setTitle:"), nsstr(ABOUT)); }
       else if (isSettings) { if (title !== SETTINGS) send1(item, sel("setTitle:"), nsstr(SETTINGS)); }
       else if (title.includes("Firefox")) send1(item, sel("setTitle:"), nsstr(title.replace("Firefox", APP)));
+    }
+    // "Check for Updates…" right under About (never two: when one exists anywhere in the menu, none is added)
+    if (aboutIndex >= 0 && updatesCount === 0) {
+      const target = updatesMenuTarget();
+      if (target && !target.isNull() && menuSends) {
+        const made = menuSends.init3(send0(getClass("NSMenuItem"), sel("alloc")), sel("initWithTitle:action:keyEquivalent:"),
+          nsstr(UPDATES), sel("checkForUpdates:"), nsstr(""));
+        if (!made.isNull()) {
+          send1(made, sel("setTarget:"), target);
+          menuSends.insert(sub, sel("insertItem:atIndex:"), made, aboutIndex + 1);
+        }
+      }
     }
   } catch (_) {}
 }

@@ -4,7 +4,7 @@ namespace CalendarDesk.Linux;
 /// <summary>Settings &amp; More: reminders, calendars and accounts, general (open at login, live updates), links. GNOME style (libadwaita preferences).</summary>
 public sealed class SettingsWindow
 {
-    public static Adw.PreferencesWindow Build(Adw.Application app, CoreContext ctx, AppSettings s, Func<ReminderSettings> getRem, Action<ReminderSettings> setRem, CalendarRegistry registry, string reminderMode, Action onChanged, Action<string> openUri, Action signIn)
+    public static Adw.PreferencesWindow Build(Adw.Application app, CoreContext ctx, AppSettings s, Func<ReminderSettings> getRem, Action<ReminderSettings> setRem, CalendarRegistry registry, string reminderMode, Action onChanged, Action<string> openUri, Action signIn, Action checkForUpdates)
     {
         var rs = getRem();
         var win = Adw.PreferencesWindow.New(); win.SetApplication(app); win.SetTitle("Settings"); win.SetDefaultSize(560, 720); win.SetSearchEnabled(false);
@@ -56,7 +56,9 @@ public sealed class SettingsWindow
         {
             var b = Gtk.Button.NewWithLabel(t); var uu = u.AbsoluteString; var pp = plain; b.OnClicked += (_, _) => openUri(s.UtmTags ? uu : pp); box.Append(b);
         }
-        row.AddSuffix(box); made.Add(row);
+        var check = Gtk.Button.NewWithLabel(CalendarDesk.Core.UpdateInfo.MenuItem); check.SetValign(Gtk.Align.Center); check.SetName("check-for-updates"); check.OnClicked += (_, _) => checkForUpdates();
+        row.AddSuffix(check); made.Add(row);
+        var linksRow = Adw.ActionRow.New(); linksRow.SetTitle("Find us online"); linksRow.AddSuffix(box); made.Add(linksRow);
         page.Add(made);
         win.Add(page);
         return win;

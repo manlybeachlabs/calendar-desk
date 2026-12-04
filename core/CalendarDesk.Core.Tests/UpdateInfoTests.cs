@@ -43,4 +43,14 @@ public class UpdateInfoTests
         Assert.Equal(BrandLinks.SettingsWhatsNew, UpdateInfo.ReleasesPage);
         Assert.Equal("Open Releases Page", UpdateInfo.OpenButton);
     }
+
+    [Fact]
+    public void MenuItemIsOneLabelForMenuAndSettingsButtons()
+    {
+        Assert.Equal("Check for Updates…", UpdateInfo.MenuItem);
+        var ctx = new CoreContext { Zone = TimeZoneInfo.Utc, ConfigDir = Path.Combine(Path.GetTempPath(), "cd-test-" + Guid.NewGuid()) };
+        var entries = MenuBuilder.Build(ctx, new CalendarRegistry(ctx), new MenuInput());
+        var item = Assert.Single(entries, e => e.Action == MenuAction.CheckForUpdates);
+        Assert.Equal(UpdateInfo.MenuItem, item.Title);
+    }
 }

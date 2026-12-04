@@ -3,7 +3,7 @@ import Sparkle
 
 // MARK: - Updates (Sparkle 2)
 // Calendar Desk looks for a newer version once a day, in the background, and installs one only after the person pressed
-// Install Update in Sparkle's standard window: never silently. Check for Updates… (the menu bar menu and Settings & More) asks at
+// Install Update in Sparkle's standard window: never silently. Check for Updates… (the menu bar menu, the Calendar window's app menu and Settings & More) asks at
 // once. The only request is Sparkle's download of the update feed (appcast.xml) and, after Install Update, of the disk image;
 // no system profile is sent (SUEnableSystemProfiling is off) and the user agent names only the app and its version.
 //
@@ -59,7 +59,7 @@ final class AppUpdater: NSObject, SPUUpdaterDelegate, SPUStandardUserDriverDeleg
         c.startUpdater()
     }
 
-    /// Check for Updates… (menu bar menu, Settings & More): Sparkle's own window says "up to date", shows the update, or the error.
+    /// Check for Updates… (menu bar menu, the app menu of the Calendar window and of Settings & More, and Settings & More itself): Sparkle's own window says "up to date", shows the update, or the error.
     @objc func checkForUpdates() {
         guard let c = controller else {
             let a = NSAlert(); a.messageText = UpdateText.cannotUpdate; a.addButton(withTitle: "OK")

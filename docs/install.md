@@ -534,11 +534,11 @@ Choose **Settings & More…** in the Calendar Desk menu (`⌘,`). One page, no t
 
 - **Open at login** (off by default) and **Live updates** (on by default; help line: "Your next meetings in the menu bar. Off: no meetings in the menu.").
 - **Check for updates automatically** (on by default): once a day Calendar Desk looks for a newer version (see [Update](#update)).
-- **Set Up Calendar Desk…** and **Check for Updates…**.
+- **Set Up Calendar Desk…**.
 - **Made by Manly Beach Labs** ("More free apps for your Mac."): Website, Follow on X and GitHub.
-- At the top: the icon, the name, the version and a **What's new** link.
+- At the top: the icon, the name, the version, a **What's new** link and a small **Check for Updates…** button under the version. This page is Calendar Desk's About window: **About Calendar Desk** opens it.
 
-The menu itself has **Refresh Now**, **Open Calendar Desk**, **Check for Updates…**, **Settings & More…**, then **Visit Manly Beach Labs**, **Follow Manly Beach Labs on X** and **View Calendar Desk on GitHub**, and **Quit Calendar Desk**.
+**Check for Updates…** is also in the application menu of the Calendar window and of Settings & More, right under **About Calendar Desk**. The menu itself has **Refresh Now**, **Open Calendar Desk**, **Check for Updates…**, **Settings & More…**, then **Visit Manly Beach Labs**, **Follow Manly Beach Labs on X** and **View Calendar Desk on GitHub**, and **Quit Calendar Desk**.
 
 ## Start at login
 

@@ -244,7 +244,7 @@ public sealed class CalendarDeskApp
         if (_settingsWin == null)
         {
             _settingsWin = SettingsWindow.Build(_app, _ctx, _settings, () => _rem, r => { _rem = r; ReminderSettingsStore.Save(_ctx, r); }, _registry, _ui.Mode,
-                () => { ApplyTicks(); if (_lastLive != _settings.LiveUpdates) { _lastLive = _settings.LiveUpdates; Refresh(true); } }, OpenUri, () => ShowWelcome());
+                () => { ApplyTicks(); if (_lastLive != _settings.LiveUpdates) { _lastLive = _settings.LiveUpdates; Refresh(true); } }, OpenUri, () => ShowWelcome(), ShowUpdateInfo);
             _settingsWin.OnCloseRequest += (_, _) => { _settingsWin = null; return false; };
         }
         _settingsWin.Present();

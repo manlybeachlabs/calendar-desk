@@ -237,8 +237,13 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
         let version = label(SettingsText.versionLine(versionLine()), size: 12, color: .secondaryLabelColor); version.alignment = .left
         version.toolTip = buildNumber().map { "Build \($0)" }
         let whatsNew = LinkButton(title: SettingsText.whatsNew, url: BrandLinks.settingsWhatsNew, id: "whats-new", size: 12)
+        // Settings & More is the About window on the Mac, so Check for Updates… sits with the version, on its own line under it (the
+        // version line, What's New and the button together are wider than the 460 pt window), small to match the header
+        let checkUpdates = pill(UpdateText.button, "check-for-updates", target: AppUpdater.shared, action: #selector(AppUpdater.checkForUpdates))
+        checkUpdates.controlSize = .small; checkUpdates.font = .systemFont(ofSize: 11)
         let versionRow = NSStackView(views: [version, whatsNew]); versionRow.orientation = .horizontal; versionRow.spacing = 8; versionRow.alignment = .firstBaseline
-        let titles = NSStackView(views: [name, versionRow]); titles.orientation = .vertical; titles.alignment = .leading; titles.spacing = 2
+        let titles = NSStackView(views: [name, versionRow, checkUpdates]); titles.orientation = .vertical; titles.alignment = .leading; titles.spacing = 2
+        titles.setCustomSpacing(6, after: versionRow)
         let header = NSStackView(views: [icon, titles]); header.orientation = .horizontal; header.spacing = 14; header.alignment = .centerY
         header.edgeInsets = NSEdgeInsets(top: 0, left: -5, bottom: 0, right: 0)   // the icon art sits 5 pt off the text edge
 
@@ -251,8 +256,7 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
         let helpRow = NSStackView(views: [help]); helpRow.edgeInsets = NSEdgeInsets(top: 0, left: 20, bottom: 0, right: 0)   // under the toggle label
         // The owner removed the "Paste Private Calendar Address" button from this page (a saved address still works).
         let setup = pill(SettingsText.setupButton, "setup-google", target: self, action: #selector(setupGoogle))
-        let checkUpdates = pill(UpdateText.button, "check-for-updates", target: AppUpdater.shared, action: #selector(AppUpdater.checkForUpdates))
-        let actions = NSStackView(views: [setup, checkUpdates]); actions.orientation = .horizontal; actions.spacing = 8
+        let actions = NSStackView(views: [setup]); actions.orientation = .horizontal; actions.spacing = 8
         result.font = .systemFont(ofSize: 12); result.textColor = .secondaryLabelColor; result.alignment = .left
         result.preferredMaxLayoutWidth = 380; result.isSelectable = false; result.isHidden = true
         result.setAccessibilityIdentifier("result")

@@ -1,5 +1,6 @@
 Calendar Desk
   About Calendar Desk
+  Check for Updates…
   Settings & More…   [⌘,]
   ------
   Hide Calendar Desk   [⌘h]

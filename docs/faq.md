@@ -43,7 +43,7 @@ One page, from the menu (`⌘,`) or the Calendar Desk window's app menu:
 <img src="images/settings.png" width="460" alt="The Settings & More page: Open at login and Live updates, Set Up Calendar Desk, the Reminders section and Calendars and Accounts with two made-up accounts">
 
 - **Open at login** (off by default) and **Live updates** (on by default; off: no meetings in the menu).
-- **Check for updates automatically** (on by default) and **Check for Updates…**.
+- **Check for updates automatically** (on by default). At the top, next to the version, **Check for Updates…** (it is also under **About Calendar Desk** in the app menu).
 - **Set Up Calendar Desk…** opens the welcome window again.
 - Reminders: when to remind (2 minutes before by default; 0, 1, 5 or 10 minutes, or off), the menu bar signal, the full-screen reminder (on by default, with its microphone rule) and a sound.
 - Calendars and Accounts: a tick for each calendar (ticked calendars show in the menu bar and remind), and **Add Google Account…**.

@@ -129,6 +129,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     /// Posted to the copy that is already running when a second copy is started with --show-settings (see below).
     static let showSettingsName = Notification.Name(Requirements.bundleID + ".show-settings")
 
+    /// Posted to the running copy when a second copy is started with --check-for-updates ("Check for Updates…" in the Calendar app's menu).
+    static let checkForUpdatesName = Notification.Name(Requirements.bundleID + ".check-for-updates")
+
     func applicationDidFinishLaunching(_ n: Notification) {
         // One copy only: a second one (another copy of the app, or a start from the Calendar app's menu) hands over and quits.
         // The exception: a copy that runs from the disk image can only say "drag me first", so the one from Applications takes over from it.
@@ -148,11 +151,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                     if CommandLine.arguments.contains("--show-settings") {
                         DistributedNotificationCenter.default().postNotificationName(AppDelegate.showSettingsName, object: nil, userInfo: nil, deliverImmediately: true)
                     }
+                    if CommandLine.arguments.contains("--check-for-updates") {
+                        DistributedNotificationCenter.default().postNotificationName(AppDelegate.checkForUpdatesName, object: nil, userInfo: nil, deliverImmediately: true)
+                    }
                     exit(0)
                 }
             }
         }
         DistributedNotificationCenter.default().addObserver(forName: AppDelegate.showSettingsName, object: nil, queue: .main) { _ in SettingsWindow.show() }
+        DistributedNotificationCenter.default().addObserver(forName: AppDelegate.checkForUpdatesName, object: nil, queue: .main) { _ in AppUpdater.shared.checkForUpdates() }
         // Settings and Welcome belong to a program with no menu of its own: while one of them is key it gets the small menu (Edit,
         // ⌘Q, ⌘W), and the menu goes away when they close.
         NotificationCenter.default.addObserver(forName: NSWindow.didBecomeKeyNotification, object: nil, queue: .main) { n in
@@ -204,6 +211,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             startCalendarAppHidden()
         }
         if reason == .showSettings { SettingsWindow.show() }   // from the Calendar app's "Settings & More…"
+        // from the Calendar app's "Check for Updates…" when no copy ran: queued after AppUpdater.start() above (same queue, in order)
+        if reason == .checkForUpdates { DispatchQueue.main.async { AppUpdater.shared.checkForUpdates() } }
         // Opening Calendar Desk opens the app: the Calendar window (not at login, not for the settings, not before the Welcome window has set it up).
         // set-up unfinished (not signed in yet): the Welcome window alone, in front; its Sign In opens the Calendar window
         if launchOpensCalendarWindow(reason, calendarAppSetUp: calendarAppIsSetUp()), FirstRun.isDone { openInCalendarApp(nil) }   // (a cold start renames the Calendar app first)
@@ -497,7 +506,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         return CGFloat(items) * MenuFit.item + 3 * MenuFit.separator + MenuFit.margin
     }
 
-    /// The end of every menu: Check for Updates…, Settings & More… (⌘,) and Quit. Everything else lives in the Settings page.
+    /// The end of every menu: Check for Updates…, Settings & More… (⌘,) and Quit (Check for Updates… is also in the app menus: the Calendar window's and the small one under About). Everything else lives in the Settings page.
     func addFooter() {
         let update = NSMenuItem(title: UpdateText.menuItem, action: #selector(AppUpdater.checkForUpdates), keyEquivalent: ""); update.target = AppUpdater.shared
         update.image = symbol("arrow.triangle.2.circlepath")
@@ -658,6 +667,7 @@ enum MinimalMenu {
         let d = NSApp.delegate as? AppDelegate
         add(appName, [
             item("About \(appName)", #selector(AppDelegate.showSettings), target: d),
+            item(UpdateText.menuItem, #selector(AppUpdater.checkForUpdates), target: AppUpdater.shared),
             item("Settings & More…", #selector(AppDelegate.showSettings), ",", target: d),
             .separator(),
             item("Hide \(appName)", #selector(NSApplication.hide(_:)), "h"),

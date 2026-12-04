@@ -45,11 +45,13 @@ enum LaunchReason: String, CaseIterable {
     case user          // opened from Applications, Spotlight, Launchpad or the Dock
     case loginItem     // started by macOS when the person logged in
     case showSettings  // "Settings & More…" in the Calendar app: only the settings
+    case checkForUpdates  // "Check for Updates…" in the Calendar app's menu: only the update check
     case background    // the Calendar app started it so the menu bar item is there: nothing to show
 }
 
 func launchReason(arguments: [String], launchedAsLoginItem: Bool) -> LaunchReason {
     if arguments.contains("--show-settings") { return .showSettings }
+    if arguments.contains("--check-for-updates") { return .checkForUpdates }
     if arguments.contains("--background") { return .background }
     return launchedAsLoginItem ? .loginItem : .user
 }
@@ -89,7 +91,7 @@ enum CalendarWindowFlowTables {
             }
         }
         out.append("# the reason, from the arguments")
-        for (args, login) in [([String](), false), ([], true), (["--show-settings"], false), (["--background"], false), (["--show-settings", "--background"], true)] {
+        for (args, login) in [([String](), false), ([], true), (["--show-settings"], false), (["--check-for-updates"], false), (["--background"], false), (["--show-settings", "--background"], true)] {
             out.append("arguments \(args.isEmpty ? "(none)" : args.joined(separator: " ")), login item \(login ? "yes" : "no"): \(launchReason(arguments: args, launchedAsLoginItem: login).rawValue)")
         }
         out.append("# opening Calendar Desk again while it runs")
