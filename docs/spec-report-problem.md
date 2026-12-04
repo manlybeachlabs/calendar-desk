@@ -43,19 +43,23 @@ replace it later. Two for now:
 
 - **Send Report** posts the report, already filtered and shown, as JSON to `ReportService.url`
   (`https://reports.manlybeachlabs.com/v1/report`, one constant; `NEXTCAL_REPORT_URL` overrides it, for tests). Timeout 15 s.
-  Body, UTF-8, at most 64 KB (the oldest log lines are dropped until it fits):
+  Body, UTF-8 (the service's contract, matched exactly):
 
   ```json
-  {"app": "Calendar Desk", "version": "0.3.1", "build": "301", "os": "macOS" | "Windows" | "Linux",
-   "os_version": "15.1.1 (24B91)", "arch": "arm64" | "x64", "translated": false, "free_gb": 12.3,
-   "stage": "<Setup stage line>", "step": "site" | null, "message": "<the note, or empty>", "email": "<typed, or empty>",
+  {"app": "Calendar Desk", "version": "0.3.1", "build": "301", "os": "macos" | "windows" | "linux",
+   "os_version": "15.1.1 (24B91)", "arch": "arm64" | "x64", "translated": false | true | null, "free_gb": 12.3 | null,
+   "stage": "<Setup stage line>", "step": "site" | null, "message": "<the note, or empty>", "email": "<typed; left out when empty>",
    "log": ["<filtered line>", "..."]}
   ```
 
-  Content-Type `application/json`, User-Agent `CalendarDesk/<version> (<os>)`. A 2xx answer `{"id": "<report id>"}` →
-  "Sent. Thank you. Report <id>". Anything else (offline, timeout, another status, no id) → "Couldn't send the report.
-  Copy it or open a GitHub issue instead." and Copy and Open GitHub Issue… stay. The note and the email are sent as the
-  person typed them (they see them); the email field is checked only for an `@`.
+  Limits: `version` is x.y.z; `build` at most 40 characters; `stage` and `step` at most 80 characters (cut with `…`);
+  `message` at most 4000 characters; `log` at most 48 KB in total (UTF-8 bytes of the lines), the oldest lines dropped
+  until it fits. Never a field named `website`. Content-Type `application/json`, User-Agent `CalendarDesk/<version> (<os>)`.
+  Answers: 201 `{"id": …}` (new) and 200 `{"id": …}` (the same report again within the hour) → "Sent. Thank you. Report
+  <id>". 400, 413, 429, 503 `{"error": "<plain message>"}` → that message, with Copy and Open GitHub Issue…. Anything else
+  (offline, timeout, another status, no id) → "Couldn't send the report. Copy it or open a GitHub issue instead.", with Copy
+  and Open GitHub Issue…. The note and the email are sent as the person typed them (they see them); the email field is
+  checked only for an `@`.
 - **Open GitHub Issue…** as below.
 
 There is no email sender (no public address).
