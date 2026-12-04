@@ -267,16 +267,14 @@ public sealed class ReminderEngine
         var fullLive = live.Where(e => _decided.TryGetValue(e.MeetingKey, out var d) && d == Decision.Full && SnoozeOf(_snoozeUntil, e.MeetingKey) <= t).ToList();
         if (env.DisplayAsleep) fullLive.Clear();
         if (!settings.CoverScreen) fullLive.Clear();
-        // one card holds one minute's meetings (one alert, REQ-REM-33): up to 3, the rest of that minute go to the notice; a meeting of a
-        // later minute keeps its own decision and gets its own card once this one is gone
+        if (fullLive.Count > 3)
+            foreach (var e in fullLive.Skip(3)) { _decided[e.MeetingKey] = Decision.Notice; _forcedNotice[e.MeetingKey] = "beyond the card's three"; }
+        var cardEvents = fullLive.Take(3).ToList();
+        // the ones beyond the three wait in the notice while the card is up: the card keeps counting them at every look, but only those
+        // of its own minutes (the same alert, REQ-REM-33)
         static long Minute(DateTimeOffset d) => (long)Math.Floor(d.ToUnixTimeMilliseconds() / 60000.0);
-        long? cardMinute = fullLive.Count > 0 ? Minute(fullLive[0].Start) : null;
-        var cardGroup = fullLive.Where(e => Minute(e.Start) == cardMinute).ToList();
-        if (cardGroup.Count > 3)
-            foreach (var e in cardGroup.Skip(3)) { _decided[e.MeetingKey] = Decision.Notice; _forcedNotice[e.MeetingKey] = "beyond the card's three"; }
-        var cardEvents = cardGroup.Take(3).ToList();
-        // the ones beyond the three wait in the notice while the card is up: the card keeps counting them at every look, not only the first
-        int beyond = live.Count(e => Minute(e.Start) == cardMinute && _forcedNotice.TryGetValue(e.MeetingKey, out var why) && why == "beyond the card's three" && SnoozeOf(_snoozeUntil, e.MeetingKey) <= t);
+        var cardMinutes = cardEvents.Select(e => Minute(e.Start)).ToHashSet();
+        int beyond = live.Count(e => cardMinutes.Contains(Minute(e.Start)) && _forcedNotice.TryGetValue(e.MeetingKey, out var why) && why == "beyond the card's three" && SnoozeOf(_snoozeUntil, e.MeetingKey) <= t);
         if (cardEvents.Count > 0)
         {
             var rows = cardEvents.Select(e => Row(e, t)).ToList();

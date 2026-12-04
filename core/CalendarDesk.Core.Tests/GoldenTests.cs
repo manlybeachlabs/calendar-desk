@@ -375,7 +375,7 @@ public class GoldenTests
         "== Snooze on the card: no notice and no menu bar signal during the minute, both come back with the card\n", Rem(ALL, "settings cover=on; 10:00:00; full snooze@10:00:05; 10:00:30; 10:01:05; key esc@1.0; 10:01:30"),
         "== the other way: Dismiss of one row in the early notice ends only that meeting; the card at 10:00 holds the other one\n", Rem(ALL, "settings cover=on; 09:58:00; notice dismiss 1@09:58:30; 09:59:30; 10:00:00; full dismiss@10:00:05; 10:00:06"),
         "== five at 14:00: the card shows three and +2; Dismiss All ends all five, none waits in the notice\n", Rem("reminders-many.ics", "settings cover=on; 14:00:00; full dismiss@14:00:05; 14:00:06"),
-        "== five at 14:00 and F at 14:01: the 14:00 card never takes F; Snooze of 14:00 shows F's own card; after Dismiss All of 14:00, F's card (with its Snooze) is still due\n", Rem("reminders-many-next.ics", "settings cover=on; 14:00:00; full snooze@14:00:05; 14:01:00; 14:01:05; key esc@1.0; 14:01:06; key esc@1.0; 14:01:10"));
+        "== five at 14:00 and F at 14:01: +2 counts only the 14:00 meetings; Dismiss All of the 14:00 alert leaves F's own reminder\n", Rem("reminders-many-next.ics", "settings cover=on; 14:00:00; full snooze@14:00:05; 14:01:00; 14:01:05; key esc@1.0; 14:01:06; key esc@1.0; 14:01:10"));
     [Fact] public void Rem60bOneAlertAccounts()
     {
         static string Run(string steps) { using var s = new Scenario(fakeFiles: $"{A};{B}"); return string.Join("\n", PlanRunner.Run(s, steps)) + "\n"; }

@@ -70,7 +70,6 @@ final class ReminderCenter {
     private var activity: NSObjectProtocol?
     private var askedReads = Set<Double>()
     private var hideRestoresFocus = true
-    private var shownCardKeys = Set<String>()
     private var icsStamp: Date?
 
     func start() {
@@ -135,10 +134,6 @@ final class ReminderCenter {
         for w in out.why where w.hasPrefix("microphone in use") { logDetail("reminder full screen not shown: microphone in use, notice instead") }
 
         if let c = out.full {
-            // the card of another minute replaces this one: it appears anew (fade in, the 0.6 s key guard starts again)
-            let keys = Set(c.rows.map { $0.key })
-            if full.isVisible && keys.isDisjoint(with: shownCardKeys) { full.hide(restoreFocus: false) }
-            shownCardKeys = keys
             full.show(card: c, actions: fullActions, cardScreen: screenInUse())
         } else if full.isVisible {
             full.hide(restoreFocus: hideRestoresFocus); hideRestoresFocus = true

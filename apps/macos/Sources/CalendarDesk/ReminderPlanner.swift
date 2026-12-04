@@ -183,17 +183,15 @@ final class ReminderEngine {
         var fullLive = live.filter { decided[$0.meetingKey] == .full && (snoozeUntil[$0.meetingKey] ?? .distantPast) <= t }
         if env.displayAsleep { fullLive = [] }
         if !settings.coverScreen { fullLive = [] }
-        // one card holds one minute's meetings (one alert, REQ-REM-33): up to 3, the rest of that minute go to the notice; a meeting of a
-        // later minute keeps its own decision and gets its own card once this one is gone
-        func minute(_ d: Date) -> Int { Int((d.timeIntervalSince1970 / 60).rounded(.down)) }
-        let cardMinute = fullLive.first.map { minute($0.start) }
-        let group = fullLive.filter { minute($0.start) == cardMinute }
-        if group.count > 3 {
-            for e in group.dropFirst(3) { decided[e.meetingKey] = .notice; forcedNotice[e.meetingKey] = "beyond the card's three" }
+        if fullLive.count > 3 {
+            for e in fullLive.dropFirst(3) { decided[e.meetingKey] = .notice; forcedNotice[e.meetingKey] = "beyond the card's three" }
         }
-        let cardEvents = Array(group.prefix(3))
-        // the ones beyond the three wait in the notice while the card is up: the card keeps counting them at every look, not only the first
-        let beyond = live.filter { minute($0.start) == cardMinute && forcedNotice[$0.meetingKey] == "beyond the card's three" && (snoozeUntil[$0.meetingKey] ?? .distantPast) <= t }.count
+        let cardEvents = Array(fullLive.prefix(3))
+        // the ones beyond the three wait in the notice while the card is up: the card keeps counting them at every look, but only those
+        // of its own minutes (the same alert, REQ-REM-33)
+        func minute(_ d: Date) -> Int { Int((d.timeIntervalSince1970 / 60).rounded(.down)) }
+        let cardMinutes = Set(cardEvents.map { minute($0.start) })
+        let beyond = live.filter { cardMinutes.contains(minute($0.start)) && forcedNotice[$0.meetingKey] == "beyond the card's three" && (snoozeUntil[$0.meetingKey] ?? .distantPast) <= t }.count
         if !cardEvents.isEmpty {
             let rows = cardEvents.map { row($0, at: t) }
             out.full = FullCard(rows: rows, more: beyond, canSnooze: cardEvents.allSatisfy { !snoozeUsed.contains($0.meetingKey) })
