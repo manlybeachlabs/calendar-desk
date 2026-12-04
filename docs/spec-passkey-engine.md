@@ -48,15 +48,18 @@ start (with the engine version).
   the download left people without passkeys for a day (the owner's Mac, 3 Dec: the whole disk image was on disk, never
   installed); a "failed" in a 0.2.1 file is therefore tried again at once. A real failure with no engine waits an hour.
 - The download is a child of Calendar Desk that ends when Calendar Desk quits; one left running by an older version is stopped
-  first. A stall of a minute ends the try (no hang). The menu shows its progress, or the failure in plain words with
-  **Download Firefox from Mozilla Again**.
+  first. A stall of a minute ends the try (no hang). The menu shows its progress ("Touch ID sign-in: downloading… 45%"), or
+  the failure in plain words with **Touch ID sign-in: Try the Download Again**.
 
 ### Moving a running window onto the engine
 
 - When the engine is ready (or an update waits in `Firefox.app.next`) and the Calendar window runs on firefoxpwa's engine,
-  Calendar Desk asks once per engine version: "Turn on passkeys in the Calendar window?" with **Restart Window** and
-  **Later**. It never closes the window without asking. After Later, the menu keeps **Restart Calendar Window to Turn On
-  Passkeys**.
+  Calendar Desk asks once per engine version: "Turn on Touch ID sign-in?" ("Sign in to Google with Touch ID or your phone
+  instead of typing your password. The Calendar window closes and opens again in a few seconds. Nothing is lost.") with
+  **Restart Now** and **Not Now**. It never closes the window without asking. After Not Now, the menu keeps **Turn On Touch
+  ID Sign-In…**, which asks the same question again. The words are written for someone who has never heard of Firefox,
+  engines or passkeys (owner, 4 Dec); a second version that leads with the restart ("Restart the Calendar window?") is kept
+  in `PasskeyQuestion` and shown with `NEXTCAL_PASSKEY_WORDS=b`.
 - The restart asks the window to quit as Cmd-Q does and starts it again through the usual cold start (which swaps a waiting
   update in). The tabs come back by themselves: the profile has `browser.startup.page = 3` (set up since 0.2.0). Same profile,
   so the Google sign-in stays. The window's quit hook asks Calendar Desk to quit too; during the restart that one request (a plain quit from another program) is refused; a logout, restart or shutdown and
@@ -65,8 +68,8 @@ start (with the engine version).
 - macOS checks a newly copied app at its first start (Gatekeeper; 86 to 141 s for Mozilla's Firefox on a Mac mini, 3 Dec), and
   the window waited that long. So after installing, Calendar Desk runs the new Firefox once with `--version` in the background
   (still "checking" in the menu) and only then asks; the check stays valid when `Firefox.app.next` is moved into place.
-- The "Touch your security key" note says what is going on: downloading (with the percent), the download failed (why, and
-  the menu item to try again), or ready (restart this window). Calendar Desk keeps `chrome/user/passkey-note.txt` in the
+- The "Touch your security key" note says what is going on: Touch ID sign-in is getting ready (with the percent), the
+  download did not finish (why; it tries again within the hour), or it is ready (the menu item that turns it on). Calendar Desk keeps `chrome/user/passkey-note.txt` in the
   profile current; the window's script reads it each time the popup shows (a window started by an older version shows the
   old note until it restarts).
 - `CalendarDesk --install-engine [--from <dmg>]` and `CalendarDesk --engine-status` are also there by hand.

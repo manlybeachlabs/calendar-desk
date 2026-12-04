@@ -56,17 +56,25 @@ If the engine ended before a window showed, Calendar Desk remembers it (an `engi
 
 ## Google asks for a passkey and only "Touch your security key" appears
 
-Normally the Calendar window runs on Mozilla's own Firefox (the passkey engine) and Google's passkey request shows macOS's own passkey window: Passwords (iCloud Keychain), your phone (Scan QR Code) or a security key. The first time, macOS asks "Allow Firefox to access your accounts with saved passkeys?"; click **Allow** to use passkeys there.
+This means signing in with Touch ID or your phone does not work in the Calendar window yet. Usually it is still being set up
+after an update: the Calendar Desk menu then shows **Touch ID sign-in: downloading…**, and when it is ready Calendar Desk
+asks "Turn on Touch ID sign-in?". Click **Restart Now**: the Calendar window closes and opens again in a few seconds, and
+nothing is lost. If you clicked **Not Now**, choose **Turn On Touch ID Sign-In…** in the Calendar Desk menu later.
 
-Only "Touch your security key" means the window opened on Firefox PWA's engine instead: the passkey engine is not there yet (it downloads in the background after an update) or did not start. macOS only lets a browser use passkeys when the browser carries a permission Apple gives to each browser maker; Firefox PWA changes and re-signs its Firefox, so the permission is gone and only a USB security key can answer. Quit the Calendar window and open it again once the engine is there (see the engine status above).
+The first time you use it, macOS asks "Allow Firefox to access your accounts with saved passkeys?": click **Allow**. (The
+Calendar window runs on Mozilla's Firefox; that is why macOS names it.)
 
-To sign in anyway:
+To sign in right now anyway:
 
-1. Click **Cancel** in the "Touch your security key" box. (The box now says this too.)
+1. Click **Cancel** in the "Touch your security key" box. (The box says this too.)
 2. On Google's page, click **Try another way**.
 3. Choose your password, or **Tap Yes on your phone or tablet**.
 
 A USB security key still works: touch it when the box asks.
+
+Why it happens: macOS lets a browser use Touch ID and phone sign-in only when the browser carries a permission Apple gives to
+each browser maker. Firefox PWA changes and re-signs its Firefox, so the permission is gone; Calendar Desk therefore downloads
+Mozilla's own, untouched Firefox (the passkey engine) and moves the Calendar window onto it.
 
 ## Calendar Desk says live mode is paused
 

@@ -31,6 +31,7 @@ import Cocoa
 // Environment (tests): NEXTCAL_ICS_FILES="path|Calendar|address|#rrggbb[|calendar id];..." loads fake accounts (overrides NEXTCAL_ICS_FILE), NEXTCAL_FAKE_ACCOUNTS="200:a@example.com,200:b@example.org,401" fakes the account discovery,
 //                      NEXTCAL_ICS_FILE=<path or url> uses only that ICS source,
 //                      NEXTCAL_NOW=<ISO 8601> fakes the current time, NEXTCAL_TZ=<zone id> fixes the time zone, NEXTCAL_DEBUG=1 logs the status item frame,
+//   CalendarDesk --passkey-question-preview a|b|stillopen   show the passkey restart question (or the "did not close" window) for pictures, then exit
 //                      NEXTCAL_APPEARANCE=dark|light fixes the app's own appearance (evidence pictures; the Mac's setting is untouched)
 //                      NEXTCAL_HOME=<folder> keeps settings there instead of ~/.config/manly-calendar,
 //                      NEXTCAL_OPEN_LOG=<file> appends the URL of every page the app would open instead of opening it, NEXTCAL_ALLOW_CAPTURE=1 lets screenshots see the reminder panels,
@@ -144,6 +145,14 @@ let app = NSApplication.shared
 // NEXTCAL_APPEARANCE=dark|light (developers only): the app's own appearance for evidence pictures, without changing the Mac's setting
 switch ProcessInfo.processInfo.environment["NEXTCAL_APPEARANCE"] { case "dark": app.appearance = NSAppearance(named: .darkAqua); case "light": app.appearance = NSAppearance(named: .aqua); default: break }
 app.setActivationPolicy(.accessory)
+// Evidence pictures: the passkey restart question (a: the default words, b: the other version) or the "did not close" window, shown
+// as people see it; prints the button pressed, then exit. Nothing is restarted.
+if let i = CommandLine.arguments.firstIndex(of: "--passkey-question-preview") {
+    let v = i + 1 < CommandLine.arguments.count ? CommandLine.arguments[i + 1] : "a"
+    let a = v == "stillopen" ? EngineRestart.stillOpen() : EngineRestart.question(PasskeyQuestion.pick(v))
+    app.activate(ignoringOtherApps: true)
+    print(a.runModal() == .alertFirstButtonReturn ? "first button" : "second button"); exit(0)
+}
 let delegate = AppDelegate()
 app.delegate = delegate
 
