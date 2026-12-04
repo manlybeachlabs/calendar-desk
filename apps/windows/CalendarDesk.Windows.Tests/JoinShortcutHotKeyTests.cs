@@ -52,7 +52,7 @@ public class HotKeyRegistrationTests
         if (!a.Register(Combo) && a.LastError == 1459)
         {
             // CALDESK_REQUIRE_DESKTOP=1 (a run inside the signed-in desktop session) turns this skip into a failure, so that run really proves it
-            Assert.True(Environment.GetEnvironmentVariable("CALDESK_REQUIRE_DESKTOP") != "1", "no desktop session: the hot key could not be registered at all");
+            Assert.True(System.Environment.GetEnvironmentVariable("CALDESK_REQUIRE_DESKTOP") != "1", "no desktop session: the hot key could not be registered at all");
             return;
         }   // ERROR_REQUIRES_INTERACTIVE_WINDOWSTATION: a session without a desktop (ssh, a service) cannot hold hot keys; the check then proves nothing
         Assert.True(a.IsHeld, "win32 error " + a.LastError); Assert.True(a.IsHeld);

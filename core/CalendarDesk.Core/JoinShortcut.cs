@@ -131,8 +131,7 @@ public static class JoinShortcut
     /// <summary>REQ-KEY-06: a letter or digit, at least two modifiers, not a known conflict of <paramref name="os"/> ("mac", "windows", "linux").</summary>
     public static ShortcutCheck Validate(Shortcut? s, string os)
     {
-        if (!IsStructurallyValid(s)) return new(false, WeakMessage);
-        s = s!;
+        if (s is null || !IsStructurallyValid(s)) return new(false, WeakMessage);
         if (KnownConflicts.TryGetValue(os, out var list) && list.FirstOrDefault(c => Matches(c.Combo, s.Store)) is { Combo: not null } hit)
             return new(false, "Used by " + hit.Who);
         return new(true, null);
