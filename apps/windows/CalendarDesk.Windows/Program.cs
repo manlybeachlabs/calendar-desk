@@ -22,6 +22,8 @@ public static class Program
     static TrayController _tray = null!;
     static DateIconService _dateIcon = null!;
     static System.Windows.Application _app = null!;
+    static readonly CrashMarker _marker = new(Env.SettingsDir);
+    static bool _markerOn;
 
     [STAThread]
     public static int Main(string[] args)
@@ -49,11 +51,15 @@ public static class Program
         System.Windows.Forms.Application.ThreadException += (_, e) => Env.Log("winforms: " + e.Exception);
         SynchronizationContext.SetSynchronizationContext(new DispatcherSynchronizationContext(_app.Dispatcher));
         _model = new AppModel();
+        ProblemReport.FullNameProvider = ReportInfo.FullName;
+        ProblemReport.TitleProvider = () => _model.Events.Select(e => e.Title);
+        bool testMode = args.Contains("--capture");   // test modes never read or write the crash marker
+        _markerOn = !testMode; bool crashed = _markerOn && _marker.StartRun();
         if (Env.Get("NEXTCAL_FAKE_SETUP") is { } fs) _model.SetUpOverride = fs == "pending";
         _rc = new ReminderCenter(_model);
         _tray = new TrayController(_model, _rc)
         {
-            OnSettings = ShowSettings, OnReportProblem = () => ReportWindow.ShowReport(_model), OnSignIn = () => WelcomeWindow.ShowWelcome(_model, forceSignIn: true), OnQuit = Quit,
+            OnSettings = ShowSettings, OnReportProblem = () => ReportWindow.ShowReport(_model), OnSendFeedback = () => ReportWindow.ShowFeedbackChooser(_model), OnSignIn = () => WelcomeWindow.ShowWelcome(_model, forceSignIn: true), OnQuit = Quit,
         };
         _rc.ShowSettings = ShowSettings; _rc.OpenTrayMenu = () => _tray.ShowMenu();
         _rc.SignalChanged += _tray.Refresh;
@@ -103,6 +109,8 @@ public static class Program
         else if (!args.Contains("--login") && !args.Contains("--show-settings") && !args.Contains("--tray-only") && Env.Get("NEXTCAL_ICS_FILES") == null && Env.Get("NEXTCAL_ICS_FILE") == null)
             _model.Pwa.OpenInCalendarApp(null);   // opening Calendar Desk opens the Calendar window (not at login)
         if (args.Contains("--show-settings")) ShowSettings();
+        if (crashed) AfterCrash(args);
+        if (Env.Get("NEXTCAL_OPEN_REPORT") is { } openReport) _app.Dispatcher.BeginInvoke(() => OpenReportState(openReport), DispatcherPriority.ApplicationIdle);
 
         int ci = Array.IndexOf(args, "--capture");
         if (ci >= 0 && ci + 2 < args.Length) Capturer.Schedule(_app, _model, _rc, _tray, args[ci + 1], args[ci + 2], ci + 3 < args.Length && int.TryParse(args[ci + 3], out var d) ? d : 1500, args.Contains("--dark"));
@@ -166,11 +174,33 @@ public static class Program
         t.Start();
     }
 
+    /// <summary>Once the app is up (after Welcome if Welcome is showing) a small window asks once about the crash.</summary>
+    static void AfterCrash(string[] args)
+    {
+        var t = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
+        t.Tick += (_, _) => { if (WelcomeWindow.IsOpen) return; t.Stop(); ReportWindow.ShowCrashPrompt(_model); };   // after Welcome, if it is showing
+        t.Start();
+    }
+
+    /// <summary>NEXTCAL_OPEN_REPORT=error|menu|feedback|feedback-chooser|after-crash-prompt: opens that state (for pictures).</summary>
+    static void OpenReportState(string what)
+    {
+        switch (what)
+        {
+            case "error": ReportInfo.Failure ??= new SetupFailureInfo("site", "firefoxpwa site install", 1); ReportWindow.ShowReport(_model, null, "error"); break;
+            case "menu": ReportWindow.ShowReport(_model, null, "menu"); break;
+            case "feedback": ReportWindow.ShowFeedback(_model); break;
+            case "feedback-chooser": ReportWindow.ShowFeedbackChooser(_model); break;
+            case "after-crash-prompt": ReportWindow.ShowCrashPrompt(_model); break;
+        }
+    }
+
     /// <summary>One Quit for the whole app: the Calendar window is asked to quit first, then this program quits.</summary>
     public static void Quit()
     {
         if (Env.OpenLog is { } log) { try { File.AppendAllText(log, "quit calendar-app\n"); } catch (IOException) { } }
         else _model.Pwa.QuitWindow();
+        if (_markerOn) _marker.CleanQuit();   // a clean quit
         _tray.Dispose();
         _app.Shutdown();
     }

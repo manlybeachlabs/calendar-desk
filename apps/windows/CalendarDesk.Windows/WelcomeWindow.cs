@@ -33,6 +33,7 @@ public sealed class WelcomeWindow : Window
     DateTime _watchStart;
     string? _staleCookie;
     static WelcomeWindow? _instance;
+    public static bool IsOpen => _instance is { IsVisible: true };
 
     public static void ShowWelcome(AppModel m, bool forceSignIn = false, bool? dark = null, Stage? stage = null)
     {
@@ -71,8 +72,7 @@ public sealed class WelcomeWindow : Window
     void Render()
     {
         var p = Theme.Current(_dark);
-        if (_stage is not (Stage.InstallFailed or Stage.SignInFailed)) ReportInfo.Step = null;
-        if (_stage is not (Stage.InstallFailed or Stage.SignInFailed)) ReportInfo.WelcomeStage = _stage == Stage.Done ? null : "Welcome window, " + _stage;
+        if (_stage is not (Stage.InstallFailed or Stage.SignInFailed)) ReportInfo.Failure = null;
         Background = Ui.Br(p.Window);
         var root = new StackPanel { Margin = new Thickness(36, 28, 36, 28) };
         root.Children.Add(new System.Windows.Controls.Image { Width = 84, Height = 84, Source = new BitmapImage(new Uri($"pack://application:,,,/Assets/calendar-desk-{(p.Dark ? "dark" : "light")}-logo-256.png")), HorizontalAlignment = HorizontalAlignment.Center });
@@ -128,7 +128,7 @@ public sealed class WelcomeWindow : Window
         if (button is FrameworkElement b) { b.HorizontalAlignment = HorizontalAlignment.Center; root.Children.Add(b); }
         if (_stage is Stage.InstallFailed or Stage.SignInFailed)
         {
-            var report = Ui.Btn("Report a Problem…", p.Text, p.Button, p.Hover, () => ReportWindow.ShowReport(_m, _dark), 13, null, null, 100, new Thickness(18, 6, 18, 7));
+            var report = Ui.Btn("Report a Problem…", p.Text, p.Button, p.Hover, () => ReportWindow.ShowReport(_m, _dark, "error"), 13, null, null, 100, new Thickness(18, 6, 18, 7));
             report.HorizontalAlignment = HorizontalAlignment.Center; report.Margin = new Thickness(0, 10, 0, 0);
             System.Windows.Automation.AutomationProperties.SetAutomationId(report, "report-a-problem");
             root.Children.Add(report);
@@ -163,6 +163,7 @@ public sealed class WelcomeWindow : Window
     void StartInstall()
     {
         _stage = Stage.Installing; _statusLine = "Getting the tools…"; _progress = 0; Render();
+        Pwa.StartSetupLog();
         Task.Run(() =>
         {
             try
@@ -180,6 +181,7 @@ public sealed class WelcomeWindow : Window
                 }
                 Dispatcher.Invoke(() => { _statusLine = "Step 3 of 3: the Calendar window."; Render(); });
                 _m.Pwa.SetUp(Log);
+                Pwa.Setup?.Finished();
                 Set(Stage.SignIn);
             }
             catch (Exception e)
@@ -200,8 +202,8 @@ public sealed class WelcomeWindow : Window
 
     void ShowFailure(SetupFailure f)
     {
-        _setupFailure = f; _failure = f.Line; ReportInfo.WelcomeStage = f.Stage; ReportInfo.Step = ProblemReport.IsStep(f.Step) ? f.Step : null;
-        Log("Failed: " + ProblemReport.Filter(f.Stage + ": " + f.Output, ReportInfo.Home, Environment.UserName, null));
+        _setupFailure = f; _failure = f.Line; ReportInfo.Failure = new SetupFailureInfo(f.Step, f.Command, f.Exit);
+        Log("Failed: " + ProblemReport.Filter(f.Stage + ": " + f.Output));
     }
 
     // ---- sign in ----
@@ -217,7 +219,7 @@ public sealed class WelcomeWindow : Window
         Task.Run(() =>
         {
             SetupFailure? failed = null;
-            try { if (_m.Pwa.Site() == null || Pwa.FakeFailStep != null) _m.Pwa.SetUp(Log); }
+            try { if (_m.Pwa.Site() == null || Pwa.FakeFailStep != null) { Pwa.StartSetupLog(); _m.Pwa.SetUp(Log); Pwa.Setup?.Finished(); } }
             catch (Exception e) { failed = Failure(e); }
             Dispatcher.Invoke(() =>
             {

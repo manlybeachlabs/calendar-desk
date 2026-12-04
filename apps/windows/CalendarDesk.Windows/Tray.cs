@@ -218,6 +218,7 @@ public sealed class TrayController : IDisposable
 
     public Action? OnSettings { get; set; }
     public Action? OnReportProblem { get; set; }
+    public Action? OnSendFeedback { get; set; }
     public Action? OnSignIn { get; set; }
     public Action? OnQuit { get; set; }
 
@@ -324,6 +325,13 @@ public sealed class TrayController : IDisposable
                 if (e.Key.Length > 0) { item.ShowShortcutKeys = true; item.ShortcutKeyDisplayString = Shortcut(e.Key); }
             }
             _menu.Items.Add(item);
+            if (e.Action == MenuAction.ReportProblem)   // Send Feedback… right under Report a Problem…
+            {
+                var fb = new ToolStripMenuItem(Esc("Send Feedback…")) { Name = "SendFeedback" };
+                if (e.Icon != null) fb.Image = TrayIcons.GlyphImage(Ui.Glyph("bubble.left"), e.Indent > 0 ? sec : fg, icon);
+                fb.Click += (_, _) => OnSendFeedback?.Invoke();
+                _menu.Items.Add(fb);
+            }
         }
     }
 
