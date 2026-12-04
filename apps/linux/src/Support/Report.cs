@@ -9,6 +9,22 @@ public static class ReportInfo
     /// <summary>The Welcome stage or the last setup failure, as the report names it. "finished" once the set-up is done.</summary>
     public static string? WelcomeStage { get; set; }
 
+    /// <summary>The person's full name from the passwd file (the GECOS field before its first comma), or "".</summary>
+    public static string FullName()
+    {
+        try
+        {
+            foreach (var l in File.ReadLines("/etc/passwd"))
+            {
+                var f = l.Split(':');
+                if (f.Length >= 5 && f[0] == Environment.UserName) return f[4].Split(',')[0].Trim();
+            }
+        }
+        catch (IOException) { }
+        catch (UnauthorizedAccessException) { }
+        return "";
+    }
+
     public static string Version => SettingsWindow.Version;
     public static string Build => Version.Replace(".", "");
 
@@ -64,7 +80,7 @@ public static class ReportInfo
     {
         string log = "";
         try { if (File.Exists(Env.LogFile)) log = File.ReadAllText(Env.LogFile); } catch (IOException) { }
-        return ProblemReport.LastLines(log, Env.Home, Environment.UserName, known);
+        return ProblemReport.LastLines(log, Env.Home, Environment.UserName, (known ?? Enumerable.Empty<string>()).Append(FullName()).Where(t => !string.IsNullOrEmpty(t)).Distinct().ToList());
     }
 
     public static string Text(bool setupDone, IEnumerable<string>? known = null) => ProblemReport.Text(Facts(setupDone), Lines(known));

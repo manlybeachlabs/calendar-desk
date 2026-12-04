@@ -67,9 +67,9 @@ public sealed class WelcomeWindow
                 if (missing) Requirements.Install(l => GLib.Functions.IdleAdd(0, () => { if (l.Length > 0) _note.SetLabel(l.Length > 80 ? l[..80] : l); return false; }));
                 else { CalendarSetup.Setup(); }
             }
-            catch (Exception e) when (e is SetupFailure or InvalidOperationException or IOException or UnauthorizedAccessException)
+            catch (Exception e)
             {
-                fail = e as SetupFailure ?? new SetupFailure("unknown", "", null, e.Message);
+                fail = SetupFailure.From(e, Env.Home, Environment.UserName);
                 CalendarSetup.LogFailure(fail);
             }
             GLib.Functions.IdleAdd(0, () =>

@@ -193,7 +193,7 @@ public sealed class WelcomeWindow : Window
     /// <summary>Any exception of the set-up as a typed failure; logs it (filtered) in the spec's format.</summary>
     static SetupFailure Failure(Exception e)
     {
-        var f = e as SetupFailure ?? new SetupFailure("unknown", "", null, e.Message);
+        var f = SetupFailure.From(e, ReportInfo.Home, Environment.UserName);
         Pwa.LogFailure(f);
         return f;
     }
@@ -218,7 +218,7 @@ public sealed class WelcomeWindow : Window
         {
             SetupFailure? failed = null;
             try { if (_m.Pwa.Site() == null || Pwa.FakeFailStep != null) _m.Pwa.SetUp(Log); }
-            catch (Exception e) when (e is SetupFailure or InvalidOperationException or IOException or UnauthorizedAccessException) { failed = Failure(e); }
+            catch (Exception e) { failed = Failure(e); }
             Dispatcher.Invoke(() =>
             {
                 if (failed != null) { _stage = Stage.SignInFailed; ShowFailure(failed); Render(); return; }

@@ -512,8 +512,19 @@ public sealed class SetupFailure : Exception
     public string Command { get; }
     public int? Exit { get; }
     public string Output { get; }
-    public SetupFailure(string step, string command, int? exit, string output) : base(ProblemReport.Step(step).Line)
-    { Step = step; Command = command; Exit = exit; Output = output; }
-    public string Line => ProblemReport.Step(Step).Line;
+    readonly string? _line;
+    public SetupFailure(string step, string command, int? exit, string output, string? line = null) : base(line ?? ProblemReport.Step(step).Line)
+    { Step = step; Command = command; Exit = exit; Output = output; _line = line; }
+    /// <summary>The plain line of the step, or for an error that is not a step the error's own short message (private details removed).</summary>
+    public string Line => _line ?? ProblemReport.Step(Step).Line;
+
+    /// <summary>Any exception of the set-up as a failure: a step failure as it is, anything else keeps its own short message on the row.</summary>
+    public static SetupFailure From(Exception e, string? home, string? user)
+    {
+        if (e is SetupFailure f) return f;
+        var first = (e.Message ?? "").Split('\n')[0].Trim();
+        var line = first.Length > 0 && first.Length < 90 ? ProblemReport.Filter(first, home, user, null) : "That did not finish. Try again.";
+        return new SetupFailure("unknown", "", null, e.Message ?? "", line);
+    }
     public string Stage => ProblemReport.StageText(Step, Command, Exit);
 }

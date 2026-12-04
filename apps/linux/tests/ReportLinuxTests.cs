@@ -86,4 +86,15 @@ public class ReportLinuxTests
         foreach (var s in new[] { "App: Calendar Desk ", "System: ", "Chip: ", "Runs translated: no", "Free disk space: ", "Setup stage: ", "Time: ", "Last log lines:" }) Assert.Contains(s, t);
         Assert.Matches("Chip: .* \\((x64|arm64)\\)", t);
     }
+
+    [Fact]
+    public void AnErrorThatIsNotAStepKeepsItsOwnShortMessageFiltered()
+    {
+        var f = SetupFailure.From(new InvalidOperationException("Windows was waiting for permission to install it. Press Install to try again."), "/home/jane", "jane");
+        Assert.Equal("Windows was waiting for permission to install it. Press Install to try again.", f.Line); Assert.Equal("unknown", f.Step);
+        var p = SetupFailure.From(new UnauthorizedAccessException("Access to /home/jane\\x is denied"), "/home/jane", "jane");
+        Assert.DoesNotContain("jane", p.Line);
+        Assert.Equal("That did not finish. Try again.", SetupFailure.From(new Exception(new string('x', 200)), null, null).Line);
+        Assert.Equal("Couldn't install the Calendar Desk window.", SetupFailure.From(new SetupFailure("site", "c", 1, "o"), null, null).Line);
+    }
 }

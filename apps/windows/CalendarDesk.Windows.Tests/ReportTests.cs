@@ -84,4 +84,15 @@ public class ReportTests
         var t = ReportInfo.Text(null);
         foreach (var s in new[] { "App: Calendar Desk ", "System: Windows ", "Chip: ", "Runs translated: ", "Free disk space: ", "Setup stage: ", "Time: ", "Last log lines:" }) Assert.Contains(s, t);
     }
+
+    [Fact]
+    public void AnErrorThatIsNotAStepKeepsItsOwnShortMessageFiltered()
+    {
+        var f = SetupFailure.From(new InvalidOperationException("Windows was waiting for permission to install it. Press Install to try again."), "C:\\Users\\jane", "jane");
+        Assert.Equal("Windows was waiting for permission to install it. Press Install to try again.", f.Line); Assert.Equal("unknown", f.Step);
+        var p = SetupFailure.From(new UnauthorizedAccessException("Access to C:\\Users\\jane\\x is denied"), "C:\\Users\\jane", "jane");
+        Assert.DoesNotContain("jane", p.Line);
+        Assert.Equal("That did not finish. Try again.", SetupFailure.From(new Exception(new string('x', 200)), null, null).Line);
+        Assert.Equal("Couldn't install the Calendar Desk window.", SetupFailure.From(new SetupFailure("site", "c", 1, "o"), null, null).Line);
+    }
 }

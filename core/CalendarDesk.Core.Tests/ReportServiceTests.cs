@@ -188,4 +188,24 @@ public class ReportServiceTests
         Assert.Equal("http://localhost:1/x", ReportService.ResolveUrl(" http://localhost:1/x "));
         Assert.Equal(ReportService.Url, ReportService.ResolveUrl(""));
     }
+
+    [Fact]
+    public void OneHugeLineIsCutNotTheWholeLog()
+    {
+        var big = new string('é', 60000);
+        using var d = JsonDocument.Parse(ReportService.BuildJson(Req(new[] { "old", big })));
+        var kept = d.RootElement.GetProperty("log").EnumerateArray().Select(x => x.GetString()!).ToList();
+        Assert.Single(kept); Assert.True(Encoding.UTF8.GetByteCount(kept[0]) <= 48 * 1024); Assert.True(Encoding.UTF8.GetByteCount(kept[0]) >= 48 * 1024 - 1);
+    }
+
+    [Fact]
+    public void MessageIsCutOnAWholeCharacter()
+    {
+        var note = new string('a', 3999) + "😀tail";
+        using var d = JsonDocument.Parse(ReportService.BuildJson(Req(note: note)));
+        var m = d.RootElement.GetProperty("message").GetString()!;
+        Assert.Equal(3999, m.Length); Assert.False(char.IsHighSurrogate(m[^1]));
+        using var d2 = JsonDocument.Parse(ReportService.BuildJson(Req(note: new string('b', 4000) + "x")));
+        Assert.Equal(4000, d2.RootElement.GetProperty("message").GetString()!.Length);
+    }
 }
