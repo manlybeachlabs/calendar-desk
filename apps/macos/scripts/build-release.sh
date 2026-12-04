@@ -15,7 +15,8 @@
 # or a profile stored with `xcrun notarytool store-credentials` (NOTARY_KEYCHAIN names a keychain other than the login one):
 #   SIGN_IDENTITY="..." NOTARY_PROFILE="my-notary-profile" scripts/build-release.sh
 # SIGN_KEYCHAIN names the keychain that holds the identity (the ops repo's temporary keychain, one per run): every signing codesign
-# call then passes --keychain, so it never depends on the user's keychain search list (two runs close together raced on it).
+# call then passes --keychain, so the identity is looked up only there. codesign still builds the certificate chain from the
+# keychain search list, so the ops scripts keep their keychain in that list for the whole run (and leave other runs' entries alone).
 # firefoxpwa (MPL-2.0) is built from its pinned source by scripts/build-firefoxpwa.sh (needs Rust's rustup, only to build) and goes
 # into the app: the program in Contents/Helpers, its files, license and source note in Contents/Resources/firefoxpwa.
 # FIREFOXPWA_DIR=<folder> uses a build made before (the output folder of that script) instead.
