@@ -5,6 +5,19 @@ using CoreMenu = CalendarDesk.Core.MenuBuilder;
 
 namespace CalendarDesk.Linux;
 
+/// <summary>The one-minute gate of a Linux read: a click or menu open that is not forced waits a minute after the last one. An offline retry or a
+/// network-back read neither waits nor starts the minute, so a click on Refresh Now while offline goes out.</summary>
+public sealed class RefreshClock
+{
+    DateTime _last = DateTime.MinValue;
+    public bool Allow(bool force, bool retry, DateTime now)
+    {
+        if (!force && (now - _last).TotalSeconds < 60) return false;
+        if (!retry) _last = now;
+        return true;
+    }
+}
+
 public sealed class CalendarDeskApp
 {
     readonly Adw.Application _app = Adw.Application.New(Env.AppId, Gio.ApplicationFlags.DefaultFlags);
@@ -15,10 +28,10 @@ public sealed class CalendarDeskApp
     ReminderSettings _rem;
     StatusNotifier? _tray;
     ReminderUi _ui = null!;
-    List<Event> _raw = new(), _events = new();
-    DateTimeOffset? _updated; string? _error, _source;
+    readonly MeetingState _state;
+    List<Event> _events = new();
     Adw.PreferencesWindow? _settingsWin; WelcomeWindow? _welcome;
-    DateTime _lastRefresh = DateTime.MinValue; bool _refusedRefresh, _loading;
+    readonly RefreshClock _refreshClock = new(); bool _refusedRefresh, _refreshAgain, _loading;
     ReminderOutput _out = new();
     string[] _args = Array.Empty<string>();
     bool _started;
@@ -30,6 +43,9 @@ public sealed class CalendarDeskApp
         Directory.CreateDirectory(Env.ConfigDir);
         _registry = new CalendarRegistry(_ctx);
         if (Environment.GetEnvironmentVariable("NEXTCAL_ICS_FILES") is { Length: > 0 } fake) _registry.Fake = FakeAccounts.Parse(fake);
+        _state = new MeetingState(_ctx);
+        _state.Restore(SavedMeetings.Load(_ctx), _registry);   // the list of the last good read shows at once, also with no network
+        _events = _registry.ApplyCalendarChoices(_state.Raw);
         _rem = ReminderSettingsStore.Load(_ctx);
         _engine = new ReminderEngine(_ctx, _registry, ReminderStateStore.Load(_ctx));
     }
@@ -79,6 +95,9 @@ public sealed class CalendarDeskApp
         GLib.Functions.TimeoutAdd(0, 20000, () => { Rebuild(); return true; });
         GLib.Functions.TimeoutAdd(0, 4000, () => { CheckTrayHost(); return true; });
         GLib.Functions.TimeoutAdd(0, 300000, () => { Refresh(false); return true; });
+        GLib.Functions.TimeoutAdd(0, 5000, () => { if (_state.RetryDue(_ctx.Now)) Refresh(true, retry: true); return true; });   // offline: read again after 30 seconds, then every 55 seconds (OfflineBackoff)
+        try { Gio.Functions.NetworkMonitorGetDefault().OnNetworkChanged += (m, _) => { if (m.NetworkAvailable && _state.Offline) GLib.Functions.TimeoutAdd(0, 2000, () => { if (_state.Offline) Refresh(true, retry: true); return false; }); }; }
+        catch (Exception ex) { Console.Error.WriteLine("network monitor: " + ex.Message); }
         _started = true;
         var first = Pick(_args);
         if (first != null) _app.ActivateAction(first, null); else if (!_args.Contains("--background")) Launch();
@@ -138,11 +157,13 @@ public sealed class CalendarDeskApp
         return p;
     }
 
-    void Refresh(bool force)
+    /// <summary>`retry`: an offline retry or the network coming back. It does not start the one-minute gate (a click on Refresh Now while offline must go out)
+    /// and, when a read is running, asks for one more read right after it.</summary>
+    void Refresh(bool force, bool retry = false)
     {
-        if (_loading) return;
-        if (!force && (DateTime.Now - _lastRefresh).TotalSeconds < 60) { _refusedRefresh = true; Rebuild(); return; }
-        _lastRefresh = DateTime.Now; _loading = true; _refusedRefresh = false;
+        if (_loading) { if (retry) _refreshAgain = true; return; }
+        if (!_refreshClock.Allow(force, retry, DateTime.Now)) { _refusedRefresh = true; Rebuild(); return; }
+        _loading = true; _refusedRefresh = false;
         var (from, to) = Loader.Window(_ctx);
         var providers = Providers();
         var live = _settings.LiveUpdates;
@@ -150,15 +171,16 @@ public sealed class CalendarDeskApp
         {
             LoadResult r;
             try { r = Loader.Load(_ctx, _registry, providers, from, to, live); }
-            catch (Exception e) { r = new LoadResult(null, null, new List<string>(), Plain.Live(e)); }
+            catch (Exception e) { r = new LoadResult(null, null, new List<string> { Plain.Live(e) }, Plain.Live(e)) { Offline = Loader.IsNetworkFailure(e) }; }
             GLib.Functions.IdleAdd(0, () =>
             {
                 _loading = false;
-                if (r.Events != null) { _raw = r.Raw ?? r.Events; _updated = _ctx.Now; _source = r.Source; }
-                else if (providers.Count == 0) { _raw = new List<Event>(); _updated = _ctx.Now; _source = null; r = r with { Problem = Plain.LiveOff }; }   // Live updates off: no meetings in the menu
-                _error = r.Problem;
+                var again = _refreshAgain; _refreshAgain = false;
+                if (providers.Count == 0 && r.Events == null) _state.ShowEmpty(_ctx.Now, Plain.LiveOff);   // Live updates off: no meetings in the menu
+                else _state.Apply(r, _ctx.Now);
                 _firstLoadDone = true;
                 ApplyTicks();
+                if (again) Refresh(true, retry: true);
                 return false;
             });
         });
@@ -166,7 +188,7 @@ public sealed class CalendarDeskApp
 
     void ApplyTicks()
     {
-        _events = _registry.ApplyCalendarChoices(_raw);
+        _events = _registry.ApplyCalendarChoices(_state.Raw);
         Evaluate(); Rebuild();
     }
 
@@ -270,7 +292,7 @@ public sealed class CalendarDeskApp
     {
         var now = _ctx.Now;
         var next = _events.Where(e => !e.AllDay && e.End > now).OrderBy(e => e.Start).Take(3).ToList();
-        if (next.Count == 0) return _error ?? "No more meetings today.";
+        if (next.Count == 0) return _state.LastError ?? "No more meetings today.";
         return string.Join("\n", next.Select(e => $"{(e.Start.Date == now.Date ? "" : "Tomorrow ")}{e.Start.ToString(Fmt.Use12h ? "h:mm tt" : "HH:mm", System.Globalization.CultureInfo.InvariantCulture)}  {e.Title}"));
     }
 
@@ -278,7 +300,7 @@ public sealed class CalendarDeskApp
     void Rebuild()
     {
         if (_tray == null) return;
-        var input = new MenuInput { Events = _events, LastUpdated = _updated, LastError = _error, Source = _source, SetUpPending = !_settings.SetupDone && CalendarSetup.FindSite() == null, RefusedRefresh = _refusedRefresh, HeightBudget = MenuBudget() };
+        var input = new MenuInput { Events = _events, LastUpdated = _state.LastUpdated, LastError = _state.LastError, Offline = _state.Offline, Source = _state.Source, SetUpPending = !_settings.SetupDone && CalendarSetup.FindSite() == null, RefusedRefresh = _refusedRefresh, HeightBudget = MenuBudget() };
         var look = CoreMenu.Look(_ctx, input);
         var alert = _out.Signal != BarSignal.None;
         var title = _out.BarTitle ?? look.Text;

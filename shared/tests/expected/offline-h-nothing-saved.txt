@@ -1,0 +1,8 @@
+TITLE: Not connected
+ICON:calendar-desk
+  ⚠︎ Can't reach your private address.
+  ------
+  Refresh Now   [⌘r]
+  Open Calendar Desk   [⌘o]
+  ------
+saved file: no

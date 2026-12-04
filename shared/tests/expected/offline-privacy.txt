@@ -1,0 +1,8 @@
+TITLE: ⁨1:1 with Sam⁩ in 45m
+saved-meetings.json: mode 600, meetings: 9
+lines with the address, its port or its secret: 0
+lines with a cookie, key or SAPISID: 0
+== the same address, server gone (restart offline)
+TITLE: ⁨1:1 with Sam⁩ in 45m
+  Offline · updated 09:00
+log mentions the secret: 0

@@ -9,16 +9,24 @@ import SQLite3
 
 /// The sequence of statuses a fake live poll answers with, one per poll (the last one repeats). Tests only.
 enum FakeHTTP {
+    /// One poll's answer: an HTTP status, or the tokens `offline` (no network) and `signedout` (no sign-in cookie).
+    enum Answer { case status(Int), offline, signedOut }
     private static var index = 0
-    static var last: Int?
-    static func next() -> Int? {
+    static var last: Int?   // the last integer status; -1 for `offline`, -2 for `signedout`
+    static func nextAnswer() -> Answer? {
         guard let raw = ProcessInfo.processInfo.environment["NEXTCAL_FAKE_HTTP_STATUS"], !raw.isEmpty else { return nil }
-        let seq = raw.split(separator: ",").compactMap { Int($0.trimmingCharacters(in: .whitespaces)) }
+        let seq = raw.split(separator: ",").compactMap { tok -> Answer? in
+            let t = tok.trimmingCharacters(in: .whitespaces)
+            if let n = Int(t) { return .status(n) }
+            return t == "offline" ? .offline : (t == "signedout" ? .signedOut : nil)
+        }
         guard !seq.isEmpty else { return nil }
         defer { index += 1 }
-        last = seq[min(index, seq.count - 1)]
-        return last
+        let a = seq[min(index, seq.count - 1)]
+        switch a { case .status(let n): last = n; case .offline: last = -1; case .signedOut: last = -2 }
+        return a
     }
+    static func next() -> Int? { if case .status(let n)? = nextAnswer() { return n }; return nil }
 }
 
 func fail(_ msg: String) -> NSError { NSError(domain: "manly-calendar", code: 1, userInfo: [NSLocalizedDescriptionKey: msg]) }
@@ -29,7 +37,18 @@ func pctEncode(_ s: String) -> String {
 
 func writePrivate(_ data: Data, to url: URL) {
     Config.ensureDir()
-    FileManager.default.createFile(atPath: url.path, contents: data, attributes: [.posixPermissions: 0o600])
+    // a new file in the same folder, mode 600 from its first byte, then renamed into place: never readable by others, never half written
+    let tmp = url.deletingLastPathComponent().appendingPathComponent(".\(url.lastPathComponent).\(UUID().uuidString).tmp")
+    let fd = open(tmp.path, O_WRONLY | O_CREAT | O_EXCL, 0o600)
+    guard fd >= 0 else { return }
+    let ok = data.withUnsafeBytes { buf -> Bool in
+        var off = 0
+        while off < buf.count { let n = write(fd, buf.baseAddress! + off, buf.count - off); if n <= 0 { return false }; off += n }
+        return true
+    }
+    close(fd)
+    if ok, rename(tmp.path, url.path) == 0 { return }
+    try? FileManager.default.removeItem(at: tmp)
 }
 
 /// One session for all requests, without a cache: calendar answers are never kept in memory or on disk.
@@ -157,9 +176,18 @@ struct BrowserSessionProvider: EventProvider {
     let name = "calendar-app"
 
     func fetch(from: Date, to: Date) throws -> [Event] {
-        if let fake = FakeHTTP.next() {   // tests: NEXTCAL_FAKE_HTTP_STATUS="401,401,200": one status per poll, no network
-            if fake == 200 { return [] }
-            throw LiveError(kind: .http, status: fake, detail: "fake status \(fake)")
+        if let answer = FakeHTTP.nextAnswer() {   // tests: NEXTCAL_FAKE_HTTP_STATUS="401,offline,signedout,200": one answer per poll, no network
+            switch answer {
+            case .offline: throw LiveError(kind: .offline, detail: "fake offline")
+            case .signedOut: throw LiveError(kind: .notSignedIn, detail: "fake signed out")
+            case .status(let fake):
+                if fake == 200 {   // tests: NEXTCAL_FAKE_HTTP_EVENTS=<calendar file> gives a good poll some meetings (unset: none, as always)
+                    guard let f = ProcessInfo.processInfo.environment["NEXTCAL_FAKE_HTTP_EVENTS"], !f.isEmpty,
+                          let text = try? String(contentsOfFile: f, encoding: .utf8) else { return [] }
+                    return buildEvents(parseCalendar(text), from: from, to: to, source: name)
+                }
+                throw LiveError(kind: .http, status: fake, detail: "fake status \(fake)")
+            }
         }
         guard let profile = calendarProfileDir() else { throw LiveError(kind: .notSignedIn, detail: "no Calendar app profile") }
         let ck = try readSessionCookies(profile: profile)
@@ -213,6 +241,7 @@ struct BrowserSessionProvider: EventProvider {
                     if s == 200 { lists[i] = j }
                     return AccountAnswer(status: s, address: s == 200 ? primaryAddress(j) : nil)
                 } catch let e as LiveError where e.status == 429 { throw e }
+                catch where isNetworkFailure(error) { throw error }   // no network in the middle of the search: the whole read is offline, the saved list and the account list stay
                 catch { return AccountAnswer(status: 0, address: nil) }   // anything else past index 0: no more accounts, not an error
             }
             accounts = found.accounts.map { (info($0.address, lists[$0.index] ?? [:]), $0.index) }

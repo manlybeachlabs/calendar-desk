@@ -1,0 +1,11 @@
+plan: 9 events, settings lead=2 animate=on cover=on mic=on sound=No sound
+09:40:00
+    notice: -
+    bar: none (usual title)   full: -
+    sound: -   next: 09:42:00 read
+09:44:00
+    notice: 1:1 with Sam (09:45 – 10:15) "in 1 min" [Join Zoom]   [Dismiss]
+    bar: glow "1:1 with Sam in 1m"   full: -
+    sound: -   next: 09:44:15 read
+    why: notice shown: 1:1 with Sam (after wake or launch, lead mark passed)
+    why: glow shown: 1:1 with Sam (minute 1)

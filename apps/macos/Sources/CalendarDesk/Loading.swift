@@ -16,12 +16,37 @@ func makeProviders() -> [EventProvider] {
 
 /// `errors` and `problem` are plain sentences (see `Plain`); technical detail has gone to manly-calendar.log.
 /// `raw`: what was read (declined copies and every ticked calendar), so a tick change can filter again without a read (REQ-ACC-05).
-struct LoadResult { var events: [Event]?; var source: String?; var errors: [String]; var problem: String? = nil; var raw: [Event]? = nil }
+/// `offline`: the read failed and every failure was a network failure (nothing reached Google or the address), so the saved list is still right.
+/// `signedOut`: the live provider found no profile or no sign-in cookie: a real sign-out, so the saved list goes.
+struct LoadResult { var events: [Event]?; var source: String?; var errors: [String]; var problem: String? = nil; var raw: [Event]? = nil
+                    var offline = false; var signedOut = false }
+
+/// A failure that means "no network": the system's own network errors, a dead proxy, and our own `LiveError(kind: .offline)`.
+func isNetworkFailure(_ error: Error, depth: Int = 0) -> Bool {
+    if let e = error as? LiveError { return e.kind == .offline }
+    let ns = error as NSError
+    switch ns.domain {
+    case NSURLErrorDomain:
+        let codes = [NSURLErrorNotConnectedToInternet, NSURLErrorTimedOut, NSURLErrorCannotFindHost, NSURLErrorCannotConnectToHost,
+                     NSURLErrorNetworkConnectionLost, NSURLErrorDNSLookupFailed, NSURLErrorDataNotAllowed, NSURLErrorInternationalRoamingOff,
+                     NSURLErrorCannotLoadFromNetwork]
+        if codes.contains(ns.code) { return true }
+    case "kCFErrorDomainCFNetwork":   // host not found (1, 2), SOCKS and proxy errors (302, 306 to 311: no proxy answer, its script failed, the proxy refused or needs a login)
+        if [1, 2, 302, 306, 307, 308, 309, 310, 311].contains(ns.code) { return true }
+    case NSPOSIXErrorDomain:   // network down or unreachable, connection refused, host unreachable, timed out
+        if [50, 51, 60, 61, 64, 65].contains(ns.code) { return true }
+    default: break
+    }
+    if depth < 4, let under = ns.userInfo[NSUnderlyingErrorKey] as? Error, ns.domain == NSURLErrorDomain { return isNetworkFailure(under, depth: depth + 1) }   // a dead proxy hides one level down
+    return false
+}
 
 func loadEvents(from: Date, to: Date) -> LoadResult {
     let providers = makeProviders()
     let hasAddress = providers.contains { $0 is ICSProvider }
     var errors: [String] = []
+    var networkFailures: [Bool] = []   // one entry per real failure (a paused live read is no failure of the network): true = no network
+    var signedOut = false
     var liveNote: String?   // why live mode is not the source this time (shown when the address takes over)
     for p in providers {
         let live = p is BrowserSessionProvider
@@ -40,7 +65,9 @@ func loadEvents(from: Date, to: Date) -> LoadResult {
             var detail = "\(p.name): \(safeErrorText(error, hiding: (p as? ICSProvider)?.source))"
             if let ics = p as? ICSProvider, !ics.source.lowercased().hasPrefix("http"), !ics.source.lowercased().hasPrefix("webcal") { detail += " [\(ics.source)]" }   // a local file may be named; the private web address never is
             logDetail(detail)
+            networkFailures.append(isNetworkFailure(error))
             if live {
+                if let le = error as? LiveError, le.kind == .notSignedIn { signedOut = true }
                 let status = (error as? LiveError).flatMap { $0.kind == .http ? $0.status : nil }
                 let paused = guardState.recordFailure(status: status, at: now())
                 LiveGuardStore.save(guardState)
@@ -52,7 +79,8 @@ func loadEvents(from: Date, to: Date) -> LoadResult {
             }
         }
     }
-    return LoadResult(events: nil, source: nil, errors: errors, problem: errors.last ?? (LiveSetting.isOn ? Plain.noSource : Plain.liveOff))
+    return LoadResult(events: nil, source: nil, errors: errors, problem: errors.last ?? (LiveSetting.isOn ? Plain.noSource : Plain.liveOff),
+                      offline: !networkFailures.isEmpty && !networkFailures.contains(false), signedOut: signedOut)
 }
 
 func window() -> (Date, Date) {

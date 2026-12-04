@@ -337,6 +337,9 @@ function toSignIn(browser, spec) {
   catch (_) { try { browser.fixupAndLoadURIString(signIn, { triggeringPrincipal: sys }); } catch (_) {} }
   return true;
 }
+// the page shown instead of the engine's error page when there is no network lives in its own file
+try { ChromeUtils.importESModule("resource://user/offline.sys.mjs"); } catch (_) {}
+
 function guardPreferences(win) {
   try {
     const gb = win.gBrowser;

@@ -1,4 +1,5 @@
 import Cocoa
+import Network
 
 func short(_ s: String, _ n: Int = 24) -> String { s.count > n ? String(s.prefix(n - 1)) + "…" : s }
 func duration(_ minutes: Int) -> String { minutes < 60 ? "\(minutes)m" : "\(minutes / 60)h" + (minutes % 60 == 0 ? "" : " \(minutes % 60)m") }
@@ -95,12 +96,17 @@ func barLook(loaded: Bool, failed: Bool, current: Event?, next: Event?, at t: Da
 final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
     let menu = NSMenu()
-    var events: [Event] = []      // what the menu shows: ticked calendars, each meeting once, declined ones gone
-    var loadedRaw: [Event] = []   // what the last read brought (every ticked calendar, declined copies): a tick change filters this again at once
-    var lastUpdated: Date?
-    var lastError: String?
+    /// What the menu shows and why (SavedMeetings.swift's pure piece: the test modes use it too). `events`: ticked calendars, each meeting once,
+    /// declined ones gone. `loadedRaw`: what the last read (or the saved file) brought, so a tick change filters it again at once.
+    var data = MenuData()
+    var events: [Event] { get { data.events } set { data.events = newValue } }
+    var loadedRaw: [Event] { get { data.loadedRaw } set { data.loadedRaw = newValue } }
+    var lastUpdated: Date? { get { data.lastUpdated } set { data.lastUpdated = newValue } }
+    var lastError: String? { get { data.lastError } set { data.lastError = newValue } }
+    var pathMonitor: NWPathMonitor?
+    var keepsFile = true   // false in the command-line modes that run without NEXTCAL_HOME: they never touch the real settings folder
     var lastLiveRead: Date?   // the last time a live read worked (the Welcome window asks, after "Sign In Again…")
-    var source: String?
+    var source: String? { get { data.source } set { data.source = newValue } }
     /// Nil: follows the real state (the first-run flag). Tests (`--menu`): NEXTCAL_FAKE_SETUP=pending|done.
     var setUpOverride: Bool?
     var setUpPending: Bool { setUpOverride ?? !FirstRun.isDone }
@@ -181,6 +187,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             DispatchQueue.main.asyncAfter(deadline: .now() + 5) { self?.poll(.setup) }
         }
         item.isVisible = true
+        restoreSaved()   // the last list this Mac read, at once: the menu and the reminders work before (and without) a read
         poll(.start)
         updateTitle()
         let reminders = ReminderCenter.shared   // meeting reminders: events go in through update(events:), the bar signal comes back through updateTitle
@@ -225,6 +232,23 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
         Timer.scheduledTimer(withTimeInterval: RefreshGate.timerInterval, repeats: true) { [weak self] _ in self?.poll(.timer) }   // live mode is polled gently: every 5 minutes
         Timer.scheduledTimer(withTimeInterval: 20, repeats: true) { [weak self] _ in self?.updateTitle() }
+        // no network: try again after 30 seconds, then every 55 seconds (OfflineBackoff), and as soon as the Mac says a network is there (2 seconds later, it needs a moment)
+        Timer.scheduledTimer(withTimeInterval: 5, repeats: true) { [weak self] _ in if self?.data.retryDue(at: now()) == true { self?.poll(.offlineRetry) } }
+        let monitor = NWPathMonitor()
+        monitor.pathUpdateHandler = { [weak self] path in
+            guard path.status == .satisfied else { return }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2) { if self?.data.offline == true { self?.poll(.offlineRetry) } }
+        }
+        monitor.start(queue: DispatchQueue(label: "calendar-desk.network-path"))
+        pathMonitor = monitor
+    }
+
+    /// Shows the saved list (when there is one) as if it had just been read; `lastUpdated` is when it really was.
+    func restoreSaved() {
+        guard keepsFile, let saved = SavedMeetings.load(now: now()) else { return }
+        CalendarRegistry.shared.seed(from: saved.raw, order: saved.accountOrder)   // the account dots and short labels of the rows, before any read
+        data.restore(saved, applying: applyCalendarChoices)
+        eventsChanged()
     }
 
     /// `open -b` while Calendar Desk already runs (the install script, or a double-click in Applications): bring the Welcome window
@@ -256,21 +280,40 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     /// "Refresh now": a click by the user, still at most once a minute.
     @objc func refresh() { if !poll(.manual) { refusedRefresh = true } }
 
+    /// A read is running: a new one waits (like Windows `_reading` and Linux `_loading`). It is turned away before the gate, so the gate's
+    /// minute does not start and a skipped Refresh Now is not shown as "Up to date". A tick change (.setup) asked for new data: it reads once more afterwards.
+    var slot = ReadSlot()
+
     @discardableResult
     func poll(_ trigger: RefreshGate.Trigger) -> Bool {
+        if slot.running { slot.skipped(trigger); return true }   // true: the read that runs will bring the news; nothing is refused
         guard gate.allow(trigger, at: now()) else { return false }
+        slot.begin()
         let (from, to) = window()
         DispatchQueue.global(qos: .utility).async {
             let r = loadEvents(from: from, to: to)
             DispatchQueue.main.async {
-                if let ev = r.events { self.events = ev; self.loadedRaw = r.raw ?? ev; self.lastUpdated = Date(); self.source = r.source; if r.problem == nil, r.source == "calendar-app" { self.lastLiveRead = Date() } }
-                self.lastError = r.problem
-                self.refusedRefresh = false
-                self.eventsChanged()
+                let again = self.slot.finish()
+                self.finishRead(r)
+                self.gate.finished(trigger, offline: r.offline, at: now())
                 SettingsWindow.shared.calendarsChanged()   // the list of accounts and calendars may be new
+                if again { self.poll(.setup) }
             }
         }
         return true
+    }
+
+    /// A read is done: MenuData decides, then the file follows (a good read saves, a sign-out deletes). The test modes call this too.
+    func finishRead(_ r: LoadResult) {
+        switch data.apply(r, at: now()) {
+        case _ where !keepsFile: break
+        case .save: SavedMeetings.save(raw: data.loadedRaw, source: data.source, at: data.lastUpdated ?? now())
+        case .clear: SavedMeetings.clearAll()
+        case .nothing: break
+        }
+        if r.events != nil, r.problem == nil, r.source == "calendar-app" { lastLiveRead = Date() }
+        refusedRefresh = false
+        eventsChanged()
     }
 
     /// The one place that hands the shown events on: after a read and after a tick change (the reminders hook in here).
@@ -472,7 +515,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         } else {
             let src = source == "ics" ? " · private address" : ""   // live is the normal source: no words for it
             let t = timeFmt.string(from: lastUpdated ?? now())
-            let text = refusedRefresh ? Plain.upToDate(t) : "Updated \(t)\(src)"
+            let text = data.offlineRow(at: now(), time: { self.timeFmt.string(from: $0) }) ?? (refusedRefresh ? Plain.upToDate(t) : "Updated \(t)\(src)")
             let u = NSMenuItem(title: text, action: #selector(statusTapped), keyEquivalent: ""); u.target = self
             u.view = StatusRowView(text: text, inset: 37)   // lines up with the foot's rows, which all carry a symbol
             menu.addItem(u)

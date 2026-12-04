@@ -36,6 +36,8 @@ public sealed record MenuInput
     public List<Event> Events { get; init; } = new();
     public DateTimeOffset? LastUpdated { get; init; }
     public string? LastError { get; init; }
+    /// <summary>The last read failed for network reasons: with a list shown, the status row says Offline instead of the warning.</summary>
+    public bool Offline { get; init; }
     public string? Source { get; init; }
     public bool SetUpPending { get; init; }
     public bool RefusedRefresh { get; init; }
@@ -192,7 +194,11 @@ public static class MenuBuilder
         if ((current ?? next) is { } ce && registry.AccountJoinUrl(ce) is { } jurl)
             m.Add(new MenuEntry { Title = $"Join “{Formats.Short(ce.Title, 28)}”", Key = "j", Action = MenuAction.Join, JoinUrl = jurl, Icon = "video" });
         m.AddRange(RefreshAndOpen());
-        if (input.LastError is { } err)
+        if (input.Offline)
+        {
+            m.Add(new MenuEntry { Title = Plain.OfflineSince(OfflineStamp(ctx, input.LastUpdated ?? now)), Enabled = false });
+        }
+        else if (input.LastError is { } err)
         {
             m.Add(new MenuEntry { Title = $"⚠︎ {Formats.Short(err, 64)}", Enabled = false });
             m.AddRange(StatusAction(err));
@@ -208,11 +214,16 @@ public static class MenuBuilder
         return m;
     }
 
+    /// <summary>"14:05" today; "Tue 14:05" on another day.</summary>
+    public static string OfflineStamp(CoreContext ctx, DateTimeOffset updated) =>
+        ctx.SameDay(updated, ctx.Now) ? Formats.Time(ctx, updated)
+            : ctx.ToLocal(updated).ToString("ddd", System.Globalization.CultureInfo.InvariantCulture) + " " + Formats.Time(ctx, updated);
+
     static double FootHeight(MenuInput input, Event? e)
     {
         int items = 1 + 1 + 1 + 1 + 3 + 1 + 1;   // Refresh, Open, Updated (or the error line), Check for Updates, Settings, the three links, Quit
         if (e?.JoinUrl != null) items++;
-        if (input.LastError != null && Plain.ActionFor(input.LastError) != null) items++;
+        if (!input.Offline && input.LastError != null && Plain.ActionFor(input.LastError) != null) items++;
         return items * MenuFit.Item + 3 * MenuFit.Separator + MenuFit.Margin;
     }
 }

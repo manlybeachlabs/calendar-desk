@@ -56,7 +56,7 @@ enum LiveGuardStore {
 /// Decides whether a refresh may go out now. The timer (every 5 minutes) and the start always pass; a menu opening or a
 /// click on "Refresh now" passes only when the last poll is at least a minute old.
 struct RefreshGate {
-    enum Trigger { case start, timer, menuOpen, manual, setup, reminder }   // reminder: the extra reads 60 s before a lead mark and 45 s before a start (REQ-REM-12)
+    enum Trigger { case start, timer, menuOpen, manual, setup, reminder, offlineRetry }   // reminder: the extra reads 60 s before a lead mark and 45 s before a start (REQ-REM-12); offlineRetry: after 30 seconds, then every 55 seconds while the last read found no network (OfflineBackoff), and at once when the network returns (a read that fails offline reaches no answer from Google, so the live guard does not count it; a read that reaches Google is judged by the guard as always)
     static let timerInterval: TimeInterval = 300
     static let minimumGap: TimeInterval = 60
 
@@ -65,12 +65,37 @@ struct RefreshGate {
     mutating func allow(_ trigger: Trigger, at t: Date) -> Bool {
         switch trigger {
         case .start, .timer, .setup: break
+        case .offlineRetry: return true   // does not count as a poll: while offline a click on Refresh Now must still go out (finished() counts it when it got through)
         case .menuOpen, .manual, .reminder:
             if let last = lastPoll, t.timeIntervalSince(last) < RefreshGate.minimumGap { return false }
         }
         lastPoll = t
         return true
     }
+
+    /// A retry that found the network is a poll like any other: the one-minute gap counts from it.
+    mutating func finished(_ trigger: Trigger, offline: Bool, at t: Date) {
+        if trigger == .offlineRetry, !offline { lastPoll = t }
+    }
+}
+
+/// One read at a time (like Windows `_reading` and Linux `_loading`). A trigger that comes while a read runs is skipped without touching the gate;
+/// a tick change (.setup) asked for new data, and an offline retry (or the network coming back) asked for the news, so each reads once more when the running read is done.
+struct ReadSlot {
+    private(set) var running = false
+    private var again = false
+    mutating func begin() { running = true }
+    mutating func skipped(_ t: RefreshGate.Trigger) { if t == .setup || t == .offlineRetry { again = true } }
+    /// The read is done: true when a read was asked for meanwhile that must still go out.
+    mutating func finish() -> Bool { running = false; defer { again = false }; return again }
+}
+
+/// While offline the next read comes after 30 seconds, then every 55 seconds (with the 5 second check the menu is right within a minute after the network is
+/// back, also when no network event comes). Any read that is not offline starts again at 30.
+enum OfflineBackoff {
+    static let first: TimeInterval = 30, steady: TimeInterval = 55
+    /// The wait after `offlineReads` offline reads in a row (1: 30 s, 2 and more: 55 s).
+    static func delay(offlineReads n: Int) -> TimeInterval { n <= 1 ? first : steady }
 }
 
 /// An answer of Google that is not a success. `status` 0 = no HTTP answer.

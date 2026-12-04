@@ -61,8 +61,22 @@ public static class Program
         Env.Log($"tray visible {(DateTime.Now - started).TotalMilliseconds:F0} ms after the process started");
 
         // the first look at the calendar, then every 5 minutes; the tooltip text is refreshed every 20 seconds
+        _rc.Update(_model.Events);   // the saved list of the last good read: reminders and the menu have it before the first read ends
         _model.Poll(RefreshGate.Trigger.Start);
         var poll = new DispatcherTimer { Interval = RefreshGate.TimerInterval }; poll.Tick += (_, _) => _model.Poll(RefreshGate.Trigger.Timer); poll.Start();
+        // while offline: read again by itself after 30 seconds, then every 55 seconds (OfflineBackoff), and 2 seconds after Windows says the network is back
+        var retry = new DispatcherTimer { Interval = TimeSpan.FromSeconds(5) }; retry.Tick += (_, _) => { if (_model.State.RetryDue(_model.Ctx.Now)) _model.Poll(RefreshGate.Trigger.Retry); }; retry.Start();
+        System.Net.NetworkInformation.NetworkChange.NetworkAvailabilityChanged += (_, e) =>
+        {
+            if (!e.IsAvailable) return;
+            _app.Dispatcher.BeginInvoke(() =>
+            {
+                if (!_model.Offline) return;
+                var once = new DispatcherTimer(DispatcherPriority.Background, _app.Dispatcher) { Interval = TimeSpan.FromSeconds(2) };
+                once.Tick += (_, _) => { once.Stop(); if (_model.Offline) _model.Poll(RefreshGate.Trigger.Retry); };
+                once.Start();
+            });
+        };
         var title = new DispatcherTimer { Interval = TimeSpan.FromSeconds(20) }; title.Tick += (_, _) => _tray.Refresh(); title.Start();
         _rc.Start();
         _dateIcon = new DateIconService(_model); _dateIcon.Start();

@@ -1,0 +1,11 @@
+before:   ● 10:00 – 10:30  Design review: reminders  · work   [Join button]
+before:   ● 10:00 – 10:45  Weekly sync with Acme  · me   [Join button]
+before:   ● 11:00 – 11:30  Shared planning  · me   [Join button]
+before:   ● 13:30 – 15:00  Focus time  · work
+before:   ● 15:00 – 15:30  Coffee with Lan  · me
+before:   ● 15:30 – 16:00  Out of office  · work
+after, offline:   10:00 – 10:30  Design review: reminders   [Join button]
+after, offline:   11:00 – 11:30  Shared planning   [Join button]
+after, offline:   13:30 – 15:00  Focus time
+after, offline:   15:30 – 16:00  Out of office
+after, offline:   Offline · updated 09:00

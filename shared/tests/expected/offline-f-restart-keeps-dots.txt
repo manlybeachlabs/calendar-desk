@@ -1,0 +1,12 @@
+online:    ● 10:00 – 10:30  Design review: reminders  · work   [Join button]
+online:    ● 11:00 – 11:30  Shared planning  · work   [Join button]
+online:    ● 13:30 – 15:00  Focus time  · work
+online:    ● 15:30 – 16:00  Out of office  · work
+online:    ● 16:00 – 16:30  Family call  · me   [Join button]
+offline:   ● 10:00 – 10:30  Design review: reminders  · work   [Join button]
+offline:   ● 11:00 – 11:30  Shared planning  · work   [Join button]
+offline:   ● 13:30 – 15:00  Focus time  · work
+offline:   ● 15:30 – 16:00  Out of office  · work
+offline:   ● 16:00 – 16:30  Family call  · me   [Join button]
+offline:   Offline · updated 09:00
+saved file keeps the account order: "order":["work@example.com","me@example.org"],

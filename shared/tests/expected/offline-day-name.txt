@@ -1,0 +1,16 @@
+TITLE: ⁨Design review⁩ at 10:00
+ICON:calendar-desk
+  Today · Wed, Dec 2
+  All day  Company holiday
+  10:00 – 11:00  Design review   [Join button]
+  ALT: Join “Design review”   [⌥]
+  16:00 – 17:00  Focus time
+  ------
+  Tomorrow · Thu, Dec 3
+    No meetings
+  ------
+  Join “Design review”   [⌘j]
+  Refresh Now   [⌘r]
+  Open Calendar Desk   [⌘o]
+  Offline · updated Tue 09:00
+  ------

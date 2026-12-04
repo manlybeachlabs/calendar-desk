@@ -1,0 +1,15 @@
++00:00:00 start: read 9 meetings
+   bar: ⁨1:1 with Sam⁩ in 45m
+   meetings: 9
+   row: Updated 09:00
+   saved file: yes
+   bar: ⁨1:1 with Sam⁩ in 44m
+   meetings: 9
+   row: Updated 09:00
+   saved file: yes
++00:01:01 Refresh Now: signed out
+   bar: Not connected
+   meetings: 0
+   row: ⚠︎ Signed out of Google.
+   row: Sign In Again…
+   saved file: no

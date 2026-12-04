@@ -18,11 +18,14 @@ public sealed class AppModel
     public Requirements Requirements { get; }
     public RefreshGate Gate { get; } = new();
 
+    /// <summary>The meetings of the last good read (or the saved list from before the restart) and how the last read went.</summary>
+    public MeetingState State { get; }
     public List<Event> Events { get; private set; } = new();
-    public List<Event> LoadedRaw { get; private set; } = new();
-    public DateTimeOffset? LastUpdated { get; private set; }
-    public string? LastError { get; private set; }
-    public string? Source { get; private set; }
+    public List<Event> LoadedRaw => State.Raw;
+    public DateTimeOffset? LastUpdated => State.LastUpdated;
+    public string? LastError => State.LastError;
+    public string? Source => State.Source;
+    public bool Offline => State.Offline;
     public DateTimeOffset? LastLiveRead { get; private set; }
     public bool RefusedRefresh { get; set; }
     public bool? SetUpOverride { get; set; }
@@ -37,6 +40,9 @@ public sealed class AppModel
         Directory.CreateDirectory(Ctx.ConfigDir);
         Registry = new CalendarRegistry(Ctx);
         if (Env.Get("NEXTCAL_ICS_FILES") is { } files) Registry.Fake = FakeAccounts.Parse(files);
+        State = new MeetingState(Ctx);
+        State.Restore(SavedMeetings.Load(Ctx), Registry);   // the list of the last good read shows at once, also with no network
+        Events = Registry.ApplyCalendarChoices(State.Raw);
         Pwa = new Pwa(Ctx);
         Requirements = new Requirements(Pwa);
         _ui = SynchronizationContext.Current;
@@ -75,7 +81,7 @@ public sealed class AppModel
         var (from, to) = Loader.Window(Ctx);
         var providers = Providers();
         bool hasAddress = providers.Any(p => p is IcsProvider);
-        var errors = new List<string>(); string? liveNote = null;
+        var errors = new List<string>(); string? liveNote = null; var kinds = new FailureKinds();
         foreach (var p in providers)
         {
             bool live = p is BrowserSessionProvider;
@@ -94,6 +100,7 @@ public sealed class AppModel
             }
             catch (Exception e)
             {
+                kinds.Add(e);
                 Env.Log($"{p.Name}: {Loader.SafeErrorText(e, (p as IcsProvider)?.Source)}");
                 if (live)
                 {
@@ -106,31 +113,32 @@ public sealed class AppModel
                 else errors.Add(Plain.Address(e));
             }
         }
-        return new LoadResult(null, null, errors, errors.LastOrDefault() ?? (LiveSetting.IsOn(Ctx) ? Plain.NoSource : Plain.LiveOff));
+        return kinds.Failed(errors, errors.LastOrDefault() ?? (LiveSetting.IsOn(Ctx) ? Plain.NoSource : Plain.LiveOff));
     }
 
-    int _reading;
+    readonly ReadSlot _slot = new();
 
     /// <summary>Starts a read when the gate allows it. Returns false when it was turned away.</summary>
     public bool Poll(RefreshGate.Trigger trigger)
     {
-        if (!Gate.Allow(trigger, Ctx.Now)) return false;
-        if (Interlocked.Exchange(ref _reading, 1) == 1) return true;
+        // while offline the person gets a retry every 30 seconds without the one-minute gate, like the timer
+        if (trigger != RefreshGate.Trigger.Retry && !Gate.Allow(trigger, Ctx.Now)) return false;
+        // a retry (or the network coming back) that finds a read running reads once more when it ends: the menu is right within a minute
+        if (!_slot.TryBegin(askAgain: trigger == RefreshGate.Trigger.Retry)) return true;
         Task.Run(() =>
         {
-            LoadResult r;
+            LoadResult r; bool again;
             try { r = Read(); }
             catch (Exception e) { Env.Log("read failed: " + e.GetType().Name); r = new LoadResult(null, null, new() { Plain.LiveOther }, Plain.LiveOther); }
-            finally { Interlocked.Exchange(ref _reading, 0); }
+            finally { again = _slot.Finish(); }
             Post(() =>
             {
-                if (r.Events != null)
-                {
-                    Events = r.Events; LoadedRaw = r.Raw ?? r.Events; LastUpdated = Ctx.Now; Source = r.Source;
-                    if (r.Problem == null && r.Source == "calendar-app") LastLiveRead = Ctx.Now;
-                }
-                LastError = r.Problem; RefusedRefresh = false;
+                State.Apply(r, Ctx.Now);
+                Events = Registry.ApplyCalendarChoices(State.Raw);
+                if (r.Events != null && r.Problem == null && r.Source == "calendar-app") LastLiveRead = Ctx.Now;
+                RefusedRefresh = false;
                 Changed?.Invoke();
+                if (again) Poll(RefreshGate.Trigger.Retry);
             });
         });
         return true;
@@ -140,7 +148,7 @@ public sealed class AppModel
     /// a tick asks for a read.</summary>
     public void CalendarTicked(bool on)
     {
-        Events = Registry.ApplyCalendarChoices(LoadedRaw);
+        Events = Registry.ApplyCalendarChoices(State.Raw);
         Changed?.Invoke();
         if (on) Poll(RefreshGate.Trigger.Setup);
     }
@@ -151,7 +159,7 @@ public sealed class AppModel
     // ---- what the tray shows ----
     public MenuInput MenuInput => new()
     {
-        Events = Events, LastUpdated = LastUpdated, LastError = LastError, Source = Source, SetUpPending = SetUpPending, RefusedRefresh = RefusedRefresh,
+        Events = Events, LastUpdated = LastUpdated, LastError = LastError, Offline = Offline, Source = Source, SetUpPending = SetUpPending, RefusedRefresh = RefusedRefresh,
         HeightBudget = Env.Get("NEXTCAL_SCREEN_HEIGHT") is { } h && double.TryParse(h, out var d) ? d : null,
     };
     public BarLook Look => MenuBuilder.Look(Ctx, MenuInput);

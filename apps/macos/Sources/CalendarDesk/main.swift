@@ -17,6 +17,7 @@ import Cocoa
 //   CalendarDesk --date-icon-png DIR  draw the date icon (light and dark, 1024 and 64 px) for 2 December 2026 into DIR, then exit
 //   CalendarDesk --date-icon-check  measure the date icon (band hue, distance from Google's colours, readability at 32 px, PNG hashes), then exit
 //   CalendarDesk --live-sim <polls> [seconds] [timer|menu]   play the live-mode safeguards with fake HTTP statuses, then exit
+//   CalendarDesk --offline-sim "<steps>"                  play start, refresh, waiting and feed changes through the real gate and MenuData, then exit
 //   CalendarDesk --week-view-table / --link-routes / --join-table / --open-table   print what a click opens, where links go, what each window state does, then exit
 //   CalendarDesk --click-all       click every row, Join button and link of the menu (nothing is opened; set NEXTCAL_OPEN_LOG is done by the mode), print what each opens, then exit
 //   CalendarDesk --open-link <url> do what a click on that link does (use with NEXTCAL_OPEN_LOG), then exit
@@ -448,6 +449,11 @@ if CommandLine.arguments.contains("--notice-corner-check") { let r = NoticeContr
 if CommandLine.arguments.contains("--reminder-screens") { _ = NSApplication.shared; ReminderPlanMode.screenTable().forEach { print($0) }; exit(0) }   // which screen the notice goes to, on made-up screens
 if CommandLine.arguments.contains("--reminder-keys") { ReminderPlanMode.keyTable().forEach { print($0) }; exit(0) }   // the key table of the full-screen card
 if CommandLine.arguments.contains("--dock-hook-script") { print(DockIcon.script); exit(0) }
+// CalendarDesk --offline-rules-test: the pure rules behind the offline menu (retry schedule, one read at a time, network error codes, seeding), then exit
+if CommandLine.arguments.contains("--offline-rules-test") { OfflineRules.table().forEach { print($0) }; exit(0) }
+if CommandLine.arguments.contains("--offline-page-test") { OfflinePage.selfTest().forEach { print($0) }; exit(0) }
+if CommandLine.arguments.contains("--offline-page-html") { print(OfflinePage.pageText()); exit(0) }
+if CommandLine.arguments.contains("--offline-page-module") { print(OfflinePage.module); exit(0) }
 if CommandLine.arguments.contains("--dock-hook-test") { DockIcon.selfTest().forEach { print($0) }; exit(0) }
 if CommandLine.arguments.contains("--date-icon-check") { DateIcon.dateIconCheck(); exit(0) }
 if let i = CommandLine.arguments.firstIndex(of: "--date-icon-png"), i + 1 < CommandLine.arguments.count {   // draw the date icon (light and dark, 1024 and 64 px) into a folder, to look at
@@ -561,13 +567,59 @@ if let i = CommandLine.arguments.firstIndex(of: "--calendars-sim"), i + 1 < Comm
     }
     exit(0)
 }
+// CalendarDesk --offline-sim "start; feed dead; wait 40; refresh; feed <file>"
+// The menu's own loop without a window or a real clock: `start` shows the saved list and reads once; `refresh` is Refresh Now (the
+// one-minute gate applies); `wait N` moves the clock N seconds and fires the timers as the app does (a read every 300 s, and every 30 s
+// while offline: 30 s after the first offline read, then every 60 s); `feed dead` makes the private address unreachable (connection refused), `feed <file>` is the network being back.
+// After each step: the bar title, the meetings, the status rows, and whether the saved file exists.
+if let i = CommandLine.arguments.firstIndex(of: "--offline-sim"), i + 1 < CommandLine.arguments.count {
+    let clock = DateFormatter(); clock.dateFormat = "HH:mm:ss"; clock.timeZone = TimeZone(identifier: "UTC")
+    var elapsed = 0
+    func stamp() -> String { "+" + clock.string(from: Date(timeIntervalSince1970: Double(elapsed))) }
+    delegate.setUpOverride = false
+    delegate.keepsFile = ProcessInfo.processInfo.environment["NEXTCAL_HOME"] != nil
+    func read(_ trigger: RefreshGate.Trigger, _ label: String) {
+        guard delegate.gate.allow(trigger, at: now()) else { if trigger == .manual { delegate.refusedRefresh = true }; print("\(stamp()) \(label): turned away, the last read is less than a minute old"); return }
+        let (from, to) = window()
+        let r = loadEvents(from: from, to: to)
+        delegate.finishRead(r)
+        delegate.gate.finished(trigger, offline: r.offline, at: now())
+        print("\(stamp()) \(label): " + (r.events != nil ? "read \(r.events!.count) meetings" : r.signedOut ? "signed out" : r.offline ? "no network" : "failed: \(r.problem ?? "?")"))
+    }
+    func show() {
+        delegate.updateTitle(); delegate.rebuild()
+        print("   bar: \(delegate.item.button?.title.trimmingCharacters(in: .whitespaces) ?? "")")
+        print("   meetings: \(delegate.menu.items.filter { $0.view is EventRowView }.count)")
+        for m in delegate.menu.items where m.title.hasPrefix("Offline") || m.title.hasPrefix("Updated") || m.title.hasPrefix("Up to date") || m.title.hasPrefix("⚠︎") || m.title == Plain.signInItem { print("   row: \(m.title)") }
+        print("   saved file: \(FileManager.default.fileExists(atPath: SavedMeetings.file.path) ? "yes" : "no")")
+    }
+    for step in CommandLine.arguments[i + 1].split(separator: ";").map({ $0.trimmingCharacters(in: .whitespaces) }) {
+        let parts = step.split(separator: " ", maxSplits: 1).map(String.init)
+        switch parts[0] {
+        case "start": delegate.restoreSaved(); read(.start, "start")
+        case "refresh": read(.manual, "Refresh Now")
+        case "feed": setenv("NEXTCAL_ICS_FILE", parts.count > 1 && parts[1] != "dead" ? parts[1] : "http://127.0.0.1:9/feed.ics", 1); print("\(stamp()) feed: \(parts.count > 1 && parts[1] != "dead" ? "back" : "unreachable")")
+        case "wait":
+            for _ in 0..<(Int(parts.count > 1 ? parts[1] : "") ?? 0) {
+                elapsed += 1; simClockOffset = Double(elapsed)
+                if elapsed % Int(RefreshGate.timerInterval) == 0 { read(.timer, "timer") }
+                else if delegate.data.retryDue(at: now()) { read(.offlineRetry, "offline retry") }
+            }
+        default: print("?? \(step)"); continue
+        }
+        show()
+    }
+    exit(0)
+}
+
 if CommandLine.arguments.contains("--menu") {
     // the test mode only cleans a scratch folder, never the real settings folder
     if ProcessInfo.processInfo.environment["NEXTCAL_HOME"] != nil { Config.removeLegacyCache() }
     let (from, to) = window()
+    delegate.keepsFile = ProcessInfo.processInfo.environment["NEXTCAL_HOME"] != nil   // like the cleaning above: a scratch folder only
+    delegate.restoreSaved()   // a "restart" is a second process with the same NEXTCAL_HOME: the last good list comes first, then the read
     let r = loadEvents(from: from, to: to)
-    if let ev = r.events { delegate.events = ev; delegate.lastUpdated = now(); delegate.source = r.source }
-    delegate.lastError = r.problem
+    delegate.finishRead(r)    // MenuData decides; a good read saves the list, a sign-out deletes it
     delegate.setUpOverride = ProcessInfo.processInfo.environment["NEXTCAL_FAKE_SETUP"] == "pending"   // tests: never the real first-run flag
     delegate.updateTitle()
     delegate.rebuild()
