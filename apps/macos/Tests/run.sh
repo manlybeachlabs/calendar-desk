@@ -881,6 +881,18 @@ rem_one_alert_accounts() {   # the same with the two meetings in two accounts (W
 }
 check rem-60-one-alert             rem_one_alert
 check rem-60b-one-alert-accounts   rem_one_alert_accounts
+rem_join_shortcut() {   # CASE-REM-61: the join shortcut is held only while a reminder shows, joins the target and ends the whole alert (REQ-KEY-01 to 04); the shortcut is set explicitly because the default differs per system
+  echo "== 1. one meeting: free at 09:57, held while the notice shows, the shortcut joins, free again"; rem $SOLO "settings shortcut=alt+meta+j; 09:57:00; 09:58:00; shortcut@09:58:30; 09:58:31"
+  echo "== 2. no reminder: the shortcut is not held, the keys go to the app in front"; rem $SOLO "settings shortcut=alt+meta+j; 09:00:00; shortcut"
+  echo "== 3. two at 10:00 on the card: the shortcut joins the first row and ends both meetings everywhere; Coffee at 10:30 still reminds"; rem $ALL "settings shortcut=alt+meta+j; settings cover=on; 09:58:00; 10:00:00; shortcut@10:00:05; 10:00:06; relaunch@10:01:00; 10:01:30; 10:28:00"
+  echo "== 4. two at 10:00 in the early notice (cover off): the shortcut joins the first, both 10:00 meetings end, the signal ends"; rem $ALL "settings shortcut=alt+meta+j; settings cover=off; 09:58:00; shortcut@09:58:30; 09:58:31; 10:00:00"
+  echo "== 5. signal only (lead off, cover off): held while the glow shows, joins, free"; rem $SOLO "settings shortcut=alt+meta+j; settings lead=off cover=off; 09:59:00; shortcut@09:59:10; 09:59:11"
+  echo "== 6. off: the notice shows, the shortcut is not held"; rem $SOLO "settings shortcut=off; 09:58:00; shortcut@09:58:30"
+  echo "== 7. taken by another app: the quiet line, not stolen, not held; after the reminder ends a new one holds it again"; rem $ALL "settings shortcut=alt+meta+j; shortcut-taken; 09:58:00; shortcut@09:58:30; notice dismiss-all@09:58:40; 09:58:50; 10:28:00; shortcut@10:28:10"
+  echo "== 8. five at 14:00: the card shows A, B, C and +2; the shortcut joins A and all five end"; rem reminders-many.ics "settings shortcut=alt+meta+j; settings cover=on; 14:00:00; shortcut@14:00:05; 14:00:06"
+}
+check rem-61-join-shortcut         rem_join_shortcut
+check join-shortcut-mac-table      "$BIN" --join-shortcut-table
 check rem-03-labels                 rem_labels
 check rem-50-log-line               rem_log_line
 check rem-02-notice-corners-clear  "$BIN" --notice-corner-check           # REQ-REM-02: the window behind the rounded card is clear (owner, 3 Dec)

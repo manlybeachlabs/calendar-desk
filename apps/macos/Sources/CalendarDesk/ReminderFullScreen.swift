@@ -13,6 +13,7 @@ struct FullScreenActions {
     var openMenu: () -> Void
     var settings: () -> Void    // the Settings button and the "," key: the card gives way to the notice, Settings & More opens at Reminders
     var openLink: (URL) -> Void // a link of the "Powered by" line: the card gives way to the notice, the page opens
+    var change: () -> Void = {} // "Change…" of the shortcut line: the same way out as Settings
 }
 
 struct KeyCap: View {
@@ -97,6 +98,7 @@ struct FullScreenCard: View {
     var screenWidth: CGFloat
     var screenHeight: CGFloat = 982
     var actions: FullScreenActions? = nil
+    var shortcut = ShortcutHint.none
     var f: CGFloat { fullScreenScale(width: screenWidth, height: screenHeight) }
     var total: Int { card.rows.count + card.more }
     /// Solid, not the vibrant label colour: the card sits in the blurred backdrop, which would turn a default title grey.
@@ -111,7 +113,7 @@ struct FullScreenCard: View {
                 Text(m.title).font(.system(size: 64 * f, weight: .bold)).foregroundColor(titleColor).multilineTextAlignment(.center).lineLimit(2).minimumScaleFactor(0.5)
                     .fixedSize(horizontal: false, vertical: true)
                 detail(m, size: 26 * f)
-                BigJoinButton(row: m, key: "↩", height: 72 * f, text: 28 * f, minWidth: 360 * f, action: actions.map { a in { a.join(0) } }).padding(.top, 14 * f)
+                BigJoinButton(row: m, key: shortcut.held ?? "↩", height: 72 * f, text: 28 * f, minWidth: 360 * f, action: actions.map { a in { a.join(0) } }).padding(.top, 14 * f)
             } else {
                 VStack(spacing: 20 * f) {
                     ForEach(Array(card.rows.enumerated()), id: \.offset) { i, m in
@@ -121,7 +123,7 @@ struct FullScreenCard: View {
                                 detail(m, size: 20 * f)
                             }
                             Spacer(minLength: 12 * f)
-                            BigJoinButton(row: m, key: i == 0 ? "↩" : "\(i + 1)", height: 60 * f, text: 22 * f, minWidth: 340 * f, fixedWidth: 340 * f, action: actions.map { a in { a.join(i) } })
+                            BigJoinButton(row: m, key: i == 0 ? (shortcut.held ?? "↩") : "\(i + 1)", height: 60 * f, text: 22 * f, minWidth: 340 * f, fixedWidth: 340 * f, action: actions.map { a in { a.join(i) } })
                         }
                     }
                 }
@@ -130,6 +132,7 @@ struct FullScreenCard: View {
                 dismiss
                 if card.canSnooze { snooze }
             }.padding(.top, 6 * f)
+            if let t = shortcut.taken { ShortcutTakenLine(label: t, size: 18 * f, change: actions.map { a in { a.change() } }) }
             if card.more > 0 {
                 // text only: a menu opened from here would sit under the card (REQ-REM-36); the card's actions apply to them too (REQ-REM-33)
                 Text("+\(card.more) more in the menu").font(.system(size: 20 * f)).foregroundColor(.secondary)
@@ -206,7 +209,7 @@ final class FullScreenController {
     /// Dim over the blur: about 55 % in light mode, 72 % in dark (REQ-REM-30, the coordinator's change to the early look).
     static func dimAlpha(dark: Bool) -> CGFloat { dark ? 0.72 : 0.55 }
 
-    func show(card: FullCard, actions: FullScreenActions, cardScreen: NSScreen) {
+    func show(card: FullCard, actions: FullScreenActions, cardScreen: NSScreen, shortcut: ShortcutHint = .none) {
         let screens = NSScreen.screens
         let dark = Brand.isDark(NSApp.effectiveAppearance)
         let first = shownAt == nil
@@ -217,7 +220,7 @@ final class FullScreenController {
         let target = (!first && !screensChanged ? screens.first { $0.frame == cardFrame } : nil) ?? cardScreen
         var rebuilt = false
         if panels.isEmpty || screensChanged || cardFrame != target.frame { build(screens: screens, cardScreen: target, dark: dark); rebuilt = true }
-        let view = AnyView(FullScreenCard(card: card, screenWidth: target.frame.width, screenHeight: target.frame.height, actions: actions))
+        let view = AnyView(FullScreenCard(card: card, screenWidth: target.frame.width, screenHeight: target.frame.height, actions: actions, shortcut: shortcut))
         host?.rootView = view
         let f = fullScreenScale(width: target.frame.width, height: target.frame.height)
         footer?.rootView = AnyView(ReminderFooter(f: f, openLink: actions.openLink))

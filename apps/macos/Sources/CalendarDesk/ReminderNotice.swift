@@ -61,6 +61,19 @@ struct NoticeActions {
     var dismissAll: () -> Void
     var openMenu: () -> Void
     var open: (String) -> Void          // a click on the row itself (not on a button): show the meeting's details in the Calendar window; not acted on
+    var change: () -> Void = {}         // "Change…" of the shortcut line: Settings at Reminders
+}
+
+/// "⌃⇧J is used by another app · Change…" (REQ-KEY-04).
+struct ShortcutTakenLine: View {
+    var label: String; var size: CGFloat; var change: (() -> Void)?
+    var body: some View {
+        HStack(spacing: 4 * size / 11) {
+            Text("\(label) \(ShortcutHint.takenText)").foregroundColor(.secondary)
+            if let c = change { Button(action: c) { Text("Change…").foregroundColor(.accentColor) }.buttonStyle(.plain).focusable(false) }
+            else { Text("Change…").foregroundColor(.accentColor) }
+        }.font(.system(size: size)).lineLimit(1).minimumScaleFactor(0.7)
+    }
 }
 
 /// A click on the row (title, details, colour bar, empty space) shows the meeting's details; the buttons inside keep their own clicks
@@ -89,12 +102,14 @@ struct ReminderNotice: View {
     var rows: [ReminderRow]
     var more = 0
     var actions: NoticeActions? = nil
+    var shortcut = ShortcutHint.none
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             ForEach(Array(rows.enumerated()), id: \.offset) { i, r in
                 if i > 0 { Divider().padding(.leading, 26).padding(.vertical, 8) }
-                NoticeRowFrame(title: r.title, open: actions.map { a in { a.open(r.key) } }) { row(r, single: rows.count == 1 && more == 0) }
+                NoticeRowFrame(title: r.title, open: actions.map { a in { a.open(r.key) } }) { row(r, single: rows.count == 1 && more == 0, key: i == 0 ? shortcut.held : nil) }
             }
+            if let t = shortcut.taken { ShortcutTakenLine(label: t, size: 11, change: actions.map { a in { a.change() } }).padding(.top, 8).padding(.leading, 14) }
             if rows.count > 1 || more > 0 {
                 Divider().padding(.vertical, 8)
                 HStack {
@@ -111,7 +126,7 @@ struct ReminderNotice: View {
         .frame(width: 360, alignment: .leading)
         .modifier(MaterialCard(radius: 16))
     }
-    func row(_ m: ReminderRow, single: Bool) -> some View {
+    func row(_ m: ReminderRow, single: Bool, key: String? = nil) -> some View {
         HStack(alignment: .top, spacing: 10) {
             RoundedRectangle(cornerRadius: 2).fill(Color(hex: m.colorHex)).frame(width: 4, height: 38).padding(.top, 1)
             VStack(alignment: .leading, spacing: 3) {
@@ -125,8 +140,8 @@ struct ReminderNotice: View {
                 }
                 Text(m.detail).font(.system(size: 11)).foregroundColor(.secondary).lineLimit(1)
                 HStack(spacing: 6) {
-                    if let c = m.service { PillButton(title: "Join", symbol: "video.fill", prominent: true, action: actions.map { a in { a.join(m.key) } }); Text(c).font(.system(size: 11)).foregroundColor(.secondary) }
-                    else { PillButton(title: "Open Event", symbol: "calendar", action: actions.map { a in { a.join(m.key) } }); Text("No call link").font(.system(size: 11)).foregroundColor(.secondary) }
+                    if let c = m.service { PillButton(title: "Join", symbol: "video.fill", prominent: true, key: key, action: actions.map { a in { a.join(m.key) } }); Text(c).font(.system(size: 11)).foregroundColor(.secondary) }
+                    else { PillButton(title: "Open Event", symbol: "calendar", key: key, action: actions.map { a in { a.join(m.key) } }); Text("No call link").font(.system(size: 11)).foregroundColor(.secondary) }
                     Spacer()
                     if single { PillButton(title: "Dismiss", action: actions.map { a in { a.dismiss(m.key) } }) }
                 }.padding(.top, 5)
@@ -156,8 +171,8 @@ final class NoticeController {
     private var host: NSHostingView<AnyView>?
     var isVisible: Bool { panel?.isVisible == true }
 
-    func show(rows: [ReminderRow], more: Int, actions: NoticeActions, screen: NSScreen) {
-        let view = AnyView(ReminderNotice(rows: rows, more: more, actions: actions).environment(\.realMaterial, true))
+    func show(rows: [ReminderRow], more: Int, actions: NoticeActions, screen: NSScreen, shortcut: ShortcutHint = .none) {
+        let view = AnyView(ReminderNotice(rows: rows, more: more, actions: actions, shortcut: shortcut).environment(\.realMaterial, true))
         if panel == nil {
             let p = NoticePanel(contentRect: NSRect(x: 0, y: 0, width: 360, height: 120), styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
             p.isOpaque = false; p.backgroundColor = .clear; p.hasShadow = true

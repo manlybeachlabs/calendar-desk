@@ -71,12 +71,15 @@ final class ReminderCenter {
     private var askedReads = Set<Double>()
     private var hideRestoresFocus = true
     private var icsStamp: Date?
+    private var lease = ShortcutLease()
+    private var hint = ShortcutHint.none
 
     func start() {
         guard !started else { return }
         started = true
         settings = ReminderSettingsStore.load()
         full.onKey = { [weak self] k in self?.fullKey(k) }
+        JoinShortcutHotKey.shared.onPress = { [weak self] in self?.shortcutPressed() }
         let ws = NSWorkspace.shared.notificationCenter
         ws.addObserver(forName: NSWorkspace.didWakeNotification, object: nil, queue: .main) { [weak self] _ in self?.displaySleeping = false; self?.replan() }
         ws.addObserver(forName: NSWorkspace.screensDidWakeNotification, object: nil, queue: .main) { [weak self] _ in self?.displaySleeping = false; self?.replan() }
@@ -133,13 +136,14 @@ final class ReminderCenter {
         for s in out.shown { logDetail(ReminderLog.line(kind: s.kind, key: s.key, mark: s.scheduled, shown: t)) }
         for w in out.why where w.hasPrefix("microphone in use") { logDetail("reminder full screen not shown: microphone in use, notice instead") }
 
+        updateShortcut(out)
         if let c = out.full {
-            full.show(card: c, actions: fullActions, cardScreen: screenInUse())
+            full.show(card: c, actions: fullActions, cardScreen: screenInUse(), shortcut: hint)
         } else if full.isVisible {
             full.hide(restoreFocus: hideRestoresFocus); hideRestoresFocus = true
         }
         if out.full == nil && !out.notice.isEmpty {
-            notice.show(rows: out.notice, more: out.noticeMore, actions: noticeActions, screen: screenInUse())
+            notice.show(rows: out.notice, more: out.noticeMore, actions: noticeActions, screen: screenInUse(), shortcut: hint)
         } else { notice.hide() }
         if let s = out.sound, let n = NSSound(named: NSSound.Name(s)) { n.play() }   // once, with the notice (REQ-REM-08)
 
@@ -178,6 +182,37 @@ final class ReminderCenter {
         if let old = icsStamp, old != m { reread() }
     }
 
+    // MARK: The join shortcut (REQ-KEY-01 to 04): held only while a reminder shows
+
+    /// After each plan: hold or release the keys, and set what the notice and the card say about it.
+    private func updateShortcut(_ out: ReminderOutput) {
+        let sc = settings.joinShortcut
+        switch lease.step(want: JoinShortcut.shouldHold(settings, out), shortcut: sc) {
+        case .none: break
+        case .release: JoinShortcutHotKey.shared.release(); logDetail("join shortcut: released")
+        case .register(let s): hold(s)
+        case .releaseThenRegister(let s): JoinShortcutHotKey.shared.release(); logDetail("join shortcut: released"); hold(s)
+        }
+        if let h = lease.held { hint = ShortcutHint(held: h.macLabel, taken: nil) }
+        else if let t = lease.taken { hint = ShortcutHint(held: nil, taken: t.macLabel) }
+        else { hint = .none }
+    }
+    private func hold(_ s: Shortcut) {
+        let ok = JoinShortcutHotKey.shared.register(s)
+        lease.result(ok: ok)
+        logDetail(ok ? "join shortcut: held \(s.macLabel)" : "join shortcut: taken by another app (not stolen)")
+    }
+
+    /// The held key was pressed: the target joins (REQ-KEY-02), the whole alert ends (REQ-KEY-03).
+    private func shortcutPressed() {
+        guard lease.held != nil, let t = JoinShortcut.target(engine.lastOutput), let e = engine.event(t.key) else { return }
+        let cardKeys = (engine.lastOutput.full?.rows ?? []).map { $0.key }
+        logDetail("join shortcut: pressed: joined \(ReminderLog.hash(t.key))")
+        reminderOpen(e, join: t.hasCall)
+        if t.onCard { hideRestoresFocus = false }   // the call opens in another app: it stays in front
+        act { $0.joinedByShortcut(t.key, cardKeys: cardKeys, at: now()) }
+    }
+
     // MARK: What the buttons do
 
     private var noticeActions: NoticeActions {
@@ -185,12 +220,14 @@ final class ReminderCenter {
                       dismiss: { [weak self] k in self?.act { $0.acted([k], at: now()) } },
                       dismissAll: { [weak self] in self?.act { $0.acted($0.lastOutput.noticeKeys, at: now()) } },
                       openMenu: { [weak self] in self?.openMenu() },
-                      open: { [weak self] k in self?.noticeDetails(k) })
+                      open: { [weak self] k in self?.noticeDetails(k) },
+                      change: { SettingsWindow.show(section: .reminders) })
     }
     private var fullActions: FullScreenActions {
         FullScreenActions(join: { [weak self] i in self?.fullJoin(i) }, dismiss: { [weak self] in self?.fullDismiss() },
                           snooze: { [weak self] in self?.fullSnooze() }, openMenu: { [weak self] in self?.openMenu() },
-                          settings: { [weak self] in self?.fullSettings() }, openLink: { [weak self] u in self?.fullLink(u) })
+                          settings: { [weak self] in self?.fullSettings() }, openLink: { [weak self] u in self?.fullLink(u) },
+                          change: { [weak self] in self?.fullSettings() })
     }
 
     static let changed = Notification.Name("com.manlybeachlabs.calendardesk.reminders-changed")
