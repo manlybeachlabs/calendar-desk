@@ -66,6 +66,6 @@ public class JoinShortcutLinuxTests
         Assert.True(JoinShortcutKeys.IsJoinMeetingCommand(new[] { "--join-meeting" }));
         Assert.False(JoinShortcutKeys.IsJoinMeetingCommand(new[] { "--settings" }));
         Assert.Equal("Wayland lets only the desktop hold global keys. Add a shortcut in your desktop's keyboard settings that runs: calendar-desk --join-meeting", JoinShortcutKeys.NoGlobalKeysText);
-        Assert.Equal("Alt+Super+J is used by another app", JoinShortcutKeys.TakenLine(S("alt+meta+j")));
+        Assert.Equal("Super+Alt+J is used by another app", JoinShortcutKeys.TakenLine(S("alt+meta+j")));
     }
 }

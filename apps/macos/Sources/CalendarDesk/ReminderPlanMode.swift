@@ -196,7 +196,7 @@ enum ReminderPlanMode {
                     case "cover": s.coverScreen = p[1] == "on"; s.coverChosen = true
                     case "mic": s.notWhileMicInUse = p[1] == "on"
                     case "sound": s.sound = p[1] == "none" ? "No sound" : p[1]
-                    case "shortcut": s.joinShortcut = p[1] == "off" ? nil : (Shortcut.parse(p[1]) ?? s.joinShortcut); shortcutLine = true
+                    case "shortcut": s.joinShortcut = p[1] == "off" ? nil : (Shortcut.parse(p[1]) ?? s.joinShortcut); s.joinShortcutChosen = true; shortcutLine = true
                     default: break
                     }
                 }

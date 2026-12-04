@@ -72,6 +72,8 @@ final class ReminderCenter {
     private var hideRestoresFocus = true
     private var icsStamp: Date?
     private var lease = ShortcutLease()
+    /// Settings is recording a new shortcut: the keys are let go so the recorder gets them.
+    var recordingShortcut = false { didSet { if oldValue != recordingShortcut { replan() } } }
     private var hint = ShortcutHint.none
 
     func start() {
@@ -187,7 +189,7 @@ final class ReminderCenter {
     /// After each plan: hold or release the keys, and set what the notice and the card say about it.
     private func updateShortcut(_ out: ReminderOutput) {
         let sc = settings.joinShortcut
-        switch lease.step(want: JoinShortcut.shouldHold(settings, out), shortcut: sc) {
+        switch lease.step(want: !recordingShortcut && JoinShortcut.shouldHold(settings, out), shortcut: sc) {
         case .none: break
         case .release: JoinShortcutHotKey.shared.release(); logDetail("join shortcut: released")
         case .register(let s): hold(s)

@@ -45,7 +45,7 @@ Why this default: see "Conflict check" below.
   shortcut in your desktop's keyboard settings that runs: calendar-desk --join-meeting". `--join-meeting` asks the running app (its
   `join-meeting` action over D-Bus) and does nothing when no reminder shows.
 
-Labels: Mac `⌃⌥⇧⌘` + key (in that order); Windows `Ctrl+Alt+Shift+Win+J`; Linux `Ctrl+Alt+Shift+Super+J`. Stored form: lower case,
+Labels: Mac `⌃⌥⇧⌘` + key (in that order); Windows `Win+Ctrl+Alt+Shift+J`; Linux `Super+Ctrl+Alt+Shift+J` (the logo key first, as Windows and GNOME write it). Stored form: lower case,
 `ctrl+alt+shift+meta+j` in that order (`meta` = ⌘, Win, Super).
 
 ## The lease (pure, tested)

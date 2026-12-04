@@ -15,6 +15,8 @@ struct ReminderSettings: Equatable {
     var sound = "No sound"
     /// The shortcut that joins the meeting while a reminder shows; nil = Off (`joinShortcut` in reminders.json). Not part of `summary`.
     var joinShortcut: Shortcut? = JoinShortcut.defaultShortcut
+    /// The person chose a shortcut (or Off): only then is it written to the file, as the Windows and Linux apps do.
+    var joinShortcutChosen = false
 
     static let leadChoices: [(title: String, minutes: Int?)] = [
         ("Off", nil), ("When it starts", 0), ("1 minute before", 1), ("2 minutes before", 2), ("5 minutes before", 5), ("10 minutes before", 10)]
@@ -40,12 +42,14 @@ enum ReminderSettingsStore {
         if let b = obj["notWhileMicInUse"] as? Bool { s.notWhileMicInUse = b }
         if let n = obj["sound"] as? String, ReminderSettings.sounds.contains(n) { s.sound = n }
         s.joinShortcut = JoinShortcut.fromStored(obj["joinShortcut"])   // missing or damaged: the default
+        s.joinShortcutChosen = obj["joinShortcut"] is String
         return s
     }
 
     static func save(_ s: ReminderSettings) {
-        let obj: [String: Any] = ["remindMinutes": s.leadMinutes ?? -1, "animateMenuBar": s.animateBar, "coverScreen": s.coverScreen, "coverScreenChosen": s.coverChosen,
-                                  "notWhileMicInUse": s.notWhileMicInUse, "sound": s.sound, "joinShortcut": JoinShortcut.toStored(s.joinShortcut)]
+        var obj: [String: Any] = ["remindMinutes": s.leadMinutes ?? -1, "animateMenuBar": s.animateBar, "coverScreen": s.coverScreen, "coverScreenChosen": s.coverChosen,
+                                  "notWhileMicInUse": s.notWhileMicInUse, "sound": s.sound]
+        if s.joinShortcutChosen { obj["joinShortcut"] = JoinShortcut.toStored(s.joinShortcut) }
         if let d = try? JSONSerialization.data(withJSONObject: obj, options: [.prettyPrinted, .sortedKeys]) { writePrivate(d, to: file) }
     }
 }
@@ -124,13 +128,16 @@ final class ReminderSettingsPane: NSObject {
         if recorder != nil { stopRecording(); keyButton.title = settings.joinShortcut?.macLabel ?? "—"; return }
         keyNote.isHidden = true
         keyButton.title = ReminderText.shortcutRecording
+        if persist { ReminderCenter.shared.recordingShortcut = true }
         recorder = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] e in
             guard let self = self else { return e }
             self.finishRecording(keyCode: e.keyCode, flags: e.modifierFlags)
             return nil
         }
     }
-    private func stopRecording() { if let r = recorder { NSEvent.removeMonitor(r); recorder = nil } }
+    private func stopRecording() {
+        if let r = recorder { NSEvent.removeMonitor(r); recorder = nil; if persist { ReminderCenter.shared.recordingShortcut = false } }
+    }
     private func finishRecording(keyCode: UInt16, flags: NSEvent.ModifierFlags) {
         stopRecording()
         keyButton.title = settings.joinShortcut?.macLabel ?? "—"
@@ -146,7 +153,7 @@ final class ReminderSettingsPane: NSObject {
         saveShortcut(keyOff.state == .on ? nil : JoinShortcut.defaultShortcut)
     }
     private func saveShortcut(_ sc: Shortcut?) {
-        var s = settings; s.joinShortcut = sc; settings = s
+        var s = settings; s.joinShortcut = sc; s.joinShortcutChosen = true; settings = s
         show(s)
         guard persist else { return }
         ReminderSettingsStore.save(s)

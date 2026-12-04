@@ -54,10 +54,10 @@ public sealed record Shortcut(bool Ctrl, bool Alt, bool Shift, bool Meta, char K
         var k = char.ToUpperInvariant(Key);
         if (os == "mac") return (Ctrl ? "⌃" : "") + (Alt ? "⌥" : "") + (Shift ? "⇧" : "") + (Meta ? "⌘" : "") + k;
         var parts = new List<string>();
+        if (Meta) parts.Add(os == "windows" ? "Win" : "Super");   // the Windows logo key first, as Windows and GNOME write it (Win+Alt+R)
         if (Ctrl) parts.Add("Ctrl");
         if (Alt) parts.Add("Alt");
         if (Shift) parts.Add("Shift");
-        if (Meta) parts.Add(os == "windows" ? "Win" : "Super");
         parts.Add(k.ToString());
         return string.Join("+", parts);
     }

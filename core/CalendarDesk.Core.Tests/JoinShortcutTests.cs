@@ -21,9 +21,9 @@ public class JoinShortcutTests
     {
         var s = Shortcut.Parse("ctrl+alt+shift+meta+j")!;
         Assert.Equal("⌃⌥⇧⌘J", s.Label("mac"));
-        Assert.Equal("Ctrl+Alt+Shift+Win+J", s.Label("windows"));
-        Assert.Equal("Ctrl+Alt+Shift+Super+J", s.Label("linux"));
-        Assert.Equal("Alt+Super+J", Shortcut.Parse(JoinShortcut.DefaultLinux)!.Label("linux"));
+        Assert.Equal("Win+Ctrl+Alt+Shift+J", s.Label("windows"));
+        Assert.Equal("Super+Ctrl+Alt+Shift+J", s.Label("linux"));
+        Assert.Equal("Super+Alt+J", Shortcut.Parse(JoinShortcut.DefaultLinux)!.Label("linux"));
         Assert.Equal("⌃⇧J", Shortcut.Parse(JoinShortcut.DefaultMac)!.Label("mac"));
     }
 
