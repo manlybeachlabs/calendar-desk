@@ -150,7 +150,7 @@ public sealed class ReportWindow
         // the body takes its natural height (no empty area above the buttons) up to the limit, then scrolls; 260 is what is around it (header bar, title, status, buttons)
         var scroll = Gtk.ScrolledWindow.New(); scroll.SetChild(body); scroll.SetVexpand(true); scroll.SetPropagateNaturalHeight(true); scroll.SetMaxContentHeight((int)ReportSession.FormHeightLimit(ScreenHeight()) - 260); outer.Append(scroll);
 
-        var statusRow = Gtk.Box.New(Gtk.Orientation.Horizontal, 8); statusRow.SetSizeRequest(-1, 28);
+        var statusRow = Gtk.Box.New(Gtk.Orientation.Horizontal, 8); statusRow.SetSizeRequest(-1, 34);   // as tall as the line with its Copy button: the form fits its content, so the row must not grow after a send
         var status = Dim(""); status.SetName("report-status"); status.SetVexpand(false); statusRow.Append(status);
         var copyId = Gtk.Button.NewWithLabel("Copy"); copyId.AddCssClass("flat"); copyId.SetName("report-copy-id"); copyId.SetVisible(false); copyId.OnClicked += (_, _) => { if (session.ReportId != null) Clip(win, session.ReportId); };
         statusRow.Append(copyId); outer.Append(statusRow);
