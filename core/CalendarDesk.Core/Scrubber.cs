@@ -75,6 +75,8 @@ public static class Scrubber
         c <= '\u0008' || c is '\u000B' or '\u000C' || (c >= '\u000E' && c <= '\u001F') || c == '\u007F' || c == '\u00AD' || c == '\u061C'
         || (c >= '\u200B' && c <= '\u200F') || (c >= '\u2028' && c <= '\u202E') || (c >= '\u2060' && c <= '\u2069') || c == '\uFEFF';
 
+    static readonly HashSet<string> Placeholders = new() { "email", "name", "user", "host", "title", "token", "ip", "mac", "removed", "temp", "disk", "meeting", "link", "private", "key" };
+
     const RegexOptions LiteralOptions = RegexOptions.CultureInvariant | RegexOptions.IgnoreCase;
 
     /// <summary>The computer name in the forms the spec lists, longest first, each once.</summary>
@@ -89,10 +91,16 @@ public static class Scrubber
     {
         text = Clean(text);
         var removed = new Removed();
+        foreach (var (rule, regex) in Compiled)
+        {
+            int n = 0;
+            text = regex.Replace(text, m => { n++; return rule.Replacement.Contains("$1") ? rule.Replacement.Replace("$1", m.Groups[1].Value) : rule.Replacement; });
+            if (n > 0) removed = removed.Plus(rule.Category, n);
+        }
         literals ??= ScrubLiterals.None;
         string Lit(string t, string lit, string repl, string cat, bool word)
         {
-            if (lit.Length < 3) return t;
+            if (lit.Length < 3 || Placeholders.Contains(lit.ToLowerInvariant())) return t;
             int n = 0;
             var p = Regex.Escape(lit);
             if (word) p = "(?<!\\w)" + p + "(?!\\w)";
@@ -104,12 +112,6 @@ public static class Scrubber
         if (!string.IsNullOrEmpty(literals.FullName)) text = Lit(text, literals.FullName, "[name]", "names", false);
         if (!string.IsNullOrEmpty(literals.Host)) foreach (var f in HostForms(literals.Host)) text = Lit(text, f, "[host]", "names", false);
         if (!string.IsNullOrEmpty(literals.User)) text = Lit(text, literals.User, "[user]", "names", true);
-        foreach (var (rule, regex) in Compiled)
-        {
-            int n = 0;
-            text = regex.Replace(text, m => { n++; return rule.Replacement.Contains("$1") ? rule.Replacement.Replace("$1", m.Groups[1].Value) : rule.Replacement; });
-            if (n > 0) removed = removed.Plus(rule.Category, n);
-        }
         return (text, removed);
     }
 

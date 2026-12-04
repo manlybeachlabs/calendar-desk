@@ -56,7 +56,7 @@ public class ReportFormGoldenTests
         var form = Load(name);
         var mine = JsonNode.Parse(form.BuildJson(ReportForm.TestChallenge, "121421"))!;
         var expected = JsonNode.Parse(File.ReadAllText(Path.Combine(MacTests.Root, "expected", $"report-form-{name}.json")))!;
-        Assert.True(JsonNode.DeepEquals(expected, mine), $"payload of {name} differs:\n{mine.ToJsonString(new JsonSerializerOptions { WriteIndented = true, Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping }).Substring(0, 3000)}");
+        Assert.True(JsonNode.DeepEquals(expected, mine), $"payload of {name} differs:\n{mine.ToJsonString(new JsonSerializerOptions { WriteIndented = true, Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping }).Take(3000).Aggregate("", (a, c) => a + c)}");
         Assert.Equal(expected.AsObject().Select(x => x.Key), mine.AsObject().Select(x => x.Key));
         Assert.True(form.BuildJson(ReportForm.TestChallenge, "121421").Length <= 1_000_000);
     }
