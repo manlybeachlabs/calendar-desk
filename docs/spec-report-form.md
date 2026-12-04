@@ -28,7 +28,22 @@ step 1) and for every file of a report.
    - the computer name, in each of these forms (longest first, duplicates once): as the system gives it; with spaces
      turned into `-`; with `'` and `’` removed and spaces turned into `-` → `[host]` (`names`);
    - the account name, as a whole word (not inside a longer run of letters, digits or `_`) → `[user]` (`names`).
-3. `removed` = the six counts `emails, names, paths, links, tokens, titles`.
+3. `removed` (the scrub's own counts) = the six counts `emails, names, paths, links, tokens, titles`.
+
+**Counts in a report.** Log lines are already scrubbed when they are written to disk, so scrubbing them again when the form
+opens finds nothing. The counts shown in a file's row and sent as its `removed` are therefore the placeholders in the file's
+final text (after the scrub and the limits), counted with these patterns (flag `m`):
+
+| kind | pattern |
+|---|---|
+| emails | `\[email\]` |
+| names | `\[(?:host|user|name|ip|mac)\]` and a home folder `(?:^|(?<=[\s"'=(:/]))~(?=[/\\\s"']|$)` |
+| paths | `\[(?:temp|disk)\]` |
+| links | `\[meeting link\]` and `\?\[removed\]` |
+| tokens | `\[token\]` and `\[private key\]` |
+| titles | `\[title\]` |
+
+For every scrub case these counts of `expected.txt` equal `removed.json` (a test checks it).
 
 Each system holds the rules as a table in code; a test checks that table against `shared/tests/report-contract/rules.json`.
 .NET: `RegexOptions.CultureInvariant`. Passing means: for every folder in `shared/tests/report-contract/scrub-cases/`,
@@ -184,10 +199,11 @@ at least `difficulty` leading zero bits. Test vector: challenge `v1.16.176483880
 ## 5. After a crash
 
 At every GUI start the app looks for the marker file `running` in its settings folder (Mac `NEXTCAL_HOME`, Windows and Linux
-the app's data folder), then writes it (pid and time). A clean quit removes it. If the marker was there at start, then, once
-the app is up (after Welcome if Welcome is showing), a small window asks once:
+the app's data folder), then writes it (pid and time). A clean quit removes it. If the marker was there at start, then a small window asks once:
 
 > **Calendar Desk quit unexpectedly last time. Send a report?**  [Not Now] [Review Report…]
+
+(It shows about a second after start, also on top of Welcome: a crash during setup is the case that matters most.)
 
 Review Report… opens the form with trigger `after-crash` (issue `app.quit_unexpectedly`). Not Now closes it; that crash is
 never asked about again (the marker of the new run is a new run). Test modes (`--…` command-line checks) never read or write
