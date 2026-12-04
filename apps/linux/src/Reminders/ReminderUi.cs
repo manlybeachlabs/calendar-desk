@@ -3,7 +3,7 @@ namespace CalendarDesk.Linux;
 
 /// <summary>What the reminder UI asks of the app (the core's planner owns the rules).</summary>
 public sealed record ReminderActions(Action<string, IReadOnlyList<string>?> Join, Action<IReadOnlyList<string>> Dismiss, Action<IReadOnlyList<string>> Snooze,
-                                     Action<IReadOnlyList<string>> OpenSettings, Action<string> OpenUri);
+                                     Action<IReadOnlyList<string>> OpenSettings, Action<string> OpenUri, Action ChangeShortcut);
 
 /// <summary>
 /// Shows what the core's planner decides. Corner notice: X11 and KDE (layer-shell) get a small window at the top right; GNOME on Wayland lets apps
@@ -26,6 +26,19 @@ public sealed class ReminderUi
     /// <summary>A meeting key (it holds the invite's UID, which anybody can write) as hex for an action target, and back.</summary>
     public static string EncodeKey(string key) => Convert.ToHexString(System.Text.Encoding.UTF8.GetBytes(key));
     public static string DecodeKey(string hex) { try { return System.Text.Encoding.UTF8.GetString(Convert.FromHexString(hex)); } catch { return ""; } }
+    /// <summary>The join shortcut as shown on the first Join (null: not held, nothing shown) and the quiet line when another app holds it (REQ-KEY-04, REQ-KEY-07).</summary>
+    public string? ShortcutLabel { get; set; }
+    public string? TakenLine { get; set; }
+    static Gtk.Label KeyCap(string text) { var l = Gtk.Label.New(text); l.AddCssClass("cd-keycap"); l.SetValign(Gtk.Align.Center); return l; }
+    Gtk.Widget? TakenWidget(Action change)
+    {
+        if (TakenLine == null) return null;
+        var box = Gtk.Box.New(Gtk.Orientation.Horizontal, 4); box.SetHalign(Gtk.Align.Start);
+        var t = Gtk.Label.New(TakenLine + " ·"); t.AddCssClass("dim-label"); t.AddCssClass("caption");
+        var b = Gtk.Button.NewWithLabel("Change…"); b.AddCssClass("flat"); b.AddCssClass("caption"); b.OnClicked += (_, _) => change();
+        box.Append(t); box.Append(b);
+        return box;
+    }
     public bool CoverOpen => _cover.Count > 0;
     static string JoinLabel(ReminderRow r) => r.Service != null ? $"Join {r.Service}" : "Open Event";
 
@@ -37,7 +50,7 @@ public sealed class ReminderUi
         foreach (var k in _notified.Concat(_notices.Keys).Distinct().ToList())
             if (!want.ContainsKey(k)) Withdraw(k);
         foreach (var r in o.Notice)
-            if (!_notified.Contains(r.Key) && !_notices.ContainsKey(r.Key)) { if (UsesCornerWindow) Corner(r, o.NoticeKeys); else Notify(r, o.NoticeKeys); }
+            if (!_notified.Contains(r.Key) && !_notices.ContainsKey(r.Key)) { bool first = o.Notice[0].Key == r.Key; if (UsesCornerWindow) Corner(r, o.NoticeKeys, first); else Notify(r, o.NoticeKeys, first); }
         // full screen card
         if (o.Full == null) { CloseCover(); return; }
         var sig = string.Join(",", o.Full.Rows.Select(r => r.Key)) + (o.Full.CanSnooze ? "s" : "");
@@ -45,14 +58,14 @@ public sealed class ReminderUi
     }
 
     // ---- desktop notification (GNOME Wayland) ----
-    void Notify(ReminderRow r, IReadOnlyList<string> allKeys)
+    void Notify(ReminderRow r, IReadOnlyList<string> allKeys, bool first)
     {
         _notified.Add(r.Key);
         var n = Gio.Notification.New(r.Title);
         n.SetBody(r.Detail + (r.Pill.Length > 0 ? " · " + r.Pill : "") );
         n.SetPriority(Gio.NotificationPriority.Urgent);
         var key = "('" + EncodeKey(r.Key) + "')";   // the meeting key comes from the invite: hex, so it can never break the action's text form
-        n.AddButton(JoinLabel(r), "app.reminder-join" + key);
+        n.AddButton(JoinLabel(r) + (first && ShortcutLabel != null ? $" ({ShortcutLabel})" : ""), "app.reminder-join" + key);
         n.AddButton("Dismiss", "app.reminder-dismiss" + key);
         n.SetDefaultAction("app.reminder-join" + key);
         _app.SendNotification("reminder-" + r.Key, n);
@@ -64,7 +77,7 @@ public sealed class ReminderUi
     }
 
     // ---- corner window (X11, KDE layer-shell) ----
-    void Corner(ReminderRow r, IReadOnlyList<string> allKeys)
+    void Corner(ReminderRow r, IReadOnlyList<string> allKeys, bool first)
     {
         var win = Gtk.Window.New();
         win.SetApplication(_app); win.SetDecorated(false); win.SetResizable(false); win.SetDefaultSize(360, -1); win.SetTitle("Meeting reminder");
@@ -78,9 +91,10 @@ public sealed class ReminderUi
         join.OnClicked += (_, _) => _a.Join(r.Key, null);
         var dismiss = Gtk.Button.NewWithLabel("Dismiss"); dismiss.AddCssClass("pill");
         dismiss.OnClicked += (_, _) => _a.Dismiss(new[] { r.Key });
-        row.Append(join); row.Append(dismiss);
+        row.Append(join); if (first && ShortcutLabel != null) row.Append(KeyCap(ShortcutLabel)); row.Append(dismiss);
         if (r.Service == null) { var nc = Gtk.Label.New("No call link"); nc.AddCssClass("dim-label"); row.Append(nc); }
         box.Append(title); box.Append(detail); box.Append(row);
+        if (first && TakenWidget(() => _a.ChangeShortcut()) is { } taken) box.Append(taken);
         win.SetChild(box);
         _notices[r.Key] = win;
         if (Env.Session != SessionKind.X11) Native.PinTopRight(win, 16);
@@ -111,13 +125,19 @@ public sealed class ReminderUi
             var now = Gtk.Label.New("● STARTING NOW"); now.AddCssClass("cd-now"); cardBox.Append(now);
             foreach (var r in card.Rows)
             {
+                bool firstRow = r == card.Rows[0];
                 var t = Gtk.Label.New(r.Title); t.AddCssClass("cd-title"); t.SetWrap(true); t.SetJustify(Gtk.Justification.Center); cardBox.Append(t);
                 var d = Gtk.Label.New(r.Detail); d.AddCssClass("dim-label"); cardBox.Append(d);
                 var j = Gtk.Button.NewWithLabel(JoinLabel(r)); j.AddCssClass("suggested-action"); j.AddCssClass("pill"); j.AddCssClass("cd-join"); j.SetHalign(Gtk.Align.Center);
+                if (firstRow && ShortcutLabel != null)
+                {   // the first Join shows the shortcut on a key cap
+                    var inner = Gtk.Box.New(Gtk.Orientation.Horizontal, 10); inner.Append(Gtk.Label.New(JoinLabel(r))); inner.Append(KeyCap(ShortcutLabel)); j.SetLabel(""); j.SetChild(inner);
+                }
                 var key = r.Key; j.OnClicked += (_, _) => _a.Join(key, keys);
                 cardBox.Append(j);
             }
             if (card.More > 0) { var more = Gtk.Label.New($"+{card.More} more"); more.AddCssClass("dim-label"); cardBox.Append(more); }
+            if (TakenWidget(() => _a.OpenSettings(keys)) is { } takenLine) { takenLine.SetHalign(Gtk.Align.Center); cardBox.Append(takenLine); }
             var actions = Gtk.Box.New(Gtk.Orientation.Horizontal, 10); actions.SetHalign(Gtk.Align.Center);
             if (card.CanSnooze) { var sn = Gtk.Button.NewWithLabel("Snooze"); sn.AddCssClass("pill"); sn.OnClicked += (_, _) => _a.Snooze(keys); actions.Append(sn); }
             var dm = Gtk.Button.NewWithLabel(card.Rows.Count > 1 ? "Dismiss All" : "Dismiss"); dm.AddCssClass("pill"); dm.OnClicked += (_, _) => _a.Dismiss(keys); actions.Append(dm);
@@ -164,6 +184,7 @@ public sealed class ReminderUi
 .cd-title { font-size: 56px; font-weight: 800; }
 .cd-now { font-weight: 700; letter-spacing: 2px; color: #e5484d; }
 .cd-join { font-size: 20px; padding: 12px 40px; }
+.cd-keycap { font-size: 11px; font-weight: 600; padding: 1px 7px; border-radius: 6px; border: 1px solid alpha(currentColor, 0.45); }
 .cd-foot { color: rgba(255,255,255,0.7); font-size: 12px; }
 ", -1);
         Gtk.StyleContext.AddProviderForDisplay(Gdk.Display.GetDefault()!, css, 800);

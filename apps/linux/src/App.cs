@@ -66,9 +66,10 @@ public sealed class CalendarDeskApp
             Thread.Sleep(300);
             return 0;
         }
+        if (JoinShortcutKeys.IsJoinMeetingCommand(args)) return 0;   // nothing runs to ask: nothing to join (and no second copy starts)
         return _app.RunWithSynchronizationContext(null);
     }
-    static string? Pick(string[] args) => args.Contains("--settings") ? "show-settings" : args.Contains("--welcome") ? "show-welcome" : null;
+    static string? Pick(string[] args) => JoinShortcutKeys.IsJoinMeetingCommand(args) ? JoinShortcutKeys.ActionName : args.Contains("--settings") ? "show-settings" : args.Contains("--welcome") ? "show-welcome" : null;
 
     static string IconDir()
     {
@@ -81,7 +82,10 @@ public sealed class CalendarDeskApp
     void Init()
     {
         ReminderUi.InstallCss();
-        _ui = new ReminderUi(_app, new ReminderActions(Join, Dismiss, Snooze, OpenSettingsFromCard, OpenUri));
+        _ui = new ReminderUi(_app, new ReminderActions(Join, Dismiss, Snooze, OpenSettingsFromCard, OpenUri, ShowSettings));
+        _keys = new JoinShortcutHost(SynchronizationContext.Current ?? new SynchronizationContext());
+        _keys.Pressed += ShortcutPressed;
+        AddAction(JoinShortcutKeys.ActionName, _ => ShortcutPressed(), false);   // calendar-desk --join-meeting (the desktop's own keyboard settings)
         AddAction("reminder-join", key => Join(ReminderUi.DecodeKey(key), null), true);
         AddAction("reminder-dismiss", key => { var k = ReminderUi.DecodeKey(key); if (k.Length > 0) Dismiss(new[] { k }); }, true);
         AddAction("show-settings", _ => ShowSettings(), false);
@@ -200,12 +204,55 @@ public sealed class CalendarDeskApp
         if (_lastWall != default && (wall - _lastWall).TotalSeconds - (tick - _lastTick) / 1000.0 > 20) GLib.Functions.TimeoutAdd(0, 5000, () => { Refresh(true); return false; });
         _lastWall = wall; _lastTick = tick;
         _out = _engine.Evaluate(_ctx.Now, _events, _rem, new ReminderEnv { MicInUse = MicInUse() });
+        UpdateShortcut();
         _ui.Apply(_out);
         if (_engine.TakeStateChanged()) ReminderStateStore.Save(_ctx, _engine.State);
         var alert = _out.Signal != BarSignal.None;
         if (alert != _alert || _out.Signal != _signal || _out.BarTitle != _barTitle) { _alert = alert; _signal = _out.Signal; _barTitle = _out.BarTitle; Rebuild(); }
     }
     DateTime _lastWall; long _lastTick;
+
+    // ---- the join shortcut: held only while a reminder shows (REQ-KEY-01), never stolen (REQ-KEY-04) ----
+    JoinShortcutHost _keys = null!;
+    readonly ShortcutLease _lease = new();
+    void UpdateShortcut()
+    {
+        if (_keys == null || !_keys.BackendKnown) { _ui.ShortcutLabel = null; _ui.TakenLine = null; return; }
+        var act = _lease.Step(JoinShortcut.ShouldHold(_rem, _out), _rem.JoinShortcut);
+        if (act.Release) { _keys.Release(); Debug("join shortcut: released"); }
+        if (act.Register != null && Shortcut.Parse(act.Register) is { } sc)
+        {
+            var asked = act.Register;
+            _keys.Register(sc, r =>
+            {
+                _lease.Result(r == RegisterResult.Ok);
+                if (r == RegisterResult.Ok) Debug("join shortcut: held " + asked);
+                else if (r == RegisterResult.Taken) Console.Error.WriteLine("join shortcut: taken by another app (not stolen)");
+                else Console.Error.WriteLine("join shortcut: not available on this desktop");
+            });
+        }
+        var cur = JoinShortcut.Current(_rem);
+        _ui.ShortcutLabel = _lease.Held != null && cur != null ? cur.Label("linux") : null;
+        _ui.TakenLine = _lease.Taken != null && _keys.LastFailure == RegisterResult.Taken && cur != null ? JoinShortcutKeys.TakenLine(cur) : null;
+    }
+    static void Debug(string line) { if (Environment.GetEnvironmentVariable("CALDESK_DEBUG") == "1") Console.Error.WriteLine(line); }
+
+    /// <summary>The shortcut was pressed (or <c>--join-meeting</c> asked): join the target of the reminder on screen, end the whole alert (REQ-KEY-02, 03). No reminder: nothing happens.</summary>
+    void ShortcutPressed()
+    {
+        if (JoinShortcut.Target(_out) is not { } t) return;
+        var cardKeys = t.FromCard ? (_out.Full?.Rows.Select(r => r.Key).ToList() ?? new List<string>()) : new List<string>();
+        var e = _engine.Event(t.Key);
+        _engine.JoinedByShortcut(t.Key, cardKeys, _ctx.Now);
+        SaveState();
+        if (e != null)
+        {
+            var join = _registry.AccountJoinUrl(e);
+            if (join != null) OpenLinkUrl(join); else OpenCalendar((_registry.AccountPageUrl(e) ?? e.PageUrl)?.AbsoluteString);
+        }
+        Debug("join shortcut: pressed, joined");
+        Evaluate();
+    }
     /// <summary>A microphone is capturing (ALSA reports a RUNNING capture stream): the card gives way to the notice (setting "Not while my microphone is in use").</summary>
     static bool MicInUse()
     {
@@ -270,7 +317,7 @@ public sealed class CalendarDeskApp
     {
         if (_settingsWin == null)
         {
-            _settingsWin = SettingsWindow.Build(_app, _ctx, _settings, () => _rem, r => { _rem = r; ReminderSettingsStore.Save(_ctx, r); }, _registry, _ui.Mode,
+            _settingsWin = SettingsWindow.Build(_app, _ctx, _settings, () => _rem, r => { _rem = r; ReminderSettingsStore.Save(_ctx, r); }, _registry, _ui.Mode, () => _keys.BackendKnown ? _keys.Backend : ShortcutBackend.Unavailable,
                 () => { ApplyTicks(); if (_lastLive != _settings.LiveUpdates) { _lastLive = _settings.LiveUpdates; Refresh(true); } }, OpenUri, () => ShowWelcome(), ShowUpdateInfo);
             _settingsWin.OnCloseRequest += (_, _) => { _settingsWin = null; return false; };
         }

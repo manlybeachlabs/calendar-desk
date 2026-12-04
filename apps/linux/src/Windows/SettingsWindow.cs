@@ -4,7 +4,7 @@ namespace CalendarDesk.Linux;
 /// <summary>Settings &amp; More: reminders, calendars and accounts, general (open at login, live updates), links. GNOME style (libadwaita preferences).</summary>
 public sealed class SettingsWindow
 {
-    public static Adw.PreferencesWindow Build(Adw.Application app, CoreContext ctx, AppSettings s, Func<ReminderSettings> getRem, Action<ReminderSettings> setRem, CalendarRegistry registry, string reminderMode, Action onChanged, Action<string> openUri, Action signIn, Action checkForUpdates)
+    public static Adw.PreferencesWindow Build(Adw.Application app, CoreContext ctx, AppSettings s, Func<ReminderSettings> getRem, Action<ReminderSettings> setRem, CalendarRegistry registry, string reminderMode, Func<ShortcutBackend> backend, Action onChanged, Action<string> openUri, Action signIn, Action checkForUpdates)
     {
         var rs = getRem();
         var win = Adw.PreferencesWindow.New(); win.SetApplication(app); win.SetTitle("Settings"); win.SetDefaultSize(560, 720); win.SetSearchEnabled(false);
@@ -20,6 +20,7 @@ public sealed class SettingsWindow
         rem.Add(Toggle("Animate the tray icon 1 minute before and at the start", "Stops when you click the tray icon. Works even with the notice off.", rs.AnimateBar, v => { rs = rs with { AnimateBar = v }; setRem(rs); onChanged(); }));
         rem.Add(Toggle("Cover the screen when a meeting starts", "On unless you turn it off. Keys: Join (Return), Dismiss (Esc), Snooze (S), Settings (,).", rs.CoverScreen, v => { rs = rs with { CoverScreen = v, CoverChosen = true }; setRem(rs); onChanged(); }));
         rem.Add(Toggle("Not while my microphone is in use (show the notice instead)", null, rs.NotWhileMicInUse, v => { rs = rs with { NotWhileMicInUse = v }; setRem(rs); onChanged(); }));
+        rem.Add(JoinShortcutRow(win, () => rs, v => { rs = v; setRem(rs); onChanged(); }, backend()));
         var how = Adw.ActionRow.New(); how.SetTitle("The notice appears as"); how.SetSubtitle(reminderMode == "corner window" ? "A small window at the top right." : "A desktop notification with Join and Dismiss (GNOME on Wayland cannot place app windows).");
         rem.Add(how);
         page.Add(rem);
@@ -63,6 +64,58 @@ public sealed class SettingsWindow
         win.Add(page);
         return win;
     }
+    /// <summary>REQ-KEY-05: the current combination, a button to record another one (Esc cancels, a refused one says why and the old stays), an Off switch. Wayland without the portal: REQ-KEY-08.</summary>
+    static Gtk.Widget JoinShortcutRow(Adw.PreferencesWindow win, Func<ReminderSettings> get, Action<ReminderSettings> set, ShortcutBackend backend)
+    {
+        if (backend == ShortcutBackend.Unavailable)
+        {
+            var info = Adw.ActionRow.New(); info.SetTitle("Join shortcut"); info.SetSubtitle(JoinShortcutKeys.NoGlobalKeysText); info.SetSubtitleSelectable(true);
+            return info;
+        }
+        var sw = Adw.SwitchRow.New(); sw.SetTitle("Join shortcut");
+        var change = Gtk.Button.NewWithLabel("Press keys…"); change.SetValign(Gtk.Align.Center);
+        void Refresh()
+        {
+            var cur = JoinShortcut.Current(get());
+            sw.SetActive(cur != null);
+            sw.SetSubtitle(cur != null ? $"{cur.Label("linux")} joins the meeting while its reminder shows." : "Off.");
+            change.SetSensitive(cur != null);
+        }
+        Refresh();
+        sw.OnNotify += (_, e) =>
+        {
+            if (e.Pspec.GetName() != "active") return;
+            var on = sw.GetActive(); var curOn = JoinShortcut.Current(get()) != null;
+            if (on == curOn) return;
+            set(get().WithShortcut(on ? JoinShortcut.DefaultFor("linux") : JoinShortcut.Off)); Refresh();
+        };
+        change.OnClicked += (_, _) => RecordShortcut(win, s => { set(get().WithShortcut(s.Store)); Refresh(); });
+        sw.AddSuffix(change);
+        return sw;
+    }
+
+    static void RecordShortcut(Gtk.Window parent, Action<Shortcut> save)
+    {
+        var d = Gtk.Window.New(); d.SetModal(true); d.SetTransientFor(parent); d.SetTitle("Join shortcut"); d.SetDefaultSize(380, 140);
+        var box = Gtk.Box.New(Gtk.Orientation.Vertical, 10); box.SetMarginTop(20); box.SetMarginBottom(20); box.SetMarginStart(20); box.SetMarginEnd(20);
+        var head = Gtk.Label.New("Press the new keys"); head.AddCssClass("title-4");
+        var msg = Gtk.Label.New("Hold at least two modifier keys and press a letter or digit. Esc cancels."); msg.AddCssClass("dim-label"); msg.SetWrap(true);
+        box.Append(head); box.Append(msg); d.SetChild(box);
+        var kc = Gtk.EventControllerKey.New();
+        kc.OnKeyPressed += (_, e) =>
+        {
+            var state = (uint)e.State;
+            if (e.Keyval == 0xff1b && (state & (JoinShortcutKeys.GdkControl | JoinShortcutKeys.GdkAlt | JoinShortcutKeys.GdkShift | JoinShortcutKeys.GdkSuper)) == 0) { d.Close(); return true; }
+            if (JoinShortcutKeys.IsModifierKey(e.Keyval)) return true;
+            var s = JoinShortcutKeys.FromGtk(e.Keyval, state);
+            var check = JoinShortcut.Validate(s, "linux");
+            if (!check.Ok) { msg.SetText(check.Message ?? ""); return true; }
+            save(s!); d.Close(); return true;
+        };
+        ((Gtk.Widget)d).AddController(kc);
+        d.Present();
+    }
+
     public static string Version { get; } = typeof(SettingsWindow).Assembly.GetName().Version is { } v ? $"{v.Major}.{v.Minor}.{v.Build}" : "";
 
     static Adw.SwitchRow Toggle(string title, string? subtitle, bool on, Action<bool> set)
