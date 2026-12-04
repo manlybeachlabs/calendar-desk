@@ -1,0 +1,38 @@
+Calendar Desk problem report
+(Private details are removed: email addresses, meeting titles and links, cookies, tokens, keys and your user name.)
+
+App: Calendar Desk 0.3.1 (build 301)
+System: macOS 15.1.1 (24B91)
+Chip: Apple M2 (arm64)
+Runs translated: no
+Free disk space: 12.3 GB
+Setup stage: Couldn't install the Calendar Desk window (firefoxpwa site install, exit status 1)
+Time: 2026-12-04 14:30 +07:00
+
+Last log lines:
+2026-12-04T07:20:01Z calendar window: the early preparation failed (firefoxpwa stopped with an error)
+2026-12-04T07:20:02Z setup failed: step=site command="~/Applications/Calendar Desk.app/Contents/Helpers/firefoxpwa site install data:… --document-url https://calendar.google.com/…" exit=1
+output: Error: profile is locked by <email> | see ~\AppData\Roaming\firefoxpwa\log.txt
+~/.local/share/firefoxpwa/profiles/01HZY3K9V8Q2W5T7R4N6M1B0CD/user.js
+/Users/Shared/firefoxpwa stays as it is
+reminder: next meeting "<meeting>" at 10:00, join https://meet.google.com/…
+mail to <email> failed
+event title=<hidden> calendar=work
+SUMMARY:<hidden>
+ATTENDEE:<hidden>
+Cookie: <hidden>; __Secure-3PSID=<hidden>; NID=<hidden>
+Authorization: <hidden>
+refresh_token=<hidden>&client_id=123.apps.googleusercontent.com
+api_key: <hidden>
+password=<hidden>
+cache <hidden> written
+<user> opened Settings; janet stays
+Bearer <hidden>
+firefoxpwa profile create --name "Calendar Desk" exit=0
+wss://push.example.org/… and https://github.com/ stay short
+---
+https://github.com/manlybeachlabs/calendar-desk/issues/new?title=Problem%3A%20Couldn%27t%20install%20the%20Calendar%20Desk%20window%20%28firefoxpwa%20site%20install%2C%20exit%20status%201%29&body=%2A%2AWhat%20happened%3F%2A%2A%0A%28Describe%20what%20you%20did%20and%20what%20you%20saw.%29%0A%0A%2A%2ADetails%2A%2A%0AApp%3A%20Calendar%20Desk%200.3.1%20%28build%20301%29%0ASystem%3A%20macOS%2015.1.1%20%2824B91%29%0AChip%3A%20Apple%20M2%20%28arm64%29%0ARuns%20translated%3A%20no%0AFree%20disk%20space%3A%2012.3%20GB%0ASetup%20stage%3A%20Couldn%27t%20install%20the%20Calendar%20Desk%20window%20%28firefoxpwa%20site%20install%2C%20exit%20status%201%29%0A%0AThe%20full%20report%20is%20on%20your%20clipboard%3A%20paste%20it%20below.%0A%0A
+---
+https://github.com/manlybeachlabs/calendar-desk/issues/new?title=Problem%3A%20SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS%E2%80%A6&body=%2A%2AWhat%20happened%3F%2A%2A%0A%28Describe%20what%20you%20did%20and%20what%20you%20saw.%29%0A%0A%2A%2ADetails%2A%2A%0AApp%3A%20Calendar%20Desk%200.3.1%20%28build%20301%29%0ASystem%3A%20%C3%9Cn%C3%AFcode%20syst%C3%A8me%20%F0%9F%9A%80%0AChip%3A%20Apple%20M2%20%28arm64%29%0ARuns%20translated%3A%20no%0AFree%20disk%20space%3A%2012.3%20GB%0ASetup%20stage%3A%20SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS%E2%80%A6%0A%0AThe%20full%20report%20is%20on%20your%20clipboard%3A%20paste%20it%20below.%0A%0A
+---
+https://github.com/manlybeachlabs/calendar-desk/issues/new?title=Problem%20report&body=%2A%2AWhat%20happened%3F%2A%2A%0A%28Describe%20what%20you%20did%20and%20what%20you%20saw.%29%0A%0A%2A%2ADetails%2A%2A%0AApp%3A%20Calendar%20Desk%200.3.1%20%28build%20301%29%0ASystem%3A%20macOS%2015.1.1%20%2824B91%29%0AChip%3A%20Apple%20M2%20%28arm64%29%0ARuns%20translated%3A%20no%0AFree%20disk%20space%3A%200.0%20GB%0ASetup%20stage%3A%20%0A%0AThe%20full%20report%20is%20on%20your%20clipboard%3A%20paste%20it%20below.%0A%0A
