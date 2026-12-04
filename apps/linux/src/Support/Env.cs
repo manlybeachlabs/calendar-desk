@@ -7,6 +7,12 @@ public static class Env
     public const string AppId = "com.manlybeachlabs.CalendarDesk";
     public static string ConfigDir => Path.Combine(Environment.GetEnvironmentVariable("XDG_CONFIG_HOME") is { Length: > 0 } c ? c : Path.Combine(Home, ".config"), "calendar-desk");
     public static string DataDir => Path.Combine(Environment.GetEnvironmentVariable("XDG_DATA_HOME") is { Length: > 0 } c ? c : Path.Combine(Home, ".local/share"), "calendar-desk");
+    /// <summary>The app's log file (one line per event, private details already removed by the writer).</summary>
+    public static string LogFile => Path.Combine(DataDir, "calendar-desk.log");
+    public static void Log(string line)
+    {
+        try { Directory.CreateDirectory(DataDir); File.AppendAllText(LogFile, $"{DateTimeOffset.Now:u} {line}\n"); } catch (IOException) { } catch (UnauthorizedAccessException) { }
+    }
     public static string Home => Environment.GetEnvironmentVariable("HOME") ?? "/";
 
     /// <summary>KDE (and other Wayland desktops that allow it) without libgtk4-layer-shell: the app runs on XWayland so that its notice window can be placed at the top right (GTK 4 cannot place Wayland windows). GNOME keeps Wayland and a desktop notification.</summary>

@@ -126,11 +126,14 @@ public sealed class SettingsWindow : Window
         System.Windows.Automation.AutomationProperties.SetName(addr, "Private calendar address");
         addr.LostFocus += (_, _) => { _m.SetIcsSource(addr.Text); _m.Poll(RefreshGate.Trigger.Setup); };
         var setup = Ui.Btn("Set Up Calendar Desk…", p.Text, p.Button, p.Hover, () => _showWelcome(), 12.5, null, null, 8, new Thickness(12, 5, 12, 6));
+        var report = Ui.Btn("Report a Problem…", p.Text, p.Button, p.Hover, () => ReportWindow.ShowReport(_m), 12.5, null, null, 8, new Thickness(12, 5, 12, 6));
+        System.Windows.Automation.AutomationProperties.SetAutomationId(report, "report-a-problem");
         root.Children.Add(UiRows.Section(p, "Settings",
             UiRows.Setting(p, "Open at login", login),
             UiRows.Setting(p, "Live updates", live, "Your next meetings in the tray. Off: no meetings in the menu."),
             UiRows.Setting(p, "Private calendar address", addr, "Optional: a secret iCal address, used when live updates are off or paused."),
-            UiRows.Setting(p, "Calendar window", setup, "Sign in to Google, or set the Calendar window up again.")));
+            UiRows.Setting(p, "Calendar window", setup, "Sign in to Google, or set the Calendar window up again."),
+            UiRows.Setting(p, "Problems", report, "Shows what would be sent, with private details removed. Nothing is sent until you choose to.")));
 
         // made by
         var links = new StackPanel { Orientation = Orientation.Horizontal };
