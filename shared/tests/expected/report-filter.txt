@@ -1,20 +1,20 @@
 2026-12-04T07:20:01Z calendar window: the early preparation failed (firefoxpwa stopped with an error)
-2026-12-04T07:20:02Z setup failed: step=site command="~/Applications/Calendar Desk.app/Contents/Helpers/firefoxpwa site install data:… --document-url https://calendar.google.com/…" exit=1
-output: Error: profile is locked by <email> | see ~\AppData\Roaming\firefoxpwa\log.txt
+2026-12-04T07:20:02Z setup failed: step=site command="~/Applications/Calendar Desk.app/Contents/Helpers/firefoxpwa site install data:application/manifest+json;base64,eyJuYW1lIjoiQ2FsZW5kYXIgRGVzayJ9 --document-url https://calendar.google.com/calendar/u/0/r" exit=1
+output: Error: profile is locked by [user][email] | see ~\AppData\Roaming\firefoxpwa\log.txt
 ~/.local/share/firefoxpwa/profiles/01HZY3K9V8Q2W5T7R4N6M1B0CD/user.js
-/Users/Shared stays as it is
-reminder: next meeting "<meeting>" at 10:00, join https://meet.google.com/…
-mail to <email> failed
-event title=<hidden> calendar=work
-SUMMARY:<hidden>
-ATTENDEE:<hidden>
-Cookie: <hidden>; __Secure-3PSID=<hidden>; NID=<hidden>
-Authorization: <hidden>
-refresh_token=<hidden>&client_id=123.apps.googleusercontent.com
-api_key: <hidden>
-password=<hidden>
-cache <hidden> written
-<user> opened Settings; janet stays
-Bearer <hidden>
+~ stays as it is
+reminder: next meeting "[title]" at 10:00, join [meeting link]]@example.com
+mail to [email] failed
+event title="Board review: Q4 numbers" calendar=work
+SUMMARY:Dentist with Dr. Smith
+ATTENDEE;CN=[user] Doe:mailto:[user]@example.com
+Cookie: [token]
+Authorization: Bearer [token]
+refresh_token=[token]&client_id=123.apps.googleusercontent.com
+api_key: "[token]"
+password=[token]
+cache 3f9a2b7c4d5e6f708192a3b4c5d6e7f8091a2b3c4d5e6f70 written
+[user] opened Settings; janet stays
+Bearer [token]
 firefoxpwa profile create --name "Calendar Desk" exit=0
-wss://push.example.org/… and https://github.com/ stay short
+wss://push.example.org/socket?k=1 and https://github.com/ stay short

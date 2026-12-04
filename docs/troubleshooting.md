@@ -138,9 +138,19 @@ Calendar Desk copies your settings once from the early build's folder `~/.config
 
 ## Report a problem
 
-Choose **Report a Problem…** in the Calendar Desk menu (next to **Settings & More…**), or on the warning row of the Welcome window when something failed. On Windows and Linux the same item is in the tray menu and in Settings. A small window shows exactly what a report holds: the Calendar Desk version, your system and chip, whether Calendar Desk runs translated, the free disk space, the step that failed, the time, and the last 60 lines of Calendar Desk's log. Private details are removed first: email addresses, meeting titles and links, cookies, tokens, keys and your user name.
+Choose **Report a Problem…** in the Calendar Desk menu (next to **Settings & More…**), or on the warning row of the Welcome window when something failed. On Windows and Linux the same item is in the tray menu and in Settings. If Calendar Desk quit unexpectedly, the next start asks once whether to send a report (**Not Now** or **Review Report…**).
 
-Nothing is sent until you choose to. Type what happened in the optional note (and your email address, if you would like an answer), then press **Send Report**: it goes to Calendar Desk's report service, which keeps it for 90 days, and the window says "Sent. Thank you." with a report number. If it cannot be sent (no internet, or the service is busy), the window says so: use **Open GitHub Issue…**, which copies the report and opens a new issue on GitHub for you to paste it into, or **Copy** and send it any other way. Read the text first. Windows and Linux have the same window. See [privacy](privacy.md#what-calendar-desk-sends-and-to-whom).
+The report window says at the top: "Nothing is sent until you press Send. Private details are removed from every file below." Then:
+
+- **What we noticed**: the problems Calendar Desk found (a setup step that failed, that it quit unexpectedly last time, that it runs translated, low disk space, a missing browser engine). Answer **Yes**, **No** or **Not sure** for each.
+- **What happened?**: an optional note, and your email address if you would like an answer (it is only used to answer).
+- **Files we'll send**: `about.txt`, `setup.log` (each command of the last setup and its result) and `app.log` (the last 200 lines of the log), each with its size and what was removed ("removed: 2 emails, 1 path"). **View** shows the file exactly as it will be sent; untick it to leave it out.
+
+Press **Send Report**: the window says "Sent. Report number …" (keep it if you want the report deleted later; reports are kept 90 days). If it cannot be sent (no internet, or the service is busy), the window says so and keeps everything: press **Try Again**, or use **Open GitHub Issue…**, which copies the report and opens a new issue on GitHub for you to paste it into, or **Copy** and send it any other way. Windows and Linux have the same window. See [privacy](privacy.md#what-calendar-desk-sends-and-to-whom).
+
+## Send feedback
+
+Choose **Send Feedback…** (under **Report a Problem…**). **Open a GitHub issue (recommended)** opens a new issue with the version and your system filled in; **Send a message** opens the same window with only your message, an optional email address and the basic facts (the log files are unticked; tick them if they help).
 
 ## Couldn't open the Calendar Desk window
 
@@ -156,5 +166,5 @@ What to try, in this order:
 1. Click **Try Again**. Quit Calendar Desk (menu, **Quit Calendar Desk**), open it again, and click **Sign In to Google…**.
 2. Free some disk space (the Calendar window needs about 2 GB free to set up).
 3. Calendar Desk should not run translated. On a Mac with Apple silicon, select Calendar Desk in Finder, choose **File**, **Get Info**, and untick **Open using Rosetta** if it is there. See also [the Rosetta note above](#the-calendar-window-says-firefox-is-running-using-rosetta).
-4. Click **Report a Problem…** (next to **Try Again**), read the details, and send it or open a GitHub issue. The "Setup stage" line of the report says which step failed and the command's exit status.
+4. Click **Report a Problem…** (next to **Try Again**), check what it noticed and the files, and send it or open a GitHub issue. `setup.log` in the report shows each command of the setup, its exit status and its last output lines.
 

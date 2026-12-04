@@ -17,14 +17,17 @@ step 1) and for every file of a report.
 
 0. **Clean the text**: `\r\n` and a lone `\r` become `\n`; remove every character the service refuses in long text:
    U+0000–U+0008, U+000B, U+000C, U+000E–U+001F, U+007F, U+00AD, U+061C, U+200B–U+200F, U+2028–U+202E, U+2060–U+2069, U+FEFF.
-1. **Literals** (they cannot be found by pattern), case-insensitive, each skipped when shorter than 3 characters, in this order:
+1. **The rules of `rules.json` (version `"2"`)**, in order, each over the whole text, replacing every match, flags `i` (ignore
+   case) and `m` (`^`/`$` at line ends), `$1` = first group; count each match under the rule's category.
+2. **Literals** (they cannot be found by pattern), **after the rules** (run before them, the account name would break an
+   email address such as `jane@example.com` before the email rule sees it), case-insensitive, each skipped when shorter than
+   3 characters or when it is one of the words inside a replacement (`email`, `name`, `user`, `host`, `title`, `token`, `ip`,
+   `mac`, `removed`, `temp`, `disk`, `meeting`, `link`, `private`, `key`), in this order:
    - each meeting title the app holds → `[title]` (counted as `titles`);
    - the person's full name → `[name]` (`names`);
    - the computer name, in each of these forms (longest first, duplicates once): as the system gives it; with spaces
      turned into `-`; with `'` and `’` removed and spaces turned into `-` → `[host]` (`names`);
    - the account name, as a whole word (not inside a longer run of letters, digits or `_`) → `[user]` (`names`).
-2. **The rules of `rules.json` (version `"2"`)**, in order, each over the whole text, replacing every match, flags `i` (ignore
-   case) and `m` (`^`/`$` at line ends), `$1` = first group; count each match under the rule's category.
 3. `removed` = the six counts `emails, names, paths, links, tokens, titles`.
 
 Each system holds the rules as a table in code; a test checks that table against `shared/tests/report-contract/rules.json`.
@@ -46,8 +49,8 @@ Where the app logs a meeting title, it writes it as `[[title:…]]`.
 | `translated` | `sysctl.proc_translated` | x64 process on an Arm machine | `null` |
 | `free_gb` | free space of the home volume, GB (bytes / 10⁹), one decimal | same | same |
 
-`build`, `os_version`, `arch` are made to fit the schema (characters outside the allowed set become a space, runs of spaces
-become one, trimmed, cut to the limit; an empty result becomes `unknown`).
+`build` and `os_version` are made to fit the schema (characters outside the allowed set become a space, runs of spaces
+become one, trimmed, cut to the limit; an empty result becomes `unknown`); for `arch` such characters are dropped.
 
 **stage / step** (plain words, `[A-Za-z0-9 _.,'()/-]`, at most 80): `stage` is `setup` when the form comes from a setup
 error, `welcome` when setup has not finished, otherwise `running`; `step` is the failed step's plain name — `create profile`,
@@ -118,7 +121,7 @@ One window per system (Welcome look of step 1), replacing the read-only text. Ti
 3. **What happened?** — multi-line, optional (feedback: **Your message**, required: Send stays off until it has text).
 4. **Your email (optional)** — one line under it: "Only used to answer this report."
 5. **Files we'll send** — one row per file: a tick box (unticked = left out of the report), the name, the size
-   (`812 bytes`, `12 KB`, `1.2 MB`: KB = 1024 bytes, whole KB under 100 KB, one decimal for MB), and the removed line, and
+   (`812 bytes`, `12 KB`, `1.2 MB`: 1 KB = 1024 bytes; under 1024 bytes in bytes, then whole KB, from 1 MB on with one decimal), and the removed line, and
    **View**. Removed line: `removed: 2 emails, 1 name, 3 paths` (order emails, names, paths, links, tokens, titles; singular
    for 1; zero kinds left out), `nothing to remove` when all are zero; then `; <n> oldest lines left out to fit` when trimmed.
    View opens the file's text, read-only and selectable, monospaced, in a small window of its own.
