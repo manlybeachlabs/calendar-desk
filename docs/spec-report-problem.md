@@ -32,9 +32,19 @@ in the Welcome window) and a short stage text (used in the report).
 **Report a Problem…** is in the menu bar menu (Mac, next to Settings & More…), the tray menu (Windows, Linux), Settings
 (Windows, Linux) and on every error row of Welcome. It opens a small window in the Welcome look (purple background, white
 text): a title "Report a Problem", one line "Check the details below. Nothing is sent until you choose to.", the report in a
-read-only, selectable, monospaced text area on the translucent veil, and two white pill buttons **Copy** and
-**Open GitHub Issue…**. Copy puts the whole report on the clipboard and says "Copied". Open GitHub Issue… copies the whole
-report, opens the issue page in the browser and says "Paste the details into the issue". Nothing is ever sent by the app.
+read-only, selectable, monospaced text area on the translucent veil, and white pill buttons **Email Report…** (the main
+one), **Open GitHub Issue…** and **Copy**. Copy puts the whole report on the clipboard and says "Copied". Open GitHub Issue…
+copies the whole report, opens the issue page in the browser and says "Paste the details into the issue". Nothing is ever
+sent by the app: the person sends the email or the issue.
+
+The way to send is one small piece per system, chosen in one place in the code, so another way can replace it later:
+
+- **Email Report…** to `SupportContact.email` (one constant; `support@manlybeachlabs.com` until confirmed), subject = the issue
+  title. Mac: the system's Compose Email service with the report attached as `Calendar Desk report.txt`. Windows: a `mailto:`
+  with the short facts, and the full report saved to a file that is shown selected in File Explorer, to attach. Linux:
+  `xdg-email --attach` with the file (a `mailto:` and the file's place when `xdg-email` is missing). With no mail app the
+  report is copied and the window says so.
+- **Open GitHub Issue…** as below.
 
 ### The filter
 
