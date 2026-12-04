@@ -610,7 +610,12 @@ extension Engine {
             do { try fm.createDirectory(at: u.deletingLastPathComponent(), withIntermediateDirectories: true); try Data(f.content.utf8).write(to: u) }
             catch { return fail("could not write \(f.path)") }
         }
+        // macOS checks a program the first time it runs (measured on a fresh Mac: 3 to 4 seconds, which 0.3.0 spent after the click
+        // on Sign In). The check stays with the copy when it is moved into place, so the copy runs once here (it only prints its
+        // version), while its seal is checked.
+        let firstRun = firstRunCheck(part)
         let seal = sealCheck(part)
+        finishFirstRunCheck(firstRun)
         guard seal.ok else { return fail("Mozilla's signature is not untouched: \(seal.why)") }
 
         // the swap needs the exclusive lock: a Calendar start holds it shared while it decides and starts the engine
@@ -627,6 +632,23 @@ extension Engine {
         guard swapIn(part) else { return fail("could not put the engine in place") }
         log("engine \(version) installed")
         return (true, "installed, version \(version)")
+    }
+
+    /// Starts `firefox --version` of a copy: the program runs once and macOS does its first-launch check of it now. nil when it
+    /// could not be started (nothing depends on it: the check then happens at the first start of the window, as before).
+    static func firstRunCheck(_ app: URL) -> Process? {
+        let p = Process()
+        p.executableURL = app.appendingPathComponent("Contents/MacOS/firefox")
+        p.arguments = ["--version"]
+        p.standardOutput = FileHandle.nullDevice; p.standardError = FileHandle.nullDevice
+        return (try? p.run()) != nil ? p : nil
+    }
+    /// Waits for it (at most 30 seconds; a copy that hangs is stopped).
+    static func finishFirstRunCheck(_ p: Process?) {
+        guard let p = p else { return }
+        let deadline = Date().addingTimeInterval(30)
+        while p.isRunning, Date() < deadline { Thread.sleep(forTimeInterval: 0.1) }
+        if p.isRunning { p.terminate() }
     }
 
     /// The deep verification of a copy that carries our files (also what --engine-status shows).
@@ -942,7 +964,8 @@ enum EngineUpdater {
     /// One round: when due, looks at Mozilla's link and fetches a missing or newer engine. Blocking (call it off the main thread).
     /// `force`: the person asked (Try Again): no waiting rule.
     static func round(force: Bool = false) {
-        guard allowed, calendarAppIsSetUp(), busy.try() else { return }
+        // not while the install script runs: it downloads the same engine (and the Calendar app now exists during it, CalendarPrep.swift)
+        guard allowed, calendarAppIsSetUp(), !CalendarPrep.installRunning(), busy.try() else { return }
         defer { busy.unlock() }
         let f = Engine.facts()
         let usable = f.installed && f.problem == nil

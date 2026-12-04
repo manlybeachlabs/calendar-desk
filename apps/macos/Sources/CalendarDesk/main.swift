@@ -194,6 +194,7 @@ if CommandLine.arguments.contains("--window-table") {   // the Calendar-window d
 if CommandLine.arguments.contains("--week-view-table") { BrowseTables.weekViews().forEach { print($0) }; exit(0) }
 if CommandLine.arguments.contains("--join-table") { BrowseTables.joinTable().forEach { print($0) }; exit(0) }
 if CommandLine.arguments.contains("--link-routes") { BrowseTables.linkRoutes().forEach { print($0) }; exit(0) }
+if CommandLine.arguments.contains("--prep-table") { CalendarPrep.table().forEach { print($0) }; exit(0) }   // the early preparation of the Calendar window
 if CommandLine.arguments.contains("--launch-table") { CalendarWindowFlowTables.launchTable().forEach { print($0) }; exit(0) }
 if CommandLine.arguments.contains("--rename-table") { CalendarWindowFlowTables.renameTable().forEach { print($0) }; exit(0) }
 if CommandLine.arguments.contains("--open-table") { BrowseTables.openTable().forEach { print($0) }; exit(0) }
@@ -371,6 +372,14 @@ if CommandLine.arguments.contains("--first-run-text") {   // every visible strin
             print("   visible words, the most with any failure reason (Apple silicon or Intel): \(most) (BUDGET installFailed ≤ \(budget))" + (most > budget ? "  OVER BUDGET" : ""))
         }
         if stage == .signIn { print("   line when returning: \(Strings.look(.signIn, missing: [], returning: true).line ?? "")") }
+        if stage == .preparing {   // the note while Sign In waits: which part runs, or that it is done again after a failure
+            for n in [Strings.preparingStep(1, of: CalendarPrep.parts), Strings.preparingStep(CalendarPrep.parts, of: CalendarPrep.parts), Strings.preparingAgain] {
+                let v = Strings.look(.preparing, missing: [], prepNote: n)
+                if v.visibleWords > budget { over = true }
+                print("   note: \(n)")
+                print("   visible words with that note: \(v.visibleWords)" + (v.visibleWords > budget ? "  OVER BUDGET" : ""))
+            }
+        }
         print("   visible words: \(l.visibleWords) (BUDGET \(stage.rawValue) ≤ \(budget))" + (l.visibleWords > budget ? "  OVER BUDGET" : ""))
     }
     exit(over ? 1 : 0)

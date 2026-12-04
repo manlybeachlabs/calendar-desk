@@ -19,8 +19,14 @@ ORDER: icon title line primary note tiles small made
    title: Welcome to Calendar Desk!
    line: One last step: sign in to Google.
    button: Sign In to Google… (disabled)
-   note: Getting things ready… (spinner)
-   visible words: 14 (BUDGET preparing ≤ 32)
+   note: Preparing the Calendar window… (spinner)
+   note: Preparing the Calendar window… step one of three
+   visible words with that note: 19
+   note: Preparing the Calendar window… step three of three
+   visible words with that note: 19
+   note: That didn't finish earlier. Preparing the Calendar window again…
+   visible words with that note: 20
+   visible words: 15 (BUDGET preparing ≤ 32)
 -- watching
    title: Welcome to Calendar Desk!
    line: One last step: sign in to Google.

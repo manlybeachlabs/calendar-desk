@@ -230,6 +230,7 @@ check open-table            "$BIN" --open-table
 # Calendar Desk is the Calendar app: the name of the Calendar app and what each way of opening Calendar Desk does.
 check rename-table          "$BIN" --rename-table
 check launch-table          "$BIN" --launch-table
+check prep-table            "$BIN" --prep-table        # the Calendar window made early (during Install): when each part starts, what Sign In does, its notes
 # --check-for-updates is its own reason, and never opens the Calendar window (set up or not)
 check launch-check-for-updates bash -c "\"$BIN\" --launch-table | grep -E '^(checkForUpdates, Calendar app (set up|not set up): do not open it|arguments --check-for-updates, login item no: checkForUpdates)\$'"
 

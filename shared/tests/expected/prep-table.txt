@@ -1,0 +1,32 @@
+# can a part start? (firefoxpwa there, Firefox in place)
+app firefoxpwa yes, Firefox yes: starts
+app firefoxpwa yes, Firefox no: starts
+app firefoxpwa no, Firefox yes: not yet
+app firefoxpwa no, Firefox no: not yet
+firstStart firefoxpwa yes, Firefox yes: starts
+firstStart firefoxpwa yes, Firefox no: not yet
+firstStart firefoxpwa no, Firefox yes: not yet
+firstStart firefoxpwa no, Firefox no: not yet
+finish firefoxpwa yes, Firefox yes: starts
+finish firefoxpwa yes, Firefox no: not yet
+finish firefoxpwa no, Firefox yes: not yet
+finish firefoxpwa no, Firefox no: not yet
+# not yet: wait or give up
+can start yes, install running yes: go
+can start yes, install running no: go
+can start no, install running yes: wait
+can start no, install running no: giveUp
+# Sign In to Google…
+work running yes, ready yes, failed yes: wait
+work running yes, ready yes, failed no: wait
+work running yes, ready no, failed yes: wait
+work running yes, ready no, failed no: wait
+work running no, ready yes, failed yes: open
+work running no, ready yes, failed no: open
+work running no, ready no, failed yes: retry
+work running no, ready no, failed no: start
+# the note while Sign In waits
+part 1: Preparing the Calendar window… step one of three
+part 2: Preparing the Calendar window… step two of three
+part 3: Preparing the Calendar window… step three of three
+after a failure: That didn't finish earlier. Preparing the Calendar window again…

@@ -19,17 +19,13 @@ enum FirstRun {
     static var installRequested: Bool { FileManager.default.fileExists(atPath: installRequestedFlag.path) }
 }
 
-/// Where the data comes from, behind four small members, so the button can be swapped for another source (for example the
-/// macOS Calendar) without touching the layout of the window.
+/// Where the data comes from, behind three small members, so the button can be swapped for another source (for example the
+/// macOS Calendar) without touching the layout of the window. What the source needs is made by CalendarPrep (in the background
+/// during the Install step).
 enum ConnectFlow {
     static let signInURL = URL(string: CalendarSetup.startURL)!
     static let timeout: TimeInterval = 600
 
-    /// Blocking, off the main thread: makes sure what the source needs exists. Silent when nothing is missing.
-    static func prepare() throws {
-        if calendarSite() != nil { return }
-        try CalendarSetup(log: { _ in }).run()
-    }
     /// Shows the user where to sign in (the Calendar window on Google's sign-in page).
     static func openSignIn() { openInCalendarApp(signInURL) }
     /// Which session is on disk (the SAPISID cookie value, or the content of the test file); nil when there is none.
@@ -111,6 +107,8 @@ final class FirstRunWindow: NSObject, NSWindowDelegate {
     /// After "Sign In Again…" with the same cookie: a live read that worked after this moment counts as signed in.
     private var liveReadSince = Date()
     private var ticks = 0
+    /// The note of the preparing stage: which part of the Calendar window is being made, or that it is made again after a failure.
+    private var prepNote: String?
     // The installing stage
     private var installingView = NSStackView()
     private var checklist = NSStackView()
@@ -207,6 +205,7 @@ final class FirstRunWindow: NSObject, NSWindowDelegate {
             if let st = WelcomeStage(rawValue: parts[0]), st == .install || st == .installFailed { stage = st; failureReason = parts.count > 1 ? parts[1] : nil }
         }
         if stage == .done { FirstRun.markDone() }
+        if stage == .signIn || stage == .installing || stage == .waiting { CalendarPrep.shared.start() }   // the Calendar window is made while the person reads or installs
         if stage == .waiting { sawInstaller = true; installItems = Requirements.missing() } else { sawInstaller = false }
         render()
         panel?.center()
@@ -343,7 +342,8 @@ final class FirstRunWindow: NSObject, NSWindowDelegate {
         let missing = Requirements.missing()
         let items = (stage == .waiting || stage == .installing) ? installItems : missing
         let marker = (try? String(contentsOf: Requirements.stepMarker, encoding: .utf8))?.trimmingCharacters(in: .whitespacesAndNewlines)
-        let look = Strings.look(stage, missing: items, step: waitingStepNote(marker: marker, items: items), appleStep: marker == "clt-window", failure: failureReason, returning: FirstRun.isDone)
+        let look = Strings.look(stage, missing: items, step: waitingStepNote(marker: marker, items: items), appleStep: marker == "clt-window", failure: failureReason, returning: FirstRun.isDone,
+                              prepNote: stage == .preparing ? prepNote : nil)
         titleLabel.stringValue = look.title ?? Strings.welcomeTitle
         iconView.isHidden = stage == .installing
         installingView.isHidden = stage != .installing
@@ -424,6 +424,7 @@ final class FirstRunWindow: NSObject, NSWindowDelegate {
     private func requirementsInstalled() {
         (panel as? AppWindow)?.presentInFront()
         stage = .flash; errorText = nil; render()
+        CalendarPrep.shared.start()   // usually running since Install was clicked; this starts it when it gave up or was never started
         DispatchQueue.main.asyncAfter(deadline: .now() + 2) { [weak self] in
             guard let self = self, self.stage == .flash else { return }
             self.stage = .signIn; self.render()
@@ -469,6 +470,7 @@ final class FirstRunWindow: NSObject, NSWindowDelegate {
         catch { logDetail("setup: could not start the script: \(error.localizedDescription)"); fail(Strings.errorInstaller); return }
         paneRevision = -1; checklistSignature = ""
         stage = .installing; render()
+        CalendarPrep.shared.start()   // the Calendar window is made while Firefox downloads (it waits for what it needs)
     }
 
     /// The script ended (finished, failed or stopped). With the window closed the next opening says what happened.
@@ -491,31 +493,63 @@ final class FirstRunWindow: NSObject, NSWindowDelegate {
         installClicked = Date(); sawInstaller = false; failureReason = nil
         installItems = Requirements.missing()
         stage = .waiting; render()
+        CalendarPrep.shared.start()
     }
 
     private func signIn() {
         if connectedNow() { signedIn(); return }
-        stage = .preparing; render()
+        stage = .preparing; prepNote = nil; render()
+        let prep = CalendarPrep.shared
+        prep.onProgress = { [weak self] in self?.showPrepProgress() }
         DispatchQueue.global(qos: .userInitiated).async {
-            var missingHelper = false, problem: String?
-            do { try ConnectFlow.prepare() }
-            catch SetupFailure.needsFirefoxPWA { missingHelper = true }
-            catch { problem = error.localizedDescription }
+            let st = prep.status
+            let action = signInPrep(running: st.running, ready: !st.running && CalendarPrep.isReady(), failed: st.failed)
             DispatchQueue.main.async {
-                if missingHelper { self.stage = self.installStage(); self.render(); return }
-                if let p = problem {
-                    logDetail("sign-in: could not set up the Calendar app: \(p)")
-                    self.stage = .signIn; self.fail(Strings.errorOpen); return
+                guard self.stage == .preparing else { return }
+                switch action {
+                case .open: self.openSignInWindow()
+                case .wait: self.showPrepProgress(); prep.whenDone { self.afterPrep(retried: false) }
+                case .retry: self.prepNote = Strings.preparingAgain; self.render(); prep.start(); prep.whenDone { self.afterPrep(retried: true) }
+                case .start: prep.start(); prep.whenDone { self.afterPrep(retried: false) }
                 }
-                self.onChanged()
-                ConnectFlow.openSignIn()
-                self.watchStarted = Date()
-                self.stage = .watching; self.render()
-                // Google's sign-in page is the only thing to look at now: this window steps out of its way (hidden, not closed). It comes
-                // back by itself with "You're all set." after the sign-in, or with a nudge if the sign-in does not happen.
-                DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { if self.stage == .watching { NSApp.hide(nil) } }
             }
         }
+    }
+
+    /// While Sign In waits for the background work: which part runs now (the note after a failure stays as it is).
+    private func showPrepProgress() {
+        guard stage == .preparing, prepNote != Strings.preparingAgain else { return }
+        let st = CalendarPrep.shared.status
+        let note = st.part.map { Strings.preparingStep($0.rawValue, of: CalendarPrep.parts) }
+        if note != prepNote, st.running { prepNote = note; render() }
+    }
+
+    /// The background work ended while Sign In waited. A failure is tried once more the old way (the note says so), then reported.
+    private func afterPrep(retried: Bool) {
+        guard stage == .preparing else { return }
+        if firefoxPWAPath() == nil || !Requirements.missing().isEmpty { stage = installStage(); render(); return }   // a tool was removed meanwhile
+        let failed = CalendarPrep.shared.status.failed || calendarSite() == nil
+        if failed, !retried {
+            prepNote = Strings.preparingAgain; render()
+            CalendarPrep.shared.start(); CalendarPrep.shared.whenDone { [weak self] in self?.afterPrep(retried: true) }
+            return
+        }
+        if failed {
+            logDetail("sign-in: could not set up the Calendar app (see the line before)")
+            stage = .signIn; fail(Strings.errorOpen); return
+        }
+        openSignInWindow()
+    }
+
+    /// Everything is made: open the Calendar window on Google's sign-in page.
+    private func openSignInWindow() {
+        onChanged()
+        ConnectFlow.openSignIn()
+        watchStarted = Date()
+        stage = .watching; render()
+        // Google's sign-in page is the only thing to look at now: this window steps out of its way (hidden, not closed). It comes
+        // back by itself with "You're all set." after the sign-in, or with a nudge if the sign-in does not happen.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { if self.stage == .watching { NSApp.hide(nil) } }
     }
 }
 

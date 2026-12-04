@@ -217,7 +217,20 @@ final class CalendarSetup {
     }
 
     /// All the steps. Blocking: call it off the main thread. Throws `.needsFirefoxPWA` when the helper program is missing.
+    /// The Welcome window runs the same three parts one by one in the background while the Install step still runs
+    /// (CalendarPrep.swift): `makeApp` needs only firefoxpwa, `firstStart` and `finish` need the Firefox engine in place.
     func run() throws {
+        let made = try makeApp()
+        try firstStart(made)
+        try finish()
+    }
+
+    /// What `makeApp` made (or found): the firefoxpwa in use, the web app and its profile folder.
+    struct Made { let pwa: String; let siteID: String; let profileDir: URL }
+
+    /// Steps 1 to 3: finds firefoxpwa, creates the web app and its profile (once), applies the settings. Needs no Firefox engine.
+    @discardableResult
+    func makeApp() throws -> Made {
         let name = CalendarSetup.appName
         step(1, "looking for firefoxpwa")
         var bin = firefoxPWAPath()
@@ -254,7 +267,12 @@ final class CalendarSetup {
             if let icns = DateIcon.icns(date: now(), dark: DateIcon.systemIsDark) { _ = try? DockIcon.install(profile: profileDir, icns: icns) }   // so the very first start already has it
             log("  done")
         }
+        return Made(pwa: pwa, siteID: siteID, profileDir: profileDir)
+    }
 
+    /// Step 4: the windowless first start (also where macOS checks the Firefox engine the first time it runs).
+    func firstStart(_ made: Made) throws {
+        let (pwa, siteID, profileDir) = (made.pwa, made.siteID, made.profileDir)
         // The window opens only when the person clicks "Sign In to Google…" (the owner saw it open on Google's sign-in while the
         // Welcome window still asked them to click): this first start has no window, no Dock icon, and leaves no tab behind.
         step(4, "preparing the app once, with no window (a profile is only complete after its first start)")
@@ -270,7 +288,11 @@ final class CalendarSetup {
             try CalendarSetup.prepareProfile(pwa: pwa, siteID: siteID, profile: profileDir)
             log("  done")
         }
+    }
 
+    /// Step 5: today's date on the app file's icon, and its starter (the app file opens through Calendar Desk).
+    func finish() throws {
+        let name = CalendarSetup.appName
         step(5, "putting today's date on the icon")
         if dryRun {
             let d = DateIcon.parts(for: now())
