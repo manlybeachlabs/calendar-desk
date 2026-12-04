@@ -5,7 +5,7 @@ question, the welcome window, removing it): [the full Mac guide](install.md).
 
 ## Which file
 
-One file for every Mac: [CalendarDesk-0.3.0.dmg](https://github.com/manlybeachlabs/calendar-desk/releases/download/v0.3.0/CalendarDesk-0.3.0.dmg). It runs natively on Apple silicon (M1 and later) and on Intel Macs, so you do not have to know which chip you have.
+One file for every Mac: [CalendarDesk-0.3.1.dmg](https://github.com/manlybeachlabs/calendar-desk/releases/download/v0.3.1/CalendarDesk-0.3.1.dmg). It runs natively on Apple silicon (M1 and later) and on Intel Macs, so you do not have to know which chip you have.
 
 | macOS | Apple silicon | Intel | Notes |
 | --- | --- | --- | --- |

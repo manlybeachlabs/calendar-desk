@@ -12,7 +12,7 @@ Most PCs (Intel or AMD) need the **x64** file. PCs with a Snapdragon or other AR
 
 | Windows | x64 (Intel, AMD) | ARM64 (Snapdragon and other ARM chips) |
 | --- | --- | --- |
-| Windows 11 (23H2, 24H2, 25H2) | [CalendarDesk-0.3.0-windows-x64.msi](https://github.com/manlybeachlabs/calendar-desk/releases/download/v0.3.0/CalendarDesk-0.3.0-windows-x64.msi). Tested here. | `CalendarDesk-<version>-windows-arm64.msi` (coming in 0.3.1). Built and checked, not yet tried on an ARM PC. |
+| Windows 11 (23H2, 24H2, 25H2) | [CalendarDesk-0.3.1-windows-x64.msi](https://github.com/manlybeachlabs/calendar-desk/releases/download/v0.3.1/CalendarDesk-0.3.1-windows-x64.msi). Tested here. | [CalendarDesk-0.3.1-windows-arm64.msi](https://github.com/manlybeachlabs/calendar-desk/releases/download/v0.3.1/CalendarDesk-0.3.1-windows-arm64.msi). Built and checked, not yet tried on an ARM PC. |
 | Windows 10 (22H2) | The same x64 file. | The ARM64 file installs, and the tray and reminders should work (not tried yet), but the Calendar window cannot open: its helper, Firefox PWA, exists for Windows only as an x64 program, and Windows 10 on ARM cannot run x64 programs. Windows 11 on ARM can. |
 | 32-bit Windows, Windows 8.1 or older | Not supported. | Not supported. |
 
@@ -35,7 +35,7 @@ Because the installer is not signed yet, Windows SmartScreen does not know it. I
 1. Click **More info**. The window now shows the file name, "Publisher: Unknown publisher" and a second button.
 2. Click **Run anyway**.
 
-Windows asks this once per downloaded file. Some browsers also say the download "isn't commonly downloaded": choose **Keep** (in Edge, the **...** menu next to the download, then **Keep**, then **Keep anyway**). To check the file against the release's `SHA256SUMS`, in PowerShell: `Get-FileHash .\CalendarDesk-0.3.0-windows-x64.msi`. On Windows 11 with Smart App Control switched on, Windows may block an unsigned installer without a **Run anyway** button; then Calendar Desk cannot be installed until the installer is signed.
+Windows asks this once per downloaded file. Some browsers also say the download "isn't commonly downloaded": choose **Keep** (in Edge, the **...** menu next to the download, then **Keep**, then **Keep anyway**). To check the file against the release's `SHA256SUMS`, in PowerShell: `Get-FileHash .\CalendarDesk-0.3.1-windows-x64.msi`. On Windows 11 with Smart App Control switched on, Windows may block an unsigned installer without a **Run anyway** button; then Calendar Desk cannot be installed until the installer is signed.
 
 ## The welcome window
 

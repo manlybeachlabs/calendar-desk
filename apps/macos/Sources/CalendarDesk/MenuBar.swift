@@ -462,6 +462,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 .filter { seen.insert("\($0.uid)|\($0.start)").inserted })
         }
         let shown = MenuFit.plan(lists, budget: menuHeightBudget() - footHeight())
+        plannedHeight = MenuFit.height(shown, noMeetings: lists.map { !$0.contains { !$0.allDay } }) + footHeight()
         // two or more accounts ticked: each row shows its calendar's colour dot and the account's short name (REQ-ACC-07)
         let ticked = CalendarRegistry.shared.tickedAccounts.map { $0.address }
         let labels: [String: String] = ticked.count >= 2 ? accountLabels(ticked) : [:]
@@ -548,6 +549,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     /// The height macOS can give the menu: the usable screen (no menu bar, no Dock). Only the running app looks at the screen;
     /// the tests set NEXTCAL_SCREEN_HEIGHT (or leave the menu uncut).
     var useRealScreen = false
+    /// The height MenuFit planned for the last menu built with meetings, foot included (`--menu` prints it with NEXTCAL_MENU_FIT=1).
+    var plannedHeight: CGFloat = 0
     func menuHeightBudget() -> CGFloat {
         if let t = ProcessInfo.processInfo.environment["NEXTCAL_SCREEN_HEIGHT"], let h = Double(t) { return CGFloat(h) }
         if useRealScreen, let h = NSScreen.main?.visibleFrame.height { return h }
@@ -635,8 +638,64 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 /// What the event part of the menu lists when the screen is short. The foot is never cut; here only the events give way.
 /// Order of giving way: the documents of every meeting after the first, then the last meetings of tomorrow, then the last of today.
 enum MenuFit {
-    // Row heights in points, a little generous: a menu taller than the screen scrolls, one a little shorter does not. (A separator is about 8 pt tall; the margin was 12 and separators 10 before "Report a Problem…" took a row.)
-    static let item: CGFloat = 21, event: CGFloat = 28, header: CGFloat = 22, separator: CGFloat = 8, margin: CGFloat = 0
+    /// Row heights in points. They differ between macOS versions (a plain row is 21 pt on macOS 15 and 24 pt on macOS 27), so the running
+    /// app measures them once on this Mac (`measure()`); a menu taller than the screen scrolls and hides its last rows (Quit), one a little
+    /// shorter does not. `margin` is the menu's own padding above and below its rows.
+    struct Rows: Equatable { var item: CGFloat, event: CGFloat, header: CGFloat, separator: CGFloat, margin: CGFloat = 0 }
+    /// Used when measuring fails: the sizes of macOS 15. (A separator is about 8 pt tall; the margin was 12 and separators 10 before
+    /// "Report a Problem…" took a row.)
+    static let fallback = Rows(item: 21, event: 28, header: 22, separator: 8, margin: 0)
+    /// NEXTCAL_MENU_ROWS="item,event,header,separator[,margin]" fixes them (the tests: "21,28,22,8", so the goldens are the same on every macOS).
+    static var rows: Rows = {
+        if let s = ProcessInfo.processInfo.environment["NEXTCAL_MENU_ROWS"], let r = parse(s) { return r }
+        let r = measure() ?? fallback
+        if ProcessInfo.processInfo.environment["NEXTCAL_DEBUG"] != nil {
+            NSLog("manly-calendar debug: menu rows item=%.1f event=%.1f header=%.1f separator=%.1f margin=%.1f", r.item, r.event, r.header, r.separator, r.margin)
+        }
+        return r
+    }()
+    static var item: CGFloat { rows.item }
+    static var event: CGFloat { rows.event }
+    static var header: CGFloat { rows.header }
+    static var separator: CGFloat { rows.separator }
+    static var margin: CGFloat { rows.margin }
+
+    static func parse(_ s: String) -> Rows? {
+        let v = s.split(separator: ",").compactMap { Double($0.trimmingCharacters(in: .whitespaces)) }.map { CGFloat($0) }
+        guard v.count == 4 || v.count == 5, v.allSatisfy({ $0 >= 0 && $0 < 200 }) else { return nil }
+        return Rows(item: v[0], event: v[1], header: v[2], separator: v[3], margin: v.count == 5 ? v[4] : 0)
+    }
+
+    /// The real sizes on this Mac, from probe menus that are never shown: one row with a symbol (like Refresh Now), one event row (a 28 pt
+    /// view, like EventRowView), a day header (a 22 pt view, like DayHeaderView) and a separator, each read as the growth of the menu's height.
+    /// nil when a size looks wrong (then the fallback is used).
+    static func measure() -> Rows? {
+        func height(_ items: [NSMenuItem]) -> CGFloat {
+            let m = NSMenu(); m.autoenablesItems = false
+            items.forEach { m.addItem($0) }
+            return m.size.height
+        }
+        func plain() -> NSMenuItem {
+            let i = NSMenuItem(title: "Refresh Now", action: nil, keyEquivalent: "r")
+            i.image = NSImage(systemSymbolName: "arrow.clockwise", accessibilityDescription: nil)
+            return i
+        }
+        func viewItem(_ h: CGFloat) -> NSMenuItem {
+            let i = NSMenuItem(title: "", action: nil, keyEquivalent: "")
+            i.view = NSView(frame: NSRect(x: 0, y: 0, width: 400, height: h))
+            return i
+        }
+        let one = height([plain()])
+        let item = height([plain(), plain()]) - one
+        let event = height([plain(), viewItem(fallback.event)]) - one
+        let header = height([plain(), viewItem(fallback.header)]) - one
+        let separator = height([plain(), .separator()]) - one
+        let margin = one - item
+        let r = Rows(item: item, event: event, header: header, separator: separator, margin: max(0, margin))
+        guard (14...48).contains(r.item), (20...60).contains(r.event), (14...48).contains(r.header), (1...30).contains(r.separator),
+              margin > -1, margin < 40 else { return nil }
+        return r
+    }
 
     struct Entry { let event: Event; var links: Int }
     struct Day { var entries: [Entry]; var cut = 0 }

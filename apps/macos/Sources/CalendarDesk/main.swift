@@ -41,6 +41,8 @@ import Cocoa
 //                      NEXTCAL_NOW=<ISO 8601> fakes the current time, NEXTCAL_TZ=<zone id> fixes the time zone, NEXTCAL_DEBUG=1 logs the status item frame,
 //   CalendarDesk --passkey-question-preview a|b|stillopen   show the passkey restart question (or the "did not close" window) for pictures, then exit
 //                      NEXTCAL_APPEARANCE=dark|light fixes the app's own appearance (evidence pictures; the Mac's setting is untouched)
+//                      NEXTCAL_SCREEN_HEIGHT=<pt> the height the menu must fit in, NEXTCAL_MENU_ROWS=item,event,header,separator[,margin] fixes its row heights
+//                      (otherwise measured on this Mac; the tests use 21,28,22,8), NEXTCAL_MENU_FIT=1 makes --menu print the planned height,
 //                      NEXTCAL_OPEN_REPORT=error|menu|feedback|feedback-chooser|after-crash-prompt|view:<file> opens that report window right after the app starts (GUI only; evidence pictures; view:app.log opens the form and that file's View window),
 //                      NEXTCAL_FAKE_SETUP_FAIL=<profile|site|settings|first-start|engine> fails that setup step at its start (use with NEXTCAL_OPEN_REPORT=error),
 //                      NEXTCAL_REPORT_URL=<address> replaces the report service address (tests), NEXTCAL_REPORT_URL_OUT=<file> gets the GitHub address instead of the browser opening it,
@@ -703,6 +705,10 @@ if CommandLine.arguments.contains("--menu") {
         print("  " + String(repeating: "  ", count: m.indentationLevel / 2) + m.title + key + join)
     }
     print("SPOKEN:\(delegate.look.spoken)")   // the VoiceOver label of the menu bar item
+    if ProcessInfo.processInfo.environment["NEXTCAL_MENU_FIT"] != nil {   // tests: the planned height against the screen's budget
+        let r = MenuFit.rows
+        print(String(format: "FIT: planned %.0f pt, budget %.0f pt, rows %.0f,%.0f,%.0f,%.0f margin %.0f", delegate.plannedHeight, delegate.menuHeightBudget(), r.item, r.event, r.header, r.separator, r.margin))
+    }
     exit(0)
 }
 Config.prepareForLaunch()      // one-time copy from the early build: only here, never in the command-line modes

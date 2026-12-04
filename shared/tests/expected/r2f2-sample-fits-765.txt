@@ -1,1 +1,4 @@
-same as the uncut menu
+FIT: planned 744 pt, budget 765 pt, rows 24,28,22,8 margin 0
+fits the screen: yes
+ends with Quit: yes
+overflow rows: +3 more|+5 more|

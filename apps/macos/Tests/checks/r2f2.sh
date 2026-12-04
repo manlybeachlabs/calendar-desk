@@ -26,8 +26,18 @@ r2f2_short_screen() {
 check r2f2-short-screen     r2f2_short_screen
 if [ "$(r2f2_short_screen | grep -c 'ends with Quit: yes')" = 1 ]; then echo "ok       r2f2-short-screen-ends-with-quit"; else echo "FAILED   r2f2-short-screen-ends-with-quit"; fail=1; fi
 if [ "$(r2f2_short_screen | grep -c 'rows cut: *[0-9]* more')" = 1 ]; then echo "ok       r2f2-short-screen-cuts-the-list"; else echo "FAILED   r2f2-short-screen-cuts-the-list"; fail=1; fi
-# the sample day on 1280x800 (765 pt) fits whole: nothing is cut that did not have to be
-r2f2_sample_fits() { NEXTCAL_SCREEN_HEIGHT=765 at 2026-12-01T09:00:00+07:00 "$BIN" --menu | diff - <(at 2026-12-01T09:00:00+07:00 "$BIN" --menu) && echo "same as the uncut menu"; }
+# The sample day on 1280x800 (765 pt). Changed 4 Dec 2026 (owner's decision, release 0.3.1): it said "the sample day fits whole", true
+# with macOS 15's 21 pt rows; macOS 27's rows are 24 pt, the real menu was 839 pt and its last rows (Quit) ran past the screen. Now: with
+# the row heights of macOS 27 (24 pt), the menu at 765 pt never runs past the screen; meetings beyond the budget go to the overflow row.
+r2f2_sample_fits() {
+  local out planned budget
+  out=$(NEXTCAL_MENU_ROWS=24,28,22,8 NEXTCAL_MENU_FIT=1 NEXTCAL_SCREEN_HEIGHT=765 at 2026-12-01T09:00:00+07:00 "$BIN" --menu)
+  planned=$(echo "$out" | sed -n 's/^FIT: planned \([0-9]*\) pt, budget \([0-9]*\) pt.*/\1/p'); budget=$(echo "$out" | sed -n 's/^FIT: planned [0-9]* pt, budget \([0-9]*\) pt.*/\1/p')
+  echo "$out" | grep '^FIT:'
+  echo "fits the screen: $([ -n "$planned" ] && [ "$planned" -le "$budget" ] && echo yes || echo NO)"
+  echo "ends with Quit: $([[ "$(echo "$out" | grep -vE '^(SPOKEN|FIT)' | tail -n 1)" == *'Quit Calendar Desk'* ]] && echo yes || echo NO)"
+  echo "overflow rows: $(echo "$out" | grep -E '^ +(\+[0-9]+ more|[0-9]+ more meetings (today|tomorrow))$' | sed 's/^ *//' | tr '\n' '|')"
+}
 check r2f2-sample-fits-765  r2f2_sample_fits
 
 # C2-02, C2-15: a status line that has a way out has the item for it right under it; one name for the address; C2-07: live says nothing about its source
