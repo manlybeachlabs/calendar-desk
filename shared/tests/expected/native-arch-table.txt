@@ -1,0 +1,31 @@
+# at the start of Calendar Desk
+through Rosetta: no, native start tried: no -> runAsIs
+through Rosetta: yes, native start tried: no -> relaunchNatively
+through Rosetta: yes, native start tried: yes -> stayTranslated
+through Rosetta: no, native start tried: yes -> runAsIs
+# Firefox or firefoxpwa started directly
+through Rosetta: no -> /e/Firefox.app/Contents/MacOS/firefox --profile /p
+through Rosetta: yes -> /usr/bin/arch -arm64 /e/Firefox.app/Contents/MacOS/firefox --profile /p
+# a program with no Apple silicon part (an Intel-only Homebrew firefoxpwa) is started as it is
+through Rosetta: yes -> /usr/local/bin/firefoxpwa site launch
+# the engine and firefoxpwa's Firefox: their parts (Mach-O header), and the check on each kind of Mac
+universal on Apple silicon: ok
+universal on Intel: ok
+Apple silicon only on Apple silicon: ok
+Apple silicon only on Intel: ok
+Intel only on Apple silicon: it is built for Intel Macs only, so it would run through Rosetta
+Intel only on Intel: ok
+unreadable on Apple silicon: ok
+unreadable on Intel: ok
+# the parts read from a program's first bytes
+universal: arm64 x86_64
+thin arm64: arm64
+thin x86_64: x86_64
+a shell script: not a program
+a Java class file: not a program
+empty: not a program
+# the app file's starter, first lines
+#!/bin/sh
+# Calendar Desk starter: opens the Calendar window through Calendar Desk, which runs it on its Firefox engine.
+# Written by Calendar Desk. If Calendar Desk is not there, the window starts the way firefoxpwa starts it.
+[ -z "$CALENDAR_DESK_NATIVE" ] && [ "$(/usr/sbin/sysctl -n sysctl.proc_translated 2>/dev/null)" = 1 ] && CALENDAR_DESK_NATIVE=1 && export CALENDAR_DESK_NATIVE && exec /usr/bin/arch -arm64 /bin/sh "$0" "$@"

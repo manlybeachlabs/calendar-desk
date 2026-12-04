@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- 🍏 **No more "Firefox is running using Rosetta" in the Calendar window.** On a Mac with Apple silicon the Calendar window always runs natively now, also when Calendar Desk was opened through Rosetta or the Mac has an Intel Homebrew's firefoxpwa from an older Mac (as 0.2.0 used it). Calendar Desk starts itself natively, always uses the firefoxpwa inside it by its full path, and points an existing Calendar window at it at its start, with the same profile, tabs and Google sign-in. A Firefox built for Intel Macs only is not used for the window, and the setup installs it again from Mozilla. Quit the Calendar window once after updating. Intel Macs are unchanged. See [troubleshooting](docs/troubleshooting.md#the-calendar-window-says-firefox-is-running-using-rosetta).
+
 ## 0.3.0
 
 **Calendar Desk for Windows and Linux (beta), and passkeys that switch on after an update.** The same app on three systems: the full Google Calendar in its own window, your next meeting in the menu bar or the tray, and reminders you cannot miss. Mac users on 0.2.1 get 0.3.0 as an update.

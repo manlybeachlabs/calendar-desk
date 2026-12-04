@@ -17,26 +17,27 @@ func firefoxPWAPath() -> String? {
 }
 
 private func chooseFirefoxPWA() -> String? {
-    let brew = ["/opt/homebrew/bin/firefoxpwa", "/usr/local/bin/firefoxpwa"].first { FileManager.default.isExecutableFile(atPath: $0) }
-    if let b = BundledFirefoxPWA.executable {
-        // Both share one data folder (profiles, config, runtime): a NEWER Homebrew copy (upgraded since 0.2.0) is used instead,
-        // so an older firefoxpwa never rewrites what a newer one wrote.
-        if let h = brew, let hv = BundledFirefoxPWA.homebrewVersion(h), let bv = BundledFirefoxPWA.version, preferredFirefoxPWA(bundled: bv, homebrew: hv) == .homebrew { return h }
-        return b.path
-    }
-    return brew
+    let candidates = ProcessInfo.processInfo.environment["NEXTCAL_HOMEBREW_FIREFOXPWA"].map { [$0] }   // tests: a fake Homebrew copy
+        ?? ["/opt/homebrew/bin/firefoxpwa", "/usr/local/bin/firefoxpwa"]
+    let brew = candidates.first { FileManager.default.isExecutableFile(atPath: $0) }
+    return pickFirefoxPWA(hasBundled: BundledFirefoxPWA.executable != nil, hasHomebrew: brew != nil) == .bundled ? BundledFirefoxPWA.executable?.path : brew
 }
 
-/// Pure. Which firefoxpwa runs when both are there: ours, unless Homebrew's is newer.
-enum FirefoxPWAChoice: String { case bundled, homebrew }
-func preferredFirefoxPWA(bundled: String, homebrew: String) -> FirefoxPWAChoice { compareVersions(homebrew, bundled) > 0 ? .homebrew : .bundled }
+/// Pure. Which firefoxpwa runs. The one inside Calendar Desk whenever the app carries it, by its full path, whatever Homebrew has
+/// (an Intel Homebrew in /usr/local, kept from an Intel Mac, as Calendar Desk 0.2 used it, runs through Rosetta and started the
+/// Calendar window through Rosetta too; a newer Homebrew copy is not used either). Both use one data folder, so the Calendar app
+/// keeps its site, profile, tabs and sign-in. Homebrew's only for a build without its own (a developer build); nothing is uninstalled.
+enum FirefoxPWAChoice: String { case bundled, homebrew, none }
+func pickFirefoxPWA(hasBundled: Bool, hasHomebrew: Bool) -> FirefoxPWAChoice { hasBundled ? .bundled : hasHomebrew ? .homebrew : .none }
 
 /// The firefoxpwa inside Calendar Desk.app. It does not know where its own files are, so it needs FFPWA_SYSDATA (its userchrome
 /// files) and FFPWA_EXECUTABLES (its folder, which it writes into the app file it makes). `exportForChildren()` sets both in
 /// Calendar Desk's own environment at launch, so every start of it (setup, window, rename) inherits them.
 enum BundledFirefoxPWA {
-    static var helpers: URL { Bundle.main.bundleURL.appendingPathComponent("Contents/Helpers") }
-    static var dataDir: URL { Bundle.main.bundleURL.appendingPathComponent("Contents/Resources/firefoxpwa") }
+    /// The app's own folder; NEXTCAL_BUNDLE_DIR (tests) stands in for it.
+    static var bundle: URL { Config.envPath("NEXTCAL_BUNDLE_DIR") ?? Bundle.main.bundleURL }
+    static var helpers: URL { bundle.appendingPathComponent("Contents/Helpers") }
+    static var dataDir: URL { bundle.appendingPathComponent("Contents/Resources/firefoxpwa") }
     /// The program, when this copy of the app has it and its userchrome files.
     static var executable: URL? {
         let exe = helpers.appendingPathComponent("firefoxpwa")
@@ -50,12 +51,6 @@ enum BundledFirefoxPWA {
         guard let t = try? String(contentsOf: dataDir.appendingPathComponent("SOURCE.txt"), encoding: .utf8) else { return nil }
         let w = t.split(separator: " ", maxSplits: 2)
         return w.count >= 2 && w[0] == "firefoxpwa" ? String(w[1]) : nil
-    }
-    /// Homebrew's version, from where its link points (`../Cellar/firefoxpwa/<version>/bin/firefoxpwa`); nothing is run.
-    static func homebrewVersion(_ link: String) -> String? {
-        let parts = URL(fileURLWithPath: link).resolvingSymlinksInPath().pathComponents
-        guard let i = parts.firstIndex(of: "Cellar"), i + 2 < parts.count, parts[i + 1] == "firefoxpwa" else { return nil }
-        return parts[i + 2]
     }
     /// Pure. The variables a start of `bin` needs: none for a Homebrew copy (it knows its folders), two for ours.
     static func environment(bin: String, helpers: String, dataDir: String) -> [String: String] {
@@ -101,6 +96,7 @@ func runStreaming(_ path: String, _ args: [String], log: @escaping (String) -> V
     let p = Process()
     p.executableURL = URL(fileURLWithPath: path)
     p.arguments = args
+    NativeArch.prefer(p)   // firefoxpwa's site and runtime installs run natively on Apple silicon
     var env = ProcessInfo.processInfo.environment
     env["PATH"] = "/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
     env["HOMEBREW_NO_ENV_HINTS"] = "1"
@@ -187,6 +183,7 @@ final class CalendarSetup {
         } else {
             p.executableURL = URL(fileURLWithPath: pwa); p.arguments = ["site", "launch", "--direct-launch", siteID]
         }
+        NativeArch.prefer(p)   // on Apple silicon, never through Rosetta
         var env = ProcessInfo.processInfo.environment
         env["MOZ_HEADLESS"] = "1"             // the browser engine runs with no window
         env["CALENDAR_DESK_PREPARE"] = "1"    // the script inside it neither starts nor quits the menu bar part

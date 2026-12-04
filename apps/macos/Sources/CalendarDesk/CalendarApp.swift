@@ -160,6 +160,7 @@ func openInCalendarApp(_ url: URL?, prepChecked: Bool = false, completion: (() -
             proc.executableURL = URL(fileURLWithPath: bin)
             // --direct-launch talks to the running instance itself; plain `site launch` goes through LaunchServices and times out.
             proc.arguments = calendarLaunchArguments(siteID: site.id, url: url)
+            NativeArch.prefer(proc)   // on Apple silicon, never through Rosetta
             proc.standardOutput = FileHandle.nullDevice; proc.standardError = FileHandle.nullDevice
             try? proc.run()
         }

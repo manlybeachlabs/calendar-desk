@@ -1,0 +1,24 @@
+== Apple silicon
+firefoxpwa: T/CD.app/Contents/Helpers/firefoxpwa
+#!/bin/sh
+# Calendar Desk starter: opens the Calendar window through Calendar Desk, which runs it on its Firefox engine.
+# Written by Calendar Desk. If Calendar Desk is not there, the window starts the way firefoxpwa starts it.
+[ -z "$CALENDAR_DESK_NATIVE" ] && [ "$(/usr/sbin/sysctl -n sysctl.proc_translated 2>/dev/null)" = 1 ] && CALENDAR_DESK_NATIVE=1 && export CALENDAR_DESK_NATIVE && exec /usr/bin/arch -arm64 /bin/sh "$0" "$@"
+unset CALENDAR_DESK_NATIVE
+[ "$1" = --calendar-desk-engine ] && shift && exec 'T/engine/Firefox.app/Contents/MacOS/firefox' "$@"
+[ "$1" = --calendar-desk-firefoxpwa ] && shift && exec env FFPWA_EXECUTABLES='T/CD.app/Contents/Helpers' FFPWA_SYSDATA='T/CD.app/Contents/Resources/firefoxpwa' 'T/CD.app/Contents/Helpers/firefoxpwa' site launch --direct-launch 'SITE01' "$@" -- --allow-downgrade
+open -b 'com.manlybeachlabs.calendar' && exit 0
+exec env FFPWA_EXECUTABLES='T/CD.app/Contents/Helpers' FFPWA_SYSDATA='T/CD.app/Contents/Resources/firefoxpwa' 'T/CD.app/Contents/Helpers/firefoxpwa' site launch --direct-launch 'SITE01' "$@" -- --allow-downgrade
+old starter kept aside: yes; Homebrew's copy still there: yes
+== Intel Mac (the same: ours is used on every Mac)
+firefoxpwa: T/CD.app/Contents/Helpers/firefoxpwa
+#!/bin/sh
+# Calendar Desk starter: opens the Calendar window through Calendar Desk, which runs it on its Firefox engine.
+# Written by Calendar Desk. If Calendar Desk is not there, the window starts the way firefoxpwa starts it.
+[ -z "$CALENDAR_DESK_NATIVE" ] && [ "$(/usr/sbin/sysctl -n sysctl.proc_translated 2>/dev/null)" = 1 ] && CALENDAR_DESK_NATIVE=1 && export CALENDAR_DESK_NATIVE && exec /usr/bin/arch -arm64 /bin/sh "$0" "$@"
+unset CALENDAR_DESK_NATIVE
+[ "$1" = --calendar-desk-engine ] && shift && exec 'T/engine/Firefox.app/Contents/MacOS/firefox' "$@"
+[ "$1" = --calendar-desk-firefoxpwa ] && shift && exec env FFPWA_EXECUTABLES='T/CD.app/Contents/Helpers' FFPWA_SYSDATA='T/CD.app/Contents/Resources/firefoxpwa' 'T/CD.app/Contents/Helpers/firefoxpwa' site launch --direct-launch 'SITE01' "$@" -- --allow-downgrade
+open -b 'com.manlybeachlabs.calendar' && exit 0
+exec env FFPWA_EXECUTABLES='T/CD.app/Contents/Helpers' FFPWA_SYSDATA='T/CD.app/Contents/Resources/firefoxpwa' 'T/CD.app/Contents/Helpers/firefoxpwa' site launch --direct-launch 'SITE01' "$@" -- --allow-downgrade
+old starter kept aside: yes; Homebrew's copy still there: yes

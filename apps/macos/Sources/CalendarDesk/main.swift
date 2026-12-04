@@ -26,6 +26,7 @@ import Cocoa
 //   CalendarDesk --accounts-discover / --calendar-choices / --calendars-sim "untick Name; tick Name" / --add-account-route   print what the several-accounts code decides (fake accounts, no network), then exit
 //   CalendarDesk --notice-corner-check   build the real notice panel (1 and 2 meetings) and check that it is clear outside its rounded corners, then exit
 //   CalendarDesk --install-engine [--from <dmg or Firefox.app>] / --engine-status / --engine-table / --engine-pure-table / --engine-switch-table / --engine-fetch-due / --engine-seal-check <file> / --engine-loader-script <site id>   the passkey engine (Mozilla's Firefox), then exit
+//   CalendarDesk --native-arch-table   print how Calendar Desk and its Calendar window avoid Rosetta on Apple silicon, then exit
 //   CalendarDesk --brand-links     print every link to Manly Beach Labs the app can open (with its utm_ tags), then exit
 //
 // Environment (tests): NEXTCAL_ICS_FILES="path|Calendar|address|#rrggbb[|calendar id];..." loads fake accounts (overrides NEXTCAL_ICS_FILE), NEXTCAL_FAKE_ACCOUNTS="200:a@example.com,200:b@example.org,401" fakes the account discovery,
@@ -39,6 +40,7 @@ import Cocoa
 //                      NEXTCAL_FAKE_WELCOME=install|installFailed:<reason, e.g. admin-cancelled> opens the Welcome window at that stage (with NEXTCAL_FAKE_DEPS=missing:...; runs no installer), NEXTCAL_FAKE_ADMIN=cancel|sudo answers macOS's password window,
 //                      NEXTCAL_FAKE_HTTP_STATUS=401,401,200 gives each live poll a fake answer (no network), NEXTCAL_NO_LOGIN_ITEM=1 never registers the app as a login item, NEXTCAL_PWA_DIR=<folder> / NEXTCAL_APPS_DIR=<folder> / NEXTCAL_ENGINE_DIR=<folder> (NEXTCAL_ENGINE_FETCH=1 allows the background fetch with NEXTCAL_HOME set) / NEXTCAL_FIREFOXPWA=<path> / NEXTCAL_BREW=<path> point the Calendar app code at scratch folders.
 
+NativeArch.relaunchNativelyIfTranslated()   // on Apple silicon, never through Rosetta: its Calendar window would be too (NativeArch.swift)
 TestEnvironment.apply(info: Bundle.main.infoDictionary, bundleID: Bundle.main.bundleIdentifier)   // test builds only (Updates.swift)
 
 if let tz = ProcessInfo.processInfo.environment["NEXTCAL_TZ"], let zone = TimeZone(identifier: tz) { NSTimeZone.default = zone }   // tests: fixed time zone
@@ -72,6 +74,21 @@ if let i = CommandLine.arguments.firstIndex(of: "--engine-check-app") {   // the
 if CommandLine.arguments.contains("--update-settings-table") { CoverageTables.updateSettingsTable().forEach { print($0) }; exit(0) }
 if CommandLine.arguments.contains("--session-table") { CoverageTables.sessionTable().forEach { print($0) }; exit(0) }
 if CommandLine.arguments.contains("--engine-table") { EngineTables.table().forEach { print($0) }; exit(0) }
+if CommandLine.arguments.contains("--native-arch-status") {   // after the native start: how this process runs, and what a program it starts runs as
+    var u = utsname(); uname(&u)
+    let machine = withUnsafeBytes(of: &u.machine) { String(decoding: $0.prefix { $0 != 0 }, as: UTF8.self) }
+    print("Calendar Desk: \(machine), through Rosetta: \(NativeArch.isTranslated ? "yes" : "no"), Apple silicon: \(NativeArch.isAppleSilicon ? "yes" : "no")")
+    let p = Process(); p.executableURL = URL(fileURLWithPath: "/usr/bin/uname"); p.arguments = ["-m"]; NativeArch.prefer(p)
+    let pipe = Pipe(); p.standardOutput = pipe; try? p.run(); p.waitUntilExit()
+    print("a program it starts: " + (String(data: pipe.fileHandleForReading.readDataToEndOfFile(), encoding: .utf8) ?? "").trimmingCharacters(in: .whitespacesAndNewlines))
+    exit(0)
+}
+if CommandLine.arguments.contains("--apply-starter") {   // tests (scratch folders): which firefoxpwa is used, then the app file's starter as Calendar Desk writes it at its start
+    print("firefoxpwa: \(firefoxPWAPath() ?? "none")")
+    Engine.applyStarter()
+    exit(0)
+}
+if CommandLine.arguments.contains("--native-arch-table") { NativeArch.table().forEach { print($0) }; exit(0) }
 if CommandLine.arguments.contains("--engine-start-table") { EngineTables.startTable().forEach { print($0) }; exit(0) }
 if CommandLine.arguments.contains("--engine-pure-table") { EngineTables.pureTable().forEach { print($0) }; exit(0) }
 if CommandLine.arguments.contains("--engine-fetch-due") { EngineCommands.fetchDue().forEach { print($0) }; exit(0) }
@@ -210,8 +227,8 @@ if CommandLine.arguments.contains("--bundled-firefoxpwa-table") {   // the varia
         let e = BundledFirefoxPWA.environment(bin: bin, helpers: helpers, dataDir: data)
         print("\(bin): " + (e.isEmpty ? "no variables" : e.sorted { $0.key < $1.key }.map { "\($0.key)=\($0.value)" }.joined(separator: " ")))
     }
-    for (b, h) in [("2.20.1", "2.20.1"), ("2.20.1", "2.20.0"), ("2.20.1", "2.21.0"), ("2.20.1", "2.20.1_1")] {
-        print("ours \(b), Homebrew's \(h): \(preferredFirefoxPWA(bundled: b, homebrew: h).rawValue)")
+    for (b, h) in [(true, true), (true, false), (false, true), (false, false)] {   // ours whenever the app carries it, whatever Homebrew's version or processor
+        print("ours there: \(b ? "yes" : "no"), Homebrew's there: \(h ? "yes" : "no"): \(pickFirefoxPWA(hasBundled: b, hasHomebrew: h).rawValue)")
     }
     print("-- starter with our firefoxpwa")
     print(engineLoaderScript(siteID: "SITE", firefoxpwa: helpers + "/firefoxpwa", bundleID: "com.manlybeachlabs.calendar",

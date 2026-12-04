@@ -96,6 +96,10 @@ Calendar Desk uses Google's web endpoint, not the official Calendar API. It is u
 
 Closing the last Calendar window can leave Calendar Desk running without one. Click **Open Calendar Desk** in the Calendar Desk menu: Calendar Desk restarts the app and a window opens. If that does not help, quit the app from the Dock and try again.
 
+## The Calendar window says "Firefox is running using Rosetta"
+
+On a Mac with Apple silicon, the Calendar window ran through Rosetta, Apple's translator for Intel apps: slower, and harder on the battery. Calendar Desk 0.3.0 and earlier could start it that way when Calendar Desk itself was opened through Rosetta (installed from a Terminal set to **Open using Rosetta**, or with that box ticked in Calendar Desk's **Get Info**), or when the window came from a firefoxpwa built for Intel Macs (an Intel Homebrew in `/usr/local`, kept from an older Mac, as 0.2.0 used it). Update Calendar Desk, then quit the Calendar window (⌘Q) and open it again: it now always runs natively. Activity Monitor's **Kind** column says **Apple** for it.
+
 ## ⌘Q in the Calendar Desk window asks a question from Firefox
 
 Calendar Desk sets Firefox so that ⌘Q quits without asking. If Firefox asks whether to quit, update Calendar Desk.
