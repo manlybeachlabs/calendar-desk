@@ -70,8 +70,8 @@ public sealed class LiveGuard
 /// on "Refresh now" passes only when the last poll is at least a minute old.</summary>
 public sealed class RefreshGate
 {
-    public enum Trigger { Start, Timer, MenuOpen, Manual, Setup, Reminder }
-    public static readonly TimeSpan TimerInterval = TimeSpan.FromSeconds(300), MinimumGap = TimeSpan.FromSeconds(60);
+    public enum Trigger { Start, Timer, MenuOpen, Manual, Setup, Reminder, Retry }
+    public static readonly TimeSpan TimerInterval = TimeSpan.FromSeconds(300), MinimumGap = TimeSpan.FromSeconds(60), OfflineRetry = TimeSpan.FromSeconds(30);
     DateTimeOffset? _last;
 
     public bool Allow(Trigger trigger, DateTimeOffset t)

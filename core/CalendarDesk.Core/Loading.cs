@@ -33,6 +33,8 @@ public static class Plain
     public static string UpToDate(string time) => $"Up to date · Updated {time}";
     public static string OfflineUpdated(string time) => $"Offline · updated {time}";
     public static string OfflineUpdatedOn(string day, string time) => $"Offline · updated {day} {time}";
+    /// <summary>The status row of a menu that still shows a saved list while the network is down (stamp: a time, or a day and a time).</summary>
+    public static string OfflineSince(string stamp) => $"Offline · updated {stamp}";
     public const int MaxLength = 44;
 
     public const string SignInItem = "Sign In Again…", TurnOnLiveItem = "Turn On Live Updates", SetUpItem = "Set Up Calendar Desk…";
@@ -126,7 +128,28 @@ public sealed class FakeIcsFilesProvider : IEventProvider
 
 /// <summary>What a read brought. <c>Errors</c> and <c>Problem</c> are plain sentences; <c>Raw</c> is what was read (declined copies and every
 /// ticked calendar), so a tick change can filter again without a read.</summary>
-public sealed record LoadResult(List<Event>? Events, string? Source, List<string> Errors, string? Problem = null, List<Event>? Raw = null);
+public sealed record LoadResult(List<Event>? Events, string? Source, List<string> Errors, string? Problem = null, List<Event>? Raw = null)
+{
+    /// <summary>Nothing was read and every failure of this read was a network failure (the list that is shown stays, marked offline).</summary>
+    public bool Offline { get; init; }
+    /// <summary>Nothing was read and live mode found no Google sign-in (a real sign-out, not a refusal).</summary>
+    public bool SignedOut { get; init; }
+}
+
+/// <summary>Collects the failures of one read and says what kind of read it was.</summary>
+public sealed class FailureKinds
+{
+    int _count, _network; bool _signedOut;
+    public void Add(Exception e)
+    {
+        _count++;
+        if (Loader.IsNetworkFailure(e)) _network++;
+        if (e is LiveException { Kind: LiveErrorKind.NotSignedIn }) _signedOut = true;
+    }
+    public bool Offline => _count > 0 && _count == _network;
+    public bool SignedOut => _signedOut;
+    public LoadResult Failed(List<string> errors, string problem) => new(null, null, errors, problem) { Offline = Offline, SignedOut = SignedOut };
+}
 
 public static class Loader
 {
@@ -134,7 +157,7 @@ public static class Loader
     public static LoadResult Load(CoreContext ctx, CalendarRegistry registry, IEnumerable<IEventProvider> providers, DateTimeOffset from, DateTimeOffset to, bool liveOn = true, Action<string>? log = null)
     {
         var list = providers.ToList();
-        var errors = new List<string>();
+        var errors = new List<string>(); var kinds = new FailureKinds();
         foreach (var p in list)
         {
             try
@@ -145,13 +168,31 @@ public static class Loader
             }
             catch (Exception e)
             {
+                kinds.Add(e);
                 var detail = $"{p.Name}: {SafeErrorText(e, (p as IcsProvider)?.Source)}";
                 if (p is IcsProvider { IsRemote: false } local) detail += $" [{local.Source}]";   // a local file may be named; a private web address never is
                 log?.Invoke(detail);
                 errors.Add(p is IcsProvider || p is FakeIcsFilesProvider ? Plain.Address(e) : Plain.Live(e));
             }
         }
-        return new LoadResult(null, null, errors, errors.LastOrDefault() ?? (liveOn ? Plain.NoSource : Plain.LiveOff));
+        return kinds.Failed(errors, errors.LastOrDefault() ?? (liveOn ? Plain.NoSource : Plain.LiveOff));
+    }
+
+    /// <summary>The network is down or unreachable (also a dead proxy, a timeout, a socket error): the opposite of Google or the address answering with a refusal.</summary>
+    public static bool IsNetworkFailure(Exception e) => e switch
+    {
+        LiveException le => le.Kind == LiveErrorKind.Offline,
+        AggregateException ag => ag.InnerExceptions.Count > 0 && ag.InnerExceptions.All(IsNetworkFailure),
+        HttpRequestException h => h.StatusCode == null,
+        TaskCanceledException or TimeoutException or System.Net.Sockets.SocketException => true,
+        IOException io => io.InnerException != null && HasSocketError(io.InnerException),
+        _ => false,
+    };
+
+    static bool HasSocketError(Exception e)
+    {
+        for (var x = e; x != null; x = x.InnerException) if (x is System.Net.Sockets.SocketException) return true;
+        return false;
     }
 
     /// <summary>The three days from the start of today.</summary>
