@@ -26,8 +26,8 @@ r2f2_short_screen() {
 check r2f2-short-screen     r2f2_short_screen
 if [ "$(r2f2_short_screen | grep -c 'ends with Quit: yes')" = 1 ]; then echo "ok       r2f2-short-screen-ends-with-quit"; else echo "FAILED   r2f2-short-screen-ends-with-quit"; fail=1; fi
 if [ "$(r2f2_short_screen | grep -c 'rows cut: *[0-9]* more')" = 1 ]; then echo "ok       r2f2-short-screen-cuts-the-list"; else echo "FAILED   r2f2-short-screen-cuts-the-list"; fail=1; fi
-# the sample day on 1280x800 (765 pt) fits whole: nothing is cut that did not have to be
-r2f2_sample_fits() { NEXTCAL_SCREEN_HEIGHT=765 at 2026-12-01T09:00:00+07:00 "$BIN" --menu | diff - <(at 2026-12-01T09:00:00+07:00 "$BIN" --menu) && echo "same as the uncut menu"; }
+# the sample day on 1280x800 fits whole: nothing is cut that did not have to be. 765 pt became 787 with the "Report a Problem…" row (22 pt)
+r2f2_sample_fits() { NEXTCAL_SCREEN_HEIGHT=787 at 2026-12-01T09:00:00+07:00 "$BIN" --menu | diff - <(at 2026-12-01T09:00:00+07:00 "$BIN" --menu) && echo "same as the uncut menu"; }
 check r2f2-sample-fits-765  r2f2_sample_fits
 
 # C2-02, C2-15: a status line that has a way out has the item for it right under it; one name for the address; C2-07: live says nothing about its source

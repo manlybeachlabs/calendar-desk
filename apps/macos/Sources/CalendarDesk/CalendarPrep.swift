@@ -38,12 +38,16 @@ final class CalendarPrep {
     private var running = false
     private var part: PrepPart?        // the part running now
     private var failure: String?       // why the last run stopped with an error (one line, for the log)
+    private var stepFailure: SetupStepFailure?   // the step that failed, when the failure came from a setup step
     private var waiters: [() -> Void] = []
     /// Called on the main thread when the running part changes (the Welcome window updates its note).
     var onProgress: () -> Void = {}
 
     /// The part running now and whether the last run failed.
     var status: (running: Bool, part: PrepPart?, failed: Bool) { lock.lock(); defer { lock.unlock() }; return (running, part, failure != nil) }
+
+    /// The step the last run failed at (nil: it did not fail, or the failure was not a step's).
+    var failedStep: SetupStepFailure? { lock.lock(); defer { lock.unlock() }; return stepFailure }
 
     /// Everything the window needs is there (and nothing is being made): the web app, its first start and the date icon.
     static func isReady() -> Bool {
@@ -73,7 +77,7 @@ final class CalendarPrep {
         if openLogFile() != nil { return }   // tests: nothing is made
         lock.lock()
         if running { lock.unlock(); return }
-        running = true; failure = nil; part = nil
+        running = true; failure = nil; stepFailure = nil; part = nil
         CalendarSetup.stopEarly.set(false)   // a new run warms up fully unless Sign In asks it to hurry (after this call)
         lock.unlock()
         DispatchQueue.global(qos: .userInitiated).async { self.work() }
@@ -112,14 +116,16 @@ final class CalendarPrep {
         let t0 = Date()
         var times: [String] = []
         var failed: String?
+        var stepFailure: SetupStepFailure?
         func lap(_ name: String, _ since: Date) { times.append(String(format: "%@ %.1f s", name, Date().timeIntervalSince(since))) }
         var said: [String] = []   // the setup's own lines for step 4 ("already prepared", "already running"), for the log
         let setup = CalendarSetup(log: { line in if line.hasPrefix("  already") { said.append(line.trimmingCharacters(in: .whitespaces)) } })
         do {
-            if !CalendarPrep.isReady() {
+            if !CalendarPrep.isReady() || SetupStep.fake != nil {
                 if waitFor(.app) {
                     setPart(.app); var t = Date()
                     let made = try setup.makeApp(); lap("web app and profile", t)
+                    if SetupStep.fake == .engine { throw SetupStepFailure.fake(.engine) }   // the engine's download is the install's; tests fail it here, before anything starts
                     if waitFor(.firstStart) {
                         setPart(.firstStart); t = Date()
                         // Developer only (evidence pictures): NEXTCAL_FAKE_PREP_FAIL=1 makes every background run fail here until Sign In
@@ -130,11 +136,16 @@ final class CalendarPrep {
                         try setup.firstStart(made); lap("first start without a window", t)
                         setPart(.finish); t = Date()
                         try setup.finish(); lap("icon and starter", t)
-                    } else { times.append("Firefox not in place: the install did not finish") }
+                    } else {
+                        times.append("Firefox not in place: the install did not finish")
+                        // the engine's download is the install script's: when it ended without the engine, the log says which step it was
+                        SetupStepFailure(step: .engine, command: "firefoxpwa runtime install", status: nil, output: "the browser engine is not in place after the install ended").record()
+                    }
                 } else { times.append("firefoxpwa not there: the install did not finish") }
             }
         } catch {
             failed = error.localizedDescription
+            if let f = error as? SetupStepFailure { f.record(); stepFailure = f }
         }
         if let f = failed { logDetail("calendar window: the early preparation failed (\(f)); Sign In prepares it again") }
         else if !times.isEmpty {
@@ -142,7 +153,7 @@ final class CalendarPrep {
             logDetail(String(format: "calendar window: prepared early in %.1f s (", Date().timeIntervalSince(t0)) + times.joined(separator: ", ") + notes + ")")
         }
         lock.lock()
-        running = false; part = nil; failure = failed
+        running = false; part = nil; failure = failed; self.stepFailure = stepFailure
         let w = waiters; waiters = []
         lock.unlock()
         DispatchQueue.main.async { self.onProgress(); w.forEach { $0() } }
@@ -169,6 +180,44 @@ final class CalendarPrep {
         out.append("# the note while Sign In waits")
         for p in PrepPart.allCases { out.append("part \(p.rawValue): \(Strings.preparingStep(p.rawValue, of: parts))") }
         out.append("after a failure: \(Strings.preparingAgain)")
+        return out
+    }
+}
+
+/// Test modes of the setup errors (`--setup-errors`, `--prep-run`).
+enum SetupErrorTables {
+    /// Each step: the line the Welcome window shows and the log line (filtered, from the test hook's made-up failure).
+    static func lines() -> [String] {
+        var out: [String] = []
+        for step in SetupStep.allCases {
+            let f = SetupStepFailure.fake(step)
+            out.append("== step \(step.rawValue)")
+            out.append("window: \(Strings.setupError(f))")
+            out.append("stage: \(ReportFilter.apply(f.stageText, home: NSHomeDirectory(), user: NSUserName(), known: []))")
+            out.append("log: " + ReportFilter.apply(f.logLine, home: NSHomeDirectory(), user: NSUserName(), known: []))
+        }
+        out.append("== unknown")
+        out.append("window: \(Strings.setupError(nil))")
+        out.append("== no command (a file that could not be written)")
+        let w = SetupStepFailure(step: .settings, command: "", status: nil, output: "The file \u{201C}user.js\u{201D} could not be saved")
+        out.append("window: \(Strings.setupError(w))"); out.append("stage: \(w.stageText)"); out.append("log: \(w.logLine)")
+        out.append("== a real command")
+        let r = SetupStepFailure(step: .site, command: "/A/firefoxpwa site install data:application/manifest+json;base64,e30= --document-url https://calendar.google.com/calendar/u/0/r --name Calendar --profile P1", status: 1,
+                                 output: (1...12).map { "line \($0)" }.joined(separator: "\n"))
+        out.append("stage: \(r.stageText)"); out.append("log: " + ReportFilter.apply(r.logLine, home: NSHomeDirectory(), user: NSUserName(), known: []))
+        return out
+    }
+
+    /// The early preparation, twice (Sign In's retry is the second run): what the Welcome window would say after each, no window opens.
+    static func prepRun() -> [String] {
+        var out: [String] = []
+        let prep = CalendarPrep.shared
+        for n in 1...2 {
+            prep.start()
+            while prep.status.running { Thread.sleep(forTimeInterval: 0.05) }
+            let st = prep.status
+            out.append("run \(n): failed=\(st.failed) shows: \(st.failed ? Strings.setupError(prep.failedStep) : "(nothing)")")
+        }
         return out
     }
 }

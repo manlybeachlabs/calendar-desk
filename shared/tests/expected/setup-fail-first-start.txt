@@ -1,0 +1,4 @@
+run 1: failed=true shows: The Calendar Desk window couldn't start for the first time.
+run 2: failed=true shows: The Calendar Desk window couldn't start for the first time.
+log: setup failed: step=first-start command="firefoxpwa site launch --direct-launch" exit=1 output: simulated failure (NEXTCAL_FAKE_SETUP_FAIL): signed in as <email>, see ~/log.txt
+firefoxpwa commands: profile create;site install;

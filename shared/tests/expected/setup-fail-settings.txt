@@ -1,0 +1,4 @@
+run 1: failed=true shows: Couldn't save the Calendar Desk window's settings.
+run 2: failed=true shows: Couldn't save the Calendar Desk window's settings.
+log: setup failed: step=settings command="write user.js" exit=1 output: simulated failure (NEXTCAL_FAKE_SETUP_FAIL): signed in as <email>, see ~/log.txt
+firefoxpwa commands: profile create;site install;

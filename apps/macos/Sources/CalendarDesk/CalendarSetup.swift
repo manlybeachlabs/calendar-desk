@@ -91,6 +91,57 @@ enum SetupFailure: LocalizedError {
     }
 }
 
+/// The steps of the Calendar window's setup that can fail, by id (docs/spec-report-problem.md): the id is in the log and the tests.
+enum SetupStep: String, CaseIterable {
+    case profile, site, settings, firstStart = "first-start", engine
+    /// What the Welcome window says when this step failed.
+    var errorLine: String {
+        switch self {
+        case .profile: return Strings.setupErrorProfile
+        case .site: return Strings.setupErrorSite
+        case .settings: return Strings.setupErrorSettings
+        case .firstStart: return Strings.setupErrorFirstStart
+        case .engine: return Strings.setupErrorEngine
+        }
+    }
+    /// `NEXTCAL_FAKE_SETUP_FAIL=<id>` (tests, evidence pictures): that step fails at its start, before it runs anything.
+    static var fake: SetupStep? { ProcessInfo.processInfo.environment["NEXTCAL_FAKE_SETUP_FAIL"].flatMap { SetupStep(rawValue: $0) } }
+}
+
+/// A setup step that failed: which step, the command line, its exit status (nil: no command ran) and the end of its output.
+struct SetupStepFailure: LocalizedError {
+    let step: SetupStep, command: String, status: Int32?, output: String
+    var errorDescription: String? { output }
+    /// "firefoxpwa site install": the program and its sub-commands, no options and no values.
+    var shortCommand: String {
+        let words = command.split(separator: " ").map(String.init)
+        guard let first = words.first else { return "" }
+        let rest = words.dropFirst().prefix { !$0.hasPrefix("-") && !$0.contains(":") && !$0.contains("/") && !$0.hasPrefix("\"") }.prefix(2)
+        return ([URL(fileURLWithPath: first).lastPathComponent] + rest).joined(separator: " ")
+    }
+    /// The step's plain line, then "(command, exit status N)": the "Setup stage" of the report.
+    var stageText: String {
+        let c = shortCommand
+        if c.isEmpty { return step.errorLine }
+        return step.errorLine + " (" + c + (status.map { ", exit status \($0)" } ?? "") + ")"
+    }
+    /// `setup failed: step=<id> command="…" exit=<n|none> output: <last 10 lines joined with " | ">`, before the filter.
+    var logLine: String {
+        let last = output.split(whereSeparator: \.isNewline).map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }.suffix(10)
+        return "setup failed: step=\(step.rawValue) command=\"\(command)\" exit=\(status.map(String.init) ?? "none") output: " + last.joined(separator: " | ")
+    }
+    /// The test hook's failure: a made-up command, exit status 1 and an output line with an email address and the home folder.
+    static func fake(_ step: SetupStep) -> SetupStepFailure {
+        SetupStepFailure(step: step, command: ["firefoxpwa profile create --name Calendar", "firefoxpwa site install --name Calendar", "write user.js", "firefoxpwa site launch --direct-launch", "firefoxpwa runtime install"][SetupStep.allCases.firstIndex(of: step) ?? 0], status: 1,
+                         output: "simulated failure (NEXTCAL_FAKE_SETUP_FAIL): signed in as someone@example.com, see \(NSHomeDirectory())/log.txt")
+    }
+    /// Writes the line to manly-calendar.log, passed through the report filter, and remembers it for the report.
+    func record() {
+        ProblemReport.lastSetupFailure = self
+        logDetail(ReportFilter.apply(logLine, home: NSHomeDirectory(), user: NSUserName(), known: [NSFullUserName()] + ProblemReport.knownTitles()))
+    }
+}
+
 /// Runs a program and reports each line of its output as it appears.
 func runStreaming(_ path: String, _ args: [String], log: @escaping (String) -> Void) throws -> (status: Int32, output: String) {
     let p = Process()
@@ -128,14 +179,16 @@ final class CalendarSetup {
 
     private func step(_ n: Int, _ text: String) { log("Step \(n): \(text)") }
 
+    private func commandLine(_ bin: String, _ args: [String]) -> String { ([bin] + args).joined(separator: " ") }
+
     /// Runs `bin args` (or, in a dry run, only says that it would).
     @discardableResult
-    private func tool(_ bin: String, _ args: [String]) throws -> String {
+    private func tool(_ step: SetupStep, _ bin: String, _ args: [String]) throws -> String {
         let safe = CharacterSet(charactersIn: "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_./:=@%+,-")
         let line = "  $ " + ([bin] + args).map { $0.unicodeScalars.allSatisfy(safe.contains) ? $0 : "\"\($0)\"" }.joined(separator: " ")
         if dryRun { log(line); return "" }
         let r = try runStreaming(bin, args) { self.log("  " + $0) }
-        guard r.status == 0 else { throw SetupFailure.failed("\(URL(fileURLWithPath: bin).lastPathComponent) stopped with an error:\n\(r.output.trimmingCharacters(in: .whitespacesAndNewlines))") }
+        guard r.status == 0 else { throw SetupStepFailure(step: step, command: commandLine(bin, args), status: r.status, output: r.output.trimmingCharacters(in: .whitespacesAndNewlines)) }
         return r.output
     }
 
@@ -256,19 +309,20 @@ final class CalendarSetup {
 
         var siteID: String, profileID: String
         step(2, "creating the Calendar app (once)")
+        if !dryRun, let f = SetupStep.fake, f == .profile || f == .site { throw SetupStepFailure.fake(f) }
         if let existing = calendarSite() {
             siteID = existing.id; profileID = existing.profile.lastPathComponent
             log("  the Calendar app already exists (\(existing.name)); only its settings are re-applied")
         } else {
-            let out = try tool(pwa, ["profile", "create", "--name", name])
+            let out = try tool(.profile, pwa, ["profile", "create", "--name", name])
             profileID = out.components(separatedBy: "Profile created: ").last?.split(whereSeparator: \.isNewline).first.map(String.init) ?? ""
             if dryRun { profileID = "<profile id>" }
-            guard !profileID.isEmpty, out.contains("Profile created: ") || dryRun else { throw SetupFailure.failed("Could not create the profile:\n\(out)") }
+            guard !profileID.isEmpty, out.contains("Profile created: ") || dryRun else { throw SetupStepFailure(step: .profile, command: commandLine(pwa, ["profile", "create"]), status: 0, output: out) }
             let manifest = CalendarSetup.manifestDataURL(name: name)
-            let out2 = try tool(pwa, ["site", "install", manifest, "--document-url", CalendarSetup.startURL, "--name", name, "--profile", profileID])
+            let out2 = try tool(.site, pwa, ["site", "install", manifest, "--document-url", CalendarSetup.startURL, "--name", name, "--profile", profileID])
             siteID = out2.components(separatedBy: "Web app installed: ").last?.split(whereSeparator: \.isNewline).first.map(String.init) ?? ""
             if dryRun { siteID = "<site id>" }
-            guard !siteID.isEmpty, out2.contains("Web app installed: ") || dryRun else { throw SetupFailure.failed("Could not install the app:\n\(out2)") }
+            guard !siteID.isEmpty, out2.contains("Web app installed: ") || dryRun else { throw SetupStepFailure(step: .site, command: commandLine(pwa, ["site", "install"]), status: 0, output: out2) }
             log("  installed \(name)")
         }
 
@@ -278,8 +332,11 @@ final class CalendarSetup {
             for p in CalendarSetup.prefs { log("  \(profileDir.path)/user.js: user_pref(\"\(p.key)\", \(p.value));   // \(p.why)") }
             log("  \(profileDir.path)/chrome/user/boot.sys.mjs and dock-icon.icns   // keeps today's date on the Dock icon while the app runs")
         } else {
-            try FileManager.default.createDirectory(at: profileDir, withIntermediateDirectories: true)
-            for p in CalendarSetup.prefs { try CalendarSetup.setPref(p.key, p.value, in: profileDir.appendingPathComponent("user.js")) }
+            if SetupStep.fake == .settings { throw SetupStepFailure.fake(.settings) }
+            do {
+                try FileManager.default.createDirectory(at: profileDir, withIntermediateDirectories: true)
+                for p in CalendarSetup.prefs { try CalendarSetup.setPref(p.key, p.value, in: profileDir.appendingPathComponent("user.js")) }
+            } catch { throw SetupStepFailure(step: .settings, command: "", status: nil, output: error.localizedDescription) }
             if let icns = DateIcon.icns(date: now(), dark: DateIcon.systemIsDark) { _ = try? DockIcon.install(profile: profileDir, icns: icns) }   // so the very first start already has it
             Engine.applyStarter()   // the app file opens Calendar Desk (the Welcome window) from the start, never firefoxpwa's own start
             log("  done")
@@ -293,6 +350,7 @@ final class CalendarSetup {
         // The window opens only when the person clicks "Sign In to Google…" (the owner saw it open on Google's sign-in while the
         // Welcome window still asked them to click): this first start has no window, no Dock icon, and leaves no tab behind.
         step(4, "preparing the app once, with no window (a profile is only complete after its first start)")
+        if !dryRun, SetupStep.fake == .firstStart { throw SetupStepFailure.fake(.firstStart) }
         let cookies = profileDir.appendingPathComponent("cookies.sqlite").path
         if dryRun {
             log("  $ MOZ_HEADLESS=1 CALENDAR_DESK_PREPARE=1 \(pwa) site launch --direct-launch \(siteID)   (only for a new profile and when the app is not running; stopped once the profile is written, its saved tabs removed)")
@@ -302,7 +360,8 @@ final class CalendarSetup {
             log("  already prepared")
         } else {
             log("  preparing (about 10 seconds, no window)…")
-            try CalendarSetup.prepareProfile(pwa: pwa, siteID: siteID, profile: profileDir)
+            do { try CalendarSetup.prepareProfile(pwa: pwa, siteID: siteID, profile: profileDir) }
+            catch { throw SetupStepFailure(step: .firstStart, command: commandLine(pwa, ["site", "launch", "--direct-launch"]), status: nil, output: error.localizedDescription) }
             log("  done")
         }
     }
