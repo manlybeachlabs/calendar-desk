@@ -1,0 +1,7 @@
+Authorization: Bearer [token]
+Cookie: [token]
+set-cookie: [token]
+config {"api_key": "[token]", "password":"[token]"}
+id_token=[token]
+github token [token]
+[private key]

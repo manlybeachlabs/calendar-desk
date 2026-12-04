@@ -1,0 +1,1 @@
+Copied unchanged from the report service's contract (report schema v1.1, scrub rules version 2 and their test cases); do not edit here, copy again when the service changes them. See docs/spec-report-form.md.

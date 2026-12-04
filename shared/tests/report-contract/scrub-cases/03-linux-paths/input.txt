@@ -1,0 +1,4 @@
+open /home/alex/.config/calendar-desk/settings.json
+mount /media/alex/USB DISK/backup
+mount /run/media/alex/data
+system /usr/lib/firefox/firefox

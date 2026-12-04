@@ -1,0 +1,279 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://reports.manlybeachlabs.com/contract/report-v1.1.schema.json",
+  "title": "Manly Beach Labs problem report and feedback, version 1.1",
+  "description": "The JSON an app POSTs to https://reports.manlybeachlabs.com/v1/report (Content-Type: application/json). At most 1 MB (1048576 bytes of UTF-8) per report. Unknown top-level keys are ignored and never stored. Text lengths are in characters, except files[].text, which is limited to 262144 bytes of UTF-8.",
+  "type": "object",
+  "required": [
+    "app",
+    "version",
+    "build",
+    "os",
+    "os_version",
+    "arch",
+    "trigger",
+    "issues",
+    "user",
+    "files",
+    "scrubber_version",
+    "pow"
+  ],
+  "properties": {
+    "app": {
+      "description": "The app id from the service's apps registry (apps.json), for example calendar-desk. Unknown ids are refused.",
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]{1,39}$"
+    },
+    "version": {
+      "description": "x.y.z. Each app's registry entry may narrow this rule.",
+      "type": "string",
+      "pattern": "^[0-9]{1,4}\\.[0-9]{1,4}\\.[0-9]{1,4}$"
+    },
+    "build": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 40,
+      "pattern": "^[A-Za-z0-9 ._+-]+$"
+    },
+    "os": {
+      "enum": [
+        "macos",
+        "windows",
+        "linux"
+      ]
+    },
+    "os_version": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 80
+    },
+    "arch": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 16,
+      "pattern": "^[A-Za-z0-9_.-]+$"
+    },
+    "translated": {
+      "description": "Ran translated (Rosetta, emulation); null when unknown.",
+      "type": [
+        "boolean",
+        "null"
+      ]
+    },
+    "free_gb": {
+      "description": "Free disk space in GB; null when unknown.",
+      "type": [
+        "number",
+        "null"
+      ],
+      "minimum": 0,
+      "maximum": 1000000
+    },
+    "trigger": {
+      "description": "error: from an error message; menu: Report a Problem… in the menu; after-crash: offered on the next start after a crash. feedback: Send Feedback… in the menu (not a problem report).",
+      "enum": [
+        "error",
+        "menu",
+        "after-crash",
+        "feedback"
+      ]
+    },
+    "stage": {
+      "description": "Where it happened. Required unless trigger is feedback.",
+      "$ref": "#/$defs/plainWords"
+    },
+    "step": {
+      "description": "Where it happened. Required unless trigger is feedback.",
+      "$ref": "#/$defs/plainWords"
+    },
+    "issues": {
+      "description": "Problems the app detected and showed to the user, with the user's answer (confirmed: true yes, false no, null not asked).",
+      "type": "array",
+      "maxItems": 20,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "code",
+          "title",
+          "confirmed"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9_.-]{0,63}$"
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "detail": {
+            "type": "string",
+            "maxLength": 2000
+          },
+          "confirmed": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          }
+        }
+      }
+    },
+    "user": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "message"
+      ],
+      "properties": {
+        "message": {
+          "description": "What the user typed; may be empty.",
+          "type": "string",
+          "maxLength": 4000
+        },
+        "email": {
+          "description": "Only if the user typed one. Leave out or send \"\" otherwise.",
+          "type": "string",
+          "maxLength": 254
+        }
+      }
+    },
+    "files": {
+      "type": "array",
+      "maxItems": 12,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "kind",
+          "text",
+          "removed"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9 ._-]{0,119}$"
+          },
+          "kind": {
+            "enum": [
+              "app-log",
+              "system-log",
+              "crash",
+              "diagnostic",
+              "setup"
+            ]
+          },
+          "text": {
+            "description": "Already scrubbed by the app (scrub/rules.json). At most 262144 bytes of UTF-8.",
+            "type": "string"
+          },
+          "removed": {
+            "description": "What the app's scrubber removed from this file, as counts.",
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "emails",
+              "names",
+              "paths",
+              "links",
+              "tokens",
+              "titles"
+            ],
+            "properties": {
+              "emails": {
+                "$ref": "#/$defs/count"
+              },
+              "names": {
+                "$ref": "#/$defs/count"
+              },
+              "paths": {
+                "$ref": "#/$defs/count"
+              },
+              "links": {
+                "$ref": "#/$defs/count"
+              },
+              "tokens": {
+                "$ref": "#/$defs/count"
+              },
+              "titles": {
+                "$ref": "#/$defs/count"
+              }
+            }
+          }
+        }
+      }
+    },
+    "scrubber_version": {
+      "description": "The scrub/rules.json version the app used: \"2\" for this contract.",
+      "type": "string",
+      "pattern": "^[A-Za-z0-9._-]{1,40}$"
+    },
+    "website": {
+      "description": "Honeypot. Never fill it: leave it out or send \"\".",
+      "const": ""
+    },
+    "pow": {
+      "description": "Proof of work (v1.1): a challenge from GET /v1/challenge and a nonce such that SHA-256 of the UTF-8 bytes of challenge followed by nonce starts with difficulty zero bits. Each challenge is good for 10 minutes and once.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "challenge",
+        "nonce"
+      ],
+      "properties": {
+        "challenge": {
+          "type": "string",
+          "pattern": "^v1\\.[0-9]{1,2}\\.[0-9]{13}\\.[0-9a-f]{32}\\.[0-9a-f]{64}$"
+        },
+        "nonce": {
+          "type": "string",
+          "pattern": "^[0-9]{1,20}$"
+        }
+      }
+    }
+  },
+  "$defs": {
+    "plainWords": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 80,
+      "pattern": "^[A-Za-z0-9 _.,'()/-]+$"
+    },
+    "count": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 1000000
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "trigger": {
+            "const": "feedback"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "user": {
+            "properties": {
+              "message": {
+                "minLength": 1
+              }
+            }
+          }
+        }
+      },
+      "else": {
+        "required": [
+          "stage",
+          "step"
+        ]
+      }
+    }
+  ]
+}

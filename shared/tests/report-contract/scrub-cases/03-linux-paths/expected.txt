@@ -1,0 +1,4 @@
+open ~/.config/calendar-desk/settings.json
+mount /media/[user]/USB DISK/backup
+mount /run/media/[user]/data
+system /usr/lib/firefox/firefox

@@ -1,0 +1,6 @@
+host [host].local up
+peer [ip] port 443, gateway fe80 skipped
+wifi mac [mac]
+callback https://example.com/cb?[removed]
+login [email]
+version 10.0.22631.4460 and Firefox 140.0.2

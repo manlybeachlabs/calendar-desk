@@ -1,0 +1,4 @@
+signed in as [email]
+next meeting [title] at 10:00
+calendar owner [email]
+reminder [title] dismissed

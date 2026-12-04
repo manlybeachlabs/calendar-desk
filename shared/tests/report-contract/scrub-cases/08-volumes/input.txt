@@ -1,0 +1,2 @@
+repo on /Volumes/Hong's Drive/code/app
+temp /private/var/folders/ab/cdEF12_34/T/x

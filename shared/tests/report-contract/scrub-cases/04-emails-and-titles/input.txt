@@ -1,0 +1,4 @@
+signed in as jane.doe+cal@example.com
+next meeting [[title:Weekly 1:1 with Sam]] at 10:00
+calendar owner team-calendar@group.calendar.google.com
+reminder [[title:Dentist]] dismissed

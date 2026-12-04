@@ -1,0 +1,5 @@
+2026-12-04 12:00:01 setup: create profile at ~/Library/Application Support/firefoxpwa/profiles
+2026-12-04 12:00:02 setup: runtime ~/Library/Application Support/firefoxpwa/runtime/Firefox.app/Contents/MacOS/firefox
+2026-12-04 12:00:02 temp dir /var/folders/[temp]/T/calendar-desk-setup
+2026-12-04 12:00:03 setup: exit code 1 (permission denied)
+2026-12-04 12:00:03 host [host].local

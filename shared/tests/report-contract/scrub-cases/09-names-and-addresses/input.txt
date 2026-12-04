@@ -1,0 +1,6 @@
+host Bob’s-MacBook-Pro.local up
+peer 192.168.1.20 port 443, gateway fe80 skipped
+wifi mac a4:83:e7:12:34:56
+callback https://example.com/cb?user=bob%40example.com
+login bob%40example.com
+version 10.0.22631.4460 and Firefox 140.0.2
