@@ -21,23 +21,23 @@ public class ReportServiceTests
 
     static ReportRequest Req(IReadOnlyList<string>? log = null, string note = "", string email = "") =>
         new(new ReportFacts("0.3.1", "301", "Windows 10", "Chip (x64)", "no", 12345678901, "Couldn't install the Calendar Desk window (x, exit status 1)", "t"),
-            new ReportMeta("Windows", "10.0.22631", "x64", false, "site"), log ?? new[] { "a", "b" }, "report", note, email);
+            new ReportMeta("windows", "10.0.22631", "x64", false, "site"), log ?? new[] { "a", "b" }, "report", note, email);
 
     [Fact]
     public void BodyHasEveryFieldInTheSpecOrder()
     {
         var json = Encoding.UTF8.GetString(ReportService.BuildJson(Req(note: "It broke ü", email: "me@x.org")));
-        Assert.Equal("{\"app\":\"Calendar Desk\",\"version\":\"0.3.1\",\"build\":\"301\",\"os\":\"Windows\",\"os_version\":\"10.0.22631\",\"arch\":\"x64\",\"translated\":false,\"free_gb\":12.3," +
+        Assert.Equal("{\"app\":\"Calendar Desk\",\"version\":\"0.3.1\",\"build\":\"301\",\"os\":\"windows\",\"os_version\":\"10.0.22631\",\"arch\":\"x64\",\"translated\":false,\"free_gb\":12.3," +
             "\"stage\":\"Couldn't install the Calendar Desk window (x, exit status 1)\",\"step\":\"site\",\"message\":\"It broke ü\",\"email\":\"me@x.org\",\"log\":[\"a\",\"b\"]}", json);
     }
 
     [Fact]
     public void NoStepIsNullAndNoteAndEmailAreEmpty()
     {
-        var r = Req() with { Meta = new ReportMeta("Linux", "x", "arm64", true, null) };
+        var r = Req() with { Meta = new ReportMeta("linux", "x", "arm64", true, null) };
         using var d = JsonDocument.Parse(ReportService.BuildJson(r));
         Assert.Equal(JsonValueKind.Null, d.RootElement.GetProperty("step").ValueKind);
-        Assert.Equal("", d.RootElement.GetProperty("message").GetString()); Assert.Equal("", d.RootElement.GetProperty("email").GetString());
+        Assert.Equal("", d.RootElement.GetProperty("message").GetString()); Assert.False(d.RootElement.TryGetProperty("email", out _));
         Assert.True(d.RootElement.GetProperty("translated").GetBoolean());
     }
 
@@ -55,15 +55,63 @@ public class ReportServiceTests
     }
 
     [Fact]
-    public void OversizeLogDropsTheOldestLinesUnder64KB()
+    public void OversizeLogDropsTheOldestLinesUnder48KB()
     {
-        var log = Enumerable.Range(0, 5000).Select(i => $"line {i:D5} " + new string('x', 60)).ToList();
+        var log = Enumerable.Range(0, 5000).Select(i => $"line {i:D5} é " + new string('x', 60)).ToList();
         var body = ReportService.BuildJson(Req(log));
-        Assert.True(body.Length <= 64 * 1024, body.Length.ToString());
         using var d = JsonDocument.Parse(body);
-        var kept = d.RootElement.GetProperty("log").EnumerateArray().Select(x => x.GetString()).ToList();
-        Assert.True(kept.Count > 100); Assert.Equal(log[^1], kept[^1]); Assert.DoesNotContain(log[0], kept);
+        var kept = d.RootElement.GetProperty("log").EnumerateArray().Select(x => x.GetString()!).ToList();
+        Assert.True(kept.Sum(l => Encoding.UTF8.GetByteCount(l)) <= 48 * 1024);
+        Assert.True(kept.Count > 300); Assert.Equal(log[^1], kept[^1]); Assert.DoesNotContain(log[0], kept);
         Assert.Equal(log.Skip(log.Count - kept.Count), kept);
+        Assert.True(Encoding.UTF8.GetByteCount(log[^(kept.Count + 1)]) + kept.Sum(l => Encoding.UTF8.GetByteCount(l)) > 48 * 1024);   // as many as fit
+    }
+
+    [Fact]
+    public void FieldsAreCappedAndEmptyEmailIsLeftOut()
+    {
+        var r = Req(note: new string('n', 5000)) with { Facts = Req().Facts with { Build = new string('b', 100), Stage = new string('s', 200) }, Meta = new ReportMeta("windows", "1", "x64", null, new string('p', 200)) };
+        using var d = JsonDocument.Parse(ReportService.BuildJson(r)); var o = d.RootElement;
+        Assert.Equal(40, o.GetProperty("build").GetString()!.Length); Assert.Equal(80, o.GetProperty("stage").GetString()!.Length); Assert.EndsWith("…", o.GetProperty("stage").GetString());
+        Assert.Equal(80, o.GetProperty("step").GetString()!.Length); Assert.Equal(4000, o.GetProperty("message").GetString()!.Length);
+        Assert.False(o.TryGetProperty("email", out _)); Assert.Equal(JsonValueKind.Null, o.GetProperty("translated").ValueKind);
+    }
+
+    [Fact]
+    public void UnknownFreeSpaceIsNull()
+    {
+        var r = Req() with { Facts = Req().Facts with { FreeBytes = 0 } };
+        using var d = JsonDocument.Parse(ReportService.BuildJson(r));
+        Assert.Equal(JsonValueKind.Null, d.RootElement.GetProperty("free_gb").ValueKind);
+    }
+
+    [Fact]
+    public void NeverAWebsiteKey()
+    {
+        var json = Encoding.UTF8.GetString(ReportService.BuildJson(Req(new[] { "a" }, "note", "a@b.c")));
+        Assert.DoesNotContain("website", json);
+    }
+
+    [Theory] [InlineData(201)] [InlineData(200)]
+    public async Task BothSuccessCodesShowTheId(int code)
+    {
+        var h = new Fake { Reply = _ => new((HttpStatusCode)code) { Content = new StringContent("{\"id\":\"z9\"}") } };
+        Assert.Equal("Sent. Thank you. Report z9", (await ReportService.SendAsync(Req(), "http://example.test/", h)).Text);
+    }
+
+    [Theory] [InlineData(400)] [InlineData(413)] [InlineData(429)] [InlineData(503)]
+    public async Task AServiceErrorShowsItsMessage(int code)
+    {
+        var h = new Fake { Reply = _ => new((HttpStatusCode)code) { Content = new StringContent("{\"error\":\"Too many reports. Try later.\"}") } };
+        var r = await ReportService.SendAsync(Req(), "http://example.test/", h);
+        Assert.False(r.Ok); Assert.Equal("Too many reports. Try later.", r.Text);
+    }
+
+    [Theory] [InlineData(429, "{}")] [InlineData(503, "nope")] [InlineData(400, "{\"error\":\"\"}")]
+    public async Task AServiceErrorWithoutAMessageIsTheGenericLine(int code, string answer)
+    {
+        var h = new Fake { Reply = _ => new((HttpStatusCode)code) { Content = new StringContent(answer) } };
+        Assert.Equal(ReportService.FailedText, (await ReportService.SendAsync(Req(), "http://example.test/", h)).Text);
     }
 
     [Fact]
@@ -74,7 +122,7 @@ public class ReportServiceTests
         Assert.True(r.Ok); Assert.Equal("r-123", r.Id); Assert.Equal("Sent. Thank you. Report r-123", r.Text);
         Assert.Equal(HttpMethod.Post, h.Seen!.Method); Assert.Equal("http://example.test/v1/report", h.Seen.RequestUri!.ToString());
         Assert.Equal("application/json", h.Seen.Content!.Headers.ContentType!.MediaType);
-        Assert.Equal("CalendarDesk/0.3.1 (Windows)", h.Seen.Headers.UserAgent.ToString());
+        Assert.Equal("CalendarDesk/0.3.1 (windows)", h.Seen.Headers.UserAgent.ToString());
         Assert.StartsWith("{\"app\":\"Calendar Desk\"", h.Body);
     }
 
@@ -84,7 +132,7 @@ public class ReportServiceTests
         Assert.Equal("https://reports.manlybeachlabs.com/v1/report", h.Seen!.RequestUri!.ToString());
     }
 
-    [Theory] [InlineData(500)] [InlineData(404)] [InlineData(429)]
+    [Theory] [InlineData(500)] [InlineData(404)] [InlineData(502)] [InlineData(204)]
     public async Task AnotherStatusFails(int code)
     {
         var h = new Fake { Reply = _ => new((HttpStatusCode)code) { Content = new StringContent("{\"id\":\"x\"}") } };

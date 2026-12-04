@@ -57,7 +57,7 @@ public static class ReportInfo
     public static ReportMeta Meta(bool setupDone)
     {
         var rel = RuntimeInformation.OSDescription.Split(' ').Skip(1).FirstOrDefault() ?? "";
-        return new ReportMeta("Linux", (OsRelease("PRETTY_NAME") ?? "Linux") + ", Linux " + rel, Arch, Translated() != "no", setupDone ? null : Step);
+        return new ReportMeta("linux", (OsRelease("PRETTY_NAME") ?? "Linux") + ", Linux " + rel, Arch, Translated() != "no", setupDone ? null : Step);
     }
 
     public static IReadOnlyList<string> Lines(IEnumerable<string>? known = null)

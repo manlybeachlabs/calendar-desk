@@ -74,7 +74,7 @@ public class ReportLinuxTests
             var said = await ReportSenders.Primary.Send(ReportInfo.Request(false, null, "note", "a@b.c"), _ => { });
             await serve;
             Assert.Equal("Sent. Thank you. Report l-1", said);
-            Assert.Contains("\"os\":\"Linux\"", got); Assert.Contains("\"message\":\"note\"", got); Assert.Contains("\"email\":\"a@b.c\"", got);
+            Assert.Contains("\"os\":\"linux\"", got); Assert.Contains("\"message\":\"note\"", got); Assert.Contains("\"email\":\"a@b.c\"", got);
         }
         finally { Environment.SetEnvironmentVariable("NEXTCAL_REPORT_URL", null); }
     }

@@ -45,7 +45,7 @@ public static class ReportInfo
 
     public static ReportFacts Facts(AppModel? m) => new(Version, Build, "Windows " + Environment.OSVersion.Version, Chip(), Translated(), FreeBytes(), Stage(m), ProblemReport.FormatTime(DateTimeOffset.Now));
 
-    public static ReportMeta Meta(AppModel? m) => new("Windows", Environment.OSVersion.Version.ToString(), RuntimeInformation.OSArchitecture.ToString().ToLowerInvariant(), Translated() != "no", m != null && m.SetUpDone ? null : Step);
+    public static ReportMeta Meta(AppModel? m) => new("windows", Environment.OSVersion.Version.ToString(), RuntimeInformation.OSArchitecture.ToString().ToLowerInvariant(), Translated() != "no", m != null && m.SetUpDone ? null : Step);
 
     public static string Home => Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
 
